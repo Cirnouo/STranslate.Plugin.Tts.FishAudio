@@ -5,7 +5,11 @@ using STranslate.Plugin.Tts.FishAudio.Configuration;
 using STranslate.Plugin.Tts.FishAudio.Model;
 using STranslate.Plugin.Tts.FishAudio.ViewModel;
 using Microsoft.Extensions.Logging;
+using System.Globalization;
 using System.Net;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using STranslate.Plugin.Tts.FishAudio.Converter;
 using System.Reflection;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -87,6 +91,62 @@ internal static class CoverImageCacheSuite
         {
             Directory.Delete(root, recursive: true);
         }
+    }
+
+    internal static Task CoverImageCacheRefreshesChangedSourceAfterRestartAsync() => RunOnStaThreadAsync(async () =>
+    {
+        var root = CreateTempDirectory();
+        try
+        {
+            const string voiceId = "22222222222222222222222222222222";
+            var original = EncodeCover(1);
+            var replacement = EncodeCover(2);
+            var converter = new CoverImageSourceConverter();
+            BitmapSource Decode(string url) => (BitmapSource)converter.Convert(url, typeof(ImageSource), "", CultureInfo.InvariantCulture)!;
+            var first = new CoverImageCacheService(root, (_, _) => Task.FromResult<Stream>(new MemoryStream(original)));
+            string? oldUrl = null;
+            await first.ResolveCoverImageUrl(voiceId, "coverimage/old", 64, url => oldUrl = url).CacheTask!;
+            AssertNotNull(oldUrl, "Original cover must be present before constructing a cold cache");
+            var originalImage = Decode(oldUrl!);
+            AssertEqual(1, originalImage.PixelWidth, "The first image must be decoded and remain live over replacement");
+
+            var downloadCount = 0;
+            var restarted = new CoverImageCacheService(root, (url, _) =>
+            {
+                AssertEqual(true, url.EndsWith("/coverimage/new", StringComparison.Ordinal), "Replacement must use the newly observed source");
+                downloadCount++;
+                return Task.FromResult<Stream>(new MemoryStream(replacement));
+            });
+            string? newUrl = null;
+            var result = restarted.ResolveCoverImageUrl(voiceId, "coverimage/new", 64, url => newUrl = url);
+            AssertNotNull(result.CacheTask, "A cold cache must compare the new source to its durable fingerprint");
+            await result.CacheTask!;
+            AssertNotNull(newUrl, "The completed replacement must publish a local image URI");
+            AssertEqual(false, new Uri(oldUrl!).Equals(new Uri(newUrl!)), "The replacement must have a different WPF image cache key");
+            AssertEnumerableEqual(replacement, File.ReadAllBytes(new Uri(newUrl!).LocalPath), "The new URI must address the same file with the replacement bytes");
+            AssertEqual(newUrl, restarted.ResolveCoverImageUrl(voiceId, "coverimage/new", 64).DisplayUrl, "The current source must reuse the replacement URI");
+            AssertEqual(2, Decode(newUrl!).PixelWidth, "The decoded card must use the replacement file");
+            var reopened = new CoverImageCacheService(root, (_, _) => throw new InvalidOperationException("Unexpected cover GET"));
+            var reopenedResult = reopened.ResolveCoverImageUrl(voiceId, "coverimage/new", 64);
+            AssertEqual(null, reopenedResult.CacheTask, "A new facade must reuse the verified image on disk");
+            AssertEqual(2, Decode(reopenedResult.DisplayUrl).PixelWidth, "Even the original path must decode the new content in another facade");
+            AssertEqual(1, originalImage.PixelWidth, "Displaying the new image must not mutate the old WPF bitmap");
+            AssertEqual(1, downloadCount, "The replacement must be downloaded just once");
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    });
+
+    private static byte[] EncodeCover(int width)
+    {
+        var image = BitmapSource.Create(width, 1, 96, 96, PixelFormats.Gray8, null, new byte[width], width);
+        var encoder = new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(image));
+        using var stream = new MemoryStream();
+        encoder.Save(stream);
+        return stream.ToArray();
     }
 
     internal static async Task CoverImageCacheRejectsInvalidDownloadsAsync()

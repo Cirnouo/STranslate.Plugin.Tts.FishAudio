@@ -334,6 +334,131 @@ internal static partial class PreviewSuite
         AssertEqual(1, player.PlayCallCount, "Online search result preview should start playback once");
     }
 
+    private const string ColdFavoriteVoiceId = "fedcba9876543210fedcba9876543210";
+
+    private static VoiceSearchItem CreateColdFavoritePreviewCard() => new()
+    {
+        Id = ColdFavoriteVoiceId,
+        Title = "Cached favorite",
+        PreviewNeedsVoiceLookup = true,
+    };
+
+    internal static async Task ColdFavoritePreviewLooksUpSampleOnlyOnPlayAsync()
+    {
+        using var network = OverrideNetworkAvailability(true);
+        var (httpService, http) = TestHttpServiceProxy.Create();
+        http.GetResponseJson = RefreshedPreviewJson(ColdFavoriteVoiceId);
+        http.GetStreamResponse = new MemoryStream([7, 8, 9]);
+        var player = new TestPreviewAudioPlayer();
+        var settings = new Settings { ApiKey = "test-preview-key" };
+        var context = CreateContext(settings: settings, httpService: httpService);
+        var card = CreateColdFavoritePreviewCard();
+        using var view = new SettingsViewModel(context, settings, null, null, previewAudioPlayerFactory: () => player)
+        {
+            BrowseMode = VoiceBrowseMode.Favorites,
+            FavoriteResults = [card],
+        };
+
+        AssertEqual(true, card.HasPreviewSample, "A cached sample hint makes the card playable before a URL is known");
+        AssertEqual<string?>(null, card.SampleAudioUrl, "The cold favorite starts without a sample URL");
+        AssertEqual(0, http.GetCallCount, "Publishing a cold favorite does not fetch details");
+        AssertEqual(0, http.GetAsStreamCallCount, "Publishing a cold favorite does not download audio");
+
+        await view.ToggleSearchItemPreviewCommand.ExecuteAsync(card).WaitAsync(RegressionExecution.Timeout);
+
+        AssertEnumerableEqual(new[] { $"https://api.fish.audio/model/{ColdFavoriteVoiceId}" }, http.GetUrls,
+            "Play looks up the originating favorite once");
+        AssertEqual("Bearer test-preview-key", AssertHeaders(http.LastGetOptions, "Favorite detail headers")["Authorization"],
+            "The detail lookup uses the configured metadata credential");
+        AssertEqual(1, http.GetAsStreamCallCount, "Play downloads the resolved sample once");
+        AssertEqual(PreviewScenario.FreshUrl, http.LastGetStreamUrl, "Play downloads the sample returned by detail");
+        AssertEqual(false, http.LastGetStreamOptions?.Headers?.ContainsKey("Authorization") == true,
+            "The sample download has no authorization header");
+        AssertEqual(0, http.PostAsBytesCallCount, "Playing a favorite sample does not synthesize audio");
+        AssertEqual("Fresh voice", card.Title, "The detail response replaces the cached presentation");
+        AssertEqual(PreviewScenario.FreshUrl, card.SampleAudioUrl, "The active card receives the resolved sample");
+        AssertEqual(ColdFavoriteVoiceId, view.PreviewingVoiceId, "The favorite enters playback after successful output start");
+        AssertEnumerableEqual(new byte[] { 7, 8, 9 }, player.LastOpenedBytes!, "Local playback receives the downloaded sample");
+        AssertEqual(0, ((ContextProxy)(object)context).SaveCount, "Playing a favorite does not apply the voice or save settings");
+    }
+
+    internal static async Task ColdFavoritePreviewMediaFailureDoesNotRefreshAgainAsync()
+    {
+        using var network = OverrideNetworkAvailability(true);
+        var (httpService, http) = TestHttpServiceProxy.Create();
+        http.GetResponseJson = RefreshedPreviewJson(ColdFavoriteVoiceId);
+        http.GetAsStreamAsyncHandler = (_, _, _) => Task.FromException<Stream>(
+            new HttpRequestException("Fake sample was rejected", null, HttpStatusCode.Forbidden));
+        var player = new TestPreviewAudioPlayer();
+        var snackbar = new TestSnackbar();
+        var settings = new Settings();
+        var card = CreateColdFavoritePreviewCard();
+        using var view = new SettingsViewModel(CreateContext(snackbar, settings, httpService), settings,
+            null, null, previewAudioPlayerFactory: () => player)
+        {
+            BrowseMode = VoiceBrowseMode.Favorites,
+            FavoriteResults = [card],
+        };
+
+        await view.ToggleSearchItemPreviewCommand.ExecuteAsync(card).WaitAsync(RegressionExecution.Timeout);
+
+        AssertEqual(1, http.GetCallCount, "Resolving a missing URL already uses the detail lookup for this Play action");
+        AssertEqual(1, http.GetAsStreamCallCount, "A sample 403 after the cold lookup is not retried");
+        AssertEqual(0, player.PlayCallCount, "The rejected sample never starts local playback");
+        AssertEqual<string?>(null, view.PreparingPreviewVoiceId, "Sample rejection clears preparation");
+        AssertEqual(SettingsViewModel.PreviewPlaybackFailedKey, snackbar.LastError, "Sample rejection reports the existing download error");
+    }
+
+    internal static async Task AppliedColdFavoritePreviewSurvivesSettingsReloadAsync()
+    {
+        using var network = OverrideNetworkAvailability(true);
+        var (httpService, http) = TestHttpServiceProxy.Create();
+        http.GetResponseJson = $$"""
+            {"_id":"{{ColdFavoriteVoiceId}}","title":"Fresh voice without sample","samples":[]}
+            """;
+        var snackbar = new TestSnackbar();
+        var context = CreateContext(snackbar, httpService: httpService);
+        var proxy = (ContextProxy)(object)context;
+        string? saved = null;
+        proxy.SaveSettings = value => saved = JsonSerializer.Serialize(value);
+        var settings = SettingsStore.Load(context, out var lease);
+        var card = CreateColdFavoritePreviewCard();
+        using (var view = new SettingsViewModel(context, settings, null, null, settingsWriteLease: lease)
+        {
+            BrowseMode = VoiceBrowseMode.Favorites,
+            FavoriteResults = [card],
+        })
+        {
+            view.SelectVoiceCommand.Execute(card);
+            AssertEqual(ColdFavoriteVoiceId, view.VoiceId, "A cold favorite can be applied");
+            AssertEqual(true, view.CachedVoiceHasPreviewSample, "Apply carries the sample hint to the selected card");
+            AssertEqual<string?>(null, view.CachedVoiceSampleUrl, "Apply does not need to persist a sample URL");
+            AssertEqual(0, http.GetCallCount, "Applying a cold favorite does not fetch details");
+        }
+        SettingsStore.Retire(settings, lease);
+
+        proxy.LoadSettings = () => JsonSerializer.Deserialize<Settings>(saved!)!;
+        var reloaded = SettingsStore.Load(context, out var reloadedLease);
+        var player = new TestPreviewAudioPlayer();
+        using var reopened = new SettingsViewModel(context, reloaded, null, null,
+            previewAudioPlayerFactory: () => player, settingsWriteLease: reloadedLease);
+        AssertEqual(true, reopened.CachedVoiceHasPreviewSample, "An ordinary settings round trip keeps the selected sample hint");
+        AssertEqual<string?>(null, reopened.CachedVoiceSampleUrl, "The reloaded selected voice has no stored sample URL");
+        AssertEqual(0, http.GetCallCount, "The settings facade can show the hint without fetching details");
+
+        await reopened.ToggleDisplayPreviewCommand.ExecuteAsync(null).WaitAsync(RegressionExecution.Timeout);
+
+        AssertEqual(1, http.GetCallCount, "The reloaded selected card can explicitly resolve its sample hint");
+        AssertEqual("Fresh voice without sample", reopened.CachedVoiceTitle, "A successful detail lookup replaces selected metadata");
+        AssertEqual(false, reopened.CachedVoiceHasPreviewSample, "An authoritative no-sample response clears the hint");
+        AssertEqual(0, http.GetAsStreamCallCount, "No resource is requested when the provider has no sample");
+        AssertEqual(0, player.PlayCallCount, "A voice without a sample never starts playback");
+        AssertEqual(SettingsViewModel.PreviewUnavailableKey, snackbar.LastError, "The selected card reports the existing unavailable error");
+        using var savedDocument = JsonDocument.Parse(saved!);
+        AssertEqual(false, savedDocument.RootElement.GetProperty("CachedVoice").TryGetProperty("PreviewNeedsVoiceLookup", out _),
+            "The refreshed selected cache omits a false sample hint from canonical settings");
+    }
+
     internal static async Task SearchPreviewExpiredUrlRefreshesVisibleMetadataAsync()
     {
         using var network = OverrideNetworkAvailability(true);

@@ -289,6 +289,7 @@ public static class SettingsStore
                 Languages = source.CachedVoice.Languages,
                 CreatedAt = source.CachedVoice.CreatedAt,
                 SampleAudioUrl = source.CachedVoice.SampleAudioUrl,
+                PreviewNeedsVoiceLookup = source.CachedVoice.PreviewNeedsVoiceLookup,
             };
         target.IsReadOnly = source.IsReadOnly;
         target.NeedsCanonicalSave = source.NeedsCanonicalSave;

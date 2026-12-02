@@ -15,9 +15,11 @@ public partial class SettingsViewModel
     private readonly VoiceMetadataCache _voiceMetadataCache;
     private readonly FavoriteVoiceStore _favoriteStore;
     private readonly object _favoritesPersistenceGate = new();
-    private IReadOnlyList<string> _favoriteIds = [];
+    private FavoriteVoiceState _favoriteState = FavoriteVoiceState.Empty;
+    private IReadOnlyList<string> FavoriteIds => _favoriteState.Ids;
     private CancellationTokenSource? _favoritePageCancellation;
     private long _favoritePageGeneration;
+    private string? _favoritePageDisplayScope;
     private Action<string, VoiceMetadata>? _metadataUpdatedHandler;
 
     internal Task PendingFavoriteMetadataTask { get; private set; } = Task.CompletedTask;
@@ -51,7 +53,7 @@ public partial class SettingsViewModel
     public bool ShowFavoriteNextPage => FavoritePage < FavoriteTotalPages;
     public bool ShowFavoritePagination => FavoriteTotalPages > 1;
     public bool IsSelectedVoiceFavorite => SettingsValidation.IsValidVoiceIdFormat(VoiceId)
-        && _favoriteIds.Contains(VoiceId, StringComparer.Ordinal);
+        && FavoriteIds.Contains(VoiceId, StringComparer.Ordinal);
 
     [RelayCommand]
     private void ToggleSelectedVoiceFavorite() => ToggleFavoriteId(VoiceId);
@@ -97,8 +99,13 @@ public partial class SettingsViewModel
     {
         if (_isDisposed || !SettingsValidation.IsValidVoiceIdFormat(voiceId))
             return;
-        var add = !_favoriteIds.Contains(voiceId, StringComparer.Ordinal);
-        IReadOnlyList<string>? savedIds = null;
+        var add = !FavoriteIds.Contains(voiceId, StringComparer.Ordinal);
+        var credential = CaptureFavoriteCredential();
+        FavoriteVoiceSnapshot? snapshot = null;
+        VoiceMetadataObservation observation = default;
+        if (add && _voiceMetadataCache.TryGetObservation(voiceId, out var metadata, out observation, credential.Scope, includeExpired: true))
+            snapshot = CreateFavoriteSnapshot(metadata, observation.ObservedAtUtc);
+        FavoriteVoiceState? savedState = null;
         try
         {
             // Lock order: VM persistence -> SettingsStore persistence authorization -> store/path.
@@ -110,18 +117,20 @@ public partial class SettingsViewModel
                 if (_settingsWriteLease is { } lease)
                 {
                     if (!SettingsStore.TryExecuteWithWriteLease(_settings, lease,
-                        () => savedIds = _favoriteStore.SetFavorite(voiceId, add)))
+                        () => savedState = _favoriteStore.SetFavorite(voiceId, add,
+                            IsCurrentFavoriteCredential(credential) ? snapshot : null, observation.Sequence)))
                         return;
                 }
                 else
                 {
-                    savedIds = _favoriteStore.SetFavorite(voiceId, add);
+                    savedState = _favoriteStore.SetFavorite(voiceId, add,
+                        IsCurrentFavoriteCredential(credential) ? snapshot : null, observation.Sequence);
                 }
             }
             if (_isDisposed)
                 return;
             FavoritesError = null;
-            _favoriteIds = savedIds!;
+            _favoriteState = savedState!;
             RefreshFavoriteCards();
             SyncFavoriteState();
         }
@@ -142,7 +151,7 @@ public partial class SettingsViewModel
             return;
         try
         {
-            _favoriteIds = _favoriteStore.Read();
+            _favoriteState = _favoriteStore.ReadState(includeMetadata: IsFavoritesMode);
             FavoritesError = null;
         }
         catch
@@ -161,7 +170,7 @@ public partial class SettingsViewModel
 
     private void SyncFavoriteState()
     {
-        var ids = _favoriteIds.ToHashSet(StringComparer.Ordinal);
+        var ids = FavoriteIds.ToHashSet(StringComparer.Ordinal);
         foreach (var card in GetVoiceCards())
         {
             card.IsFavorite = ids.Contains(card.Id);
@@ -173,103 +182,255 @@ public partial class SettingsViewModel
 
     private void RefreshFavoriteCards()
     {
-        FavoriteCount = _favoriteIds.Count;
+        FavoriteCount = FavoriteIds.Count;
         FavoriteTotalPages = Math.Max(1, (FavoriteCount + FavoritePageSize - 1) / FavoritePageSize);
         ShowFavoritePage(Math.Min(FavoritePage, FavoriteTotalPages));
     }
 
     private void ShowFavoritePage(int page)
     {
-        CancelFavoritePageLoad();
+        var generation = CancelFavoritePageLoad();
+        if (generation != _favoritePageGeneration)
+            return;
+        var credential = CaptureFavoriteCredential();
+        var now = _voiceMetadataCache.UtcNow;
+        var isVisible = IsFavoritesMode;
+        var canRetainPageMetadata = string.Equals(_favoritePageDisplayScope, credential.Scope, StringComparison.Ordinal);
         FavoritePage = page;
+        if (generation != _favoritePageGeneration)
+            return;
         FavoritePageInput = page.ToString();
+        if (generation != _favoritePageGeneration)
+            return;
+        var state = _favoriteState;
         var previous = FavoriteResults.ToDictionary(item => item.Id, StringComparer.Ordinal);
-        var cards = _favoriteIds.Reverse().Skip((page - 1) * FavoritePageSize).Take(FavoritePageSize).Select(id =>
+        var pending = new List<FavoriteLookup>(FavoritePageSize);
+        var removals = new List<FavoriteVoiceSnapshotUpdate>();
+        var cards = new List<VoiceSearchItem>(FavoritePageSize);
+        foreach (var id in state.Ids.Reverse().Skip((page - 1) * FavoritePageSize).Take(FavoritePageSize))
         {
-            var card = previous.GetValueOrDefault(id) ?? new VoiceSearchItem { Id = id };
+            if (generation != _favoritePageGeneration)
+                return;
+            var found = previous.TryGetValue(id, out var card);
+            card ??= new VoiceSearchItem { Id = id };
+            cards.Add(card);
             card.IsFavorite = true;
-            if (_voiceMetadataCache.TryGet(id, out var metadata, VoiceMetadataCache.CredentialScope(_settings.ApiKey)))
+            if (generation != _favoritePageGeneration)
+                return;
+            if (_voiceMetadataCache.TryGetObservation(id, out var metadata, out var observation, credential.Scope))
+            {
+                if (isVisible && metadata.IsKnownNonPublic && state.Snapshots.ContainsKey(id))
+                    removals.Add(new FavoriteVoiceSnapshotUpdate(id, state.Memberships[id], null, observation.Sequence));
                 ApplyMetadata(card, metadata);
-            else
+                continue;
+            }
+
+            var freshSnapshot = false;
+            if (state.Snapshots.TryGetValue(id, out var snapshot))
+            {
+                ApplyMetadata(card, new VoiceMetadata(id, snapshot.Title, snapshot.Description, snapshot.CoverImage,
+                    snapshot.AuthorName, snapshot.TaskCount, null, snapshot.Languages, snapshot.CreatedAt),
+                    previewNeedsVoiceLookup: snapshot.HasPreviewSample, resolveCover: isVisible);
+                var age = now - snapshot.ObservedAtUtc;
+                freshSnapshot = age >= TimeSpan.Zero && age < VoiceMetadataCache.Lifetime;
+            }
+            else if (!found || !canRetainPageMetadata)
+            {
                 ResetMetadataPlaceholder(card);
-            return card;
-        }).ToList();
+            }
+
+            if (!freshSnapshot && !_voiceMetadataCache.HasFavoriteFailureCooldown(id, credential.Scope))
+                pending.Add(new FavoriteLookup(card, state.Memberships[id]));
+        }
+
+        if (generation != _favoritePageGeneration)
+            return;
+        _favoritePageDisplayScope = credential.Scope;
         FavoriteResults = cards;
-        if (!IsFavoritesMode || FavoritesError is not null)
+        if (removals.Count != 0)
+            SaveFavoriteSnapshots(removals, generation, credential);
+        if (!isVisible || !IsCurrentFavoritePage(generation, credential) || FavoritesError is not null || pending.Count == 0)
             return;
-        var missing = cards.Where(card => !card.HasMetadata).ToArray();
-        if (missing.Length == 0)
-            return;
+
         var cancellation = new CancellationTokenSource();
         _favoritePageCancellation = cancellation;
-        var generation = _favoritePageGeneration;
-        foreach (var card in missing)
-            card.IsLoadingMetadata = true;
-        PendingFavoriteMetadataTask = LoadFavoritePageAsync(missing, generation, cancellation);
+        foreach (var lookup in pending.Where(lookup => !lookup.Card.HasMetadata))
+            lookup.Card.IsLoadingMetadata = true;
+        PendingFavoriteMetadataTask = LoadFavoritePageAsync(pending, generation, credential, cancellation);
     }
 
-    private async Task LoadFavoritePageAsync(VoiceSearchItem[] cards, long generation, CancellationTokenSource cancellation)
+    private async Task LoadFavoritePageAsync(IReadOnlyList<FavoriteLookup> lookups, long generation,
+        FavoriteCredential credential, CancellationTokenSource cancellation)
     {
         try
         {
-            await Task.WhenAll(cards.Select(card => LoadFavoriteMetadataAsync(card, generation, cancellation.Token)));
+            // Capture the cancellation token once before requests can publish or reenter.
+            var token = cancellation.Token;
+            var results = await Task.WhenAll(lookups.Select(lookup => LoadFavoriteMetadataAsync(lookup, generation, credential, token)));
+            var updates = results.OfType<FavoriteVoiceSnapshotUpdate>().ToArray();
+            if (updates.Length != 0 && IsCurrentFavoritePage(generation, credential))
+                SaveFavoriteSnapshots(updates, generation, credential);
         }
         finally
         {
-            if (ReferenceEquals(_favoritePageCancellation, cancellation))
-                _favoritePageCancellation = null;
+            Interlocked.CompareExchange(ref _favoritePageCancellation, null, cancellation);
             cancellation.Dispose();
         }
     }
 
-    private async Task LoadFavoriteMetadataAsync(VoiceSearchItem card, long generation, CancellationToken token)
+    private async Task<FavoriteVoiceSnapshotUpdate?> LoadFavoriteMetadataAsync(FavoriteLookup lookup,
+        long generation, FavoriteCredential credential, CancellationToken token)
     {
+        var card = lookup.Card;
         try
         {
-            var apiKey = _settings.ApiKey;
-            var credentialScope = VoiceMetadataCache.CredentialScope(apiKey);
-            var model = await FishAudioApi.GetModelAsync(_context, FishAudioApi.MetadataApiKey(apiKey), card.Id, token);
-            if (!IsCurrentFavoriteCard(card, generation))
-                return;
-            if (model is null || (!string.IsNullOrWhiteSpace(model.Type) && !string.Equals(model.Type, "tts", StringComparison.OrdinalIgnoreCase)))
+            if (!IsCurrentFavoriteCard(lookup, generation, credential))
+                return null;
+            var model = await FishAudioApi.GetModelAsync(_context, FishAudioApi.MetadataApiKey(credential.ApiKey), card.Id, token);
+            if (!IsCurrentFavoriteCard(lookup, generation, credential))
+                return null;
+            if (model is null || !string.Equals(model.Id, card.Id, StringComparison.Ordinal)
+                || !VoiceDiscoveryCoordinator.IsSelectableVoice(model))
             {
+                _voiceMetadataCache.RecordFavoriteFailure(card.Id, credential.Scope);
                 if (!card.HasMetadata)
                     card.MetadataError = _context.GetTranslation("STranslate_Plugin_Tts_FishAudio_Voice_NotFound");
-                return;
+                return null;
             }
-            var metadata = VoiceMetadata.FromModel(model, card.Id);
-            _voiceMetadataCache.Put(metadata, credentialScope);
-            if (IsCurrentFavoriteCard(card, generation))
-                ApplyMetadata(card, metadata);
+
+            var metadata = VoiceMetadata.FromModel(model);
+            var observation = _voiceMetadataCache.Put(metadata, credential.Scope, notify: false);
+            if (metadata.IsKnownNonPublic)
+                SaveFavoriteSnapshots([new(card.Id, lookup.Membership, null, observation.Sequence)], generation, credential);
+            foreach (var currentCard in GetVoiceCards().Where(item => item.Id == card.Id))
+            {
+                if (!IsCurrentFavoriteCard(lookup, generation, credential))
+                    return null;
+                ApplyMetadata(currentCard, metadata);
+            }
+            if (!IsCurrentFavoriteCard(lookup, generation, credential))
+                return null;
+            var snapshot = CreateFavoriteSnapshot(metadata, observation.ObservedAtUtc);
+            if (snapshot is not null)
+                return new FavoriteVoiceSnapshotUpdate(card.Id, lookup.Membership, snapshot, observation.Sequence);
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }
         catch (Exception exception)
         {
-            if (IsCurrentFavoriteCard(card, generation) && !card.HasMetadata)
-                card.MetadataError = FishAudioRequestPolicy.GetUserFacingError(_context, exception);
+            if (IsCurrentFavoriteCard(lookup, generation, credential))
+            {
+                _voiceMetadataCache.RecordFavoriteFailure(card.Id, credential.Scope);
+                if (!card.HasMetadata)
+                    card.MetadataError = FishAudioRequestPolicy.GetUserFacingError(_context, exception);
+            }
         }
         finally
         {
-            if (IsCurrentFavoriteCard(card, generation))
+            if (IsCurrentFavoriteCard(lookup, generation, credential))
                 card.IsLoadingMetadata = false;
+        }
+        return null;
+    }
+
+    private FavoriteCredential CaptureFavoriteCredential()
+    {
+        string apiKey;
+        object identity;
+        lock (_settings)
+        {
+            apiKey = _settings.ApiKey;
+            identity = _settings.CredentialIdentity;
+        }
+        return new FavoriteCredential(apiKey, identity);
+    }
+
+    private bool IsCurrentFavoriteCredential(FavoriteCredential credential)
+    {
+        lock (_settings)
+            return ReferenceEquals(_settings.CredentialIdentity, credential.Identity)
+                && string.Equals(_settings.ApiKey, credential.ApiKey, StringComparison.Ordinal);
+    }
+
+    private bool IsCurrentFavoritePage(long generation, FavoriteCredential credential) =>
+        !_isDisposed && IsFavoritesMode && generation == Volatile.Read(ref _favoritePageGeneration)
+        && IsCurrentFavoriteCredential(credential);
+
+    private bool IsCurrentFavoriteCard(FavoriteLookup lookup, long generation, FavoriteCredential credential) =>
+        IsCurrentFavoritePage(generation, credential) && FavoriteResults.Contains(lookup.Card)
+        && _favoriteState.Memberships.TryGetValue(lookup.Card.Id, out var current) && ReferenceEquals(current, lookup.Membership);
+
+    private static FavoriteVoiceSnapshot? CreateFavoriteSnapshot(VoiceMetadata metadata, DateTimeOffset observedAtUtc)
+    {
+        if (!string.Equals(metadata.Visibility, "public", StringComparison.Ordinal))
+            return null;
+        return new FavoriteVoiceSnapshot
+        {
+            VoiceId = metadata.VoiceId,
+            Title = metadata.Title,
+            Description = metadata.Description,
+            AuthorName = metadata.AuthorName,
+            TaskCount = metadata.TaskCount,
+            Languages = metadata.Languages,
+            CreatedAt = metadata.CreatedAt,
+            CoverImage = metadata.CoverImage,
+            HasPreviewSample = PreviewAudioUrlPolicy.TryCreateAllowedUri(metadata.SampleAudioUrl, out _),
+            ObservedAtUtc = observedAtUtc,
+        }.Normalize();
+    }
+
+    private void SaveFavoriteSnapshots(IReadOnlyList<FavoriteVoiceSnapshotUpdate> updates,
+        long? generation, FavoriteCredential credential)
+    {
+        bool CanSave() => generation is { } page
+            ? IsCurrentFavoritePage(page, credential)
+            : !_isDisposed && IsCurrentFavoriteCredential(credential);
+
+        try
+        {
+            lock (_favoritesPersistenceGate)
+            {
+                if (!CanSave())
+                    return;
+
+                void SaveIfCurrent()
+                {
+                    if (!CanSave())
+                        return;
+                    var snapshots = _favoriteStore.UpdateSnapshots(updates);
+                    _favoriteState = _favoriteState with { Snapshots = snapshots };
+                }
+
+                if (_settingsWriteLease is { } lease)
+                    SettingsStore.TryExecuteWithWriteLease(_settings, lease, SaveIfCurrent);
+                else
+                    SaveIfCurrent();
+            }
+        }
+        catch (Exception exception) when (exception is System.IO.IOException or UnauthorizedAccessException or
+            System.Text.Json.JsonException or System.IO.InvalidDataException)
+        {
+            // A cache failure does not change an accepted bookmark or the displayed card.
         }
     }
 
-    private bool IsCurrentFavoriteCard(VoiceSearchItem card, long generation) =>
-        !_isDisposed && generation == _favoritePageGeneration && FavoriteResults.Contains(card)
-        && _favoriteIds.Contains(card.Id, StringComparer.Ordinal);
-
-    private void CancelFavoritePageLoad()
+    private long CancelFavoritePageLoad()
     {
-        ++_favoritePageGeneration;
-        var cancellation = _favoritePageCancellation;
-        _favoritePageCancellation = null;
+        var generation = Interlocked.Increment(ref _favoritePageGeneration);
+        var cancellation = Interlocked.Exchange(ref _favoritePageCancellation, null);
         foreach (var card in FavoriteResults)
             card.IsLoadingMetadata = false;
-        if (cancellation is null)
-            return;
-        try { cancellation.Cancel(); }
-        finally { cancellation.Dispose(); }
+        try { cancellation?.Cancel(); }
+        catch (ObjectDisposedException) { } // The worker finished before cancellation.
+        return generation;
+    }
+
+    private sealed record FavoriteLookup(VoiceSearchItem Card, object Membership);
+
+    private sealed class FavoriteCredential(string apiKey, object identity)
+    {
+        internal string ApiKey { get; } = apiKey;
+        internal object Identity { get; } = identity;
+        internal string Scope { get; } = VoiceMetadataCache.CredentialScope(apiKey);
     }
 
     private static void ResetMetadataPlaceholder(VoiceSearchItem card)
@@ -284,6 +445,7 @@ public partial class SettingsViewModel
         card.Languages = [];
         card.CreatedAt = null;
         card.SampleAudioUrl = null;
+        card.PreviewNeedsVoiceLookup = false;
         card.CoverImage = "";
         card.CoverUrl = "";
     }
@@ -304,18 +466,21 @@ public partial class SettingsViewModel
     {
         RunOnUiThread(() =>
         {
-            bool isCurrent;
-            lock (_settings)
-                isCurrent = ReferenceEquals(_settings.CredentialIdentity, credentialIdentity)
-                    && credentialScope == VoiceMetadataCache.CredentialScope(_settings.ApiKey);
-            if (_isDisposed || !isCurrent)
+            var credential = CaptureFavoriteCredential();
+            if (_isDisposed || !ReferenceEquals(credential.Identity, credentialIdentity) || credentialScope != credential.Scope)
                 return;
+            if (metadata.IsKnownNonPublic && _favoriteState.Memberships.TryGetValue(metadata.VoiceId, out var membership)
+                && _voiceMetadataCache.TryGetObservation(metadata.VoiceId, out var current, out var observation, credentialScope)
+                && ReferenceEquals(current, metadata))
+            {
+                SaveFavoriteSnapshots([new(metadata.VoiceId, membership, null, observation.Sequence)], null, credential);
+            }
             foreach (var card in GetVoiceCards().Where(card => card.Id == metadata.VoiceId))
                 ApplyMetadata(card, metadata);
         });
     }
 
-    private void ApplyMetadata(VoiceSearchItem card, VoiceMetadata metadata)
+    private void ApplyMetadata(VoiceSearchItem card, VoiceMetadata metadata, bool previewNeedsVoiceLookup = false, bool resolveCover = true)
     {
         card.Title = string.IsNullOrEmpty(metadata.Title) ? card.Id : metadata.Title;
         card.Description = metadata.Description;
@@ -324,11 +489,13 @@ public partial class SettingsViewModel
         card.Languages = metadata.Languages;
         card.CreatedAt = metadata.CreatedAt;
         card.SampleAudioUrl = metadata.SampleAudioUrl;
+        card.PreviewNeedsVoiceLookup = previewNeedsVoiceLookup;
         card.CoverImage = metadata.CoverImage;
         card.HasMetadata = true;
         card.IsLoadingMetadata = false;
         card.MetadataError = null;
-        ResolveCardCover(card);
+        if (resolveCover)
+            ResolveCardCover(card);
     }
 
     private void ResolveCardCover(VoiceSearchItem card)

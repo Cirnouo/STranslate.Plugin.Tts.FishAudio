@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using System.IO;
+using System.Security.Cryptography;
+using System.Text;
 using System.Threading;
 using STranslate.Plugin.Tts.FishAudio.Configuration;
 using STranslate.Plugin.Tts.FishAudio.FishAudio;
@@ -20,6 +22,7 @@ internal sealed class CoverImageCacheService
     private readonly Func<string, CancellationToken, Task<Stream>> _openStreamAsync;
     private readonly object _gate = new();
     private readonly HashSet<string> _cachedVoiceIds = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, CoverSource> _coverSources = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, PendingDownload> _pendingDownloads = new(StringComparer.OrdinalIgnoreCase);
 
     private long _cachedSizeBytes;
@@ -43,12 +46,29 @@ internal sealed class CoverImageCacheService
         if (!IsEnabled || string.IsNullOrWhiteSpace(voiceId) || !SettingsValidation.IsValidVoiceIdFormat(voiceId) || string.IsNullOrWhiteSpace(coverImage))
             return new CoverImageCacheResult(remoteUrl, null);
 
-        var localPath = GetCacheFilePath(voiceId);
-        if (TryGetExistingLocalUrl(voiceId, localPath, out var localUrl))
-            return new CoverImageCacheResult(localUrl, null);
+        lock (_gate)
+        {
+            var localPath = GetCacheFilePath(voiceId);
+            _coverSources.TryGetValue(voiceId, out var current);
+            var fingerprint = current?.Source == coverImage ? current.Fingerprint : Fingerprint(coverImage);
+            var previousFingerprint = current?.Fingerprint ?? ReadSourceFingerprint(localPath);
+            var sourceChanged = previousFingerprint is not null && previousFingerprint != fingerprint;
+            if (sourceChanged)
+            {
+                _pendingDownloads.Remove(voiceId);
+                _cachedVoiceIds.Remove(voiceId);
+                TryDeleteFile(localPath);
+                _cachedSizeBytes = RecalculateCacheSizeLocked();
+            }
+            var source = new CoverSource(coverImage, fingerprint, sourceChanged || current?.RequiresReplacement == true,
+                sourceChanged ? Guid.NewGuid().ToString("N") : current?.FileVersion);
+            _coverSources[voiceId] = source;
+            if (!source.RequiresReplacement && TryGetExistingLocalUrl(voiceId, localPath, out var localUrl))
+                return new CoverImageCacheResult(source.FileVersion is null ? localUrl : ToLocalFileUrl(localPath, source.FileVersion), null);
 
-        var downloadTask = QueueDownloadAsync(voiceId, coverImage, onCacheReady);
-        return new CoverImageCacheResult(remoteUrl, downloadTask);
+            var downloadTask = QueueDownloadAsync(voiceId, coverImage, onCacheReady);
+            return new CoverImageCacheResult(remoteUrl, downloadTask);
+        }
     }
 
     public long GetCacheSizeBytes()
@@ -71,20 +91,16 @@ internal sealed class CoverImageCacheService
         {
             _generation++;
             _cachedVoiceIds.Clear();
+            _coverSources.Clear();
             _pendingDownloads.Clear();
             _cachedSizeBytes = 0;
-        }
+            if (!Directory.Exists(_cacheDirectory))
+                return;
 
-        if (!Directory.Exists(_cacheDirectory))
-            return;
-
-        foreach (var file in Directory.GetFiles(_cacheDirectory, "*", SearchOption.TopDirectoryOnly))
-        {
-            TryDeleteFile(file);
-        }
-
-        lock (_gate)
+            foreach (var file in Directory.GetFiles(_cacheDirectory, "*", SearchOption.TopDirectoryOnly))
+                TryDeleteFile(file);
             RebuildIndexLocked();
+        }
     }
 
     public static string FormatBytes(long bytes)
@@ -107,7 +123,46 @@ internal sealed class CoverImageCacheService
 
     private string GetCacheFilePath(string voiceId) => Path.Combine(_cacheDirectory!, $"{voiceId}.jpg");
 
-    private static string ToLocalFileUrl(string path) => new Uri(path).AbsoluteUri;
+    private static string ToLocalFileUrl(string path, string? version = null)
+    {
+        var uri = new Uri(path);
+        // A distinct binding value triggers decode even when the image uses the same path.
+        return version is null ? uri.AbsoluteUri : new UriBuilder(uri) { Query = "v=" + version }.Uri.AbsoluteUri;
+    }
+
+    private static string Fingerprint(string source) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(source)));
+
+    private static string? ReadSourceFingerprint(string imagePath)
+    {
+        try
+        {
+            using var file = File.OpenRead(imagePath + ".source");
+            Span<byte> hex = stackalloc byte[65];
+            return file.ReadAtLeast(hex, hex.Length, false) == 64
+                ? Encoding.ASCII.GetString(hex[..64])
+                : null;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    private static void TryWriteSourceFingerprint(string imagePath, string fingerprint)
+    {
+        var path = imagePath + ".source";
+        var temporaryPath = $"{path}.{Guid.NewGuid():N}.tmp";
+        try
+        {
+            File.WriteAllText(temporaryPath, fingerprint);
+            File.Move(temporaryPath, path, overwrite: true);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            TryDeleteFile(temporaryPath);
+        }
+    }
 
     private bool TryGetExistingLocalUrl(string voiceId, string localPath, out string localUrl)
     {
@@ -186,46 +241,36 @@ internal sealed class CoverImageCacheService
 
             lock (_gate)
             {
-                if (pending.Generation != _generation)
+                if (!OwnsPendingDownload(voiceId, pending))
                     return;
             }
 
             Directory.CreateDirectory(_cacheDirectory);
             await File.WriteAllBytesAsync(tempPath, bytes, CancellationToken.None).ConfigureAwait(false);
 
+            Action<string>[] callbacks;
+            string fileUrl;
             lock (_gate)
             {
-                if (pending.Generation != _generation)
+                if (!OwnsPendingDownload(voiceId, pending))
                 {
                     TryDeleteFile(tempPath);
                     return;
                 }
-            }
 
-            File.Move(tempPath, localPath, true);
-
-            var fileLength = new FileInfo(localPath).Length;
-            lock (_gate)
-            {
-                if (pending.Generation != _generation)
-                {
-                    TryDeleteFile(localPath);
-                    return;
-                }
-
+                File.Move(tempPath, localPath, true);
                 if (_cachedVoiceIds.Add(voiceId))
-                    _cachedSizeBytes += fileLength;
+                    _cachedSizeBytes += bytes.Length;
                 else
                     _cachedSizeBytes = RecalculateCacheSizeLocked();
+                var source = _coverSources[voiceId];
+                TryWriteSourceFingerprint(localPath, source.Fingerprint);
+                _coverSources[voiceId] = source with { RequiresReplacement = false };
+                fileUrl = ToLocalFileUrl(localPath, source.FileVersion);
+                callbacks = [.. pending.Callbacks];
             }
 
-            lock (_gate)
-            {
-                if (pending.Generation != _generation)
-                    return;
-            }
-
-            InvokeCallbacks(pending, ToLocalFileUrl(localPath));
+            InvokeCallbacks(callbacks, fileUrl);
         }
         catch
         {
@@ -235,11 +280,20 @@ internal sealed class CoverImageCacheService
         {
             lock (_gate)
             {
-                if (_pendingDownloads.TryGetValue(voiceId, out var current) && ReferenceEquals(current, pending))
+                if (OwnsPendingDownload(voiceId, pending))
+                {
                     _pendingDownloads.Remove(voiceId);
+                    if (!_cachedVoiceIds.Contains(voiceId) && !File.Exists(localPath))
+                        _coverSources.Remove(voiceId);
+                }
             }
         }
     }
+
+    private bool OwnsPendingDownload(string voiceId, PendingDownload pending) =>
+        pending.Generation == _generation
+        && _pendingDownloads.TryGetValue(voiceId, out var current)
+        && ReferenceEquals(current, pending);
 
     private static async Task<byte[]> ReadBoundedAsync(Stream stream, int maxBytes, CancellationToken ct)
     {
@@ -307,9 +361,9 @@ internal sealed class CoverImageCacheService
             && bytes[11] == 0x50;
     }
 
-    private void InvokeCallbacks(PendingDownload pending, string localUrl)
+    private static void InvokeCallbacks(IEnumerable<Action<string>> callbacks, string localUrl)
     {
-        foreach (var callback in pending.Callbacks)
+        foreach (var callback in callbacks)
         {
             try
             {
@@ -401,6 +455,8 @@ internal sealed class CoverImageCacheService
             // Best-effort cleanup only.
         }
     }
+
+    private sealed record CoverSource(string Source, string Fingerprint, bool RequiresReplacement, string? FileVersion);
 
     private sealed class PendingDownload
     {

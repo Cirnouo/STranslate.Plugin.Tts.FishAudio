@@ -45,6 +45,9 @@ public class ModelEntity
     [JsonPropertyName("type")]
     public string? Type { get; set; }
 
+    [JsonPropertyName("visibility")]
+    public string? Visibility { get; set; }
+
     [JsonPropertyName("title")]
     public string Title { get; set; } = "";
 

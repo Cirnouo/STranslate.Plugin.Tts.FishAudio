@@ -1,10 +1,13 @@
 using Microsoft.Extensions.Logging;
+using STranslate.Plugin.Tts.FishAudio.Caching;
 using STranslate.Plugin.Tts.FishAudio.Configuration;
 using STranslate.Plugin.Tts.FishAudio.FishAudio;
 using STranslate.Plugin.Tts.FishAudio.Presentation;
 using STranslate.Plugin.Tts.FishAudio.Runtime;
 using STranslate.Plugin.Tts.FishAudio.View;
 using STranslate.Plugin.Tts.FishAudio.ViewModel;
+using System.IO;
+using System.Text.Json;
 using System.Windows.Controls;
 
 namespace STranslate.Plugin.Tts.FishAudio.Lifecycle;
@@ -17,6 +20,7 @@ internal sealed class PluginInitializationCoordinator : IDisposable
     private readonly Action<long>? _initializationGenerationDeclared;
     private readonly Action? _startupSettingsRevisionPublished;
     private readonly Action<long>? _initializationPublished;
+    private readonly VoiceMetadataCache? _voiceMetadataCache;
     private Control? _settingUi;
     private InitializationState? _initializationState;
     private long _initializationGeneration;
@@ -25,12 +29,14 @@ internal sealed class PluginInitializationCoordinator : IDisposable
         Func<IPluginContext, Settings, SettingsWriteLease, StartupCreditRefreshCycle, SettingsViewModel> viewModelFactory,
         Action? startupSettingsRevisionPublished = null,
         Action<long>? initializationGenerationDeclared = null,
-        Action<long>? initializationPublished = null)
+        Action<long>? initializationPublished = null,
+        VoiceMetadataCache? voiceMetadataCache = null)
     {
         _viewModelFactory = viewModelFactory;
         _startupSettingsRevisionPublished = startupSettingsRevisionPublished;
         _initializationGenerationDeclared = initializationGenerationDeclared;
         _initializationPublished = initializationPublished;
+        _voiceMetadataCache = voiceMetadataCache;
     }
 
     internal long InitializationGeneration
@@ -369,6 +375,8 @@ internal sealed class PluginInitializationCoordinator : IDisposable
             return;
         }
 
+        using var favoriteStore = _voiceMetadataCache is null ? null : new FavoriteVoiceStore(context.MetaData?.PluginSettingsDirectoryPath);
+        var membership = ReadFavoriteMembership(favoriteStore, requestedVoiceId);
         try
         {
             var model = await FishAudioApi.GetModelAsync(context, FishAudioApi.MetadataApiKey(requestedApiKey), requestedVoiceId, cancellationToken);
@@ -410,12 +418,61 @@ internal sealed class PluginInitializationCoordinator : IDisposable
                 return;
             }
 
+            if (_voiceMetadataCache is { } metadataCache && string.Equals(model.Id, requestedVoiceId, StringComparison.Ordinal)
+                && VoiceDiscoveryCoordinator.IsSelectableVoice(model))
+            {
+                // Serialize with initialization replacement and retirement before acquiring the write lease.
+                lock (_persistenceGate)
+                {
+                    SettingsStore.TryExecuteWithWriteLease(settings, settingsWriteLease, () =>
+                    {
+                        if (cancellationToken.IsCancellationRequested
+                            || !IsCurrentSettingsRevision(identity, settingsRevision, settings, settingsWriteLease))
+                            return;
+
+                        var current = SettingsStore.CaptureSnapshot(settings);
+                        if (!string.Equals(current.VoiceId, requestedVoiceId, StringComparison.Ordinal)
+                            || !string.Equals(current.ApiKey, requestedApiKey, StringComparison.Ordinal)
+                            || !ReferenceEquals(current.CredentialIdentity, requestedCredentialIdentity))
+                            return;
+
+                        var metadata = VoiceMetadata.FromModel(model);
+                        var observation = metadataCache.Put(metadata, VoiceMetadataCache.CredentialScope(requestedApiKey), notify: false);
+                        if (metadata.IsKnownNonPublic && membership is not null)
+                            RevokeFavoriteSnapshot(favoriteStore!, requestedVoiceId, membership, observation.Sequence);
+                    });
+                }
+            }
             if (TryGetCurrentViewModel(identity, out var viewModel))
                 viewModel?.ApplyRefreshedCachedVoice(requestedVoiceId, cached, requestedApiKey, requestedCredentialIdentity);
         }
         catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
         {
             context.Logger?.LogWarning("Startup voice refresh failed ({ErrorType})", ex.GetType().Name);
+        }
+    }
+
+    private static object? ReadFavoriteMembership(FavoriteVoiceStore? store, string voiceId)
+    {
+        try
+        {
+            return store?.ReadState(includeMetadata: false).Memberships.GetValueOrDefault(voiceId);
+        }
+        catch (Exception exception) when (exception is IOException or InvalidDataException or UnauthorizedAccessException or JsonException or InvalidOperationException)
+        {
+            return null;
+        }
+    }
+
+    private static void RevokeFavoriteSnapshot(FavoriteVoiceStore store, string voiceId, object membership, long observationSequence)
+    {
+        try
+        {
+            store.UpdateSnapshots([new(voiceId, membership, null, observationSequence)]);
+        }
+        catch (Exception exception) when (exception is IOException or InvalidDataException or UnauthorizedAccessException or JsonException or InvalidOperationException)
+        {
+            // Favorite persistence is optional during selected-voice startup refresh.
         }
     }
 
@@ -471,6 +528,18 @@ internal sealed class PluginInitializationCoordinator : IDisposable
         return leaseIsActive && isCurrent;
     }
 
+    private bool IsCurrentSettingsRevision(object identity, long settingsRevision, Settings settings, SettingsWriteLease settingsWriteLease)
+    {
+        lock (_stateGate)
+        {
+            return _initializationState is { } state
+                && ReferenceEquals(state.Identity, identity)
+                && ReferenceEquals(state.Settings, settings)
+                && state.SettingsWriteLease == settingsWriteLease
+                && state.SettingsRevision == settingsRevision;
+        }
+    }
+
     private bool TrySaveStartupSettings(
         object identity,
         long settingsRevision,
@@ -481,17 +550,8 @@ internal sealed class PluginInitializationCoordinator : IDisposable
     {
         lock (_persistenceGate)
         {
-            lock (_stateGate)
-            {
-                var state = _initializationState;
-                if (!ReferenceEquals(state?.Identity, identity)
-                    || !ReferenceEquals(state.Settings, settings)
-                    || state.SettingsWriteLease != settingsWriteLease
-                    || state.SettingsRevision != settingsRevision)
-                {
-                    return false;
-                }
-            }
+            if (!IsCurrentSettingsRevision(identity, settingsRevision, settings, settingsWriteLease))
+                return false;
 
             try
             {
