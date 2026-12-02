@@ -2,9 +2,11 @@
 
 Reviewed against official cloud documentation on 2026-10-20. These references cover the plugin's seven API surfaces. A **documented** statement describes the official contract; an **observed** statement describes a dated captured response; an **inference** is a local implementation conclusion; an **unverified** statement requires additional evidence. Cloud contracts take precedence over similarly named self-hosted Fish Speech schemas.
 
+For provider changes after the initial review, see [Fish Audio updates from 2026-10-25 through 2026-12-02](provider-changes-2026-12-02.md).
+
 | Surface | Reference | Real-call coverage plan | Account effect |
 | --- | --- | --- | --- |
-| `GET /model` | [Voice list](voices-list.md) | Default page, title search, anonymous/dummy/key authentication observations | Reads visible voices. |
+| `GET /model` | [Voice list](voices-list.md) | Default page, keyword search, anonymous/dummy/key authentication observations | Reads visible voices. |
 | `GET /model/{id}` | [Voice detail](voices-detail.md) | Two returned IDs and a nonexistent ID | Reads a visible voice. |
 | `GET /wallet/self/api-credit` | [API credit](wallet-credit.md) | Valid key and omitted key | Reads the current account's balance. |
 | API-returned resource `GET` | [Preview assets](preview-assets.md) | Full/range samples from list and detail plus cover | Retrieves existing media. |
@@ -22,7 +24,7 @@ Shared details are collected in [native request fields](tts-fields.md) and [audi
 
 | Finding | Practical use | Decision for this revision |
 | --- | --- | --- |
-| [Engine catalog](engine-catalog.md) lists inference IDs but omits Drama 3 and has no ability rank. | Maintainer discovery and reviewed mapping to native short IDs. | Maintain the plugin's [explicit model list](../specs/settings-and-model-policy.md) independently of the catalog order. |
+| [Engine catalog](engine-catalog.md) lists inference IDs but omits Drama 3 and has no ability rank. | Maintainer discovery and reviewed mapping to native short IDs. | Maintain the plugin's [explicit model list](../specs/settings-and-model-policy.md) independently of the catalog order. Keep the probe's separate cost controls and require endpoint and billing evidence before adding a model. |
 | [Voice pagination](voices-list.md) includes window/approximate-total metadata. | Bound browsing by server window and `has_more`, and use search for a narrower set. | Preserve metadata; avoid an unbounded page loop based on `total` alone. |
 | [`language`](tts-fields.md) affects normalization and future timestamp alignment. | Correct readings for dates, numbers, and units when text language is known. | Omit for automatic detection now; UI language cannot stand in for text language. |
 | [`quality-guard`](tts-fields.md) is backend-dependent. | Candidate for a future quality-priority option. | Report only; effect, latency, backend availability, and cost implications are not established by this probe. |

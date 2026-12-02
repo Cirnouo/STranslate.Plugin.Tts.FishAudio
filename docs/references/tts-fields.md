@@ -16,7 +16,7 @@ This is a compact field report for the shared HTTP body and ordinary WS `start.r
 | `temperature`, `top_p` | Both default 0.7, range 0–1. | Omitted by probe. |
 | `chunk_length` | Integer 100–300, default 300; text segment size. | Explicit 100. It is not a WS transport frame size. |
 | `min_chunk_length` | Integer 0–100, default 50; minimum characters before a split. | Omitted by probe. |
-| `latency` | `normal` (default), `balanced`, `low`; quality/latency tradeoff. | Explicit `balanced`; no fixed delay guarantee. |
+| `latency` | `normal`, `balanced`, `low`. Native HTTP and ordinary WS use `balanced` when the field is omitted. | The plugin sends its selected value explicitly and defaults to `normal`. The probe explicitly sets `balanced`. No fixed delay is guaranteed. |
 | `condition_on_previous_chunks` | Default true; previous audio as consistency context. | Shared schema; Drama 3-specific behavior is unverified. |
 | `max_new_tokens` | Default 1024; maximum audio tokens per text chunk. | Not an input text-length limit. |
 | `repetition_penalty` | Default 1.2; discourages repeated audio patterns. | Omitted by probe. |

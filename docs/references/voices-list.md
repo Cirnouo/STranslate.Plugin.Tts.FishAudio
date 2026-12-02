@@ -6,11 +6,12 @@
 | --- | --- |
 | `page_size` | Integer 1–100, default 10. |
 | `page_number` | Integer at least 1, default 1. |
-| `title` | Optional title search. |
+| `title` | Optional search term across a voice's title, description and tags. With `self=true`, matches title only. |
 | `sort_by` | `score` (default), `task_count`, or `created_at`. |
 | `language` | Optional `array<string> \| string \| null` language filter; absent/null means no language filter. |
 | `tag`, `title_language` | Optional filters; preserve the schema's accepted representation. |
-| `self` | Default false; true selects the active workspace's voices. |
+| `self` | Default false. When true, limits results to the active workspace's voices. |
+| `visibility` | Optional `public`, `unlist`, `private` or null. Applies only when `self=true`. |
 | `author_id` | Public-author filter, ignored with `self=true`. |
 | `licensed` | Default false; true selects licensed voices, ignored with `self=true`. |
 
@@ -20,11 +21,13 @@ Dated evidence distinguishes these cases: the [authenticated default response](.
 
 In the current native schema `samples` is an array of `SampleEntity`; each item requires four strings: `title`, `text`, `task_id`, and **`audio`**. The existing plugin shape `samples[].audio: string` remains valid. There is no documented migration to `audio.url` or a required synthesis request for preview. See [preview assets](preview-assets.md) for URL retrieval and expiration concerns. The schema permits an empty sample array.
 
-The probe records `voices-anonymous`, `public-voices-default`, `public-voices-search`, and optional `*-voices-page-2` / `*-voices-no-result`; authenticated equivalents repeat visible-list behavior with the supplied key. List responses provide actual IDs used by [detail](voices-detail.md) and synthesis cases. A title search may validly return zero results. The unlikely no-result keyword is not a server guarantee of emptiness; the actual body establishes that outcome. See the [evidence index](../evidences/2026-10-20/manifest.json) for statuses and bodies.
+The probe records `voices-anonymous`, `public-voices-default`, `public-voices-search`, and optional `*-voices-page-2` / `*-voices-no-result`; authenticated equivalents repeat visible-list behavior with the supplied key. List responses provide actual IDs used by [detail](voices-detail.md) and synthesis cases. A keyword search may validly return zero results. The unlikely no-result keyword is not a server guarantee of emptiness; the actual body establishes that outcome. See the [evidence index](../evidences/2026-10-20/manifest.json) for statuses and bodies.
 
 All cases read existing data. No `self=true` account enumeration, mutation, generated sample, or paid engine is needed to test the public voice picker contract.
 
 ## Search options: contract and bounded observations
+
+The plugin sends the public search term in `title` and omits `self` and `visibility`. The provider's October 29 and November 22 OpenAPI revisions document workspace visibility and keyword matching respectively. The revisions establish the public contract wording. Matching and ranking are server-owned. [October 29 schema revision](https://github.com/fishaudio/docs/commit/60d5d757161839923bb46c1f09bce287d4eb1d16) · [November 22 schema revision](https://github.com/fishaudio/docs/commit/0b43d12ee3cba166bac60ceac3a706352dc493e4)
 
 The [pinned official OpenAPI schema](https://github.com/fishaudio/docs/blob/9e9b9e8b1a23a08c2105f4ad7e609dcb723a3bd1/api-reference/openapi.json) documents the three `sort_by` values and `language` as `array<string> | string | null`, with no enum or array-length limit. It does not document a sort-direction parameter, tie order or a numeric `score` field/formula. The plugin explicitly sends one selected sort and omits the language parameter for All. Specific selections use repeated keys, for example `language=en&language=zh`, in preset order in one GET. Its presets are `en`, `zh`, `de`, `ja`, `fr`, `es`, `ko`, `ar`, `ru` and `pt`; these UI presets are not a provider capability whitelist.
 
