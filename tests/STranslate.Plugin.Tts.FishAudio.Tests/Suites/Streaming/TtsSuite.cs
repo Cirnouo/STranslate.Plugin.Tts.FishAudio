@@ -12,21 +12,21 @@ internal static class TtsSuite
         using var network = OverrideNetworkAvailability(true);
         var oldSettings = CreateTtsSettings(FishAudioModelPolicy.S2ProModel);
         var (oldService, oldHttp) = TestHttpServiceProxy.Create();
-        oldHttp.GetAsyncHandler = (url, _, _) => Task.FromResult(url.Contains("/wallet/") ? "{\"credit\":\"1.00\"}" : "{\"dateTime\":\"2026-07-23T00:00:00Z\"}");
+        oldHttp.GetAsyncHandler = (url, _, _) => Task.FromResult(url.Contains("/wallet/") ? "{\"credit\":\"1.00\"}" : throw new InvalidOperationException("Unexpected startup GET"));
         var session = new StreamingSessionDouble { Handler = (_, _, token) => Task.Delay(Timeout.InfiniteTimeSpan, token) };
         using var plugin = StreamingEntrySuite.CreatePlugin(() => session);
-        plugin.Init(CreateContext(settings: oldSettings, httpService: oldService), FishAudioModelPolicy.FreeModelCutoffUtc.AddDays(-1));
+        plugin.Init(CreateContext(settings: oldSettings, httpService: oldService));
         await plugin.PendingStartupTask.WaitAsync(RegressionExecution.Timeout);
         var oldVm = plugin.GetOrCreateSettingsViewModel();
         var newSettings = CreateTtsSettings(FishAudioModelPolicy.S1Model);
         newSettings.ApiKey = DraftKey;
         var (newService, newHttp) = TestHttpServiceProxy.Create();
-        newHttp.GetAsyncHandler = (url, _, _) => Task.FromResult(url.Contains("/wallet/") ? "{\"credit\":\"2.00\"}" : "{\"dateTime\":\"2026-07-23T00:00:00Z\"}");
+        newHttp.GetAsyncHandler = (url, _, _) => Task.FromResult(url.Contains("/wallet/") ? "{\"credit\":\"2.00\"}" : throw new InvalidOperationException("Unexpected startup GET"));
         var loadEntered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var releaseLoad = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var newContext = CreateContext(settings: newSettings, httpService: newService);
         ((ContextProxy)(object)newContext).OnLoad = () => { loadEntered.TrySetResult(); releaseLoad.Task.WaitAsync(RegressionExecution.Timeout).GetAwaiter().GetResult(); };
-        var replacement = Task.Run(() => plugin.Init(newContext, FishAudioModelPolicy.FreeModelCutoffUtc.AddDays(-1)));
+        var replacement = Task.Run(() => plugin.Init(newContext));
         await loadEntered.Task.WaitAsync(RegressionExecution.Timeout);
         var playback = plugin.PlayAudioAsync("load-window snapshot");
         await session.Entered.Task.WaitAsync(RegressionExecution.Timeout);
@@ -48,10 +48,10 @@ internal static class TtsSuite
         using var network = OverrideNetworkAvailability(true);
         var oldLogger = new TestLogger();
         var (oldService, oldHttp) = TestHttpServiceProxy.Create();
-        oldHttp.GetAsyncHandler = (url, _, _) => Task.FromResult(url.Contains("/wallet/") ? "{\"credit\":\"1.00\"}" : "{\"dateTime\":\"2026-07-23T00:00:00Z\"}");
+        oldHttp.GetAsyncHandler = (url, _, _) => Task.FromResult(url.Contains("/wallet/") ? "{\"credit\":\"1.00\"}" : throw new InvalidOperationException("Unexpected startup GET"));
         var session = new StreamingSessionDouble { Handler = (_, _, token) => Task.Delay(Timeout.InfiniteTimeSpan, token) };
         using var plugin = StreamingEntrySuite.CreatePlugin(() => session);
-        plugin.Init(CreateContext(settings: CreateTtsSettings("s2-pro"), httpService: oldService, logger: oldLogger), FishAudioModelPolicy.FreeModelCutoffUtc.AddDays(-1));
+        plugin.Init(CreateContext(settings: CreateTtsSettings("s2-pro"), httpService: oldService, logger: oldLogger));
         await plugin.PendingStartupTask.WaitAsync(RegressionExecution.Timeout);
         var oldVm = plugin.GetOrCreateSettingsViewModel();
         var oldPlayback = plugin.PlayAudioAsync("snapshot test");
@@ -64,10 +64,10 @@ internal static class TtsSuite
         var creditRequests = 0;
         newHttp.GetAsyncHandler = (url, _, _) =>
         {
-            if (!url.Contains("/wallet/")) return Task.FromResult("{\"dateTime\":\"2026-07-23T00:00:00Z\"}");
+            if (!url.Contains("/wallet/")) throw new InvalidOperationException("Unexpected startup GET");
             ++creditRequests; creditEntered.TrySetResult(); return releaseCredit.Task;
         };
-        plugin.Init(CreateContext(settings: newSettings, httpService: newService, logger: newLogger), FishAudioModelPolicy.FreeModelCutoffUtc.AddDays(-1));
+        plugin.Init(CreateContext(settings: newSettings, httpService: newService, logger: newLogger));
         var newStartup = plugin.PendingStartupTask;
         var newVm = plugin.GetOrCreateSettingsViewModel();
         await creditEntered.Task.WaitAsync(RegressionExecution.Timeout);
@@ -110,6 +110,41 @@ internal static class TtsSuite
             AssertEqual(key.Length == 0 ? "STranslate_Plugin_Tts_FishAudio_ApiKey_Empty" : "STranslate_Plugin_Tts_FishAudio_ApiKey_InvalidFormat", snackbar.LastError, "Key preflight must retain its empty/malformed distinction");
             AssertEqual(0, session.Calls, "Invalid keys must never create a session");
         }
+    }
+
+    internal static async Task RetiredModelBlocksPlaybackUntilExplicitReplacementAsync()
+    {
+        const string retiredModel = "s2.1-pro-free";
+        using var network = OverrideNetworkAvailability(false);
+        var settings = new Settings { ApiKey = AppliedKey, SelectedModel = retiredModel };
+        var snackbar = new TestSnackbar();
+        var (httpService, http) = TestHttpServiceProxy.Create();
+        http.GetResponseJson = """{"credit":"1.00"}""";
+        var session = new StreamingSessionDouble();
+        var sessionCreations = 0;
+        using var plugin = StreamingEntrySuite.CreatePlugin(() =>
+        {
+            sessionCreations++;
+            return session;
+        });
+        var context = CreateContext(snackbar: snackbar, settings: settings, httpService: httpService);
+        plugin.Init(context);
+        await plugin.PendingStartupTask.WaitAsync(RegressionExecution.Timeout);
+        network.Set(true);
+
+        await plugin.PlayAudioAsync("offline model selection fixture");
+
+        AssertEqual("STranslate_Plugin_Tts_FishAudio_Model_Retired", snackbar.LastWarning, "Playback needs a localized instruction to select a supported model");
+        AssertEqual(0, sessionCreations, "The retired model must be rejected before creating even a replacement session");
+        AssertEqual(0, http.GetCallCount + http.PostAsBytesCallCount, "A retired selection must not start a network request");
+        AssertEqual(retiredModel, settings.SelectedModel, "Blocked playback must not replace the saved model");
+
+        plugin.GetOrCreateSettingsViewModel().SelectedAvailableModel = "s2-pro";
+        await plugin.PlayAudioAsync("offline model selection fixture");
+
+        AssertEqual(1, sessionCreations, "An explicit supported choice enables one session");
+        AssertEqual(1, session.Calls, "An accepted playback must not retry");
+        AssertEqual("s2-pro", session.Request!.Model, "The session must use the exact explicitly selected model");
     }
 
     internal static async Task PlayAudioWithFormattedKeyStreamsWithoutCreditValidationAsync()

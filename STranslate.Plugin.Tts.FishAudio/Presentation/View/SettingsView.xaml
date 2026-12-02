@@ -474,36 +474,6 @@
 
     <ikw:SimpleStackPanel Spacing="12">
 
-        <Border
-            Visibility="{Binding ShowS21ProFreePromo, Converter={StaticResource BtvConverter}}"
-            BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
-            BorderThickness="1"
-            CornerRadius="8"
-            ClipToBounds="True"
-            view:ActionCursor.IsAction="True"
-            MouseLeftButtonUp="S21ProFreePromoCard_MouseLeftButtonUp">
-            <Grid>
-                <Viewbox Stretch="Uniform" StretchDirection="DownOnly">
-                    <Image
-                        Width="1024"
-                        Height="540"
-                        Source="/STranslate.Plugin.Tts.FishAudio;component/s2-pro-free-promo.webp"
-                        Stretch="Fill" />
-                </Viewbox>
-                <Button
-                    HorizontalAlignment="Right"
-                    VerticalAlignment="Top"
-                    Margin="6"
-                    Padding="6"
-                    Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
-                    BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
-                    Command="{Binding DismissS21ProFreePromoCommand}"
-                    ToolTip="{DynamicResource STranslate_Plugin_Tts_FishAudio_Promo_Close}">
-                    <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="10" Text="&#xE711;" />
-                </Button>
-            </Grid>
-        </Border>
-
         <!-- ════════ 账户 ════════ -->
 
         <TextBlock
@@ -1251,10 +1221,11 @@
                 <TextBlock>
                     <TextBlock.Style>
                         <Style TargetType="TextBlock">
-                            <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Engine_Description_Paid}" />
+                            <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Engine_Description}" />
                             <Style.Triggers>
-                                <DataTrigger Binding="{Binding IsS21ProFreeAvailable}" Value="True">
-                                    <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Engine_Description_Free}" />
+                                <DataTrigger Binding="{Binding IsSelectedModelRetired}" Value="True">
+                                    <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Model_Retired}" />
+                                    <Setter Property="TextWrapping" Value="Wrap" />
                                 </DataTrigger>
                             </Style.Triggers>
                         </Style>
@@ -1264,7 +1235,7 @@
             <ui:SettingsCard.HeaderIcon>
                 <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.BrainCircuit_24_Regular}" />
             </ui:SettingsCard.HeaderIcon>
-            <ComboBox MinWidth="120" ItemsSource="{Binding Models}" SelectedItem="{Binding SelectedModel}" />
+            <ComboBox MinWidth="120" ItemsSource="{Binding Models}" SelectedItem="{Binding SelectedAvailableModel, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
         </ui:SettingsCard>
 
         <!-- ════════ 音频输出 ════════ -->

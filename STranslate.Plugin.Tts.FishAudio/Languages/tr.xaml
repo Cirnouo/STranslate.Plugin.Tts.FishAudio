@@ -46,10 +46,10 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_RandomVoice">Rastgele ses</sys:String>
 
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Engine">Sentez modeli</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Engine_Description">Önerilen model: S2-Pro; 80+ dil ve duygu etiketleri</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Engine_Description_Free">s2.1-pro-free, 2026-11-30 UTC günü sonuna kadar ücretsiz; 80+ dil ve duygu etiketleri</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Engine_Description_Paid">Önerilen model: s2.1-pro; 80+ dil ve duygu etiketleri</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Promo_Close">Tanıtımı kapat</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Engine_Description">Önerilen model: s2.1-pro; 80+ dil ve duygu etiketleri</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Retired">Ücretsiz model kullanımdan kaldırıldı. Devam etmek için desteklenen bir model seçin. Sentez API kredisi kullanır.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Unavailable">Ayarlardan desteklenen bir Fish Audio modeli seçin.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_SaveFailed">Sentez modeli kaydedilemedi.</sys:String>
 
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Speed">Hız</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Volume">Ses düzeyi</sys:String>

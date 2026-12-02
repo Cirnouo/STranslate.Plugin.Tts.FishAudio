@@ -7,13 +7,11 @@ using static TestAssertions;
 
 internal static class StreamingSettingsSuite
 {
-    private static readonly DateTimeOffset BeforeCutoff = new(2026, 10, 20, 0, 0, 0, TimeSpan.Zero);
-
     internal static void MissingConfigurationLoadsPcm()
     {
         var context = CreateContext();
         ((ContextProxy)context).LoadSettings = () => null!;
-        var settings = SettingsStore.Load(context, BeforeCutoff, out _);
+        var settings = SettingsStore.Load(context, out _);
         AssertEqual(2, settings.SchemaVersion, "Missing configuration starts at schema 2");
         AssertEqual("pcm", settings.AudioFormat, "Missing configuration starts with PCM");
     }
@@ -64,7 +62,7 @@ internal static class StreamingSettingsSuite
             var settings = Read(json);
             AssertEqual(true, settings.IsReadOnly, "Unknown or duplicated schemas are read-only");
             var context = CreateContext(settings: settings);
-            _ = SettingsStore.Load(context, BeforeCutoff);
+            _ = SettingsStore.Load(context, DateTimeOffset.UnixEpoch);
             SettingsStore.Save(context, settings);
             AssertEqual(0, ((ContextProxy)context).SaveCount, "Read-only settings never overwrite host storage");
         }
@@ -108,7 +106,7 @@ internal static class StreamingSettingsSuite
         var storage = CreatePopulatedSettings();
         var baseline = JsonSerializer.Serialize(storage);
         var context = CreateContext(settings: storage);
-        var candidate = SettingsStore.Load(context, BeforeCutoff, out var lease);
+        var candidate = SettingsStore.Load(context, out var lease);
         AssertEqual(baseline, JsonSerializer.Serialize(candidate), "Initialization clone includes every setting");
         candidate.AudioFormat = "pcm";
         ((ContextProxy)context).OnSave = () => throw new InvalidOperationException("Expected save failure");
@@ -142,26 +140,26 @@ internal static class StreamingSettingsSuite
 
     internal static void ModelOrderDefaultsAndSavedChoicesStayIndependent()
     {
-        AssertEnumerableEqual(new[] { "s2.1-pro-free", "drama-3", "s2.1-pro", "s2-pro", "s1" }, FishAudioModelPolicy.GetAvailableModels(BeforeCutoff), "Free precedes capability groups");
-        AssertEnumerableEqual(new[] { "drama-3", "s2.1-pro", "s2-pro", "s1" }, FishAudioModelPolicy.GetAvailableModels(FishAudioModelPolicy.FreeModelCutoffUtc), "Cutoff removes only expired free option");
-        AssertEqual("s2.1-pro-free", FishAudioModelPolicy.GetDefaultModel(BeforeCutoff), "Free remains pre-cutoff default");
-        AssertEqual("s2.1-pro", FishAudioModelPolicy.GetDefaultModel(FishAudioModelPolicy.FreeModelCutoffUtc), "S2.1 remains post-cutoff default independent of ranking");
+        AssertEnumerableEqual(new[] { "drama-3", "s2.1-pro", "s2-pro", "s1" }, FishAudioModelPolicy.AvailableModels, "The model list keeps the established order");
+        AssertEqual("s2.1-pro", new Settings().SelectedModel, "New settings default to S2.1 independently of list order");
         foreach (var model in new[] { "drama-3", "s2.1-pro", "s2-pro", "s1" })
         {
             var settings = new Settings { SelectedModel = model };
-            AssertEqual(false, SettingsNormalizer.NormalizeSelectedModel(settings, FishAudioModelPolicy.FreeModelCutoffUtc), "Valid saved choice remains unchanged");
+            AssertEqual(false, SettingsNormalizer.NormalizeSelectedModel(settings, DateTimeOffset.UnixEpoch), "Valid saved choice remains unchanged");
             AssertEqual(model, settings.SelectedModel, "Model ranking never replaces saved choice");
         }
         AssertEqual(false, FishAudioModelPolicy.SupportsNormalizeLoudness("drama-3"), "Drama normalization stays unavailable until its effect is officially confirmed");
         AssertEqual(false, FishAudioModelPolicy.SupportsNormalizeLoudness("s1"), "S1 remains unsupported");
-        AssertEqual(true, FishAudioModelPolicy.SupportsNormalizeLoudness("s2-pro"), "Existing S2 capability remains supported");
+        AssertEqual(true, FishAudioModelPolicy.SupportsNormalizeLoudness("s2-pro"), "S2 Pro retains loudness normalization");
+        AssertEqual(true, FishAudioModelPolicy.SupportsNormalizeLoudness("s2.1-pro"), "S2.1 Pro retains loudness normalization");
+        AssertEqual(false, FishAudioModelPolicy.SupportsNormalizeLoudness("s2.1-pro-free"), "Retired models are not supported for loudness normalization");
     }
 
     internal static void ViewModelFormatAndModelTogglesPreserveSettings()
     {
         var settings = CreatePopulatedSettings();
         var context = CreateContext(settings: settings, pluginCacheDirectoryPath: CreateTempDirectory());
-        using var vm = new SettingsViewModel(context, settings, BeforeCutoff);
+        using var vm = new SettingsViewModel(context, settings, DateTimeOffset.UnixEpoch);
         AssertEqual(0, ((ContextProxy)context).SaveCount, "Constructing view model does not write settings");
         AssertEqual(true, vm.IsMp3BitrateEnabled, "MP3 enables bitrate control");
         vm.AudioFormat = "pcm";
@@ -172,8 +170,7 @@ internal static class StreamingSettingsSuite
         vm.SelectedModel = "drama-3";
         AssertEqual(false, vm.IsNormalizeLoudnessEnabled, "Drama disables loudness switch");
         AssertEqual(true, vm.NormalizeLoudness, "Unsupported model retains stored loudness preference");
-        vm.ApplyAvailableModels(FishAudioModelPolicy.FreeModelCutoffUtc);
-        AssertEqual("drama-3", vm.SelectedModel, "Refreshing ranked choices preserves Drama selection");
+        AssertEqual("drama-3", settings.SelectedModel, "The selected Drama model persists independently of format changes");
         AssertEqual(true, vm.IsApiKeyInputEnabled, "Format changes preserve API key lock behavior");
     }
 
@@ -185,7 +182,7 @@ internal static class StreamingSettingsSuite
         foreach (var locale in UiLocales.All)
         {
             var document = XDocument.Load(FindRepoFile($"STranslate.Plugin.Tts.FishAudio/Languages/{locale}.xaml"));
-            foreach (var suffix in new[] { "Format_Description", "Streaming_Failed" })
+            foreach (var suffix in new[] { "Format_Description", "Streaming_Failed", "Model_Retired", "Model_Unavailable", "Model_SaveFailed" })
                 AssertEqual(true, document.Root!.Elements().Any(e => (string?)e.Attribute(x + "Key") == "STranslate_Plugin_Tts_FishAudio_" + suffix && !string.IsNullOrWhiteSpace(e.Value)), $"{locale} translates {suffix}");
         }
     }
@@ -198,7 +195,6 @@ internal static class StreamingSettingsSuite
         AudioFormat = "mp3",
         Mp3Bitrate = 64, Speed = 1.25, Volume = -1.3, NormalizeLoudness = true,
         Temperature = 0.4, TopP = 0.8, Latency = "low", Normalize = true, ConditionOnPreviousChunks = false,
-        IsS21ProFreePromoDismissed = true,
         CachedVoice = new CachedVoiceInfo { Title = "Saved voice", Description = "Description", CoverImage = "", AuthorName = "Author", TaskCount = 42, SampleAudioUrl = null },
     };
 }

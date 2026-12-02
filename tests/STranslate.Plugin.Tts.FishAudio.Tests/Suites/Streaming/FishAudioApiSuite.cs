@@ -19,7 +19,7 @@ internal static class FishAudioApiSuite
 {
     internal static async Task PostTtsRequestHonorsModelSpecificProsodyAndTimeoutAsync()
     {
-        foreach (var model in new[] { FishAudioModelPolicy.S21ProFreeModel, FishAudioModelPolicy.S21ProModel, FishAudioModelPolicy.S2ProModel })
+        foreach (var model in new[] { FishAudioModelPolicy.S21ProModel, FishAudioModelPolicy.S2ProModel })
         {
             var supportedSettings = CreateTtsSettings(model);
             var (supportedHttpService, supportedHttp) = TestHttpServiceProxy.Create();
@@ -74,5 +74,27 @@ internal static class FishAudioApiSuite
         AssertEqual(false, prosody.ContainsKey("normalize_loudness"), "s1 TTS request should omit unsupported normalize_loudness");
         AssertEqual(1.25, prosody["speed"], "s1 TTS request should still include speed");
         AssertEqual(-2.5, prosody["volume"], "s1 TTS request should still include volume");
+    }
+
+    internal static async Task PostTtsRejectsUnavailableModelsBeforeHttpAsync()
+    {
+        foreach (var model in new[] { "s2.1-pro-free", "S2.1-PRO", "", "unknown" })
+        {
+            var settings = CreateTtsSettings(model);
+            var (httpService, http) = TestHttpServiceProxy.Create();
+            var context = CreateContext(settings: settings, httpService: httpService);
+            InvalidOperationException? failure = null;
+            try
+            {
+                await FishAudioApi.PostTtsAsync(context, settings, "offline fixture", CancellationToken.None);
+            }
+            catch (InvalidOperationException exception)
+            {
+                failure = exception;
+            }
+
+            AssertEqual(true, failure is not null, "Unavailable models must fail locally");
+            AssertEqual(0, http.PostAsBytesCallCount, "The HTTP builder must not send unsupported model headers");
+        }
     }
 }

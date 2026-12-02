@@ -30,7 +30,6 @@ public sealed class SettingsJsonConverter : JsonConverter<Settings>
         writer.WriteBoolean(nameof(Settings.ConditionOnPreviousChunks), value.ConditionOnPreviousChunks);
         writer.WritePropertyName(nameof(Settings.CachedVoice));
         JsonSerializer.Serialize(writer, value.CachedVoice, options);
-        writer.WriteBoolean(nameof(Settings.IsS21ProFreePromoDismissed), value.IsS21ProFreePromoDismissed);
         writer.WriteEndObject();
     }
 }

@@ -51,11 +51,11 @@ internal static class StartupCreditSuite
         http.GetAsyncHandler = (url, _, _) => Task.FromResult(
             url.Contains("/wallet/self/api-credit", StringComparison.Ordinal)
                 ? "{\"credit\":\"12.34\"}"
-                : "{\"dateTime\":\"2026-07-23T00:00:00Z\"}");
+                : throw new InvalidOperationException("Unexpected startup GET"));
         var context = CreateContext(settings: settings, httpService: httpService);
         var plugin = new Main();
 
-        plugin.Init(context, FishAudioModelPolicy.FreeModelCutoffUtc.AddDays(-1));
+        plugin.Init(context);
         await plugin.PendingStartupTask.WaitAsync(RegressionExecution.Timeout);
 
         AssertEqual(
@@ -68,7 +68,7 @@ internal static class StartupCreditSuite
             "Startup credit refresh should send Authorization headers");
         AssertEqual($"Bearer {AppliedKey}", headers["Authorization"], "Startup credit refresh should use the API Key snapshot");
 
-        plugin.Init(context, FishAudioModelPolicy.FreeModelCutoffUtc.AddDays(-1));
+        plugin.Init(context);
         await plugin.PendingStartupTask.WaitAsync(RegressionExecution.Timeout);
 
         AssertEqual(
@@ -85,10 +85,10 @@ internal static class StartupCreditSuite
         http.GetAsyncHandler = (url, _, _) => Task.FromResult(
             url.Contains("/wallet/self/api-credit", StringComparison.Ordinal)
                 ? "{\"credit\":\"23.45\"}"
-                : "{\"dateTime\":\"2026-07-23T00:00:00Z\"}");
+                : throw new InvalidOperationException("Unexpected startup GET"));
         var plugin = new Main();
 
-        plugin.Init(CreateContext(settings: settings, httpService: httpService), FishAudioModelPolicy.FreeModelCutoffUtc.AddDays(-1));
+        plugin.Init(CreateContext(settings: settings, httpService: httpService));
         await plugin.PendingStartupTask.WaitAsync(RegressionExecution.Timeout);
         var viewModel = plugin.GetOrCreateSettingsViewModel();
 
@@ -112,11 +112,11 @@ internal static class StartupCreditSuite
                 return releaseCredit.Task;
             }
 
-            return Task.FromResult("{\"dateTime\":\"2026-07-23T00:00:00Z\"}");
+            throw new InvalidOperationException("Unexpected startup GET");
         };
         var plugin = new Main();
 
-        plugin.Init(CreateContext(settings: settings, httpService: httpService), FishAudioModelPolicy.FreeModelCutoffUtc.AddDays(-1));
+        plugin.Init(CreateContext(settings: settings, httpService: httpService));
         await creditStarted.Task.WaitAsync(RegressionExecution.Timeout);
         AssertEqual(false, plugin.PendingStartupTask.IsCompleted, "Main.Init should return without waiting for startup credit refresh");
 
@@ -147,12 +147,11 @@ internal static class StartupCreditSuite
         http.GetAsyncHandler = (url, _, _) =>
             url.Contains("/wallet/self/api-credit", StringComparison.Ordinal)
                 ? Task.FromException<string>(new TimeoutException($"request failed for {AppliedKey}"))
-                : Task.FromResult("{\"dateTime\":\"2026-07-23T00:00:00Z\"}");
+                : throw new InvalidOperationException("Unexpected startup GET");
         var plugin = new Main();
 
         plugin.Init(
-            CreateContext(snackbar, settings, httpService, logger: logger),
-            FishAudioModelPolicy.FreeModelCutoffUtc.AddDays(-1));
+            CreateContext(snackbar, settings, httpService, logger: logger));
         await plugin.PendingStartupTask.WaitAsync(RegressionExecution.Timeout);
         var viewModel = plugin.GetOrCreateSettingsViewModel();
 
@@ -171,10 +170,10 @@ internal static class StartupCreditSuite
         http.GetAsyncHandler = (url, _, _) => Task.FromResult(
             url.Contains("/wallet/self/api-credit", StringComparison.Ordinal)
                 ? "{\"credit\":null}"
-                : "{\"dateTime\":\"2026-07-23T00:00:00Z\"}");
+                : throw new InvalidOperationException("Unexpected startup GET"));
         var plugin = new Main();
 
-        plugin.Init(CreateContext(settings: settings, httpService: httpService), FishAudioModelPolicy.FreeModelCutoffUtc.AddDays(-1));
+        plugin.Init(CreateContext(settings: settings, httpService: httpService));
         await plugin.PendingStartupTask.WaitAsync(RegressionExecution.Timeout);
         var viewModel = plugin.GetOrCreateSettingsViewModel();
 
@@ -190,9 +189,9 @@ internal static class StartupCreditSuite
         http.GetAsyncHandler = (url, _, _) =>
             url.Contains("/wallet/self/api-credit", StringComparison.Ordinal)
                 ? releaseCredit.Task
-                : Task.FromResult("{\"dateTime\":\"2026-07-23T00:00:00Z\"}");
+                : throw new InvalidOperationException("Unexpected startup GET");
         var plugin = new Main();
-        plugin.Init(CreateContext(settings: settings, httpService: httpService), FishAudioModelPolicy.FreeModelCutoffUtc.AddDays(-1));
+        plugin.Init(CreateContext(settings: settings, httpService: httpService));
         var viewModel = plugin.GetOrCreateSettingsViewModel();
 
         viewModel.ApiKey = DraftKey;
@@ -213,9 +212,9 @@ internal static class StartupCreditSuite
         oldHttp.GetAsyncHandler = (url, _, _) =>
             url.Contains("/wallet/self/api-credit", StringComparison.Ordinal)
                 ? releaseOldCredit.Task
-                : Task.FromResult("{\"dateTime\":\"2026-07-23T00:00:00Z\"}");
+                : throw new InvalidOperationException("Unexpected startup GET");
         var plugin = new Main();
-        plugin.Init(CreateContext(settings: settings, httpService: oldHttpService), FishAudioModelPolicy.FreeModelCutoffUtc.AddDays(-1));
+        plugin.Init(CreateContext(settings: settings, httpService: oldHttpService));
         var oldStartupTask = plugin.PendingStartupTask;
         var oldViewModel = plugin.GetOrCreateSettingsViewModel();
 
@@ -223,8 +222,8 @@ internal static class StartupCreditSuite
         newHttp.GetAsyncHandler = (url, _, _) => Task.FromResult(
             url.Contains("/wallet/self/api-credit", StringComparison.Ordinal)
                 ? "{\"credit\":\"56.78\"}"
-                : "{\"dateTime\":\"2026-07-23T00:00:00Z\"}");
-        plugin.Init(CreateContext(settings: settings, httpService: newHttpService), FishAudioModelPolicy.FreeModelCutoffUtc.AddDays(-1));
+                : throw new InvalidOperationException("Unexpected startup GET"));
+        plugin.Init(CreateContext(settings: settings, httpService: newHttpService));
         await plugin.PendingStartupTask.WaitAsync(RegressionExecution.Timeout);
         var newViewModel = plugin.GetOrCreateSettingsViewModel();
         AssertEqual(false, ReferenceEquals(oldViewModel, newViewModel), "Reinitialization should replace the old settings ViewModel");
@@ -248,9 +247,9 @@ internal static class StartupCreditSuite
         oldHttp.GetAsyncHandler = (url, _, _) =>
             url.Contains("/wallet/self/api-credit", StringComparison.Ordinal)
                 ? releaseOldCredit.Task
-                : Task.FromResult("{\"dateTime\":\"2026-07-23T00:00:00Z\"}");
+                : throw new InvalidOperationException("Unexpected startup GET");
         var plugin = new Main();
-        plugin.Init(CreateContext(settings: settings, httpService: oldHttpService), FishAudioModelPolicy.FreeModelCutoffUtc.AddDays(-1));
+        plugin.Init(CreateContext(settings: settings, httpService: oldHttpService));
         var oldStartupTask = plugin.PendingStartupTask;
         var oldViewModel = plugin.GetOrCreateSettingsViewModel();
 
@@ -258,11 +257,11 @@ internal static class StartupCreditSuite
         newHttp.GetAsyncHandler = (url, _, _) =>
             url.Contains("/wallet/self/api-credit", StringComparison.Ordinal)
                 ? Task.FromException<string>(new TimeoutException("new startup credit failed"))
-                : Task.FromResult("{\"dateTime\":\"2026-07-23T00:00:00Z\"}");
+                : throw new InvalidOperationException("Unexpected startup GET");
         var newContext = CreateContext(settings: settings, httpService: newHttpService);
         ((ContextProxy)(object)newContext).OnLoad = () => releaseOldCredit.SetResult("{\"credit\":\"99.99\"}");
 
-        plugin.Init(newContext, FishAudioModelPolicy.FreeModelCutoffUtc.AddDays(-1));
+        plugin.Init(newContext);
         await oldStartupTask.WaitAsync(RegressionExecution.Timeout);
         await plugin.PendingStartupTask.WaitAsync(RegressionExecution.Timeout);
         var newViewModel = plugin.GetOrCreateSettingsViewModel();
@@ -281,13 +280,13 @@ internal static class StartupCreditSuite
         http.GetAsyncHandler = (url, _, cancellationToken) =>
         {
             if (!url.Contains("/wallet/self/api-credit", StringComparison.Ordinal))
-                return Task.FromResult("{\"dateTime\":\"2026-07-23T00:00:00Z\"}");
+                throw new InvalidOperationException("Unexpected startup GET");
 
             cancellationToken.Register(() => releaseCredit.SetResult("{\"credit\":\"67.89\"}"));
             return releaseCredit.Task;
         };
         var plugin = new Main();
-        plugin.Init(CreateContext(settings: settings, httpService: httpService), FishAudioModelPolicy.FreeModelCutoffUtc.AddDays(-1));
+        plugin.Init(CreateContext(settings: settings, httpService: httpService));
         var viewModel = plugin.GetOrCreateSettingsViewModel();
 
         plugin.Dispose();
@@ -308,7 +307,7 @@ internal static class StartupCreditSuite
         oldHttp.GetAsyncHandler = (url, _, _) =>
             url.Contains("/wallet/self/api-credit", StringComparison.Ordinal)
                 ? releaseOldCredit.Task
-                : Task.FromResult("{\"dateTime\":\"2026-07-23T00:00:00Z\"}");
+                : throw new InvalidOperationException("Unexpected startup GET");
         var plugin = new Main(
             (context, settings, settingsWriteLease, startupCreditRefreshCycle) =>
                 new SettingsViewModel(
@@ -327,8 +326,7 @@ internal static class StartupCreditSuite
                 releasePublicationWindow.Task.WaitAsync(RegressionExecution.Timeout).GetAwaiter().GetResult();
             });
         plugin.Init(
-            CreateContext(settings: new Settings { ApiKey = AppliedKey }, httpService: oldHttpService),
-            FishAudioModelPolicy.FreeModelCutoffUtc.AddDays(-1));
+            CreateContext(settings: new Settings { ApiKey = AppliedKey }, httpService: oldHttpService));
         var oldStartupTask = plugin.PendingStartupTask;
         var oldViewModel = plugin.GetOrCreateSettingsViewModel();
 
@@ -337,11 +335,10 @@ internal static class StartupCreditSuite
         newHttp.GetAsyncHandler = (url, _, _) =>
             url.Contains("/wallet/self/api-credit", StringComparison.Ordinal)
                 ? releaseNewCredit.Task
-                : Task.FromResult("{\"dateTime\":\"2026-07-23T00:00:00Z\"}");
+                : throw new InvalidOperationException("Unexpected startup GET");
         var reinitializeTask = Task.Run(() =>
             plugin.Init(
-                CreateContext(settings: new Settings { ApiKey = DraftKey }, httpService: newHttpService),
-                FishAudioModelPolicy.FreeModelCutoffUtc.AddDays(-1)));
+                CreateContext(settings: new Settings { ApiKey = DraftKey }, httpService: newHttpService)));
         await replacementPublished.Task.WaitAsync(RegressionExecution.Timeout);
 
         releaseOldCredit.SetResult("{\"credit\":\"99.99\"}");

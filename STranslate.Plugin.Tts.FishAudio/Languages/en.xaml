@@ -46,10 +46,10 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_RandomVoice">Random Voice</sys:String>
 
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Engine">Synthesis Model</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Engine_Description">S2-Pro recommended, 80+ languages with emotion markup</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Engine_Description_Free">s2.1-pro-free is free for a limited time through 2026-11-30 UTC, with 80+ languages and emotion tags</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Engine_Description_Paid">s2.1-pro recommended, with 80+ languages and emotion tags</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Promo_Close">Close promo</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Engine_Description">s2.1-pro recommended, with 80+ languages and emotion tags</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Retired">The free model has retired. Choose a supported model to continue. Synthesis uses API credits.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Unavailable">Choose a supported Fish Audio model in settings.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_SaveFailed">Could not save the synthesis model.</sys:String>
 
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Speed">Speed</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Volume">Volume</sys:String>

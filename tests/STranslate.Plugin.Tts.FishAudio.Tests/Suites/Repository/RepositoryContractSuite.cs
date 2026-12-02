@@ -122,18 +122,12 @@ internal static class RepositoryContractSuite
                 $"1.1.1 changelog should record net change: {expectedChange}");
         }
 
-        foreach (var decisionNumber in new[] { 44, 45 })
-        {
-            var decision = File.ReadAllText(FindRepoFile(Path.Combine(
-                "docs", "adr", "current", $"DD-{decisionNumber:D3}.md")));
-            AssertEqual(
-                true,
-                decision.Contains($"# DD-{decisionNumber:D3}:", StringComparison.Ordinal),
-                $"Current design decisions should contain DD-{decisionNumber:D3}");
-        }
+        var dd044Content = File.ReadAllText(FindRepoFile(Path.Combine("docs", "adr", "current", "DD-044.md")));
+        AssertEqual(true, dd044Content.Contains("# DD-044:", StringComparison.Ordinal), "Current design decisions should retain DD-044");
 
-        var dd045Content = File.ReadAllText(FindRepoFile(Path.Combine("docs", "adr", "current", "DD-045.md")));
-        AssertEqual(true, dd045Content.Contains("2026-12-01T00:00:00Z", StringComparison.Ordinal), "DD-045 should own the current free-model cutoff");
+        var dd045Content = File.ReadAllText(FindRepoFile(Path.Combine("docs", "adr", "history", "DD-045.md")));
+        AssertEqual(true, dd045Content.Contains("# DD-045:", StringComparison.Ordinal), "Historical design decisions should retain DD-045");
+        AssertEqual(true, dd045Content.Contains("2026-12-01T00:00:00Z", StringComparison.Ordinal), "Historical DD-045 should retain the extended free-model cutoff");
         AssertEqual(true, dd045Content.Contains("2026-11-30", StringComparison.Ordinal), "DD-045 should identify the last free UTC day");
         AssertEqual(true, dd045Content.Contains("DD-036", StringComparison.Ordinal), "DD-045 should identify the superseded cutoff decision");
     }
@@ -196,7 +190,7 @@ internal static class RepositoryContractSuite
         AssertEqual(
             true,
             dd031Content.Contains("DD-045", StringComparison.Ordinal),
-            "DD-031 should identify DD-045 as the latest cutoff extension");
+            "DD-031 should retain the historical extension link");
         AssertEqual(
             true,
             dd036Content.Contains("2026-09-01T00:00:00Z", StringComparison.Ordinal),
@@ -322,66 +316,5 @@ internal static class RepositoryContractSuite
                 readme.Contains("（UTC 全日可用）", StringComparison.Ordinal),
                 $"{relativePath} should omit the verbose UTC all-day note from the free-model tip");
         }
-    }
-
-    internal static void FreeModelDeadlineDocumentationIsConsistent()
-    {
-        const string staleFreeDate = "2026-08-31";
-        const string lastFreeDate = "2026-11-30";
-        const string cutoffDate = "2026-12-01";
-
-        foreach (var relativePath in new[]
-                 {
-                     "README.md",
-                     "README.en.md",
-                     "README.zh-TW.md",
-                     "README.ja.md",
-                     "README.ko.md",
-                 })
-        {
-            var readme = File.ReadAllText(FindRepoFile(relativePath));
-            AssertEqual(true, readme.Contains(lastFreeDate, StringComparison.Ordinal), $"{relativePath} should use the November 30 free-model deadline");
-            var guidePath = Path.Combine("docs", "user-guide", Path.GetFileName(relativePath));
-            var guide = File.ReadAllText(FindRepoFile(guidePath));
-            // Guides use readable local dates; overviews keep their ISO date.
-            var guideCutoff = Path.GetFileName(relativePath) switch
-            {
-                "README.en.md" => "1 December 2026",
-                "README.ja.md" => "2026年12月1日",
-                "README.ko.md" => "2026년 12월 1일",
-                _ => cutoffDate,
-            };
-            AssertEqual(true, guide.Contains(guideCutoff, StringComparison.Ordinal), $"{guidePath} should identify the December 1 cutoff");
-            AssertEqual(false, readme.Contains(staleFreeDate, StringComparison.Ordinal), $"{relativePath} should not retain the August 31 free-model deadline");
-        }
-
-        foreach (var locale in UiLocales.All)
-        {
-            var xaml = File.ReadAllText(FindRepoFile(Path.Combine(
-                "STranslate.Plugin.Tts.FishAudio",
-                "Languages",
-                $"{locale}.xaml")));
-            var freeDescriptionMatch = Regex.Match(
-                xaml,
-                "<sys:String x:Key=\"STranslate_Plugin_Tts_FishAudio_Engine_Description_Free\">(?<text>.*?)</sys:String>",
-                RegexOptions.CultureInvariant);
-
-            AssertEqual(true, freeDescriptionMatch.Success, $"{locale} should define the free-model description");
-            var freeDescription = freeDescriptionMatch.Groups["text"].Value;
-            AssertEqual(true, freeDescription.Contains(lastFreeDate, StringComparison.Ordinal), $"{locale} free-model description should use the November 30 deadline");
-            AssertEqual(true, freeDescription.Contains("UTC", StringComparison.Ordinal), $"{locale} free-model description should identify the deadline as UTC");
-            AssertEqual(false, freeDescription.Contains(staleFreeDate, StringComparison.Ordinal), $"{locale} free-model description should not retain the August 31 deadline");
-        }
-
-        var apiDocumentation = File.ReadAllText(FindRepoFile(Path.Combine("docs", "references", "engine-catalog.md")));
-        AssertEqual(true, apiDocumentation.Contains(lastFreeDate, StringComparison.Ordinal), "TTS API documentation should use the November 30 free-model deadline");
-        AssertEqual(true, apiDocumentation.Contains($"{cutoffDate}T00:00:00Z", StringComparison.Ordinal), "TTS API documentation should use the exact December 1 UTC cutoff");
-        AssertEqual(false, apiDocumentation.Contains(staleFreeDate, StringComparison.Ordinal), "TTS API documentation should not retain the August 31 free-model deadline");
-
-        var changelog = File.ReadAllText(FindRepoFile("CHANGELOG.md"));
-        AssertEqual(
-            true,
-            changelog.Contains("从 2026-08-31 延长至 2026-11-30", StringComparison.Ordinal),
-            "1.1.1 changelog should explicitly record both the old and extended free-model deadlines");
     }
 }

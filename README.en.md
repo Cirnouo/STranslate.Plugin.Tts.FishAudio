@@ -15,13 +15,13 @@
 > [!TIP]
 > Sign up with a `.edu` email and complete student verification to apply for free student credits. [Apply](https://fish.audio/students/)
 
-> [!TIP]
-> S2.1 Pro is free through **2026-11-30 UTC**. Select `s2.1-pro-free` in the plugin. [Promotion details](https://fish.audio/blog/s2-1-pro-free-api/)
+> [!IMPORTANT]
+> The plugin has removed `s2.1-pro-free`. If you used it before upgrading, choose an available synthesis model in the plugin settings before reading aloud.
 
 > [!IMPORTANT]
 > S1 retires on **December 31, 2026**. After that date, API requests using model `s1` will be served by S2.1 Pro at the same price. Switch to `s2.1-pro` before then. [Official details](https://docs.fish.audio/api-reference/endpoint/websocket/tts-live)
 
-Eligibility and promotion conditions are subject to the official Fish Audio pages.
+Fish Audio determines student credit eligibility.
 
 ## Features
 
@@ -62,7 +62,7 @@ Detailed guidance covers installation, first setup, voice selection, every setti
 
 **Q: Does it charge if I don't set a voice?**
 
-A: Charging depends on the selected synthesis model. Fish Audio uses a random voice when none is set; paid models still consume API credits, while free models follow the official promotion conditions.
+A: Fish Audio uses a random voice when none is set. Synthesis still uses API credits at the selected model's rate.
 
 **Q: Does preview playback charge credits?**
 

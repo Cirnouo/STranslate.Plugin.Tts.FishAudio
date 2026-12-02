@@ -407,7 +407,6 @@ internal static class LegacyRegressionSelectors
         if (selector == "--ui-locale-contract-tests")
         {
             RepositoryContractSuite.UiLocalesHaveCompleteResourcesAndMetadata();
-            RepositoryContractSuite.FreeModelDeadlineDocumentationIsConsistent();
             PresentationContractSuite.TranslatedReadmesMatchCurrentSourceAndControlNames();
             PresentationContractSuite.SettingsViewShowsPersistentCreditPlaceholder();
             PresentationContractSuite.LanguageResourcesMatchApiKeyRollback();

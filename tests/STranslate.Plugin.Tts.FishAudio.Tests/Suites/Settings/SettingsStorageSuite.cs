@@ -213,7 +213,7 @@ internal static class SettingsStorageSuite
         var context = CreateContext(settings: settings);
         var proxy = (ContextProxy)(object)context;
 
-        SettingsStore.Load(context, FishAudioModelPolicy.FreeModelCutoffUtc.AddTicks(-1));
+        SettingsStore.Load(context, DateTimeOffset.UnixEpoch);
 
         AssertEqual(SettingsSchema.Current, settings.SchemaVersion, "Wrong-type SchemaVersion should default through legacy migration to current");
         AssertEqual(false, settings.IsReadOnly, "A single wrong-type SchemaVersion should not make settings read-only");
@@ -241,7 +241,7 @@ internal static class SettingsStorageSuite
         var context = CreateContext(settings: settings);
         var proxy = (ContextProxy)(object)context;
 
-        var loaded = SettingsStore.Load(context, FishAudioModelPolicy.FreeModelCutoffUtc.AddTicks(-1));
+        var loaded = SettingsStore.Load(context, DateTimeOffset.UnixEpoch);
         var canonicalJson = JsonSerializer.Serialize(loaded);
 
         AssertEqual(1, proxy.SaveCount, "Supported settings with legacy or unknown properties should be canonically saved once");
@@ -249,6 +249,30 @@ internal static class SettingsStorageSuite
         AssertEqual(false, canonicalJson.Contains("CachedModel", StringComparison.Ordinal), "Canonical settings should drop CachedModel");
         AssertEqual(false, canonicalJson.Contains("DeletedTopLevel", StringComparison.Ordinal), "Canonical settings should drop unknown top-level properties");
         AssertEqual(false, canonicalJson.Contains("AuthorAvatar", StringComparison.Ordinal), "Canonical settings should drop deleted cached voice properties");
+    }
+
+    internal static void RetiredModelSurvivesCanonicalSettingsCleanup()
+    {
+        const string retiredModel = "s2.1-pro-free";
+        foreach (var schema in new[] { 0, 1, 2 })
+        {
+            var settings = DeserializeSettings($$"""
+                {"SchemaVersion":{{schema}},"SelectedModel":"s2.1-pro-free","IsS21ProFreePromoDismissed":true}
+                """);
+            var context = CreateContext(settings: settings);
+            var storage = (ContextProxy)(object)context;
+            string? savedJson = null;
+            storage.SaveSettings = value => savedJson = JsonSerializer.Serialize(value);
+
+            var loaded = SettingsStore.Load(context, DateTimeOffset.UnixEpoch);
+
+            AssertEqual(retiredModel, loaded.SelectedModel, "Retired settings retain their exact saved model");
+            AssertEqual(1, storage.SaveCount, "The obsolete promo preference is removed in a single canonical save");
+            AssertEqual(false, savedJson!.Contains("IsS21ProFreePromoDismissed", StringComparison.Ordinal), "Canonical settings omit obsolete promo preferences");
+            var reopened = DeserializeSettings(savedJson);
+            AssertEqual(retiredModel, reopened.SelectedModel, "Reopening persisted settings must still require a model choice");
+            AssertEqual(false, reopened.NeedsCanonicalSave, "Canonical cleanup completes on the first save");
+        }
     }
 
     internal static void NumericSettingsNormalizeRangesAndGranularity()
@@ -264,7 +288,7 @@ internal static class SettingsStorageSuite
             TopP = 0.726,
         };
 
-        AssertEqual(true, SettingsNormalizer.Normalize(settings, FishAudioModelPolicy.FreeModelCutoffUtc), "Invalid or over-precision structured settings should normalize");
+        AssertEqual(true, SettingsNormalizer.Normalize(settings, DateTimeOffset.UnixEpoch), "Invalid or over-precision structured settings should normalize");
         AssertEqual(FishAudioModelPolicy.S21ProModel, settings.SelectedModel, "Unavailable model should normalize through runtime policy");
         AssertEqual(Settings.DefaultLatency, settings.Latency, "Invalid latency should normalize to default");
         AssertEqual(Settings.DefaultMp3Bitrate, settings.Mp3Bitrate, "Invalid bitrate should normalize to default");
@@ -277,7 +301,7 @@ internal static class SettingsStorageSuite
         settings.Volume = double.PositiveInfinity;
         settings.Temperature = -0.01;
         settings.TopP = 1.01;
-        SettingsNormalizer.Normalize(settings, FishAudioModelPolicy.FreeModelCutoffUtc);
+        SettingsNormalizer.Normalize(settings, DateTimeOffset.UnixEpoch);
 
         AssertEqual(Settings.DefaultSpeed, settings.Speed, "Non-finite speed should normalize to default");
         AssertEqual(Settings.DefaultVolume, settings.Volume, "Non-finite volume should normalize to default");
@@ -300,7 +324,7 @@ internal static class SettingsStorageSuite
         var context = CreateContext(settings: settings);
         var proxy = (ContextProxy)(object)context;
 
-        SettingsStore.Load(context, FishAudioModelPolicy.FreeModelCutoffUtc.AddTicks(-1));
+        SettingsStore.Load(context, DateTimeOffset.UnixEpoch);
 
         AssertEqual("", settings.ApiKey, "A duplicated ordinary field should use only that field's default");
         AssertEqual("eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee", settings.VoiceId, "A neighboring non-duplicate field should remain unchanged");
@@ -324,7 +348,7 @@ internal static class SettingsStorageSuite
         var duplicateContext = CreateContext(settings: duplicate, logger: duplicateLogger);
         var duplicateProxy = (ContextProxy)(object)duplicateContext;
 
-        var loadedDuplicate = SettingsStore.Load(duplicateContext, FishAudioModelPolicy.FreeModelCutoffUtc.AddTicks(-1));
+        var loadedDuplicate = SettingsStore.Load(duplicateContext, DateTimeOffset.UnixEpoch);
         SettingsStore.Save(duplicateContext, loadedDuplicate);
 
         AssertEqual(true, loadedDuplicate.IsReadOnly, "Duplicate SchemaVersion should make settings read-only");
@@ -345,7 +369,7 @@ internal static class SettingsStorageSuite
         var futureContext = CreateContext(settings: future, logger: futureLogger);
         var futureProxy = (ContextProxy)(object)futureContext;
 
-        var loadedFuture = SettingsStore.Load(futureContext, FishAudioModelPolicy.FreeModelCutoffUtc.AddTicks(-1));
+        var loadedFuture = SettingsStore.Load(futureContext, DateTimeOffset.UnixEpoch);
         SettingsStore.Save(futureContext, loadedFuture);
 
         AssertEqual(99, loadedFuture.SchemaVersion, "Future schema number should be retained in memory");
@@ -381,7 +405,6 @@ internal static class SettingsStorageSuite
                 TaskCount = 77,
                 SampleAudioUrl = "https://platform.r2.fish.audio/round-trip.mp3",
             },
-            IsS21ProFreePromoDismissed = true,
         };
 
         var roundTripped = DeserializeSettings(JsonSerializer.Serialize(original));
@@ -400,7 +423,6 @@ internal static class SettingsStorageSuite
         AssertEqual(original.Mp3Bitrate, roundTripped.Mp3Bitrate, "Current round trip should preserve bitrate");
         AssertEqual(original.ConditionOnPreviousChunks, roundTripped.ConditionOnPreviousChunks, "Current round trip should preserve context setting");
         AssertEqual(original.CachedVoice?.Title, roundTripped.CachedVoice?.Title, "Current round trip should preserve cached voice metadata");
-        AssertEqual(original.IsS21ProFreePromoDismissed, roundTripped.IsS21ProFreePromoDismissed, "Current round trip should preserve promo dismissal");
     }
 
     internal static void ProductionUsesSettingsStoreForContextStorage()

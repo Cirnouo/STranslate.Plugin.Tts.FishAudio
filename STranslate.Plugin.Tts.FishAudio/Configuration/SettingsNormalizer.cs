@@ -7,9 +7,11 @@ public static class SettingsNormalizer
     public static IReadOnlyList<int> Mp3Bitrates { get; } = [64, 128, 192];
     public static IReadOnlyList<string> AudioFormats { get; } = ["pcm", "mp3"];
 
-    public static bool Normalize(Settings settings, DateTimeOffset nowUtc)
+    public static bool Normalize(Settings settings, DateTimeOffset nowUtc) => Normalize(settings);
+
+    internal static bool Normalize(Settings settings)
     {
-        var changed = NormalizeSelectedModel(settings, nowUtc);
+        var changed = NormalizeSelectedModel(settings);
 
         if (!AudioFormats.Contains(settings.AudioFormat, StringComparer.Ordinal))
         {
@@ -51,17 +53,18 @@ public static class SettingsNormalizer
         return Math.Max(MinimumTopP, value);
     }
 
-    public static bool NormalizeSelectedModel(Settings settings, DateTimeOffset nowUtc)
+    public static bool NormalizeSelectedModel(Settings settings, DateTimeOffset nowUtc) =>
+        NormalizeSelectedModel(settings);
+
+    private static bool NormalizeSelectedModel(Settings settings)
     {
-        if (!NeedsSelectedModelNormalization(settings, nowUtc))
+        // Keep the saved retired choice until an explicit selection authorizes a paid model.
+        if (FishAudioModelPolicy.IsSupported(settings.SelectedModel) || FishAudioModelPolicy.IsRetired(settings.SelectedModel))
             return false;
 
-        settings.SelectedModel = FishAudioModelPolicy.GetDefaultModel(nowUtc);
+        settings.SelectedModel = FishAudioModelPolicy.DefaultModel;
         return true;
     }
-
-    internal static bool NeedsSelectedModelNormalization(Settings settings, DateTimeOffset nowUtc) =>
-        !FishAudioModelPolicy.GetAvailableModels(nowUtc).Contains(settings.SelectedModel, StringComparer.Ordinal);
 
     internal static double RoundToPrecision(decimal value, int decimalPlaces)
     {

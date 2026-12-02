@@ -127,7 +127,7 @@ internal static class ApiKeyCompatibilitySuite
                     await viewModel!.RefreshCreditSilentlyAsync();
                     break;
                 case RequestPath.StartupCredit:
-                    plugin.Init(context, FishAudioModelPolicy.FreeModelCutoffUtc.AddDays(-1));
+                    plugin.Init(context);
                     await plugin.PendingStartupTask.WaitAsync(RegressionExecution.Timeout);
                     break;
             }

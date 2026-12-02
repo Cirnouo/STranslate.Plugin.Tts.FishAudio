@@ -86,7 +86,7 @@ internal sealed class NativeStreamingTtsSession : IStreamingTtsSession
                 activity.ReportStage(StreamingStage.Drained);
             }, state, token);
             var sender = GuardAsync(() => SendAsync(request, source, state, token), state, token);
-            var watchdog = GuardAsync(() => WatchAsync(request, state, token), state, token);
+            var watchdog = GuardAsync(() => WatchAsync(state, token), state, token);
             await Task.WhenAll(receiver, audio, sender, watchdog).ConfigureAwait(false);
             state.Failure?.Throw();
             token.ThrowIfCancellationRequested();
@@ -104,18 +104,18 @@ internal sealed class NativeStreamingTtsSession : IStreamingTtsSession
         }
     }
 
-    private void ValidateRequest(SynthesisRequest request)
+    private static void ValidateRequest(SynthesisRequest request)
     {
         ValidateModel(request);
         if (request.AudioFormat is not "pcm" and not "mp3")
             throw new InvalidOperationException("The Fish Audio streaming audio format is unsupported.");
     }
 
-    private void ValidateModel(SynthesisRequest request)
+    private static void ValidateModel(SynthesisRequest request)
     {
         // The provider silently selects a paid default for a missing or unknown model.
         // Exact policy membership is therefore a pre-connection invariant, never a fallback.
-        if (!FishAudioModelPolicy.GetAvailableModels(_clock.GetUtcNow()).Contains(request.Model, StringComparer.Ordinal))
+        if (!FishAudioModelPolicy.IsSupported(request.Model))
             throw new InvalidOperationException("The selected Fish Audio streaming model is unavailable.");
     }
 
@@ -135,7 +135,6 @@ internal sealed class NativeStreamingTtsSession : IStreamingTtsSession
         async ValueTask Send(ReadOnlyMemory<byte> message)
         {
             token.ThrowIfCancellationRequested();
-            ValidateModel(request); // A long free session cannot cross the UTC cutoff.
             try { await state.Socket.SendBinaryAsync(message, token).ConfigureAwait(false); }
             catch (Exception) when (token.IsCancellationRequested) { throw new OperationCanceledException(token); }
         }
@@ -215,12 +214,11 @@ internal sealed class NativeStreamingTtsSession : IStreamingTtsSession
         }
     }
 
-    private async Task WatchAsync(SynthesisRequest request, SessionState state, CancellationToken token)
+    private async Task WatchAsync(SessionState state, CancellationToken token)
     {
         while (!state.Finished.Task.IsCompleted)
         {
             token.ThrowIfCancellationRequested();
-            ValidateModel(request);
             if (!state.Activity.FirstPlayablePcm.IsCompletedSuccessfully
                 && _clock.GetElapsedTime(state.ConnectedAt) >= TimeSpan.FromSeconds(120))
                 throw new TimeoutException("Fish Audio streaming produced no playable PCM within 120 seconds.");

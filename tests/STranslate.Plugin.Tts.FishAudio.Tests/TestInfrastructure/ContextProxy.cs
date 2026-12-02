@@ -176,6 +176,5 @@ internal sealed class SharedSettingsBackingStore
                 TaskCount = settings.CachedVoice.TaskCount,
                 SampleAudioUrl = settings.CachedVoice.SampleAudioUrl,
             },
-        IsS21ProFreePromoDismissed = settings.IsS21ProFreePromoDismissed,
     };
 }

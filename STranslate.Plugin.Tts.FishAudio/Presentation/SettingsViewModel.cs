@@ -70,19 +70,23 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     public partial string VoiceId { get; set; }
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsNormalizeLoudnessEnabled))]
-    public partial string SelectedModel { get; set; }
+    public string SelectedModel
+    {
+        get => _settings.SelectedModel;
+        set => SelectSynthesisModel(value);
+    }
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowS21ProFreePromo))]
-    public partial bool IsS21ProFreeAvailable { get; set; }
+    public string? SelectedAvailableModel
+    {
+        get => FishAudioModelPolicy.IsSupported(SelectedModel) ? SelectedModel : null;
+        set
+        {
+            if (value is not null)
+                SelectSynthesisModel(value);
+        }
+    }
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowS21ProFreePromo))]
-    public partial bool IsS21ProFreePromoDismissed { get; set; }
-
-    public bool ShowS21ProFreePromo => IsS21ProFreeAvailable && !IsS21ProFreePromoDismissed;
+    public bool IsSelectedModelRetired => FishAudioModelPolicy.IsRetired(SelectedModel);
 
     // ── 已选声音展示 ──
 
@@ -295,7 +299,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
 
     // ── 静态选项 ──
 
-    public IReadOnlyList<string> Models { get; private set; }
+    public IReadOnlyList<string> Models => FishAudioModelPolicy.AvailableModels;
     public static IReadOnlyList<string> Latencies { get; } = SettingsNormalizer.Latencies;
     public static IReadOnlyList<int> Mp3Bitrates { get; } = SettingsNormalizer.Mp3Bitrates;
     public static IReadOnlyList<string> AudioFormats { get; } = SettingsNormalizer.AudioFormats;
@@ -341,9 +345,6 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
             },
             RunOnUiThread,
             () => _isDisposed);
-        var modelPolicyTime = nowUtc ?? FishAudioClock.LocalUtcNow();
-        Models = FishAudioModelPolicy.GetAvailableModels(modelPolicyTime);
-        IsS21ProFreeAvailable = FishAudioModelPolicy.IsS21ProFreeAvailable(modelPolicyTime);
         _previewPlayback = new PreviewPlaybackController(
             context.Logger,
             ApplyPreviewPlaybackState,
@@ -402,8 +403,6 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
 
         ApiKey = settings.ApiKey;
         VoiceId = settings.VoiceId;
-        SelectedModel = settings.SelectedModel;
-        IsS21ProFreePromoDismissed = settings.IsS21ProFreePromoDismissed;
         Speed = settings.Speed;
         Volume = settings.Volume;
         NormalizeLoudness = settings.NormalizeLoudness;
@@ -520,32 +519,6 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
 
     // ── 选择模式切换 ──
 
-    internal void ApplyAvailableModels(DateTimeOffset nowUtc)
-    {
-        RunOnUiThread(() =>
-        {
-            if (_isDisposed)
-                return;
-
-            Models = FishAudioModelPolicy.GetAvailableModels(nowUtc);
-            OnPropertyChanged(nameof(Models));
-            IsS21ProFreeAvailable = FishAudioModelPolicy.IsS21ProFreeAvailable(nowUtc);
-
-            if (!Models.Contains(SelectedModel, StringComparer.Ordinal))
-            {
-                _suppressSettingsSave = true;
-                try
-                {
-                    SelectedModel = FishAudioModelPolicy.GetDefaultModel(nowUtc);
-                }
-                finally
-                {
-                    _suppressSettingsSave = false;
-                }
-            }
-        });
-    }
-
     internal static CachedVoiceInfo CreateCachedVoiceInfo(ModelEntity model) =>
         VoiceDiscoveryCoordinator.CreateCachedVoiceInfo(model);
 
@@ -579,23 +552,6 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
 
             ApplyCachedVoice(cached);
         });
-    }
-
-    // ── 限时推广 ──
-
-    [RelayCommand]
-    private void DismissS21ProFreePromo()
-    {
-        IsS21ProFreePromoDismissed = true;
-    }
-
-    [RelayCommand]
-    private void UseS21ProFreePromo()
-    {
-        if (!IsS21ProFreeAvailable)
-            return;
-
-        SelectedModel = FishAudioModelPolicy.S21ProFreeModel;
     }
 
     [RelayCommand]
@@ -898,7 +854,6 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
                 _previewRefreshCoordinator.CancelDisplayPreviewOperation();
                 updateSettings = settings => settings.VoiceId = VoiceId;
                 break;
-            case nameof(SelectedModel): updateSettings = settings => settings.SelectedModel = SelectedModel; break;
             case nameof(Speed): updateSettings = settings => settings.Speed = Speed; break;
             case nameof(Volume): updateSettings = settings => settings.Volume = Volume; break;
             case nameof(NormalizeLoudness): updateSettings = settings => settings.NormalizeLoudness = NormalizeLoudness; break;
@@ -909,12 +864,59 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
             case nameof(AudioFormat): updateSettings = settings => settings.AudioFormat = AudioFormat; break;
             case nameof(Mp3Bitrate): updateSettings = settings => settings.Mp3Bitrate = Mp3Bitrate; break;
             case nameof(ConditionOnPreviousChunks): updateSettings = settings => settings.ConditionOnPreviousChunks = ConditionOnPreviousChunks; break;
-            case nameof(IsS21ProFreePromoDismissed): updateSettings = settings => settings.IsS21ProFreePromoDismissed = IsS21ProFreePromoDismissed; break;
             default: return;
         }
 
         if (!_suppressSettingsSave)
             UpdateSettingsAndSave(updateSettings);
+    }
+
+    private void SelectSynthesisModel(string model)
+    {
+        if (_isDisposed || !FishAudioModelPolicy.IsSupported(model) || model == SelectedModel)
+            return;
+
+        var previous = SelectedModel;
+        var saved = false;
+        try
+        {
+            saved = !_settings.IsReadOnly && UpdateSettingsAndSave(settings => settings.SelectedModel = model);
+        }
+        catch (Exception exception)
+        {
+            if (_settingsWriteLease is null)
+                _settings.SelectedModel = previous;
+            _context.Logger?.LogWarning("Fish Audio could not save the synthesis model ({ErrorType})", exception.GetType().Name);
+        }
+
+        if (_isDisposed)
+            return;
+        if (!saved)
+        {
+            RestoreModelSelection();
+            return;
+        }
+
+        OnPropertyChanged(nameof(SelectedModel));
+        OnPropertyChanged(nameof(SelectedAvailableModel));
+        OnPropertyChanged(nameof(IsSelectedModelRetired));
+        OnPropertyChanged(nameof(IsNormalizeLoudnessEnabled));
+    }
+
+    private void RestoreModelSelection()
+    {
+        var dispatcher = System.Windows.Threading.Dispatcher.FromThread(Thread.CurrentThread);
+        if (dispatcher is null)
+            OnPropertyChanged(nameof(SelectedAvailableModel));
+        else
+            // Restore after the ComboBox finishes publishing the rejected selection.
+            dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.DataBind,
+                new Action(() =>
+                {
+                    if (!_isDisposed)
+                        OnPropertyChanged(nameof(SelectedAvailableModel));
+                }));
+        _context.Snackbar.ShowError(_context.GetTranslation("STranslate_Plugin_Tts_FishAudio_Model_SaveFailed"));
     }
 
     private void RestoreApiKeyDraft(string apiKey)

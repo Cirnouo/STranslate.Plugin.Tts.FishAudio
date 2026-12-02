@@ -3,7 +3,6 @@ using STranslate.Plugin.Tts.FishAudio;
 using STranslate.Plugin.Tts.FishAudio.Caching;
 using STranslate.Plugin.Tts.FishAudio.Configuration;
 using STranslate.Plugin.Tts.FishAudio.FishAudio;
-using STranslate.Plugin.Tts.FishAudio.Runtime;
 using STranslate.Plugin.Tts.FishAudio.ViewModel;
 using static ContextProxy;
 using static RuntimeOverrideScopes;
@@ -157,14 +156,14 @@ internal static class CredentialDisplayPreservationSuite
         var context = CreateContext(settings: stored, httpService: service);
         using var plugin = new Main((owner, settings, lease, cycle) => new SettingsViewModel(owner, settings, null, null,
             startupCreditRefreshCycle: cycle, settingsWriteLease: lease, voiceMetadataCache: cache));
-        plugin.Init(context, FishAudioModelPolicy.FreeModelCutoffUtc.AddDays(-1));
+        plugin.Init(context);
         var first = plugin.GetOrCreateSettingsViewModel();
         AssertEqual(false, cache.TryGet(Id, out _, VoiceMetadataCache.CredentialScope("reinit-a")), "A persisted selected snapshot is display state, not an authenticated cache observation");
         first.VoiceIdInput = Id;
         await first.SubmitVoiceIdCommand.ExecuteAsync(null);
         first.ApiKey = "reinit-b";
         AssertEqual("Persisted display", stored.CachedVoice?.Title, "Accepted key persistence must retain the stored display for restart");
-        plugin.Init(context, FishAudioModelPolicy.FreeModelCutoffUtc.AddDays(-1));
+        plugin.Init(context);
         var replacement = plugin.GetOrCreateSettingsViewModel();
         AssertEqual("Persisted display", replacement.CachedVoiceTitle, "Reinitialization displays the preserved selected snapshot");
         AssertEqual(false, cache.TryGet(Id, out _, VoiceMetadataCache.CredentialScope("reinit-b")), "Constructing B cannot relabel A's persisted snapshot into B's cache partition");
@@ -221,7 +220,7 @@ internal static class CredentialDisplayPreservationSuite
             var (service, http) = TestHttpServiceProxy.Create();
             var context = CreateContext(settings: stored, httpService: service);
             var lease = default(SettingsWriteLease);
-            var settings = leased ? SettingsStore.Load(context, DateTimeOffset.UtcNow, out lease) : stored;
+            var settings = leased ? SettingsStore.Load(context, out lease) : stored;
             var cache = new VoiceMetadataCache();
             using var view = new SettingsViewModel(context, settings, null, null, voiceMetadataCache: cache,
                 settingsWriteLease: leased ? lease : null);
@@ -261,7 +260,7 @@ internal static class CredentialDisplayPreservationSuite
     {
         var stored = new Settings { ApiKey = "accepted-a", VoiceId = Id, CachedVoice = new() { Title = "Retained" } };
         var context = CreateContext(settings: stored);
-        var settings = SettingsStore.Load(context, DateTimeOffset.UtcNow, out var lease);
+        var settings = SettingsStore.Load(context, out var lease);
         using var view = new SettingsViewModel(context, settings, null, null, settingsWriteLease: lease);
         var firstIdentity = settings.CredentialIdentity;
         var snapshot = SettingsStore.CaptureSnapshot(settings);
@@ -307,7 +306,7 @@ internal static class CredentialDisplayPreservationSuite
         var response = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
         http.GetAsyncHandler = (url, _, _) =>
         {
-            if (url == FishAudioClock.TimeApiUrl) return Task.FromResult("{\"dateTime\":\"2026-07-23T00:00:00Z\"}");
+
             started.TrySetResult();
             return response.Task;
         };
@@ -321,7 +320,7 @@ internal static class CredentialDisplayPreservationSuite
             view.ApiKey = "startup-a";
         });
         var context = CreateContext(settings: stored, httpService: service);
-        plugin.Init(context, FishAudioModelPolicy.FreeModelCutoffUtc.AddDays(-1));
+        plugin.Init(context);
         view = plugin.GetOrCreateSettingsViewModel();
         await started.Task.WaitAsync(RegressionExecution.Timeout);
         var saves = ((ContextProxy)(object)context).SaveCount;

@@ -229,32 +229,5 @@ internal static class ArchitectureContractSuite
             "SettingsViewModel should no longer contain the VoiceSearchItem declaration");
     }
 
-    internal static void ApplyAvailableModelsUsesUiThreadInvoker()
-    {
-        var invoked = false;
-        var previous = SettingsViewModel.UiThreadInvokerOverride;
-        SettingsViewModel.UiThreadInvokerOverride = action =>
-        {
-            invoked = true;
-            action();
-        };
 
-        try
-        {
-            var settings = new Settings { SelectedModel = FishAudioModelPolicy.S21ProFreeModel };
-            var context = CreateContext(settings: settings);
-            var proxy = (ContextProxy)(object)context;
-            var viewModel = new SettingsViewModel(context, settings, FishAudioModelPolicy.FreeModelCutoffUtc.AddDays(-1));
-
-            viewModel.ApplyAvailableModels(FishAudioModelPolicy.FreeModelCutoffUtc);
-
-            AssertEqual(true, invoked, "ApplyAvailableModels should marshal binding updates through the UI invoker");
-            AssertEqual(FishAudioModelPolicy.S21ProModel, viewModel.SelectedModel, "ApplyAvailableModels should still normalize unavailable selected models");
-            AssertEqual(0, proxy.SaveCount, "ApplyAvailableModels should not trigger an extra settings save while syncing startup state");
-        }
-        finally
-        {
-            SettingsViewModel.UiThreadInvokerOverride = previous;
-        }
-    }
 }

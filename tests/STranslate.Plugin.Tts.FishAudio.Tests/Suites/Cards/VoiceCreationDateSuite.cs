@@ -84,7 +84,7 @@ internal static class VoiceCreationDateSuite
         }
         settings.CachedVoice = metadata.ToCachedVoice();
         var context = CreateContext(settings: settings);
-        var runtime = SettingsStore.Load(context, FishAudioModelPolicy.FreeModelCutoffUtc.AddDays(-1), out var lease);
+        var runtime = SettingsStore.Load(context, out var lease);
         AssertEqual(Date.ToUniversalTime(), runtime.CachedVoice!.CreatedAt, "Leased clone preserves date");
         runtime.CachedVoice.CreatedAt = Date.AddDays(1);
         ((ContextProxy)context).OnSave = () => throw new InvalidOperationException("Expected date save failure");

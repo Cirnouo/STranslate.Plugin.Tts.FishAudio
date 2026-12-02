@@ -70,7 +70,7 @@ internal static class VoiceSelectionToggleSuite
         File.WriteAllText(FilePath(directory), JsonSerializer.Serialize(new[] { Id(99) }));
         var storage = SelectedSettings();
         var context = CreateContext(settings: storage, pluginSettingsDirectoryPath: directory);
-        var runtime = SettingsStore.Load(context, DateTimeOffset.UtcNow, out var lease);
+        var runtime = SettingsStore.Load(context, out var lease);
         using var view = new SettingsViewModel(context, runtime, null, null, settingsWriteLease: lease);
         var current = view.FavoriteResults.Single();
         view.SearchResults = [new() { Id = Id(1), Title = "Other voice" }];

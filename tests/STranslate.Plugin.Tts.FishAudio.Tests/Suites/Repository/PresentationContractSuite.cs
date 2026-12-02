@@ -16,41 +16,6 @@ using static TestAssertions;
 
 internal static class PresentationContractSuite
 {
-    internal static void PromoStatePersistsDismissalAndUse()
-    {
-        var settings = new Settings();
-        var context = CreateContext(settings: settings);
-        var proxy = (ContextProxy)(object)context;
-        var viewModel = new SettingsViewModel(context, settings, nowUtc: FishAudioModelPolicy.FreeModelCutoffUtc.AddDays(-1));
-
-        AssertEqual(true, viewModel.ShowS21ProFreePromo, "Promo should be visible before cutoff when not dismissed");
-
-        viewModel.DismissS21ProFreePromoCommand.Execute(null);
-        AssertEqual(true, settings.IsS21ProFreePromoDismissed, "Dismiss promo should persist dismissal");
-        AssertEqual(false, viewModel.ShowS21ProFreePromo, "Dismiss promo should hide promo card");
-
-        settings = new Settings { SelectedModel = FishAudioModelPolicy.S1Model };
-        context = CreateContext(settings: settings);
-        proxy = (ContextProxy)(object)context;
-        viewModel = new SettingsViewModel(context, settings, nowUtc: FishAudioModelPolicy.FreeModelCutoffUtc.AddDays(-1));
-
-        viewModel.UseS21ProFreePromoCommand.Execute(null);
-        AssertEqual(FishAudioModelPolicy.S21ProFreeModel, settings.SelectedModel, "Using promo should select free model");
-        AssertEqual(false, settings.IsS21ProFreePromoDismissed, "Using promo should not persist dismissal");
-        AssertEqual(true, viewModel.ShowS21ProFreePromo, "Using promo should leave promo card visible");
-        AssertEqual(1, proxy.SaveCount, "Using promo should save the selected model once");
-
-        settings = new Settings();
-        viewModel = new SettingsViewModel(CreateContext(settings: settings), settings, nowUtc: FishAudioModelPolicy.FreeModelCutoffUtc);
-        AssertEqual(false, viewModel.ShowS21ProFreePromo, "Promo should be hidden at and after cutoff");
-
-        settings = new Settings { SelectedModel = FishAudioModelPolicy.S1Model };
-        viewModel = new SettingsViewModel(CreateContext(settings: settings), settings, nowUtc: FishAudioModelPolicy.FreeModelCutoffUtc.AddDays(-1));
-        AssertEqual(false, viewModel.IsNormalizeLoudnessEnabled, "Normalize loudness should remain visible but disabled for s1");
-        viewModel.SelectedModel = FishAudioModelPolicy.S2ProModel;
-        AssertEqual(true, viewModel.IsNormalizeLoudnessEnabled, "Normalize loudness should be enabled for s2-pro and newer models");
-    }
-
     internal static void SettingsViewRemovesApiKeyValidationUiAndUsesLatencyBars()
     {
         var xaml = File.ReadAllText(FindRepoFile(Path.Combine("STranslate.Plugin.Tts.FishAudio", "Presentation", "View", "SettingsView.xaml")));
@@ -101,33 +66,6 @@ internal static class PresentationContractSuite
         }
     }
 
-    internal static void SettingsViewIncludesS21PromoAndDynamicModelDescriptions()
-    {
-        var xaml = File.ReadAllText(FindRepoFile(Path.Combine("STranslate.Plugin.Tts.FishAudio", "Presentation", "View", "SettingsView.xaml")));
-
-        AssertEqual(true, xaml.Contains("s2-pro-free-promo.webp", StringComparison.Ordinal), "Settings view should use the local Fish Audio s2.1 promo image");
-        AssertEqual(false, xaml.Contains("media/blog-images/f614a042a9ac407890cad88d69abbf33", StringComparison.Ordinal), "Settings view should not load the promo image from the network");
-        var promoImageIndex = xaml.IndexOf("s2-pro-free-promo.webp", StringComparison.Ordinal);
-        var promoImageStart = xaml.LastIndexOf("<Image", promoImageIndex, StringComparison.Ordinal);
-        var promoImageEnd = xaml.IndexOf("/>", promoImageIndex, StringComparison.Ordinal);
-        AssertEqual(true, promoImageStart >= 0 && promoImageEnd > promoImageStart, "Promo image should be an Image element");
-        var promoImageXaml = xaml.Substring(promoImageStart, promoImageEnd - promoImageStart);
-        AssertEqual(true, promoImageXaml.Contains("Width=\"1024\"", StringComparison.Ordinal), "Promo placeholder should reserve the image width");
-        AssertEqual(true, promoImageXaml.Contains("Height=\"540\"", StringComparison.Ordinal), "Promo placeholder should reserve the image height");
-        AssertEqual(true, xaml.Contains("Stretch=\"Uniform\"", StringComparison.Ordinal), "Promo placeholder should preserve the image aspect ratio while resizing");
-        AssertEqual(true, xaml.Contains("ShowS21ProFreePromo", StringComparison.Ordinal), "Promo visibility should be bound to ViewModel state");
-        AssertEqual(true, xaml.Contains("S21ProFreePromoCard_MouseLeftButtonUp", StringComparison.Ordinal), "Promo card should route clicks to view-only code-behind behavior");
-        AssertEqual(true, xaml.Contains("DismissS21ProFreePromoCommand", StringComparison.Ordinal), "Promo card should expose a dismissal command");
-        AssertEqual(true, xaml.Contains("x:Name=\"SynthesisModelCard\"", StringComparison.Ordinal), "Synthesis model card should be named for scrolling/highlight behavior");
-        AssertEqual(false, xaml.Contains("Visibility=\"{Binding ShowNormalizeLoudness", StringComparison.Ordinal), "Normalize loudness card should not be hidden for s1");
-        AssertEqual(true, xaml.Contains("STranslate_Plugin_Tts_FishAudio_Engine_Description_Free", StringComparison.Ordinal), "Model description should have a free-period DynamicResource");
-        AssertEqual(true, xaml.Contains("STranslate_Plugin_Tts_FishAudio_Engine_Description_Paid", StringComparison.Ordinal), "Model description should have a post-cutoff DynamicResource");
-        AssertEqual(false, xaml.Contains("免费限时", StringComparison.Ordinal), "Persistent promo/model text should not be hard-coded in XAML");
-
-        var project = File.ReadAllText(FindRepoFile(Path.Combine("STranslate.Plugin.Tts.FishAudio", "STranslate.Plugin.Tts.FishAudio.csproj")));
-        AssertEqual(true, project.Contains("<Resource Include=\"s2-pro-free-promo.webp\" />", StringComparison.Ordinal), "Project should embed the local promo image as a WPF resource");
-    }
-
     internal static void LanguageResourcesMatchApiKeyRollback()
     {
         foreach (var locale in UiLocales.All)
@@ -139,9 +77,6 @@ internal static class PresentationContractSuite
 
             AssertEqual(true, xaml.Contains("STranslate_Plugin_Tts_FishAudio_Network_Unavailable", StringComparison.Ordinal), $"{locale} should define network unavailable text");
             AssertEqual(true, xaml.Contains("STranslate_Plugin_Tts_FishAudio_Request_Timeout", StringComparison.Ordinal), $"{locale} should define timeout text");
-            AssertEqual(true, xaml.Contains("STranslate_Plugin_Tts_FishAudio_Engine_Description_Free", StringComparison.Ordinal), $"{locale} should define free-period model description");
-            AssertEqual(true, xaml.Contains("STranslate_Plugin_Tts_FishAudio_Engine_Description_Paid", StringComparison.Ordinal), $"{locale} should define paid-period model description");
-            AssertEqual(true, xaml.Contains("STranslate_Plugin_Tts_FishAudio_Promo_Close", StringComparison.Ordinal), $"{locale} should define promo close tooltip");
             AssertEqual(false, xaml.Contains("STranslate_Plugin_Tts_FishAudio_ApiKey_NotVerified", StringComparison.Ordinal), $"{locale} should remove API Key not-verified text");
             AssertEqual(false, xaml.Contains("STranslate_Plugin_Tts_FishAudio_ApiKey_Waiting", StringComparison.Ordinal), $"{locale} should remove API Key waiting text");
             AssertEqual(false, xaml.Contains("STranslate_Plugin_Tts_FishAudio_ApiKey_Applied", StringComparison.Ordinal), $"{locale} should remove API Key applied text");
