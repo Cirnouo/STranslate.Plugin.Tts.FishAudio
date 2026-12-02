@@ -47,7 +47,14 @@ public partial class VoiceSearchItem : ObservableObject
     [ObservableProperty]
     public partial int TaskCount { get; set; }
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasPreviewSample))]
     public partial string? SampleAudioUrl { get; set; }
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasPreviewSample))]
+    public partial bool PreviewNeedsVoiceLookup { get; set; }
+
+    public bool HasPreviewSample => PreviewNeedsVoiceLookup || !string.IsNullOrEmpty(SampleAudioUrl);
+
     [ObservableProperty]
     public partial string CoverImage { get; set; }
 

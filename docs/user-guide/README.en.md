@@ -42,7 +42,7 @@ A voice selects timbre; a model selects the synthesis engine. A voice's communit
 |---|---|
 | **Search** | Enter a name, then click search or press Enter. |
 | **By ID** | Copy an ID from the [official community](https://fish.audio/app/discovery) or a card title. Paste the ID alone, not a URL. Click the magnifier or press Enter to look it up, then click **Apply** on its result. |
-| **Likes** | Open locally saved voices; preview or apply after their details load. |
+| **Likes** | Open locally saved voices. Cached public voice cards can appear immediately. |
 
 | To do this | Action |
 |---|---|
@@ -57,7 +57,7 @@ Search, By ID, Likes and the selected voice use the same language labels in a se
 
 The lower-right date uses your system time zone (`yyyy-MM-dd`); hover for the complete timestamp and UTC offset. Missing or invalid dates show `—`. An empty description hides its entire row without leaving a gap.
 
-Likes are saved on this computer, survive restart and do not synchronize with your Fish Audio account. You can save up to 300; remove one before adding another at the limit. Details and previews still need a connection. A failed lookup does not remove a saved liked voice.
+Likes are saved on this computer, survive restart and are independent of your Fish Audio account. You can save up to 300. Remove one before adding another at the limit. Cached public voice cards can appear right after restart, and the plugin refreshes the current page when needed. To preview a voice, click Play to fetch its sample over the network. A failed lookup leaves the liked voice saved.
 
 Newly liked voices appear first. Unlike and like a voice again to return it to the front; the order survives restart. Adding a Like from a later page keeps you on that page. Return to page one to see the newest addition.
 
@@ -131,7 +131,7 @@ Upgrading from v1.1.2 or earlier keeps MP3 and its saved bitrate if valid. PCM h
 <a id="network-and-proxy"></a>
 ### Check the two connections separately
 
-**A working voice list does not establish that synthesis can connect.** Liked voice details and previews also need networking; saved liked voices are not offline audio.
+Voice browsing, previews and formal synthesis have separate connection requirements. Saved card details can appear offline. Refreshing details and downloading a sample require the host's network connection.
 
 | Feature | Network settings used |
 |---|---|
@@ -167,7 +167,7 @@ There is no separate proxy switch or address field in the plugin. If Fish Audio 
 | ID lookup error disappears | Errors clear after five seconds, or when you edit the ID or start another lookup. Clearing does not mean the lookup succeeded. Check the ID or connection, look it up again, then apply the result. |
 | ID found but selection unchanged | Click the result's tick, **Apply**. Preview and Like do not apply it. |
 | Cannot add a liked voice | At 300, remove one first. Otherwise retry saving; if the error repeats, keep your existing liked voices and report the error and steps. |
-| A liked voice shows only its ID | Check the host connection and reopen Likes. Its saved ID remains; remove it if you no longer want it. |
+| A liked voice shows only its ID | That voice still needs a detail lookup. Check the host connection and reopen Likes after a short wait. Its saved ID remains available for removal. |
 | Copying a title fails | Wait briefly and try the title again. If it still fails, copy the ID from the voice's [official community page](https://fish.audio/app/discovery). |
 | A number returns to its old value | Enter a value within the [table's range](#configuration) and press Enter. Esc cancels an edit. |
 | A save error repeats | Reopen settings to check the saved value. If the problem persists, report the error and steps. Keep your configuration. |

@@ -153,6 +153,7 @@ internal sealed class VoiceDiscoveryCoordinator : IDisposable
             Languages = item.Languages,
             CreatedAt = item.CreatedAt,
             SampleAudioUrl = item.SampleAudioUrl,
+            PreviewNeedsVoiceLookup = item.PreviewNeedsVoiceLookup,
         };
         if (!_persistSelectedVoice(item.Id, cached))
             return;
@@ -380,7 +381,7 @@ internal sealed class VoiceDiscoveryCoordinator : IDisposable
         }
     }
 
-    private static bool IsSelectableVoice(ModelEntity model) =>
+    internal static bool IsSelectableVoice(ModelEntity model) =>
         string.IsNullOrWhiteSpace(model.Type) || string.Equals(model.Type, "tts", StringComparison.OrdinalIgnoreCase);
 
     private VoiceSearchItem MapSearchResult(ModelEntity model, string credentialScope, string? voiceId = null)

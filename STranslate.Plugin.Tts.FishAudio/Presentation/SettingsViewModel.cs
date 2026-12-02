@@ -106,7 +106,15 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     public partial string? CachedVoiceAuthor { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CachedVoiceHasPreviewSample))]
     public partial string? CachedVoiceSampleUrl { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CachedVoiceHasPreviewSample))]
+    public partial bool CachedVoicePreviewNeedsVoiceLookup { get; set; }
+
+    public bool CachedVoiceHasPreviewSample =>
+        CachedVoicePreviewNeedsVoiceLookup || !string.IsNullOrEmpty(CachedVoiceSampleUrl);
 
     [ObservableProperty]
     public partial int CachedVoiceTaskCount { get; set; }
@@ -387,6 +395,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
             context: context,
             getCachedVoiceId: () => CachedVoiceId,
             getCachedVoiceSampleUrl: () => CachedVoiceSampleUrl,
+            getCachedVoicePreviewNeedsVoiceLookup: () => CachedVoicePreviewNeedsVoiceLookup,
             getVoiceId: () => VoiceId,
             getSettingsVoiceId: () => _settings.VoiceId,
             getSearchResults: GetVoiceCards,
@@ -692,6 +701,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
             CachedVoiceCoverUrl = null;
             CachedVoiceAuthor = null;
             CachedVoiceSampleUrl = null;
+            CachedVoicePreviewNeedsVoiceLookup = false;
             CachedVoiceTaskCount = 0;
             CachedVoiceLanguages = [];
             CachedVoiceCreatedAt = null;
@@ -710,6 +720,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         });
         CachedVoiceAuthor = cached.AuthorName;
         CachedVoiceSampleUrl = cached.SampleAudioUrl;
+        CachedVoicePreviewNeedsVoiceLookup = cached.PreviewNeedsVoiceLookup;
         CachedVoiceTaskCount = cached.TaskCount;
         CachedVoiceLanguages = VoiceLanguageMetadata.Normalize(cached.Languages);
         CachedVoiceCreatedAt = cached.CreatedAt;

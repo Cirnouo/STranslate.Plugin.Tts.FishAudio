@@ -52,6 +52,7 @@
         <conv:StringToVisibilityConverter x:Key="StringToVisibilityConverter" />
         <conv:BoolToVisibilityConverter x:Key="BoolToVisibilityConverter" />
         <conv:VoiceCreationDateConverter x:Key="VoiceCreationDateConverter" />
+        <conv:CoverImageSourceConverter x:Key="CoverImageSourceConverter" />
         <conv:VoiceDescriptionVisibilityConverter x:Key="VoiceDescriptionVisibilityConverter" />
         <DataTemplate x:Key="VoiceDescriptionToolTipTemplate">
             <TextBlock Text="{Binding}" MaxWidth="360" TextWrapping="Wrap" />
@@ -274,7 +275,7 @@
                     <Grid DockPanel.Dock="Left" Width="48" Height="48" Margin="0,4,8,0" VerticalAlignment="Top">
                         <Ellipse Width="48" Height="48">
                             <Ellipse.Fill>
-                                <ImageBrush ImageSource="{Binding CoverUrl}" Stretch="UniformToFill" />
+                                <ImageBrush ImageSource="{Binding CoverUrl, Converter={StaticResource CoverImageSourceConverter}}" Stretch="UniformToFill" />
                             </Ellipse.Fill>
                         </Ellipse>
                         <Grid Width="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=Grid}}"
@@ -283,7 +284,7 @@
                             <Grid.Style>
                                 <Style TargetType="Grid">
                                     <Setter Property="Opacity" Value="0" />
-                                    <Setter Property="Visibility" Value="{Binding SampleAudioUrl, Converter={StaticResource StringToVisibilityConverter}}" />
+                                    <Setter Property="Visibility" Value="{Binding HasPreviewSample, Converter={StaticResource BtvConverter}}" />
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="True"><Setter Property="Opacity" Value="1" /></DataTrigger>
                                         <DataTrigger Binding="{Binding IsPreviewActive}" Value="True">
@@ -594,7 +595,7 @@
                             <Setter Property="Visibility" Value="Collapsed" />
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding CachedVoiceCoverUrl, Converter={StaticResource StringToVisibilityConverter}}" Value="Visible"><Setter Property="Visibility" Value="Visible" /></DataTrigger>
-                                <DataTrigger Binding="{Binding CachedVoiceSampleUrl, Converter={StaticResource StringToVisibilityConverter}}" Value="Visible"><Setter Property="Visibility" Value="Visible" /></DataTrigger>
+                                <DataTrigger Binding="{Binding CachedVoiceHasPreviewSample}" Value="True"><Setter Property="Visibility" Value="Visible" /></DataTrigger>
                                 <DataTrigger Binding="{Binding IsDisplayVoicePreviewActive}" Value="True"><Setter Property="Visibility" Value="Visible" /></DataTrigger>
                             </Style.Triggers>
                         </Style>
@@ -602,7 +603,7 @@
                     <Ellipse Width="56" Height="56"
                              Visibility="{Binding CachedVoiceCoverUrl, Converter={StaticResource StringToVisibilityConverter}}">
                         <Ellipse.Fill>
-                            <ImageBrush ImageSource="{Binding CachedVoiceCoverUrl}" Stretch="UniformToFill" />
+                            <ImageBrush ImageSource="{Binding CachedVoiceCoverUrl, Converter={StaticResource CoverImageSourceConverter}}" Stretch="UniformToFill" />
                         </Ellipse.Fill>
                     </Ellipse>
                     <Grid Width="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=Grid}}"
@@ -611,7 +612,7 @@
                         <Grid.Style>
                             <Style TargetType="Grid">
                                 <Setter Property="Opacity" Value="0" />
-                                <Setter Property="Visibility" Value="{Binding CachedVoiceSampleUrl, Converter={StaticResource StringToVisibilityConverter}}" />
+                                <Setter Property="Visibility" Value="{Binding CachedVoiceHasPreviewSample, Converter={StaticResource BtvConverter}}" />
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="True"><Setter Property="Opacity" Value="1" /></DataTrigger>
                                     <DataTrigger Binding="{Binding IsDisplayVoicePreviewActive}" Value="True">

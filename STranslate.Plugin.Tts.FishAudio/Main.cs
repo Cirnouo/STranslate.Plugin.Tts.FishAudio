@@ -39,7 +39,8 @@ public class Main : ITtsPlugin
                 settingsWriteLease: lease, voiceMetadataCache: _voiceMetadataCache)),
             startupSettingsRevisionPublished,
             initializationGenerationDeclared,
-            initializationPublished);
+            initializationPublished,
+            _voiceMetadataCache);
     }
 
     internal long InitializationGeneration => _initializationCoordinator.InitializationGeneration;

@@ -81,7 +81,7 @@ internal static class VoiceLanguageSuite
         view.SwitchToFavoritesCommand.Execute(null);
         AssertEqual(0, view.FavoriteResults.Single().Languages.Count, "A reused favorite placeholder clears old language tags");
         AssertEqual<DateTimeOffset?>(null, view.FavoriteResults.Single().CreatedAt, "Favorite placeholder reset clears former date");
-        pending.SetResult("""{"title":"Fresh favorite","created_at":"2026-09-18T01:02:03.1234567+08:00","languages":["KO","en"]}""");
+        pending.SetResult("""{"_id":"22222222222222222222222222222222","title":"Fresh favorite","created_at":"2026-09-18T01:02:03.1234567+08:00","languages":["KO","en"]}""");
         await view.PendingFavoriteMetadataTask;
         AssertEqual(VoiceCreationDateSuite.Date.ToUniversalTime(), view.FavoriteResults.Single().CreatedAt, "Favorite detail miss maps creation date");
         AssertEnumerableEqual(new[] { "ko", "en" }, view.FavoriteResults.Single().Languages, "A favorite detail miss maps provider languages");

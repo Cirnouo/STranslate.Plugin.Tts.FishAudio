@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace STranslate.Plugin.Tts.FishAudio.Configuration;
 
 public sealed class CachedVoiceInfo
@@ -24,4 +26,7 @@ public sealed class CachedVoiceInfo
     public string AuthorName { get; set; } = "";
     public int TaskCount { get; set; }
     public string? SampleAudioUrl { get; set; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool PreviewNeedsVoiceLookup { get; set; }
 }

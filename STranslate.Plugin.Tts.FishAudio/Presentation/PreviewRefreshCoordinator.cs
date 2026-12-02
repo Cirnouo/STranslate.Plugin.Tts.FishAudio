@@ -20,6 +20,7 @@ internal sealed class PreviewRefreshCoordinator : IDisposable
     private readonly IPluginContext _context;
     private readonly Func<string?> _getCachedVoiceId;
     private readonly Func<string?> _getCachedVoiceSampleUrl;
+    private readonly Func<bool> _getCachedVoicePreviewNeedsVoiceLookup;
     private readonly Func<string> _getVoiceId;
     private readonly Func<string> _getSettingsVoiceId;
     private readonly Func<List<VoiceSearchItem>> _getSearchResults;
@@ -51,12 +52,14 @@ internal sealed class PreviewRefreshCoordinator : IDisposable
         Func<string, string, int, Action<string>?, string> resolveCoverImageUrl,
         Func<bool> isFacadeDisposed, TimeProvider? timeProvider = null,
         Action<string?>? applyPreparingState = null, Action<Action>? runOnUiThread = null,
-        Action<VoiceSearchItem>? cardRefreshed = null, VoiceMetadataCache? metadataCache = null, Func<string>? getApiKey = null)
+        Action<VoiceSearchItem>? cardRefreshed = null, VoiceMetadataCache? metadataCache = null, Func<string>? getApiKey = null,
+        Func<bool>? getCachedVoicePreviewNeedsVoiceLookup = null)
     {
         _context = context;
         _getApiKey = getApiKey ?? (() => "");
         _getCachedVoiceId = getCachedVoiceId;
         _getCachedVoiceSampleUrl = getCachedVoiceSampleUrl;
+        _getCachedVoicePreviewNeedsVoiceLookup = getCachedVoicePreviewNeedsVoiceLookup ?? (() => false);
         _getVoiceId = getVoiceId;
         _getSettingsVoiceId = getSettingsVoiceId;
         _getSearchResults = getSearchResults;
@@ -79,14 +82,15 @@ internal sealed class PreviewRefreshCoordinator : IDisposable
     {
         var id = _getCachedVoiceId();
         var url = _getCachedVoiceSampleUrl();
-        return string.IsNullOrEmpty(id) || (string.IsNullOrEmpty(url) && !HasActivePreview(id))
-            ? Task.CompletedTask : ToggleAsync(new(id, null), url);
+        var needsVoiceLookup = _getCachedVoicePreviewNeedsVoiceLookup();
+        return string.IsNullOrEmpty(id) || (string.IsNullOrEmpty(url) && !needsVoiceLookup && !HasActivePreview(id))
+            ? Task.CompletedTask : ToggleAsync(new(id, null), url, needsVoiceLookup);
     }
 
     internal Task ToggleSearchItemPreviewAsync(VoiceSearchItem? item) =>
         item is null || !_getSearchResults().Contains(item)
-            || (string.IsNullOrEmpty(item.SampleAudioUrl) && !HasActivePreview(item.Id))
-            ? Task.CompletedTask : ToggleAsync(new(item.Id, item), item.SampleAudioUrl);
+            || (!item.HasPreviewSample && !HasActivePreview(item.Id))
+            ? Task.CompletedTask : ToggleAsync(new(item.Id, item), item.SampleAudioUrl, item.PreviewNeedsVoiceLookup);
 
     private bool HasActivePreview(string id)
     {
@@ -95,7 +99,7 @@ internal sealed class PreviewRefreshCoordinator : IDisposable
             return _displayPreviewCancellationTokenSource is not null && _displayPreviewOperationTarget?.VoiceId == id;
     }
 
-    private async Task ToggleAsync(PreviewRefreshTarget target, string? audioUrl)
+    private async Task ToggleAsync(PreviewRefreshTarget target, string? audioUrl, bool previewNeedsVoiceLookup)
     {
         if (_getPreviewingVoiceId() == target.VoiceId)
         {
@@ -115,16 +119,16 @@ internal sealed class PreviewRefreshCoordinator : IDisposable
         try
         {
             if (!CanStartPreview(TargetName(target)) || !IsCurrentDisplayPreviewOperation(operationId, target)) return;
-            if (!PreviewAudioUrlPolicy.TryCreateAllowedUri(audioUrl, out _))
+            var needsVoiceLookup = previewNeedsVoiceLookup && string.IsNullOrEmpty(audioUrl);
+            if (!needsVoiceLookup && !PreviewAudioUrlPolicy.TryCreateAllowedUri(audioUrl, out _))
             {
                 _context.Logger?.LogWarning("Rejected preview audio URL for voice {VoiceId}: host or scheme is not allowed", target.VoiceId);
                 return;
             }
-            var refreshed = false;
-            if (PreviewAudioUrlPolicy.RequiresRefresh(audioUrl, FishAudioClock.LocalUtcNow()))
+            var refreshed = needsVoiceLookup || PreviewAudioUrlPolicy.RequiresRefresh(audioUrl, FishAudioClock.LocalUtcNow());
+            if (refreshed)
             {
-                refreshed = true;
-                audioUrl = await RefreshAsync(operationId, target, token);
+                audioUrl = await RefreshAsync(operationId, target, token, requireExactVoiceId: needsVoiceLookup);
                 if (audioUrl is null) return;
             }
             while (true)
@@ -172,7 +176,8 @@ internal sealed class PreviewRefreshCoordinator : IDisposable
         finally { audio?.Dispose(); CompleteDisplayPreviewOperation(cts); }
     }
 
-    private async Task<string?> RefreshAsync(long operationId, PreviewRefreshTarget target, CancellationToken token)
+    private async Task<string?> RefreshAsync(long operationId, PreviewRefreshTarget target, CancellationToken token,
+        bool requireExactVoiceId = false)
     {
         try
         {
@@ -180,13 +185,14 @@ internal sealed class PreviewRefreshCoordinator : IDisposable
             var credentialScope = VoiceMetadataCache.CredentialScope(apiKey);
             var model = await FishAudioApi.GetModelAsync(_context, FishAudioApi.MetadataApiKey(apiKey), target.VoiceId, token);
             if (!IsCurrentDisplayPreviewOperation(operationId, target)) return null;
-            if (model is null)
+            if (model is null || (requireExactVoiceId && (!string.Equals(model.Id, target.VoiceId, StringComparison.Ordinal)
+                || !VoiceDiscoveryCoordinator.IsSelectableVoice(model))))
             {
                 _context.Logger?.LogWarning("{Operation} refresh returned no voice for {VoiceId}", TargetName(target), target.VoiceId);
                 ShowError(PreviewRefreshFailedKey);
                 return null;
             }
-            // URL expiry/403/404 recovery deliberately bypasses the metadata TTL cache.
+            // Preview URL lookup and recovery bypass the metadata TTL cache.
             _metadataCache.Put(VoiceMetadata.FromModel(model, target.VoiceId), credentialScope);
             if (!IsCurrentDisplayPreviewOperation(operationId, target)
                 || !string.Equals(_getApiKey(), apiKey, StringComparison.Ordinal)) return null;
@@ -283,6 +289,7 @@ internal sealed class PreviewRefreshCoordinator : IDisposable
         item.Languages = model.Languages;
         item.CreatedAt = model.CreatedAt;
         item.SampleAudioUrl = model.Samples.FirstOrDefault()?.Audio;
+        item.PreviewNeedsVoiceLookup = false;
         item.CoverImage = model.CoverImage;
         var coverImage = item.CoverImage;
         item.CoverUrl = _resolveCoverImageUrl(item.Id, coverImage, 64, url =>

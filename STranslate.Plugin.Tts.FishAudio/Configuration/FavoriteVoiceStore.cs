@@ -3,7 +3,7 @@ using System.Text.Json;
 
 namespace STranslate.Plugin.Tts.FishAudio.Configuration;
 
-internal sealed class FavoriteVoiceStore : IDisposable
+internal sealed partial class FavoriteVoiceStore : IDisposable
 {
     internal const string FileName = "favorite-voices.json";
     internal const int MaximumCount = 300;
@@ -50,7 +50,10 @@ internal sealed class FavoriteVoiceStore : IDisposable
     // Lock order: caller's persistence authorization gate -> instance -> path gate.
     // Re-read under the shared path gate so separate profiles never overwrite each other's IDs.
     // No notifications or UI callbacks occur inside these persistence gates.
-    internal IReadOnlyList<string> SetFavorite(string voiceId, bool favorite)
+    internal IReadOnlyList<string> SetFavorite(string voiceId, bool favorite) =>
+        SetFavorite(voiceId, favorite, null).Ids;
+
+    internal FavoriteVoiceState SetFavorite(string voiceId, bool favorite, FavoriteVoiceSnapshot? snapshot, long observationSequence = 0)
     {
         if (!SettingsValidation.IsValidVoiceIdFormat(voiceId))
             throw new ArgumentException("A canonical Voice ID is required.", nameof(voiceId));
@@ -61,7 +64,7 @@ internal sealed class FavoriteVoiceStore : IDisposable
             {
                 var current = ReadCore().ToList();
                 if (current.Contains(voiceId, StringComparer.Ordinal) == favorite)
-                    return current;
+                    return CreateState(current, ReadSnapshots());
                 if (favorite)
                 {
                     if (current.Count >= MaximumCount)
@@ -72,38 +75,34 @@ internal sealed class FavoriteVoiceStore : IDisposable
                 {
                     current.Remove(voiceId);
                 }
-                WriteCore(current);
-                return current;
+                WriteFile(_filePath!, JsonSerializer.SerializeToUtf8Bytes(current));
+                SynchronizeMemberships(current);
+                var cache = ReadSnapshotFile();
+                if (!cache.IsFutureSchema)
+                {
+                    // Each new Like starts a new membership, even if an orphan
+                    // snapshot could not be removed by the last Unlike.
+                    var changed = cache.Snapshots.Remove(voiceId);
+                    if (favorite && snapshot is not null)
+                    {
+                        _pathGate.Observations[voiceId] = observationSequence;
+                        cache.Snapshots[voiceId] = snapshot;
+                        changed = true;
+                    }
+                    changed |= RemoveOrphanSnapshots(cache.Snapshots, current);
+                    if (changed)
+                        SaveSnapshots(cache.Snapshots);
+                }
+                return CreateState(current, cache.Snapshots);
             }
         }
     }
 
     private IReadOnlyList<string> ReadCore()
     {
-        if (!File.Exists(_filePath))
-        {
-            // File.Exists also returns false on some access failures. Probe the directory
-            // through an actual open when it exists rather than treating denial as empty.
-            try
-            {
-                using var probe = File.Open(_filePath!, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
-            }
-            catch (FileNotFoundException) { return []; }
-            catch (DirectoryNotFoundException) { return []; }
-        }
-        using var stream = File.Open(_filePath!, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
-        using var buffer = new MemoryStream();
-        var bytes = new byte[4096];
-        while (buffer.Length <= MaximumFileBytes)
-        {
-            var read = stream.Read(bytes, 0, (int)Math.Min(bytes.Length, MaximumFileBytes + 1 - buffer.Length));
-            if (read == 0)
-                break;
-            buffer.Write(bytes, 0, read);
-        }
-        if (buffer.Length > MaximumFileBytes)
-            throw new InvalidDataException("The favorite IDs file exceeds its size limit.");
-        using var document = JsonDocument.Parse(buffer.ToArray());
+        using var document = ReadDocument(_filePath!, MaximumFileBytes);
+        if (document is null)
+            return [];
         if (document.RootElement.ValueKind != JsonValueKind.Array)
             throw new InvalidDataException("Favorite IDs must be a JSON array.");
         var ids = new List<string>();
@@ -122,19 +121,46 @@ internal sealed class FavoriteVoiceStore : IDisposable
         return ids;
     }
 
-    private void WriteCore(List<string> ids)
+    private static JsonDocument? ReadDocument(string path, int maximumBytes)
     {
-        var directory = Path.GetDirectoryName(_filePath!)!;
+        FileStream stream;
+        try
+        {
+            stream = File.Open(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
+        }
+        catch (FileNotFoundException) { return null; }
+        catch (DirectoryNotFoundException) { return null; }
+
+        using (stream)
+        using (var buffer = new MemoryStream())
+        {
+            var bytes = new byte[4096];
+            while (buffer.Length <= maximumBytes)
+            {
+                var read = stream.Read(bytes, 0, (int)Math.Min(bytes.Length, maximumBytes + 1 - buffer.Length));
+                if (read == 0)
+                    break;
+                buffer.Write(bytes, 0, read);
+            }
+            if (buffer.Length > maximumBytes)
+                throw new InvalidDataException("The favorite voices file exceeds its size limit.");
+            return JsonDocument.Parse(buffer.ToArray());
+        }
+    }
+
+    private void WriteFile(string path, byte[] bytes)
+    {
+        var directory = Path.GetDirectoryName(path)!;
         Directory.CreateDirectory(directory);
-        var temporaryPath = Path.Combine(directory, $".{FileName}.{Guid.NewGuid():N}.tmp");
+        var temporaryPath = Path.Combine(directory, $".{Path.GetFileName(path)}.{Guid.NewGuid():N}.tmp");
         try
         {
             using (var stream = new FileStream(temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
             {
-                stream.Write(JsonSerializer.SerializeToUtf8Bytes(ids));
+                stream.Write(bytes);
                 stream.Flush(flushToDisk: true);
             }
-            _commitFile(temporaryPath, _filePath!);
+            _commitFile(temporaryPath, path);
         }
         finally
         {
@@ -180,6 +206,8 @@ internal sealed class FavoriteVoiceStore : IDisposable
     private sealed class PathGate
     {
         internal object Gate { get; } = new();
+        internal Dictionary<string, object> Memberships { get; } = new(StringComparer.Ordinal);
+        internal Dictionary<string, long> Observations { get; } = new(StringComparer.Ordinal);
         internal int Owners { get; set; }
     }
 }

@@ -161,6 +161,15 @@ internal static class RegressionCatalog
         Add("voice.favorite-cache/lease-retirement-linearizes-id-writes-without-blocking-snapshots", "core", () => FavoriteStorageCacheSuite.LeaseRetirementLinearizesIdWritesWithoutBlockingSnapshotsAsync());
         AddSync("voice.favorite-cache/metadata-cache-is-bounded-detached-and-uses-an-independent-client-ttl", "core", () => FavoriteStorageCacheSuite.MetadataCacheIsBoundedDetachedAndUsesAnIndependentClientTtl());
         AddSync("voice.favorite-cache/bookmark-mutations-cannot-refresh-or-replace-remote-metadata", "core", () => FavoriteStorageCacheSuite.BookmarkMutationsCannotRefreshOrReplaceRemoteMetadata());
+        Add("voice.favorite-cache/fresh-public-favorite-displays-after-restart-without-detail-request", "core", () => FavoriteStorageCacheSuite.FreshPublicFavoriteDisplaysAfterRestartWithoutDetailRequestAsync());
+        Add("voice.favorite-cache/favorite-snapshots-persist-only-public-display-metadata", "core", () => FavoriteStorageCacheSuite.FavoriteSnapshotsPersistOnlyPublicDisplayMetadataAsync());
+        Add("voice.favorite-cache/public-favorite-snapshot-refreshes-at-observation-expiry", "core", () => FavoriteStorageCacheSuite.PublicFavoriteSnapshotRefreshesAtObservationExpiryAsync());
+        Add("voice.favorite-cache/private-detail-revokes-public-snapshot-before-page-finishes", "core", () => FavoriteStorageCacheSuite.PrivateDetailRevokesPublicSnapshotBeforePageFinishesAsync());
+        Add("voice.favorite-cache/startup-selected-voice-revokes-public-favorite-before-opening-settings", "core", () => FavoriteStorageCacheSuite.StartupSelectedVoiceRevokesPublicFavoriteBeforeOpeningSettingsAsync());
+        AddSync("voice.favorite-cache/optional-snapshot-file-failure-keeps-bookmarks", "core", () => FavoriteStorageCacheSuite.OptionalSnapshotFileFailureKeepsBookmarks());
+        Add("voice.favorite-cache/failed-favorite-refresh-cooldown-is-scoped-by-credential-and-id", "core", () => FavoriteStorageCacheSuite.FailedFavoriteRefreshCooldownIsScopedByCredentialAndIdAsync());
+        Add("voice.favorite-cache/favorite-detail-from-old-credential-cannot-persist", "core", () => FavoriteStorageCacheSuite.FavoriteDetailFromOldCredentialCannotPersistAsync());
+        Add("voice.favorite-cache/favorite-detail-for-different-voice-cannot-publish", "core", () => FavoriteStorageCacheSuite.FavoriteDetailForDifferentVoiceCannotPublishAsync());
         Add("voice.favorite-cache/favorite-misses-load-only-visible-page-and-reject-removed-card-results", "core", () => FavoriteStorageCacheSuite.FavoriteMissesLoadOnlyVisiblePageAndRejectRemovedCardResultsAsync());
         Add("voice.favorite-cache/plugin-cache-is-shared-across-search-by-id-and-reinitialization", "core", () => FavoriteStorageCacheSuite.PluginCacheIsSharedAcrossSearchByIdAndReinitializationAsync());
         Add("voice.favorite-cache/search-and-favorites-reuse-existing-cover-cache-and-clear-keeps-ids", "core", () => FavoriteStorageCacheSuite.SearchAndFavoritesReuseExistingCoverCacheAndClearKeepsIdsAsync());
@@ -223,6 +232,9 @@ internal static class RegressionCatalog
         Add("preview.ownership/display-preview-rechecks-network-before-playback", "core", () => PreviewSuite.DisplayPreviewRechecksNetworkBeforePlaybackAsync());
         AddSync("preview.ownership/search-preview-offline-preflight-stops-before-playback", "core", () => PreviewSuite.SearchPreviewOfflinePreflightStopsBeforePlayback());
         Add("preview.ownership/search-preview-uses-list-url-without-detail-refresh", "core", () => PreviewSuite.SearchPreviewUsesListUrlWithoutDetailRefresh());
+        Add("preview.ownership/cold-favorite-preview-looks-up-sample-only-on-play", "core", () => PreviewSuite.ColdFavoritePreviewLooksUpSampleOnlyOnPlayAsync());
+        Add("preview.ownership/cold-favorite-preview-media-failure-does-not-refresh-again", "core", () => PreviewSuite.ColdFavoritePreviewMediaFailureDoesNotRefreshAgainAsync());
+        Add("preview.ownership/applied-cold-favorite-preview-survives-settings-reload", "core", () => PreviewSuite.AppliedColdFavoritePreviewSurvivesSettingsReloadAsync());
         Add("preview.ownership/search-preview-expired-url-refreshes-visible-metadata", "core", () => PreviewSuite.SearchPreviewExpiredUrlRefreshesVisibleMetadataAsync());
         Add("preview.ownership/search-preview-expired-refresh-failure-does-not-fallback", "core", () => PreviewSuite.SearchPreviewExpiredRefreshFailureDoesNotFallbackAsync());
         Add("preview.ownership/search-preview-removed-result-ignores-late-refresh", "core", () => PreviewSuite.SearchPreviewRemovedResultIgnoresLateRefreshAsync());
@@ -246,6 +258,7 @@ internal static class RegressionCatalog
         AddSync("repository.presentation/translated-readmes-match-current-source-and-control-names", "core", () => PresentationContractSuite.TranslatedReadmesMatchCurrentSourceAndControlNames());
         AddSync("voice.cover-cache/cover-image-cache-uses-existing-file", "core", () => CoverImageCacheSuite.CoverImageCacheUsesExistingFile());
         Add("voice.cover-cache/cover-image-cache-creates-missed-file", "core", () => CoverImageCacheSuite.CoverImageCacheCreatesMissedFileAsync());
+        Add("voice.cover-cache/cover-image-cache-refreshes-changed-source-after-restart", "core", () => CoverImageCacheSuite.CoverImageCacheRefreshesChangedSourceAfterRestartAsync());
         Add("voice.cover-cache/cover-image-cache-rejects-invalid-downloads", "core", () => CoverImageCacheSuite.CoverImageCacheRejectsInvalidDownloadsAsync());
         Add("voice.cover-cache/cover-image-cache-cancels-slow-download-after-timeout", "core", () => CoverImageCacheSuite.CoverImageCacheCancelsSlowDownloadAfterTimeoutAsync());
         Add("voice.cover-cache/cover-image-cache-downloads-through-bounded-stream", "core", () => CoverImageCacheSuite.CoverImageCacheDownloadsThroughBoundedStreamAsync());
