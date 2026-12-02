@@ -1,6 +1,6 @@
 # Formal TTS and account credit
 
-Status: current implementation based on v1.2.0, SDK 1.0.15. [Main](../../STranslate.Plugin.Tts.FishAudio/Main.cs) composes formal playback; [NativeStreamingTtsSession](../../STranslate.Plugin.Tts.FishAudio/Streaming/NativeStreamingTtsSession.cs) owns one synthesis session. Credit remains a host HTTP operation under [FishAudioApi](../../STranslate.Plugin.Tts.FishAudio/FishAudio/FishAudioApi.cs).
+Status: current v1.2.1 implementation, SDK 1.0.15. [Main](../../STranslate.Plugin.Tts.FishAudio/Main.cs) composes formal playback; [NativeStreamingTtsSession](../../STranslate.Plugin.Tts.FishAudio/Streaming/NativeStreamingTtsSession.cs) owns one synthesis session. Credit remains a host HTTP operation under [FishAudioApi](../../STranslate.Plugin.Tts.FishAudio/FishAudio/FishAudioApi.cs).
 
 ## Entry and operation ownership
 
