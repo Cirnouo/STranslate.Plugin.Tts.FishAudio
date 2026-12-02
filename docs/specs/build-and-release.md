@@ -1,6 +1,6 @@
 # Build, package and release behavior
 
-Status: current main implementation with v1.2.0 release metadata. The plugin targets .NET 10 Windows/WPF and references STranslate.Plugin 1.0.15. The distributable version is owned by `STranslate.Plugin.Tts.FishAudio/plugin.json`, independently of the SDK version and settings schema. The verified host baseline is STranslate v2.0.10.
+Status: current main implementation with v1.2.1 release metadata. The plugin targets .NET 10 Windows/WPF and references STranslate.Plugin 1.0.15. The distributable version is owned by `STranslate.Plugin.Tts.FishAudio/plugin.json`, independently of the SDK version and settings schema. The verified host baseline is STranslate v2.0.10.
 
 Validation, CodeQL C# extraction and Release publication pin their setup-dotnet SDK input to `10.0.403`, independently of the plugin version. The regression jobs and aggregate gate use a dedicated installation directory and assert the actual SDK is `10.0.403`. This exact SDK input avoids floating-channel selection; the pinned setup-dotnet action separately attempts its Runtime LTS installation, so the SDK pin does not freeze every runtime component.
 

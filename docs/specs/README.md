@@ -1,6 +1,6 @@
 # Current implementation specifications
 
-These specifications describe the current implementation based on v1.2.0, with SDK 1.0.15, native WebSocket TTS with incremental local audio, bounded local preview playback and provider-window-aware voice discovery. Dated evidence records production streaming, billing and audio observations separately. [Evidence index](../evidences/README.md)
+These specifications describe the current v1.2.1 implementation, with SDK 1.0.15, native WebSocket TTS with incremental local audio, bounded local preview playback and provider-window-aware voice discovery. Dated evidence records production streaming, billing and audio observations separately. [Evidence index](../evidences/README.md)
 
 - [Architecture and lifecycle](architecture-and-lifecycle.md)
 - [Settings and TTS model policy](settings-and-model-policy.md)
