@@ -24,6 +24,10 @@ internal static class WorkflowTests
         var upload = Position(gate, "      - name: Preserve exact verified release package");
         SelfTest.Equal(true, canonical < verify && verify < upload);
         var verifyStep = gate[verify..upload];
+        const string annotations = "FISH_AUDIO_RELEASE_TAG_OBJECTS: ${{ vars.FISH_AUDIO_RELEASE_TAG_OBJECTS }}";
+        SelfTest.Equal(true, verifyStep.Contains(annotations, StringComparison.Ordinal));
+        var publishStep = release[Position(release, "      - name: Validate draft, upload and verify package, then publish")..];
+        SelfTest.Equal(true, publishStep.Contains(annotations, StringComparison.Ordinal));
         SelfTest.Equal(true, Regex.IsMatch(verifyStep, @"(?m)^\s+run: dotnet run --project tools/FishAudioRelease -c Release -- --verify\s*$"));
         SelfTest.Equal(true, gate[upload..].Contains("uses: actions/upload-artifact@", StringComparison.Ordinal));
         SelfTest.Equal(true, Position(gate, "Require every validation prerequisite to succeed") < Position(gate, "Checkout exact validation commit"));
