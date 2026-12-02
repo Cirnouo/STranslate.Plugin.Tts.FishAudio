@@ -86,14 +86,20 @@ internal static class StreamingSessionSuite
 
     internal static async Task ModelAndRequestSnapshotAreExactBeforeConnectAsync()
     {
-        foreach (var model in new[] { "", "typo", "S2.1-PRO" })
+        foreach (var model in new[] { "", "typo", "S2.1-PRO", "s2.1-pro-free" })
         {
             var socket = new FishAudioSocketDouble();
-            using var session = new NativeStreamingTtsSession(_ => socket, () => new SessionPlayerDouble());
-            await CaptureFailureAsync(session.PlayAsync(Request(model), "hello", CancellationToken.None));
-            AssertEqual(0, socket.ConnectCount, "Missing or unknown native models must fail before any connection");
+            var socketCreations = 0;
+            using var session = new NativeStreamingTtsSession(_ =>
+            {
+                socketCreations++;
+                return socket;
+            }, () => new SessionPlayerDouble());
+            var failure = await CaptureFailureAsync(session.PlayAsync(Request(model), "hello", CancellationToken.None));
+            AssertEqual(true, failure is InvalidOperationException, "Unavailable native models must fail locally");
+            AssertEqual(0, socketCreations, "Missing, unknown and retired model IDs must fail before creating a socket");
         }
-        foreach (var model in new[] { "s1", "s2-pro", "s2.1-pro", "s2.1-pro-free", "drama-3" })
+        foreach (var model in new[] { "s1", "s2-pro", "s2.1-pro", "drama-3" })
         foreach (var format in new[] { "pcm", "mp3" })
         {
             var socket = new FishAudioSocketDouble();
@@ -102,8 +108,14 @@ internal static class StreamingSessionSuite
             var request = new SynthesisRequest(settings);
             settings.SelectedModel = "changed";
             settings.Mp3Bitrate = 192;
-            using var session = new NativeStreamingTtsSession(_ => socket, () => new SessionPlayerDouble(), new ManualStreamingTimeProvider());
+            string? socketModel = null;
+            using var session = new NativeStreamingTtsSession(captured =>
+            {
+                socketModel = captured.Model;
+                return socket;
+            }, () => new SessionPlayerDouble(), new ManualStreamingTimeProvider());
             await session.PlayAsync(request, "hello", CancellationToken.None).WaitAsync(RegressionExecution.Timeout);
+            AssertEqual(model, socketModel, "The socket must receive the exact accepted model from the captured request");
             var body = socket.Sent.First().GetProperty("request");
             AssertEqual("", body.GetProperty("text").GetString(), "Start must never upload the full input");
             AssertEqual(44100, body.GetProperty("sample_rate").GetInt32(), "Native rate must stay explicitly 44.1kHz");
@@ -226,31 +238,6 @@ internal static class StreamingSessionSuite
         AssertEqual(true, await CaptureFailureAsync(operation) is TimeoutException, "Thirty active idle seconds still fail after pressure releases");
     }
 
-    internal static async Task FreeCutoffRejectsBeforeConnectAndAbortsLongSessionAsync()
-    {
-        var expiredClock = new OffsetClock(FishAudioModelPolicy.FreeModelCutoffUtc);
-        var socket = new FishAudioSocketDouble();
-        using (var session = new NativeStreamingTtsSession(_ => socket, () => new SessionPlayerDouble(), expiredClock))
-        {
-            AssertEqual(true, await CaptureFailureAsync(session.PlayAsync(Request("s2.1-pro-free"), "short", CancellationToken.None)) is InvalidOperationException,
-                "Expired free selection must fail rather than select a paid model");
-            AssertEqual(0, socket.ConnectCount, "Expired free selection must be rejected before network connection");
-        }
-        var clock = new OffsetClock(FishAudioModelPolicy.FreeModelCutoffUtc.AddSeconds(-1));
-        socket = new FishAudioSocketDouble();
-        var player = new SessionPlayerDouble { HoldStart = true };
-        socket.OnSend = m => { if (Event(m) == "flush") socket.QueueAudio([1, 2]); };
-        using (var session = new NativeStreamingTtsSession(_ => socket, () => player, clock))
-        {
-            var operation = session.PlayAsync(Request("s2.1-pro-free"), new string('a', 1000), CancellationToken.None);
-            await player.FirstBlock.Task.WaitAsync(RegressionExecution.Timeout);
-            clock.Advance(TimeSpan.FromSeconds(1));
-            AssertEqual(true, await CaptureFailureAsync(operation) is InvalidOperationException, "A session crossing the cutoff must abort locally");
-            AssertEqual(1, socket.ConnectCount, "A cutoff failure must never retry on a paid engine");
-            AssertEqual(true, socket.AbortCount > 0, "A cutoff failure must abort all native transport waits");
-        }
-    }
-
     internal static async Task ReceiverAndAudioFailuresKeepTheirCauseAndDisposeCancelsAsync()
     {
         foreach (var mode in new[] { "receiver", "audio", "dispose" })
@@ -311,16 +298,6 @@ internal static class StreamingSessionSuite
     {
         using var timeout = new CancellationTokenSource(RegressionExecution.Timeout);
         while (!predicate()) await Task.Delay(1, timeout.Token);
-    }
-
-    private sealed class OffsetClock(DateTimeOffset epoch) : TimeProvider
-    {
-        private readonly ManualStreamingTimeProvider _clock = new();
-        public override long TimestampFrequency => _clock.TimestampFrequency;
-        public override long GetTimestamp() => _clock.GetTimestamp();
-        public override DateTimeOffset GetUtcNow() => epoch.AddTicks(GetTimestamp());
-        public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period) => _clock.CreateTimer(callback, state, dueTime, period);
-        internal void Advance(TimeSpan duration) => _clock.Advance(duration);
     }
 
     private sealed class TrackingSessionSocket(FishAudioSocketDouble inner) : IFishAudioSocket

@@ -22,7 +22,7 @@ Shared details are collected in [native request fields](tts-fields.md) and [audi
 
 | Finding | Practical use | Decision for this revision |
 | --- | --- | --- |
-| [Engine catalog](engine-catalog.md) lists inference IDs but omits Drama 3 and has no ability rank. | Maintainer discovery and reviewed mapping to native short IDs. | Preserve free-first, curated capability ordering; do not automatically rank or synthesize new entries. |
+| [Engine catalog](engine-catalog.md) lists inference IDs but omits Drama 3 and has no ability rank. | Maintainer discovery and reviewed mapping to native short IDs. | Maintain the plugin's [explicit model list](../specs/settings-and-model-policy.md) independently of the catalog order. |
 | [Voice pagination](voices-list.md) includes window/approximate-total metadata. | Bound browsing by server window and `has_more`, and use search for a narrower set. | Preserve metadata; avoid an unbounded page loop based on `total` alone. |
 | [`language`](tts-fields.md) affects normalization and future timestamp alignment. | Correct readings for dates, numbers, and units when text language is known. | Omit for automatic detection now; UI language cannot stand in for text language. |
 | [`quality-guard`](tts-fields.md) is backend-dependent. | Candidate for a future quality-priority option. | Report only; effect, latency, backend availability, and cost implications are not established by this probe. |

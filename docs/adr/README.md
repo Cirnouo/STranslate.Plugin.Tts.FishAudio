@@ -13,7 +13,7 @@ See the [glossary](../glossary.md), [current behavior specs](../specs/README.md)
 - DD-030 replaces the confirm/applied API Key lifecycle in DD-001/003/012/013/020/022; DD-039 restores non-blocking startup credit without restoring validation state.
 - DD-038 replaces DD-007's Settings shim migration.
 - DD-040 replaces DD-037's unconditional selected-preview detail refresh and stale-URL fallback.
-- DD-045 replaces DD-036's cutoff date; DD-031's centralized policy and normalization remain current.
+- DD-045 replaced DD-036's cutoff date. DD-069 supersedes DD-045, ends the promotion-dependent model policy and amends DD-031/039/041/050/053. Settings and startup ownership remain governed by their current ADRs.
 - DD-046 replaces DD-002's shared/legacy-only API Key format assumption. DD-016 retains Voice ID validation with a separate regex.
 - DD-043's one-time v1.1.0 Unreleased staging instruction is historical; its build switches and output isolation remain current.
 - DD-049 amends DD-047's pending state presentation and same-voice cancellation across preview entry points; its bounded download and actual playback rules remain current.
@@ -68,7 +68,7 @@ See the [glossary](../glossary.md), [current behavior specs](../specs/README.md)
 | DD-042 | [Build cleanup timing is selected by command mode](current/DD-042.md) | Current |
 | DD-043 | [Release is the build script's only configuration switch](current/DD-043.md) | Current |
 | DD-044 | [README build guidance stays task-oriented](current/DD-044.md) | Current |
-| DD-045 | [Free model availability is extended through November 2026](current/DD-045.md) | Current |
+| DD-045 | [Free model availability is extended through November 2026](history/DD-045.md) | History |
 | DD-046 | [API Key preflight accepts legacy and prefixed keys](current/DD-046.md) | Current |
 | DD-047 | [Download public voice previews through host HTTP before local playback](current/DD-047.md) | Current |
 | DD-048 | [Keep voice totals separate from accessible pagination](current/DD-048.md) | Current |
@@ -92,3 +92,4 @@ See the [glossary](../glossary.md), [current behavior specs](../specs/README.md)
 | DD-066 | [Supervise regression partitions outside the native STA](current/DD-066.md) | Current |
 | DD-067 | [Separate native geometry dimensions from behavior ownership](current/DD-067.md) | Current |
 | DD-068 | [Gate complete CI coverage by the latest partition attempts](current/DD-068.md) | Current |
+| DD-069 | [Retire the free model and require an explicit replacement](current/DD-069.md) | Current |

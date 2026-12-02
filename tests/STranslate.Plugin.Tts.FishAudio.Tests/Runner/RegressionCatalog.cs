@@ -34,7 +34,6 @@ internal static class RegressionCatalog
         Add("streaming.session/cancellation-and-faults-abort-every-worker", "core", () => StreamingSessionSuite.CancellationAndFaultsAbortEveryWorkerAsync());
         Add("streaming.session/connect-first-pcm-and-idle-use-independent-deadlines", "core", () => StreamingSessionSuite.ConnectFirstPcmAndIdleUseIndependentDeadlinesAsync());
         Add("streaming.session/idle-excludes-union-of-actual-queue-and-pcm-pressure", "core", () => StreamingSessionSuite.IdleExcludesUnionOfActualQueueAndPcmPressureAsync());
-        Add("streaming.session/free-cutoff-rejects-before-connect-and-aborts-long-session", "core", () => StreamingSessionSuite.FreeCutoffRejectsBeforeConnectAndAbortsLongSessionAsync());
         Add("streaming.session/receiver-and-audio-failures-keep-their-cause-and-dispose-cancels", "core", () => StreamingSessionSuite.ReceiverAndAudioFailuresKeepTheirCauseAndDisposeCancelsAsync());
         Add("streaming.session/cancellation-callback-cannot-replace-primary-audio-failure", "core", () => StreamingSessionSuite.CancellationCallbackCannotReplacePrimaryAudioFailureAsync());
         AddSync("settings.api-key/api-key-format-accepts-legacy-and-prefixed-keys", "core", () => ApiKeyCompatibilitySuite.ApiKeyFormatAcceptsLegacyAndPrefixedKeys());
@@ -71,6 +70,7 @@ internal static class RegressionCatalog
         AddSync("settings.storage/wrong-json-type-defaults-only-that-field", "core", () => SettingsStorageSuite.WrongJsonTypeDefaultsOnlyThatField());
         AddSync("settings.storage/wrong-schema-type-defaults-only-schema-field", "core", () => SettingsStorageSuite.WrongSchemaTypeDefaultsOnlySchemaField());
         AddSync("settings.storage/unknown-and-deleted-properties-are-cleaned-up", "core", () => SettingsStorageSuite.UnknownAndDeletedPropertiesAreCleanedUp());
+        AddSync("settings.storage/retired-model-survives-canonical-settings-cleanup", "core", () => SettingsStorageSuite.RetiredModelSurvivesCanonicalSettingsCleanup());
         AddSync("settings.storage/numeric-settings-normalize-ranges-and-granularity", "core", () => SettingsStorageSuite.NumericSettingsNormalizeRangesAndGranularity());
         AddSync("settings.storage/ordinary-duplicate-defaults-only-that-field", "core", () => SettingsStorageSuite.OrdinaryDuplicateDefaultsOnlyThatField());
         AddSync("settings.storage/duplicate-and-future-schemas-are-read-only", "core", () => SettingsStorageSuite.DuplicateAndFutureSchemasAreReadOnly());
@@ -115,19 +115,15 @@ internal static class RegressionCatalog
         Add("lifecycle.initialization/overtaken-initialization-skips-settings-load", "core", () => InitializationLifecycleSuite.OvertakenInitializationSkipsSettingsLoadAsync());
         Add("lifecycle.initialization/reinitialization-waits-for-in-flight-view-model-save", "core", () => InitializationLifecycleSuite.ReinitializationWaitsForInFlightViewModelSaveAsync());
         Add("lifecycle.startup-credit/disposed-settings-view-model-ignores-startup-credit-result", "core", () => StartupCreditSuite.DisposedSettingsViewModelIgnoresStartupCreditResultAsync());
-        AddSync("lifecycle.initialization/model-policy-uses-cutoff-defaults-and-normalize-loudness-support", "core", () => InitializationLifecycleSuite.ModelPolicyUsesCutoffDefaultsAndNormalizeLoudnessSupport());
-        AddSync("repository.contract/free-model-deadline-documentation-is-consistent", "core", () => RepositoryContractSuite.FreeModelDeadlineDocumentationIsConsistent());
+        Add("lifecycle.initialization/retired-model-remains-selected-without-a-startup-time-request", "core", () => InitializationLifecycleSuite.RetiredModelRemainsSelectedWithoutAStartupTimeRequestAsync());
         AddSync("lifecycle.initialization/main-init-normalizes-structured-settings-without-clearing-keys", "core", () => InitializationLifecycleSuite.MainInitNormalizesStructuredSettingsWithoutClearingKeys());
         Add("lifecycle.initialization/startup-refresh-selected-voice-metadata", "core", () => InitializationLifecycleSuite.StartupRefreshSelectedVoiceMetadataAsync());
         Add("lifecycle.initialization/startup-metadata-rejects-changed-credentials", "core", () => InitializationLifecycleSuite.StartupMetadataRejectsChangedCredentialsAsync());
         Add("lifecycle.initialization/startup-voice-ui-apply-rechecks-expected-voice-id", "core", () => InitializationLifecycleSuite.StartupVoiceUiApplyRechecksExpectedVoiceIdAsync());
         Add("lifecycle.initialization/delayed-startup-voice-refresh-does-not-restore-cleared-voice", "core", () => InitializationLifecycleSuite.DelayedStartupVoiceRefreshDoesNotRestoreClearedVoiceAsync());
         Add("lifecycle.initialization/delayed-startup-voice-refresh-does-not-overwrite-new-selection", "core", () => InitializationLifecycleSuite.DelayedStartupVoiceRefreshDoesNotOverwriteNewSelectionAsync());
-        Add("lifecycle.initialization/concurrent-paid-model-selection-still-publishes-post-cutoff-policy", "core", () => InitializationLifecycleSuite.ConcurrentPaidModelSelectionStillPublishesPostCutoffPolicyAsync());
-        Add("lifecycle.initialization/startup-model-save-failure-rolls-back-runtime-and-storage", "core", () => InitializationLifecycleSuite.StartupModelSaveFailureRollsBackRuntimeAndStorageAsync());
         Add("lifecycle.initialization/startup-voice-save-failure-rolls-back-runtime-and-storage", "core", () => InitializationLifecycleSuite.StartupVoiceSaveFailureRollsBackRuntimeAndStorageAsync());
         Add("lifecycle.startup-credit/published-replacement-invalidates-old-startup-credit-immediately", "core", () => StartupCreditSuite.PublishedReplacementInvalidatesOldStartupCreditImmediatelyAsync());
-        Add("lifecycle.initialization/startup-model-normalization-invalidates-speculative-settings-view-model", "core", () => InitializationLifecycleSuite.StartupModelNormalizationInvalidatesSpeculativeSettingsViewModelAsync());
         Add("lifecycle.initialization/committed-startup-settings-invalidates-post-reservation-view-model-candidate", "core", () => InitializationLifecycleSuite.CommittedStartupSettingsInvalidatesPostReservationViewModelCandidateAsync());
         Add("lifecycle.initialization/startup-voice-refresh-invalidates-speculative-settings-view-model", "core", () => InitializationLifecycleSuite.StartupVoiceRefreshInvalidatesSpeculativeSettingsViewModelAsync());
         Add("lifecycle.initialization/startup-settings-save-skips-after-new-initialization-request", "core", () => InitializationLifecycleSuite.StartupSettingsSaveSkipsAfterNewInitializationRequestAsync());
@@ -136,11 +132,11 @@ internal static class RegressionCatalog
         Add("lifecycle.initialization/startup-refresh-dispose-cancels-pending-work-without-logging", "core", () => InitializationLifecycleSuite.StartupRefreshDisposeCancelsPendingWorkWithoutLoggingAsync());
         Add("lifecycle.initialization/startup-refresh-cancellation-after-response-skips-side-effects", "core", () => InitializationLifecycleSuite.StartupRefreshCancellationAfterResponseSkipsSideEffectsAsync());
         Add("lifecycle.initialization/reinitialized-startup-refresh-cannot-mutate-new-settings", "core", () => InitializationLifecycleSuite.ReinitializedStartupRefreshCannotMutateNewSettingsAsync());
-        AddSync("repository.architecture/apply-available-models-uses-ui-thread-invoker", "core", () => ArchitectureContractSuite.ApplyAvailableModelsUsesUiThreadInvoker());
         Add("streaming.tts/play-audio-uses-old-initialization-while-reinit-load-is-blocked", "core", () => TtsSuite.PlayAudioUsesOldInitializationWhileReinitLoadIsBlockedAsync());
         Add("streaming.tts/play-audio-uses-initialization-snapshot-across-reinit", "core", () => TtsSuite.PlayAudioUsesInitializationSnapshotAcrossReinitAsync());
         Add("streaming.tts/play-audio-preflight-stops-before-request-for-missing-network", "core", () => TtsSuite.PlayAudioPreflightStopsBeforeRequestForMissingNetworkAsync());
         Add("streaming.tts/play-audio-preflight-stops-before-request-for-empty-and-malformed-keys", "core", () => TtsSuite.PlayAudioPreflightStopsBeforeRequestForEmptyAndMalformedKeysAsync());
+        Add("streaming.tts/retired-model-blocks-playback-until-explicit-replacement", "core", () => TtsSuite.RetiredModelBlocksPlaybackUntilExplicitReplacementAsync());
         Add("streaming.tts/play-audio-with-formatted-key-streams-without-credit-validation", "core", () => TtsSuite.PlayAudioWithFormattedKeyStreamsWithoutCreditValidationAsync());
         Add("streaming.tts/play-audio-timeout-shows-localized-error-and-logs", "core", () => TtsSuite.PlayAudioTimeoutShowsLocalizedErrorAndLogsAsync());
         Add("settings.credit/manual-credit-refresh-uses-preflight-and-locks-api-key-input", "core", () => CreditRefreshSuite.ManualCreditRefreshUsesPreflightAndLocksApiKeyInputAsync());
@@ -206,6 +202,7 @@ internal static class RegressionCatalog
         Add("voice.discovery/search-replacement-rejects-late-pagination", "core", () => VoiceDiscoverySuite.SearchReplacementRejectsLatePaginationAsync());
         Add("voice.discovery/search-publishes-pagination-before-resolving-covers", "core", () => VoiceDiscoverySuite.SearchPublishesPaginationBeforeResolvingCoversAsync());
         Add("voice.discovery/dispose-restores-discovery-busy-state-before-cancel-callbacks", "core", () => VoiceDiscoverySuite.DisposeRestoresDiscoveryBusyStateBeforeCancelCallbacksAsync());
+        Add("streaming.http/post-tts-rejects-unavailable-models-before-http", "core", () => FishAudioApiSuite.PostTtsRejectsUnavailableModelsBeforeHttpAsync());
         Add("streaming.http/post-tts-request-honors-model-specific-prosody-and-timeout", "core", () => FishAudioApiSuite.PostTtsRequestHonorsModelSpecificProsodyAndTimeoutAsync());
         AddSync("preview.ownership/preview-audio-url-validation-allows-only-fish-audio-storage-hosts", "core", () => PreviewSuite.PreviewAudioUrlValidationAllowsOnlyFishAudioStorageHosts());
         Add("preview.ownership/preview-download-uses-host-stream-without-credentials", "core", () => PreviewSuite.PreviewDownloadUsesHostStreamWithoutCredentialsAsync());
@@ -241,10 +238,8 @@ internal static class RegressionCatalog
         Add("preview.ownership/search-preview-invalidates-pending-display-refresh", "core", () => PreviewSuite.SearchPreviewInvalidatesPendingDisplayRefreshAsync());
         Add("preview.ownership/display-preview-voice-switch-ignores-late-refresh", "core", () => PreviewSuite.DisplayPreviewVoiceSwitchIgnoresLateRefreshAsync());
         Add("preview.ownership/display-preview-dispose-cancels-and-ignores-late-refresh", "core", () => PreviewSuite.DisplayPreviewDisposeCancelsAndIgnoresLateRefreshAsync());
-        AddSync("repository.presentation/promo-state-persists-dismissal-and-use", "core", () => PresentationContractSuite.PromoStatePersistsDismissalAndUse());
         AddSync("repository.presentation/settings-view-removes-api-key-validation-ui-and-uses-latency-bars", "core", () => PresentationContractSuite.SettingsViewRemovesApiKeyValidationUiAndUsesLatencyBars());
         AddSync("repository.presentation/settings-view-shows-persistent-credit-placeholder", "core", () => PresentationContractSuite.SettingsViewShowsPersistentCreditPlaceholder());
-        AddSync("repository.presentation/settings-view-includes-s21-promo-and-dynamic-model-descriptions", "core", () => PresentationContractSuite.SettingsViewIncludesS21PromoAndDynamicModelDescriptions());
         AddSync("repository.presentation/language-resources-match-api-key-rollback", "core", () => PresentationContractSuite.LanguageResourcesMatchApiKeyRollback());
         AddSync("repository.presentation/preview-failure-language-resources-are-complete", "core", () => PresentationContractSuite.PreviewFailureLanguageResourcesAreComplete());
         AddSync("repository.presentation/language-resources-describe-context-conditioning-consistency", "core", () => PresentationContractSuite.LanguageResourcesDescribeContextConditioningConsistency());
@@ -281,6 +276,7 @@ internal static class RegressionCatalog
         Add("numeric.lifecycle/run", "native-settings", () => NumericAlignmentLifecycleSuite.RunAsync());
         Add("input.clear/run-requests", "core", () => InputClearSuite.RunRequestsAsync());
         Add("input.clear/run", "native-settings", () => InputClearControlSuite.RunAsync());
+        Add("settings.layout/retired-model-requires-explicit-selection", "native-settings", () => SettingsLayoutSuite.RetiredModelRequiresExplicitSelectionInCompiledSettingsAsync());
         Add("input.settings/native-tool-tip-diagnostics-preserve-failures-without-retry", "core", () => SettingsInputInteractionSuite.NativeToolTipDiagnosticsPreserveFailuresWithoutRetryAsync());
         AddCases(SettingsInputInteractionSuite.CreateCases(), "native-input");
         Add("repository.link/run-all", "native-input", () => ProjectRepositoryLinkSuite.RunAllAsync());

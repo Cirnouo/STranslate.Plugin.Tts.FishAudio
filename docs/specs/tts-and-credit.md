@@ -1,12 +1,14 @@
 # Formal TTS and account credit
 
-Status: v1.2.0 implementation, SDK 1.0.15. [Main](../../STranslate.Plugin.Tts.FishAudio/Main.cs) composes formal playback; [NativeStreamingTtsSession](../../STranslate.Plugin.Tts.FishAudio/Streaming/NativeStreamingTtsSession.cs) owns one synthesis session. Credit remains a host HTTP operation under [FishAudioApi](../../STranslate.Plugin.Tts.FishAudio/FishAudio/FishAudioApi.cs).
+Status: current implementation based on v1.2.0, SDK 1.0.15. [Main](../../STranslate.Plugin.Tts.FishAudio/Main.cs) composes formal playback; [NativeStreamingTtsSession](../../STranslate.Plugin.Tts.FishAudio/Streaming/NativeStreamingTtsSession.cs) owns one synthesis session. Credit remains a host HTTP operation under [FishAudioApi](../../STranslate.Plugin.Tts.FishAudio/FishAudio/FishAudioApi.cs).
 
 ## Entry and operation ownership
 
-Formal TTS rejects blank text, then performs network → non-empty API Key → API Key shape preflight. Accepted shapes are 32 lowercase hex characters or `sk-fish-` plus 43 ASCII letters/digits/underscore/hyphen. The supplied key is forwarded unchanged as a Bearer credential. Shape validation does not authenticate it, and no remote validation request or applied-key state precedes synthesis. Native streaming uses the system proxy without plugin proxy settings.
+After checking the text and captured model, formal TTS performs network → non-empty API Key → API Key shape preflight. Accepted shapes are 32 lowercase hex characters or `sk-fish-` plus 43 ASCII letters/digits/underscore/hyphen. The supplied key is forwarded unchanged as a Bearer credential. Shape validation does not authenticate it, and no remote validation request or applied-key state precedes synthesis. Native streaming uses the system proxy without plugin proxy settings.
 
 An operation captures its initialization's Context, detached Settings snapshot, optional ViewModel and lifetime token before its first await. Its immutable `SynthesisRequest` class holds exactly that request's synthesis values, including the API Key; it contains no proxy mode or address. Later settings edits cannot change a running session. Snapshot capture uses the short settings-object publication lock, so a host load blocked on the persistence gate does not block capture of the last published initialization. See [lifecycle](architecture-and-lifecycle.md).
+
+Formal TTS checks the captured model against the [fixed model list](settings-and-model-policy.md). An unsupported model, including a saved `s2.1-pro-free`, ends the call locally with guidance to choose an available model. This check runs before the synthesis session factory. The user’s next explicit choice applies to subsequent requests.
 
 Only one formal playback may own output at a time. A newer accepted operation cancels its predecessor and waits for the predecessor's completion, including cleanup, before creating its own session. A third overlapping call cannot overtake that retirement chain. Caller cancellation, supersession, initialization retirement and plugin disposal interrupt the owned session. Intentional cancellation propagates as `TaskCanceledException`, which the host treats as quiet stop; it does not produce a generic error snackbar.
 

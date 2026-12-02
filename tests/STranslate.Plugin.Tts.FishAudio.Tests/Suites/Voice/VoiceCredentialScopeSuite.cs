@@ -46,7 +46,7 @@ internal static class VoiceCredentialScopeSuite
             var (service, http) = TestHttpServiceProxy.Create();
             http.GetResponseJson = "{\"total\":0,\"items\":[]}";
             var context = CreateContext(settings: settings, httpService: service);
-            var runtime = SettingsStore.Load(context, DateTimeOffset.UtcNow, out var lease);
+            var runtime = SettingsStore.Load(context, out var lease);
             using var view = new SettingsViewModel(context, runtime, null, null, settingsWriteLease: lease);
             var credentialIdentity = runtime.CredentialIdentity;
             if (retired) SettingsStore.Retire(runtime, lease);
@@ -79,12 +79,12 @@ internal static class VoiceCredentialScopeSuite
             return view;
         });
         var (service, http) = TestHttpServiceProxy.Create();
-        plugin.Init(CreateContext(settings: new Settings { ApiKey = "account-a" }, httpService: service), FishAudioModelPolicy.FreeModelCutoffUtc.AddDays(-1));
+        plugin.Init(CreateContext(settings: new Settings { ApiKey = "account-a" }, httpService: service));
         var original = plugin.GetOrCreateSettingsViewModel();
         cache.Put(VoiceMetadata.FromCachedVoice(Id, new() { Title = "Cached A" }), VoiceMetadataCache.CredentialScope("account-a"));
         try
         {
-            plugin.Init(CreateContext(settings: new Settings { ApiKey = "account-b" }), FishAudioModelPolicy.FreeModelCutoffUtc.AddDays(-1));
+            plugin.Init(CreateContext(settings: new Settings { ApiKey = "account-b" }));
             throw new Exception("Expected replacement construction to fail");
         }
         catch (InvalidOperationException exception) when (exception.Message == "Synthetic failure after replacement construction") { }

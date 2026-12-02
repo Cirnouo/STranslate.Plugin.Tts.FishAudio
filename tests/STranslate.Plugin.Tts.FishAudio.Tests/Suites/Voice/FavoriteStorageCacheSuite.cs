@@ -36,7 +36,7 @@ internal static class FavoriteStorageCacheSuite
     {
         var directory = CreateTempDirectory();
         var context = CreateContext();
-        var runtime = SettingsStore.Load(context, DateTimeOffset.UtcNow, out var lease);
+        var runtime = SettingsStore.Load(context, out var lease);
         using var started = new ManualResetEventSlim();
         using var release = new ManualResetEventSlim();
         using var retireStarted = new ManualResetEventSlim();

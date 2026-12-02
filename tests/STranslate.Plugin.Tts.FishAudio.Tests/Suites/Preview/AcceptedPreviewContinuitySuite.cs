@@ -441,7 +441,7 @@ internal static class AcceptedPreviewContinuitySuite
             Http = http;
             var context = CreateContext(settings: settings, httpService: service, pluginSettingsDirectoryPath: directory);
             Context = (ContextProxy)(object)context;
-            if (leased) { settings = SettingsStore.Load(context, DateTimeOffset.UtcNow, out var lease); Lease = lease; }
+            if (leased) { settings = SettingsStore.Load(context, out var lease); Lease = lease; }
             Settings = settings;
             var cache = new VoiceMetadataCache();
             foreach (var id in (favoriteIds ?? [Id]).Append(Id).Distinct())

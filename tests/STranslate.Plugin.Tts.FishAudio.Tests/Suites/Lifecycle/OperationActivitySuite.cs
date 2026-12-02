@@ -270,7 +270,7 @@ internal static class OperationActivitySuite
         http.GetAsyncHandler = (url, _, _) =>
         {
             if (!url.Contains("/wallet/self/api-credit", StringComparison.Ordinal))
-                return Task.FromResult("{\"dateTime\":\"2026-07-23T00:00:00Z\"}");
+                throw new InvalidOperationException("Unexpected startup GET");
 
             return Interlocked.Increment(ref creditRequestCount) switch
             {
@@ -281,7 +281,7 @@ internal static class OperationActivitySuite
         };
         var plugin = new Main();
 
-        plugin.Init(CreateContext(settings: settings, httpService: httpService), FishAudioModelPolicy.FreeModelCutoffUtc.AddDays(-1));
+        plugin.Init(CreateContext(settings: settings, httpService: httpService));
         await startupCreditStarted.Task.WaitAsync(RegressionExecution.Timeout);
         var viewModel = plugin.GetOrCreateSettingsViewModel();
         viewModel.BeginApiKeyOperation();

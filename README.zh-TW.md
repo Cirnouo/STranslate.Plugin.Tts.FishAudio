@@ -18,13 +18,13 @@
 > [!TIP]
 > 使用 `.edu` 電子郵件註冊 Fish Audio 並完成學生認證，即可申請免費學生額度。[申請入口](https://fish.audio/students/)
 
-> [!TIP]
-> S2.1 Pro 模型限時免費至 **2026-11-30 UTC**，在外掛中選用模型 `s2.1-pro-free` 進行呼叫。[活動說明](https://fish.audio/blog/s2-1-pro-free-api/)
+> [!IMPORTANT]
+> 外掛已移除 `s2.1-pro-free`。如果升級前選用的是此模型，請在外掛設定中選擇可用的合成模型後再朗讀。
 
 > [!IMPORTANT]
 > S1 將於 **2026-12-31** 退役。此後，使用模型 `s1` 的 API 請求將由 S2.1 Pro 以相同價格提供服務。請在此之前切換至 `s2.1-pro`。[官方說明](https://docs.fish.audio/api-reference/endpoint/websocket/tts-live)
 
-福利資格與免費活動條件以 Fish Audio 官方頁面為準。
+學生額度申請資格以 Fish Audio 官方頁面為準。
 
 ## 功能概覽
 
@@ -65,7 +65,7 @@
 
 **Q: 不設定聲音會扣費嗎？**
 
-A: 是否扣費取決於選用的合成模型。未設定聲音時 Fish Audio 會使用隨機聲音產生音訊；付費模型仍會消耗 API 餘額，免費模型以官方活動條件為準。
+A: 未設定聲音時，Fish Audio 會使用隨機聲音合成。合成仍按選用模型的 API 價格扣除餘額。
 
 **Q: 試聽會扣費嗎？**
 

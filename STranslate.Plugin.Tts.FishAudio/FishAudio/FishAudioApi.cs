@@ -19,13 +19,17 @@ internal static class FishAudioApi
     public static async Task<byte[]> PostTtsAsync(
         IPluginContext context, Settings settings, string text, CancellationToken ct)
     {
+        var model = settings.SelectedModel;
+        if (!FishAudioModelPolicy.IsSupported(model))
+            throw new InvalidOperationException("The selected Fish Audio model is unavailable.");
+
         var prosody = new Dictionary<string, object>
         {
             ["speed"] = settings.Speed,
             ["volume"] = settings.Volume,
         };
 
-        if (FishAudioModelPolicy.SupportsNormalizeLoudness(settings.SelectedModel))
+        if (FishAudioModelPolicy.SupportsNormalizeLoudness(model))
             prosody["normalize_loudness"] = settings.NormalizeLoudness;
 
         var body = new Dictionary<string, object>
@@ -51,7 +55,7 @@ internal static class FishAudioApi
             {
                 ["Authorization"] = $"Bearer {settings.ApiKey}",
                 ["Content-Type"] = "application/json",
-                ["model"] = settings.SelectedModel,
+                ["model"] = model,
             },
         };
 

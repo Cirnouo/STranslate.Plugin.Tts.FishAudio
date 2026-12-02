@@ -2,7 +2,6 @@ using STranslate.Plugin;
 using STranslate.Plugin.Tts.FishAudio;
 using STranslate.Plugin.Tts.FishAudio.Configuration;
 using STranslate.Plugin.Tts.FishAudio.Model;
-using STranslate.Plugin.Tts.FishAudio.Runtime;
 using STranslate.Plugin.Tts.FishAudio.ViewModel;
 using Microsoft.Extensions.Logging;
 using System.Net;
@@ -27,11 +26,11 @@ internal static class InitializationLifecycleSuite
         oldHttp.GetAsyncHandler = (url, _, _) =>
             url.Contains("/wallet/self/api-credit", StringComparison.Ordinal)
                 ? releaseOldCredit.Task
-                : Task.FromResult("{\"dateTime\":\"2026-07-23T00:00:00Z\"}");
+                : throw new InvalidOperationException("Unexpected startup GET");
         var oldContext = CreateContext(settings: oldSettings, httpService: oldHttpService);
         var plugin = new Main();
 
-        plugin.Init(oldContext, FishAudioModelPolicy.FreeModelCutoffUtc.AddDays(-1));
+        plugin.Init(oldContext);
         var oldStartupTask = plugin.PendingStartupTask;
         var settingsView = plugin.GetSettingUI();
         var oldViewModel = (SettingsViewModel)settingsView.DataContext;
@@ -41,11 +40,11 @@ internal static class InitializationLifecycleSuite
         newHttp.GetAsyncHandler = (url, _, _) => Task.FromResult(
             url.Contains("/wallet/self/api-credit", StringComparison.Ordinal)
                 ? "{\"credit\":\"78.90\"}"
-                : "{\"dateTime\":\"2026-07-23T00:00:00Z\"}");
+                : throw new InvalidOperationException("Unexpected startup GET"));
         var newContext = CreateContext(settings: newSettings, httpService: newHttpService);
         var newContextProxy = (ContextProxy)(object)newContext;
 
-        plugin.Init(newContext, FishAudioModelPolicy.FreeModelCutoffUtc.AddDays(-1));
+        plugin.Init(newContext);
         await plugin.PendingStartupTask.WaitAsync(RegressionExecution.Timeout);
         var newViewModel = plugin.GetOrCreateSettingsViewModel();
         var reusedSettingsView = plugin.GetSettingUI();
@@ -81,7 +80,7 @@ internal static class InitializationLifecycleSuite
         oldContextProxy.SaveSettings = backingStore.Save;
         var plugin = new Main();
 
-        plugin.Init(oldContext, FishAudioModelPolicy.FreeModelCutoffUtc.AddDays(-1));
+        plugin.Init(oldContext);
         await plugin.PendingStartupTask.WaitAsync(RegressionExecution.Timeout);
         _ = plugin.GetOrCreateSettingsViewModel();
 
@@ -95,7 +94,7 @@ internal static class InitializationLifecycleSuite
         newContextProxy.LoadSettings = backingStore.Load;
         newContextProxy.SaveSettings = backingStore.Save;
 
-        plugin.Init(newContext, FishAudioModelPolicy.FreeModelCutoffUtc.AddDays(-1));
+        plugin.Init(newContext);
         await plugin.PendingStartupTask.WaitAsync(RegressionExecution.Timeout);
         var newViewModel = plugin.GetOrCreateSettingsViewModel();
         var finalSnapshot = backingStore.Load();
@@ -108,14 +107,14 @@ internal static class InitializationLifecycleSuite
     internal static async Task StartupSettingsSaveWinsBeforeFailedReplacementTransitionAsync()
     {
         using var network = OverrideNetworkAvailability(true);
-        var settings = new Settings { SelectedModel = FishAudioModelPolicy.S21ProFreeModel };
-        var releaseOldOnlineUtc = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var settings = new Settings { VoiceId = "fedcba9876543210fedcba9876543210", CachedVoice = new() { Title = "Old Voice" } };
+        var releaseOldVoiceResponse = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
         var revisionPublished = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var releaseRevision = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var replacementGenerationDeclared = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var releaseReplacementGeneration = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var (oldHttpService, oldHttp) = TestHttpServiceProxy.Create();
-        oldHttp.GetAsyncHandler = (_, _, _) => releaseOldOnlineUtc.Task;
+        oldHttp.GetAsyncHandler = (_, _, _) => releaseOldVoiceResponse.Task;
         var oldContext = CreateContext(settings: settings, httpService: oldHttpService);
         var oldContextProxy = (ContextProxy)(object)oldContext;
         var plugin = new Main(
@@ -141,10 +140,10 @@ internal static class InitializationLifecycleSuite
                 releaseReplacementGeneration.Task.WaitAsync(RegressionExecution.Timeout).GetAwaiter().GetResult();
             });
 
-        plugin.Init(oldContext, FishAudioModelPolicy.FreeModelCutoffUtc.AddDays(-1));
+        plugin.Init(oldContext);
         var oldStartupTask = plugin.PendingStartupTask;
         var oldViewModel = plugin.GetOrCreateSettingsViewModel();
-        releaseOldOnlineUtc.SetResult("{\"dateTime\":\"2026-12-01T00:00:00Z\"}");
+        releaseOldVoiceResponse.SetResult("""{"_id":"fedcba9876543210fedcba9876543210","title":"Fresh Voice"}""");
         await revisionPublished.Task.WaitAsync(RegressionExecution.Timeout);
 
         var failedContext = CreateContext();
@@ -155,7 +154,7 @@ internal static class InitializationLifecycleSuite
         {
             try
             {
-                plugin.Init(failedContext, FishAudioModelPolicy.FreeModelCutoffUtc.AddDays(-1));
+                plugin.Init(failedContext);
             }
             catch (InvalidOperationException ex) when (ex.Message == "failed replacement transition")
             {
@@ -168,7 +167,7 @@ internal static class InitializationLifecycleSuite
         await oldStartupTask.WaitAsync(RegressionExecution.Timeout);
 
         AssertEqual(1, oldContextProxy.SaveCount, "Startup settings Save should complete when it wins the transition gate before replacement Load");
-        AssertEqual(FishAudioModelPolicy.S21ProModel, oldViewModel.SelectedModel, "The winning startup Save should apply its model revision to the old ViewModel");
+        AssertEqual("Fresh Voice", oldViewModel.CachedVoiceTitle, "The winning startup save should apply its metadata to the old ViewModel");
 
         releaseReplacementGeneration.SetResult();
         await replacementTask.WaitAsync(RegressionExecution.Timeout);
@@ -178,7 +177,7 @@ internal static class InitializationLifecycleSuite
     internal static void FailedSameInstanceNormalizationRestoresOldStateAndBackingStore()
     {
         using var network = OverrideNetworkAvailability(false);
-        var settings = new Settings { SelectedModel = FishAudioModelPolicy.S21ProFreeModel };
+        var settings = new Settings { SelectedModel = "s2.1-pro-free" };
         var backingStore = new SharedSettingsBackingStore(settings);
         var context = CreateContext(settings: settings);
         var contextProxy = (ContextProxy)(object)context;
@@ -199,12 +198,13 @@ internal static class InitializationLifecycleSuite
                 settingsWriteLease: settingsWriteLease);
         });
 
-        plugin.Init(context, FishAudioModelPolicy.FreeModelCutoffUtc.AddDays(-1));
+        plugin.Init(context);
         var oldViewModel = plugin.GetOrCreateSettingsViewModel();
+        settings.Latency = "invalid-replacement-latency";
         var factoryFailed = false;
         try
         {
-            plugin.Init(context, FishAudioModelPolicy.FreeModelCutoffUtc);
+            plugin.Init(context);
         }
         catch (InvalidOperationException ex) when (ex.Message == "failed normalized replacement factory")
         {
@@ -212,9 +212,12 @@ internal static class InitializationLifecycleSuite
         }
 
         AssertEqual(true, factoryFailed, "The normalized replacement factory failure should remain observable");
-        AssertEqual(FishAudioModelPolicy.S21ProFreeModel, settings.SelectedModel, "Failed replacement normalization should not mutate the host-owned old Settings instance");
-        AssertEqual(FishAudioModelPolicy.S21ProFreeModel, oldViewModel.SelectedModel, "Failed replacement normalization should preserve the old ViewModel model");
-        AssertEqual(FishAudioModelPolicy.S21ProFreeModel, backingStore.Load().SelectedModel, "Failed replacement normalization should not canonical-save over the backing store");
+        AssertEqual("s2.1-pro-free", settings.SelectedModel, "Failed replacement normalization should not mutate the host-owned old Settings instance");
+        AssertEqual("s2.1-pro-free", oldViewModel.SelectedModel, "Failed replacement normalization should preserve the old ViewModel model");
+        AssertEqual("s2.1-pro-free", backingStore.Load().SelectedModel, "Failed replacement normalization should not canonical-save over the backing store");
+        AssertEqual("invalid-replacement-latency", settings.Latency, "A prepared candidate must not normalize its host-owned settings before commit");
+        AssertEqual("normal", oldViewModel.SelectedLatency, "The failed replacement must preserve the published latency");
+        AssertEqual("normal", backingStore.Load().Latency, "The failed replacement must preserve the saved latency");
         AssertEqual(0, contextProxy.SaveCount, "Failed replacement normalization should not reach the host save boundary");
     }
 
@@ -223,14 +226,13 @@ internal static class InitializationLifecycleSuite
         using var network = OverrideNetworkAvailability(false);
         var plugin = new Main();
         plugin.Init(
-            CreateContext(settings: new Settings { SelectedModel = FishAudioModelPolicy.S21ProFreeModel }),
-            FishAudioModelPolicy.FreeModelCutoffUtc.AddDays(-1));
+            CreateContext(settings: new Settings { SelectedModel = FishAudioModelPolicy.S2ProModel }));
 
         var replacementCommitStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var releaseReplacementCommit = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var replacementContext = CreateContext(settings: new Settings
         {
-            SelectedModel = FishAudioModelPolicy.S21ProFreeModel,
+            SelectedModel = "invalid-replacement-model",
         });
         var replacementContextProxy = (ContextProxy)(object)replacementContext;
         replacementContextProxy.OnSave = () =>
@@ -240,7 +242,7 @@ internal static class InitializationLifecycleSuite
         };
 
         var reinitializeTask = Task.Run(() =>
-            plugin.Init(replacementContext, FishAudioModelPolicy.FreeModelCutoffUtc));
+            plugin.Init(replacementContext));
         await replacementCommitStarted.Task.WaitAsync(RegressionExecution.Timeout);
 
         var viewModelTask = Task.Run(plugin.GetOrCreateSettingsViewModel);
@@ -264,7 +266,6 @@ internal static class InitializationLifecycleSuite
         var contextProxy = (ContextProxy)(object)context;
         var firstSettings = SettingsStore.Load(
             context,
-            FishAudioModelPolicy.FreeModelCutoffUtc.AddDays(-1),
             out var firstWriteLease);
         var oldViewModel = new SettingsViewModel(
             context,
@@ -276,7 +277,6 @@ internal static class InitializationLifecycleSuite
         SettingsStore.Retire(firstSettings, firstWriteLease);
         var secondSettings = SettingsStore.Load(
             context,
-            FishAudioModelPolicy.FreeModelCutoffUtc.AddDays(-1),
             out var secondWriteLease);
         var newViewModel = new SettingsViewModel(
             context,
@@ -304,7 +304,7 @@ internal static class InitializationLifecycleSuite
         oldContextProxy.SaveSettings = backingStore.Save;
         var plugin = new Main();
 
-        plugin.Init(oldContext, FishAudioModelPolicy.FreeModelCutoffUtc.AddDays(-1));
+        plugin.Init(oldContext);
         await plugin.PendingStartupTask.WaitAsync(RegressionExecution.Timeout);
         var oldViewModel = plugin.GetOrCreateSettingsViewModel();
         var failedLoadContext = CreateContext();
@@ -314,7 +314,7 @@ internal static class InitializationLifecycleSuite
         var loadFailed = false;
         try
         {
-            plugin.Init(failedLoadContext, FishAudioModelPolicy.FreeModelCutoffUtc.AddDays(-1));
+            plugin.Init(failedLoadContext);
         }
         catch (InvalidOperationException ex) when (ex.Message == "blocked replacement load")
         {
@@ -343,13 +343,13 @@ internal static class InitializationLifecycleSuite
                 startupCreditRefreshCycle: startupCreditRefreshCycle,
                 settingsWriteLease: settingsWriteLease);
         });
-        factoryPlugin.Init(factoryContext, FishAudioModelPolicy.FreeModelCutoffUtc.AddDays(-1));
+        factoryPlugin.Init(factoryContext);
         var factoryOldViewModel = factoryPlugin.GetOrCreateSettingsViewModel();
 
         var factoryFailed = false;
         try
         {
-            factoryPlugin.Init(CreateContext(settings: new Settings { ApiKey = DraftKey }), FishAudioModelPolicy.FreeModelCutoffUtc.AddDays(-1));
+            factoryPlugin.Init(CreateContext(settings: new Settings { ApiKey = DraftKey }));
         }
         catch (InvalidOperationException ex) when (ex.Message == "blocked replacement factory")
         {
@@ -377,8 +377,7 @@ internal static class InitializationLifecycleSuite
                 settingsWriteLease: settingsWriteLease);
         });
         plugin.Init(
-            CreateContext(settings: new Settings { ApiKey = AppliedKey }),
-            FishAudioModelPolicy.FreeModelCutoffUtc.AddDays(-1));
+            CreateContext(settings: new Settings { ApiKey = AppliedKey }));
         _ = plugin.GetOrCreateSettingsViewModel();
 
         AssertEqual(true, runtimeSettings?.ActiveWriteLease != 0, "Initialization should grant the detached runtime Settings a write lease");
@@ -401,7 +400,7 @@ internal static class InitializationLifecycleSuite
                 staleGenerationDeclared.TrySetResult();
                 releaseStaleGeneration.Task.WaitAsync(RegressionExecution.Timeout).GetAwaiter().GetResult();
             });
-        plugin.Init(CreateContext(settings: new Settings { ApiKey = AppliedKey }), FishAudioModelPolicy.FreeModelCutoffUtc.AddDays(-1));
+        plugin.Init(CreateContext(settings: new Settings { ApiKey = AppliedKey }));
 
         var staleContext = CreateContext(settings: new Settings
         {
@@ -410,12 +409,12 @@ internal static class InitializationLifecycleSuite
         });
         var staleContextProxy = (ContextProxy)(object)staleContext;
         var staleInitializationTask = Task.Run(() =>
-            plugin.Init(staleContext, FishAudioModelPolicy.FreeModelCutoffUtc.AddDays(-1)));
+            plugin.Init(staleContext));
         await staleGenerationDeclared.Task.WaitAsync(RegressionExecution.Timeout);
 
         var currentSettings = new Settings { ApiKey = DraftKey };
         var currentContext = CreateContext(settings: currentSettings);
-        plugin.Init(currentContext, FishAudioModelPolicy.FreeModelCutoffUtc.AddDays(-1));
+        plugin.Init(currentContext);
         releaseStaleGeneration.SetResult();
         await staleInitializationTask.WaitAsync(RegressionExecution.Timeout);
 
@@ -441,7 +440,7 @@ internal static class InitializationLifecycleSuite
         };
         var plugin = new Main();
 
-        plugin.Init(oldContext, FishAudioModelPolicy.FreeModelCutoffUtc.AddDays(-1));
+        plugin.Init(oldContext);
         await plugin.PendingStartupTask.WaitAsync(RegressionExecution.Timeout);
         var oldViewModel = plugin.GetOrCreateSettingsViewModel();
         var oldEditTask = Task.Run(() => oldViewModel.ApiKey = DraftKey);
@@ -457,7 +456,7 @@ internal static class InitializationLifecycleSuite
         };
         newContextProxy.SaveSettings = backingStore.Save;
         var reinitializeTask = Task.Run(() =>
-            plugin.Init(newContext, FishAudioModelPolicy.FreeModelCutoffUtc.AddDays(-1)));
+            plugin.Init(newContext));
         var loadStartedBeforeOldSaveCompleted = ReferenceEquals(
             await Task.WhenAny(replacementLoadStarted.Task, Task.Delay(TimeSpan.FromMilliseconds(500))),
             replacementLoadStarted.Task);
@@ -473,50 +472,24 @@ internal static class InitializationLifecycleSuite
         AssertEqual(DraftKey, backingStore.Load().ApiKey, "The serialized old save and replacement Load should leave backing storage consistent");
     }
 
-    internal static void ModelPolicyUsesCutoffDefaultsAndNormalizeLoudnessSupport()
+    internal static async Task RetiredModelRemainsSelectedWithoutAStartupTimeRequestAsync()
     {
-        var expectedCutoff = new DateTimeOffset(2026, 12, 1, 0, 0, 0, TimeSpan.Zero);
-        var lastFreeInstant = expectedCutoff.AddTicks(-1);
+        const string retiredModel = "s2.1-pro-free";
+        using var network = OverrideNetworkAvailability(true);
+        var settings = JsonSerializer.Deserialize<Settings>("""
+            {"SchemaVersion":2,"SelectedModel":"s2.1-pro-free"}
+            """)!;
+        var (httpService, http) = TestHttpServiceProxy.Create();
+        http.GetAsyncHandler = (_, _, _) => Task.FromResult("""{"dateTime":"2026-12-02T00:00:00Z"}""");
+        var context = CreateContext(settings: settings, httpService: httpService);
+        using var plugin = new Main();
 
-        AssertEqual(expectedCutoff, FishAudioModelPolicy.FreeModelCutoffUtc, "Free model cutoff should be December 1, 2026 UTC");
+        plugin.Init(context, new DateTimeOffset(2026, 12, 2, 0, 0, 0, TimeSpan.Zero));
+        await plugin.PendingStartupTask.WaitAsync(RegressionExecution.Timeout);
 
-        AssertEnumerableEqual(
-            new[]
-            {
-                FishAudioModelPolicy.S21ProFreeModel,
-                FishAudioModelPolicy.Drama3Model,
-                FishAudioModelPolicy.S21ProModel,
-                FishAudioModelPolicy.S2ProModel,
-                FishAudioModelPolicy.S1Model,
-            },
-            FishAudioModelPolicy.GetAvailableModels(lastFreeInstant),
-            "Free model should remain available through the last tick of November 30 UTC");
-        AssertEqual(FishAudioModelPolicy.S21ProFreeModel, FishAudioModelPolicy.GetDefaultModel(lastFreeInstant), "Free model should remain the default through the last tick of November 30 UTC");
-
-        AssertEnumerableEqual(
-            new[] { FishAudioModelPolicy.Drama3Model, FishAudioModelPolicy.S21ProModel, FishAudioModelPolicy.S2ProModel, FishAudioModelPolicy.S1Model },
-            FishAudioModelPolicy.GetAvailableModels(expectedCutoff),
-            "Free model should be unavailable at December 1 UTC");
-        AssertEqual(FishAudioModelPolicy.S21ProModel, FishAudioModelPolicy.GetDefaultModel(expectedCutoff), "s2.1-pro should be the default at December 1 UTC");
-
-        AssertEqual(true, FishAudioModelPolicy.SupportsNormalizeLoudness(FishAudioModelPolicy.S21ProFreeModel), "s2.1-pro-free should support normalize_loudness");
-        AssertEqual(true, FishAudioModelPolicy.SupportsNormalizeLoudness(FishAudioModelPolicy.S21ProModel), "s2.1-pro should support normalize_loudness");
-        AssertEqual(true, FishAudioModelPolicy.SupportsNormalizeLoudness(FishAudioModelPolicy.S2ProModel), "s2-pro should support normalize_loudness");
-        AssertEqual(false, FishAudioModelPolicy.SupportsNormalizeLoudness(FishAudioModelPolicy.S1Model), "s1 should not support normalize_loudness");
-
-        using (OverrideLocalUtcNow(lastFreeInstant))
-        {
-            var settings = new Settings();
-            new Main().Init(CreateContext(settings: settings), lastFreeInstant);
-            AssertEqual(FishAudioModelPolicy.S21ProFreeModel, settings.SelectedModel, "New settings should use the free model default through the last tick of November 30 UTC");
-        }
-
-        using (OverrideLocalUtcNow(expectedCutoff))
-        {
-            var settings = new Settings();
-            new Main().Init(CreateContext(settings: settings), expectedCutoff);
-            AssertEqual(FishAudioModelPolicy.S21ProModel, settings.SelectedModel, "New settings should use s2.1-pro as the default at December 1 UTC");
-        }
+        AssertEqual(retiredModel, settings.SelectedModel, "Startup must preserve the saved retired model until the user chooses another model");
+        AssertEqual(retiredModel, plugin.GetOrCreateSettingsViewModel().SelectedModel, "The settings view model must retain the retired selection");
+        AssertEqual(0, http.GetCallCount, "Startup with no selected voice or API key must not issue a time lookup");
     }
 
     internal static void MainInitNormalizesStructuredSettingsWithoutClearingKeys()
@@ -525,7 +498,7 @@ internal static class InitializationLifecycleSuite
         {
             ApiKey = "ABC",
             VoiceId = "not-a-voice-id",
-            SelectedModel = FishAudioModelPolicy.S21ProFreeModel,
+            SelectedModel = "s2.1-pro-free",
             Latency = "turbo",
             Mp3Bitrate = 999,
             Speed = 10,
@@ -537,11 +510,11 @@ internal static class InitializationLifecycleSuite
         var proxy = (ContextProxy)(object)context;
         var plugin = new Main();
 
-        plugin.Init(context, FishAudioModelPolicy.FreeModelCutoffUtc);
+        plugin.Init(context);
 
         AssertEqual("ABC", settings.ApiKey, "Startup normalization should not clear malformed API Key text");
         AssertEqual("not-a-voice-id", settings.VoiceId, "Startup normalization should not clear malformed Voice ID text");
-        AssertEqual(FishAudioModelPolicy.S21ProModel, settings.SelectedModel, "Expired persisted free model should normalize to the current default");
+        AssertEqual("s2.1-pro-free", settings.SelectedModel, "Startup must preserve the retired selection when canonicalizing other settings");
         AssertEqual("normal", settings.Latency, "Invalid latency should normalize to default");
         AssertEqual(192, settings.Mp3Bitrate, "Invalid MP3 bitrate should normalize to default");
         AssertEqual(1.0, settings.Speed, "Invalid speed should normalize to default");
@@ -568,7 +541,7 @@ internal static class InitializationLifecycleSuite
             var proxy = (ContextProxy)(object)context;
             var plugin = new Main();
 
-            plugin.Init(context, FishAudioModelPolicy.FreeModelCutoffUtc.AddDays(-1));
+            plugin.Init(context);
             await plugin.PendingStartupTask.WaitAsync(RegressionExecution.Timeout);
 
             AssertEqual(true, http.LastGetUrl?.Contains("/model/fedcba9876543210fedcba9876543210", StringComparison.Ordinal), "Startup refresh should call Get Model for the selected voice");
@@ -590,7 +563,7 @@ internal static class InitializationLifecycleSuite
             };
             (httpService, http) = TestHttpServiceProxy.Create();
             plugin = new Main();
-            plugin.Init(CreateContext(settings: settings, httpService: httpService), FishAudioModelPolicy.FreeModelCutoffUtc.AddDays(-1));
+            plugin.Init(CreateContext(settings: settings, httpService: httpService));
             await plugin.PendingStartupTask.WaitAsync(RegressionExecution.Timeout);
 
             AssertEqual(0, http.GetCallCount, "Startup voice refresh should skip server call when offline");
@@ -610,7 +583,7 @@ internal static class InitializationLifecycleSuite
             var response = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
             http.GetAsyncHandler = (url, _, _) =>
             {
-                if (url == FishAudioClock.TimeApiUrl) return Task.FromResult("{\"dateTime\":\"2026-07-23T00:00:00Z\"}");
+
                 started.TrySetResult();
                 return response.Task;
             };
@@ -621,7 +594,7 @@ internal static class InitializationLifecycleSuite
                 return new SettingsViewModel(context, candidate, null, null, startupCreditRefreshCycle: cycle, settingsWriteLease: lease);
             });
             var context = CreateContext(settings: settings, httpService: service);
-            plugin.Init(context, FishAudioModelPolicy.FreeModelCutoffUtc.AddDays(-1));
+            plugin.Init(context);
             var view = plugin.GetOrCreateSettingsViewModel();
             await started.Task.WaitAsync(RegressionExecution.Timeout);
             view.ApiKey = "next-startup-account";
@@ -653,8 +626,7 @@ internal static class InitializationLifecycleSuite
         var (httpService, http) = TestHttpServiceProxy.Create();
         http.GetAsyncHandler = (url, _, _) =>
         {
-            if (string.Equals(url, FishAudioClock.TimeApiUrl, StringComparison.Ordinal))
-                return Task.FromResult("{\"dateTime\":\"2026-07-23T00:00:00Z\"}");
+
 
             requestStarted.TrySetResult();
             return releaseResponse.Task;
@@ -677,7 +649,7 @@ internal static class InitializationLifecycleSuite
                 settingsWriteLease: settingsWriteLease);
         });
 
-        plugin.Init(context, FishAudioModelPolicy.FreeModelCutoffUtc.AddDays(-1));
+        plugin.Init(context);
         var viewModel = plugin.GetOrCreateSettingsViewModel();
         await requestStarted.Task.WaitAsync(RegressionExecution.Timeout);
         SettingsViewModel.UiThreadInvokerOverride = action => queuedUiApply.TrySetResult(action);
@@ -731,8 +703,7 @@ internal static class InitializationLifecycleSuite
         var (httpService, http) = TestHttpServiceProxy.Create();
         http.GetAsyncHandler = (url, _, _) =>
         {
-            if (string.Equals(url, FishAudioClock.TimeApiUrl, StringComparison.Ordinal))
-                return Task.FromResult("{\"dateTime\":\"2026-07-23T00:00:00Z\"}");
+
 
             requestStarted.TrySetResult();
             return releaseResponse.Task;
@@ -754,7 +725,7 @@ internal static class InitializationLifecycleSuite
                 settingsWriteLease: settingsWriteLease);
         });
 
-        plugin.Init(context, FishAudioModelPolicy.FreeModelCutoffUtc.AddDays(-1));
+        plugin.Init(context);
         var viewModel = plugin.GetOrCreateSettingsViewModel();
         await requestStarted.Task.WaitAsync(RegressionExecution.Timeout);
         viewModel.ClearVoiceCommand.Execute(null);
@@ -792,8 +763,7 @@ internal static class InitializationLifecycleSuite
         var (httpService, http) = TestHttpServiceProxy.Create();
         http.GetAsyncHandler = (url, _, _) =>
         {
-            if (string.Equals(url, FishAudioClock.TimeApiUrl, StringComparison.Ordinal))
-                return Task.FromResult("{\"dateTime\":\"2026-07-23T00:00:00Z\"}");
+
 
             requestStarted.TrySetResult();
             return releaseResponse.Task;
@@ -815,7 +785,7 @@ internal static class InitializationLifecycleSuite
                 settingsWriteLease: settingsWriteLease);
         });
 
-        plugin.Init(context, FishAudioModelPolicy.FreeModelCutoffUtc.AddDays(-1));
+        plugin.Init(context);
         var viewModel = plugin.GetOrCreateSettingsViewModel();
         await requestStarted.Task.WaitAsync(RegressionExecution.Timeout);
         var replacementCard = new VoiceSearchItem
@@ -845,122 +815,6 @@ internal static class InitializationLifecycleSuite
         AssertEqual("Voice B", viewModel.CachedVoiceTitle, "A delayed startup response should preserve visible replacement metadata");
     }
 
-    internal static async Task ConcurrentPaidModelSelectionStillPublishesPostCutoffPolicyAsync()
-    {
-        using var network = OverrideNetworkAvailability(true);
-        var backingStore = new SharedSettingsBackingStore(new Settings
-        {
-            SelectedModel = FishAudioModelPolicy.S21ProFreeModel,
-        });
-        var releaseOnlineUtc = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var revisionPublished = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var releaseRevision = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var (httpService, http) = TestHttpServiceProxy.Create();
-        http.GetAsyncHandler = (_, _, _) => releaseOnlineUtc.Task;
-        var context = CreateContext(httpService: httpService);
-        var contextProxy = (ContextProxy)(object)context;
-        contextProxy.LoadSettings = backingStore.Load;
-        contextProxy.SaveSettings = backingStore.Save;
-        Settings? runtimeSettings = null;
-        var plugin = new Main(
-            (viewModelContext, viewModelSettings, settingsWriteLease, startupCreditRefreshCycle) =>
-            {
-                runtimeSettings = viewModelSettings;
-                return new SettingsViewModel(
-                    viewModelContext,
-                    viewModelSettings,
-                    clearCoverImageCacheAsync: null,
-                    clearCoverImageCacheTimeout: null,
-                    startupCreditRefreshCycle: startupCreditRefreshCycle,
-                    settingsWriteLease: settingsWriteLease);
-            },
-            startupSettingsRevisionPublished: () =>
-            {
-                revisionPublished.TrySetResult();
-                releaseRevision.Task.WaitAsync(RegressionExecution.Timeout).GetAwaiter().GetResult();
-            });
-
-        plugin.Init(context, FishAudioModelPolicy.FreeModelCutoffUtc.AddDays(-1));
-        var viewModel = plugin.GetOrCreateSettingsViewModel();
-        releaseOnlineUtc.SetResult("{\"dateTime\":\"2026-12-01T00:00:00Z\"}");
-        await revisionPublished.Task.WaitAsync(RegressionExecution.Timeout);
-
-        viewModel.SelectedModel = FishAudioModelPolicy.S2ProModel;
-        AssertEqual(1, contextProxy.SaveCount, "Selecting a paid model while startup is reserved should save the user choice once");
-        releaseRevision.SetResult();
-        await plugin.PendingStartupTask.WaitAsync(RegressionExecution.Timeout);
-
-        AssertEqual(FishAudioModelPolicy.S2ProModel, runtimeSettings?.SelectedModel, "Post-cutoff policy publication should preserve the concurrent runtime paid-model choice");
-        AssertEqual(FishAudioModelPolicy.S2ProModel, viewModel.SelectedModel, "Post-cutoff policy publication should preserve the visible paid-model choice");
-        AssertEqual(FishAudioModelPolicy.S2ProModel, contextProxy.Settings.SelectedModel, "Post-cutoff policy publication should preserve the host-owned paid-model choice");
-        AssertEqual(FishAudioModelPolicy.S2ProModel, backingStore.Load().SelectedModel, "Post-cutoff policy publication should preserve the persisted paid-model choice");
-        AssertEqual(false, viewModel.Models.Contains(FishAudioModelPolicy.S21ProFreeModel, StringComparer.Ordinal), "Post-cutoff policy publication should remove the free model from the available list");
-        AssertEqual(false, viewModel.IsS21ProFreeAvailable, "Post-cutoff policy publication should mark the free-model promo unavailable");
-        AssertEqual(false, viewModel.ShowS21ProFreePromo, "Post-cutoff policy publication should hide the free-model promo");
-        AssertEqual(2, contextProxy.SaveCount, "Post-cutoff policy publication should complete its accepted settings transaction after the user save");
-
-        viewModel.UseS21ProFreePromoCommand.Execute(null);
-
-        AssertEqual(FishAudioModelPolicy.S2ProModel, runtimeSettings?.SelectedModel, "An unavailable promo should not replace the runtime paid-model choice");
-        AssertEqual(FishAudioModelPolicy.S2ProModel, viewModel.SelectedModel, "An unavailable promo should not replace the visible paid-model choice");
-        AssertEqual(FishAudioModelPolicy.S2ProModel, backingStore.Load().SelectedModel, "An unavailable promo should not replace the persisted paid-model choice");
-        AssertEqual(2, contextProxy.SaveCount, "An unavailable promo should not issue another settings save");
-    }
-
-    internal static async Task StartupModelSaveFailureRollsBackRuntimeAndStorageAsync()
-    {
-        using var network = OverrideNetworkAvailability(true);
-        var backingStore = new SharedSettingsBackingStore(new Settings
-        {
-            SelectedModel = FishAudioModelPolicy.S21ProFreeModel,
-        });
-        var releaseOnlineUtc = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var (httpService, http) = TestHttpServiceProxy.Create();
-        http.GetAsyncHandler = (_, _, _) => releaseOnlineUtc.Task;
-        var context = CreateContext(httpService: httpService);
-        var contextProxy = (ContextProxy)(object)context;
-        contextProxy.LoadSettings = backingStore.Load;
-        var failStartupSave = true;
-        contextProxy.SaveSettings = settings =>
-        {
-            if (failStartupSave)
-            {
-                failStartupSave = false;
-                throw new InvalidOperationException("expected startup model save failure");
-            }
-
-            backingStore.Save(settings);
-        };
-        Settings? runtimeSettings = null;
-        var plugin = new Main((viewModelContext, viewModelSettings, settingsWriteLease, startupCreditRefreshCycle) =>
-        {
-            runtimeSettings = viewModelSettings;
-            return new SettingsViewModel(
-                viewModelContext,
-                viewModelSettings,
-                clearCoverImageCacheAsync: null,
-                clearCoverImageCacheTimeout: null,
-                startupCreditRefreshCycle: startupCreditRefreshCycle,
-                settingsWriteLease: settingsWriteLease);
-        });
-
-        plugin.Init(context, FishAudioModelPolicy.FreeModelCutoffUtc.AddDays(-1));
-        var viewModel = plugin.GetOrCreateSettingsViewModel();
-        releaseOnlineUtc.SetResult("{\"dateTime\":\"2026-12-01T00:00:00Z\"}");
-        await plugin.PendingStartupTask.WaitAsync(RegressionExecution.Timeout);
-
-        AssertEqual(FishAudioModelPolicy.S21ProFreeModel, runtimeSettings?.SelectedModel, "A failed startup model save should roll back the runtime Settings model");
-        AssertEqual(FishAudioModelPolicy.S21ProFreeModel, viewModel.SelectedModel, "A failed startup model save should leave the existing ViewModel model unchanged");
-        AssertEqual(FishAudioModelPolicy.S21ProFreeModel, contextProxy.Settings.SelectedModel, "A failed startup model save should roll back the host-owned Settings object");
-        AssertEqual(FishAudioModelPolicy.S21ProFreeModel, backingStore.Load().SelectedModel, "A failed startup model save should preserve backing storage");
-
-        viewModel.ApiKey = DraftKey;
-        var savedSnapshot = backingStore.Load();
-        AssertEqual(2, contextProxy.SaveCount, "A later ViewModel edit should still save after startup model rollback");
-        AssertEqual(DraftKey, savedSnapshot.ApiKey, "A later ViewModel edit should persist normally after startup model rollback");
-        AssertEqual(FishAudioModelPolicy.S21ProFreeModel, savedSnapshot.SelectedModel, "A later save should not resurrect the rolled-back startup model");
-    }
-
     internal static async Task StartupVoiceSaveFailureRollsBackRuntimeAndStorageAsync()
     {
         using var network = OverrideNetworkAvailability(true);
@@ -971,14 +825,9 @@ internal static class InitializationLifecycleSuite
             SelectedModel = FishAudioModelPolicy.S2ProModel,
             CachedVoice = new CachedVoiceInfo { Title = "Old Voice" },
         });
-        var releaseOnlineUtc = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var releaseVoiceResponse = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
         var (httpService, http) = TestHttpServiceProxy.Create();
-        http.GetAsyncHandler = (url, _, _) =>
-            string.Equals(url, FishAudioClock.TimeApiUrl, StringComparison.Ordinal)
-                ? releaseOnlineUtc.Task
-                : Task.FromResult($$"""
-                    {"_id":"{{voiceId}}","title":"Fresh Voice","description":"","cover_image":"","samples":[],"task_count":0}
-                    """);
+        http.GetAsyncHandler = (_, _, _) => releaseVoiceResponse.Task;
         var context = CreateContext(httpService: httpService);
         var contextProxy = (ContextProxy)(object)context;
         contextProxy.LoadSettings = backingStore.Load;
@@ -1006,9 +855,9 @@ internal static class InitializationLifecycleSuite
                 settingsWriteLease: settingsWriteLease);
         });
 
-        plugin.Init(context, FishAudioModelPolicy.FreeModelCutoffUtc.AddDays(-1));
+        plugin.Init(context);
         var viewModel = plugin.GetOrCreateSettingsViewModel();
-        releaseOnlineUtc.SetResult("{\"dateTime\":\"2026-07-23T00:00:00Z\"}");
+        releaseVoiceResponse.SetResult("""{"_id":"fedcba9876543210fedcba9876543210","title":"Fresh Voice"}""");
         await plugin.PendingStartupTask.WaitAsync(RegressionExecution.Timeout);
 
         AssertEqual("Old Voice", runtimeSettings?.CachedVoice?.Title, "A failed startup voice save should roll back runtime cached metadata");
@@ -1025,65 +874,21 @@ internal static class InitializationLifecycleSuite
         AssertEqual("Old Voice", savedSnapshot.CachedVoice?.Title, "A later save should not resurrect rolled-back startup voice metadata");
     }
 
-    internal static async Task StartupModelNormalizationInvalidatesSpeculativeSettingsViewModelAsync()
-    {
-        using var network = OverrideNetworkAvailability(true);
-        var settings = new Settings
-        {
-            SelectedModel = FishAudioModelPolicy.S21ProFreeModel,
-        };
-        var releaseOnlineUtc = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var constructionSnapshotCaptured = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var releaseConstruction = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var startupModelSaved = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var (httpService, http) = TestHttpServiceProxy.Create();
-        http.GetAsyncHandler = (_, _, _) => releaseOnlineUtc.Task;
-        var context = CreateContext(settings: settings, httpService: httpService);
-        var contextProxy = (ContextProxy)(object)context;
-        contextProxy.OnSave = () => startupModelSaved.TrySetResult();
-        var plugin = new Main((viewModelContext, viewModelSettings, settingsWriteLease, startupCreditRefreshCycle) =>
-            new BlockingSettingsViewModel(
-                viewModelContext,
-                viewModelSettings,
-                settingsWriteLease,
-                startupCreditRefreshCycle,
-                constructionSnapshotCaptured,
-                releaseConstruction));
-
-        plugin.Init(context, FishAudioModelPolicy.FreeModelCutoffUtc.AddDays(-1));
-        var viewModelTask = Task.Run(plugin.GetOrCreateSettingsViewModel);
-        await constructionSnapshotCaptured.Task.WaitAsync(RegressionExecution.Timeout);
-
-        releaseOnlineUtc.SetResult("{\"dateTime\":\"2026-12-01T00:00:00Z\"}");
-        await startupModelSaved.Task.WaitAsync(RegressionExecution.Timeout);
-        releaseConstruction.SetResult();
-
-        var viewModel = await viewModelTask.WaitAsync(RegressionExecution.Timeout);
-        await plugin.PendingStartupTask.WaitAsync(RegressionExecution.Timeout);
-
-        AssertEqual(FishAudioModelPolicy.S21ProModel, settings.SelectedModel, "Startup online time should normalize the current Settings model");
-        AssertEqual(FishAudioModelPolicy.S21ProModel, viewModel.SelectedModel, "A ViewModel constructed across startup normalization should retry with the current model");
-        AssertEqual(1, contextProxy.SaveCount, "Disposing a stale model-snapshot candidate should not repeat the startup settings save");
-    }
-
     internal static async Task CommittedStartupSettingsInvalidatesPostReservationViewModelCandidateAsync()
     {
         using var network = OverrideNetworkAvailability(true);
-        var settings = new Settings
-        {
-            SelectedModel = FishAudioModelPolicy.S21ProFreeModel,
-        };
-        var releaseOnlineUtc = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var settings = new Settings { VoiceId = "fedcba9876543210fedcba9876543210", CachedVoice = new() { Title = "Old Voice" } };
+        var releaseVoiceResponse = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
         var revisionPublished = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var releaseRevision = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var constructionSnapshotCaptured = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var releaseConstruction = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var startupModelSaved = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var startupVoiceSaved = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var (httpService, http) = TestHttpServiceProxy.Create();
-        http.GetAsyncHandler = (_, _, _) => releaseOnlineUtc.Task;
+        http.GetAsyncHandler = (_, _, _) => releaseVoiceResponse.Task;
         var context = CreateContext(settings: settings, httpService: httpService);
         var contextProxy = (ContextProxy)(object)context;
-        contextProxy.OnSave = () => startupModelSaved.TrySetResult();
+        contextProxy.OnSave = () => startupVoiceSaved.TrySetResult();
         var plugin = new Main(
             (viewModelContext, viewModelSettings, settingsWriteLease, startupCreditRefreshCycle) =>
                 new BlockingSettingsViewModel(
@@ -1099,21 +904,21 @@ internal static class InitializationLifecycleSuite
                 releaseRevision.Task.WaitAsync(RegressionExecution.Timeout).GetAwaiter().GetResult();
             });
 
-        plugin.Init(context, FishAudioModelPolicy.FreeModelCutoffUtc.AddDays(-1));
-        releaseOnlineUtc.SetResult("{\"dateTime\":\"2026-12-01T00:00:00Z\"}");
+        plugin.Init(context);
+        releaseVoiceResponse.SetResult("""{"_id":"fedcba9876543210fedcba9876543210","title":"Fresh Voice"}""");
         await revisionPublished.Task.WaitAsync(RegressionExecution.Timeout);
 
         var viewModelTask = Task.Run(plugin.GetOrCreateSettingsViewModel);
         await constructionSnapshotCaptured.Task.WaitAsync(RegressionExecution.Timeout);
         releaseRevision.SetResult();
-        await startupModelSaved.Task.WaitAsync(RegressionExecution.Timeout);
+        await startupVoiceSaved.Task.WaitAsync(RegressionExecution.Timeout);
         await plugin.PendingStartupTask.WaitAsync(RegressionExecution.Timeout);
         releaseConstruction.SetResult();
 
         var viewModel = await viewModelTask.WaitAsync(RegressionExecution.Timeout);
 
-        AssertEqual(FishAudioModelPolicy.S21ProModel, settings.SelectedModel, "The committed startup transaction should update host settings");
-        AssertEqual(FishAudioModelPolicy.S21ProModel, viewModel.SelectedModel, "A ViewModel candidate captured after revision reservation should retry after runtime commit");
+        AssertEqual("Fresh Voice", settings.CachedVoice?.Title, "The committed startup transaction should update host settings");
+        AssertEqual("Fresh Voice", viewModel.CachedVoiceTitle, "A ViewModel candidate captured after revision reservation should retry after runtime commit");
         AssertEqual(1, contextProxy.SaveCount, "Invalidating the post-reservation candidate should not repeat the startup settings save");
     }
 
@@ -1126,15 +931,12 @@ internal static class InitializationLifecycleSuite
             VoiceId = "fedcba9876543210fedcba9876543210",
             CachedVoice = new CachedVoiceInfo { Title = "Old Voice" },
         };
-        var releaseOnlineUtc = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var releaseVoiceResponse = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
         var constructionSnapshotCaptured = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var releaseConstruction = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var startupVoiceSaved = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var (httpService, http) = TestHttpServiceProxy.Create();
-        http.GetAsyncHandler = (url, _, _) =>
-            string.Equals(url, FishAudioClock.TimeApiUrl, StringComparison.Ordinal)
-                ? releaseOnlineUtc.Task
-                : Task.FromResult("{\"_id\":\"fedcba9876543210fedcba9876543210\",\"title\":\"Fresh Voice\",\"description\":\"\",\"cover_image\":\"\",\"samples\":[],\"task_count\":0}");
+        http.GetAsyncHandler = (_, _, _) => releaseVoiceResponse.Task;
         var context = CreateContext(settings: settings, httpService: httpService);
         var contextProxy = (ContextProxy)(object)context;
         contextProxy.OnSave = () => startupVoiceSaved.TrySetResult();
@@ -1147,11 +949,11 @@ internal static class InitializationLifecycleSuite
                 constructionSnapshotCaptured,
                 releaseConstruction));
 
-        plugin.Init(context, FishAudioModelPolicy.FreeModelCutoffUtc.AddDays(-1));
+        plugin.Init(context);
         var viewModelTask = Task.Run(plugin.GetOrCreateSettingsViewModel);
         await constructionSnapshotCaptured.Task.WaitAsync(RegressionExecution.Timeout);
 
-        releaseOnlineUtc.SetResult("{\"dateTime\":\"2026-07-23T00:00:00Z\"}");
+        releaseVoiceResponse.SetResult("""{"_id":"fedcba9876543210fedcba9876543210","title":"Fresh Voice"}""");
         await startupVoiceSaved.Task.WaitAsync(RegressionExecution.Timeout);
         releaseConstruction.SetResult();
 
@@ -1169,14 +971,15 @@ internal static class InitializationLifecycleSuite
         var backingStore = new SharedSettingsBackingStore(new Settings
         {
             ApiKey = AppliedKey,
-            SelectedModel = FishAudioModelPolicy.S21ProFreeModel,
+            VoiceId = "fedcba9876543210fedcba9876543210",
+            CachedVoice = new() { Title = "Old Voice" },
         });
-        var releaseOldOnlineUtc = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var releaseOldVoiceResponse = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
         var revisionPublished = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var releaseRevision = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var oldSaveCompleted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var (oldHttpService, oldHttp) = TestHttpServiceProxy.Create();
-        oldHttp.GetAsyncHandler = (_, _, _) => releaseOldOnlineUtc.Task;
+        oldHttp.GetAsyncHandler = (_, _, _) => releaseOldVoiceResponse.Task;
         var oldContext = CreateContext(httpService: oldHttpService);
         var oldContextProxy = (ContextProxy)(object)oldContext;
         oldContextProxy.LoadSettings = backingStore.Load;
@@ -1193,9 +996,9 @@ internal static class InitializationLifecycleSuite
                 releaseRevision.Task.WaitAsync(RegressionExecution.Timeout).GetAwaiter().GetResult();
             });
 
-        plugin.Init(oldContext, FishAudioModelPolicy.FreeModelCutoffUtc.AddDays(-1));
+        plugin.Init(oldContext);
         var oldStartupTask = plugin.PendingStartupTask;
-        releaseOldOnlineUtc.SetResult("{\"dateTime\":\"2026-12-01T00:00:00Z\"}");
+        releaseOldVoiceResponse.SetResult("""{"_id":"fedcba9876543210fedcba9876543210","title":"Fresh Voice"}""");
         await revisionPublished.Task.WaitAsync(RegressionExecution.Timeout);
 
         backingStore.Replace(new Settings
@@ -1205,8 +1008,7 @@ internal static class InitializationLifecycleSuite
         });
         var newLoadStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var releaseNewLoad = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var (newHttpService, newHttp) = TestHttpServiceProxy.Create();
-        newHttp.GetAsyncHandler = (_, _, _) => Task.FromResult("{\"dateTime\":\"2026-07-23T00:00:00Z\"}");
+        var (newHttpService, _) = TestHttpServiceProxy.Create();
         var newContext = CreateContext(httpService: newHttpService);
         var newContextProxy = (ContextProxy)(object)newContext;
         newContextProxy.LoadSettings = () =>
@@ -1219,7 +1021,7 @@ internal static class InitializationLifecycleSuite
         newContextProxy.SaveSettings = backingStore.Save;
 
         var reinitializeTask = Task.Run(() =>
-            plugin.Init(newContext, FishAudioModelPolicy.FreeModelCutoffUtc.AddDays(-1)));
+            plugin.Init(newContext));
         await newLoadStarted.Task.WaitAsync(RegressionExecution.Timeout);
 
         releaseRevision.SetResult();
@@ -1235,6 +1037,7 @@ internal static class InitializationLifecycleSuite
 
         AssertEqual(false, staleSaveCompletedBeforeLoad, "A startup settings save should wait while the replacement initialization is loading");
         AssertEqual(0, oldContextProxy.SaveCount, "A newer initialization request should invalidate the old startup settings save");
+        AssertEqual(null, finalSnapshot.CachedVoice, "An invalidated old metadata save must not publish the old voice");
         AssertEqual(DraftKey, finalSnapshot.ApiKey, "An invalidated old startup save should not overwrite the replacement backing-store snapshot");
     }
 
@@ -1248,16 +1051,11 @@ internal static class InitializationLifecycleSuite
             SelectedModel = FishAudioModelPolicy.S2ProModel,
             CachedVoice = new CachedVoiceInfo { Title = "Old Voice" },
         });
-        var releaseOldOnlineUtc = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var releaseOldVoiceResponse = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
         var oldSaveStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var releaseOldSave = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var (oldHttpService, oldHttp) = TestHttpServiceProxy.Create();
-        oldHttp.GetAsyncHandler = (url, _, _) =>
-            string.Equals(url, FishAudioClock.TimeApiUrl, StringComparison.Ordinal)
-                ? releaseOldOnlineUtc.Task
-                : Task.FromResult($$"""
-                    {"_id":"{{voiceId}}","title":"Fresh Voice","description":"","cover_image":"","samples":[],"task_count":0}
-                    """);
+        oldHttp.GetAsyncHandler = (_, _, _) => releaseOldVoiceResponse.Task;
         var oldContext = CreateContext(httpService: oldHttpService);
         var oldContextProxy = (ContextProxy)(object)oldContext;
         oldContextProxy.LoadSettings = backingStore.Load;
@@ -1269,19 +1067,14 @@ internal static class InitializationLifecycleSuite
         };
         var plugin = new Main();
 
-        plugin.Init(oldContext, FishAudioModelPolicy.FreeModelCutoffUtc.AddDays(-1));
+        plugin.Init(oldContext);
         var oldStartupTask = plugin.PendingStartupTask;
-        releaseOldOnlineUtc.SetResult("{\"dateTime\":\"2026-07-23T00:00:00Z\"}");
+        releaseOldVoiceResponse.SetResult("""{"_id":"fedcba9876543210fedcba9876543210","title":"Fresh Voice"}""");
         await oldSaveStarted.Task.WaitAsync(RegressionExecution.Timeout);
 
         var newLoadStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var (newHttpService, newHttp) = TestHttpServiceProxy.Create();
-        newHttp.GetAsyncHandler = (url, _, _) =>
-            string.Equals(url, FishAudioClock.TimeApiUrl, StringComparison.Ordinal)
-                ? Task.FromResult("{\"dateTime\":\"2026-07-23T00:00:00Z\"}")
-                : Task.FromResult($$"""
-                    {"_id":"{{voiceId}}","title":"Fresh Voice","description":"","cover_image":"","samples":[],"task_count":0}
-                    """);
+        newHttp.GetResponseJson = """{"_id":"fedcba9876543210fedcba9876543210","title":"Fresh Voice"}""";
         var newContext = CreateContext(httpService: newHttpService);
         var newContextProxy = (ContextProxy)(object)newContext;
         newContextProxy.LoadSettings = () =>
@@ -1293,7 +1086,7 @@ internal static class InitializationLifecycleSuite
         newContextProxy.SaveSettings = backingStore.Save;
 
         var reinitializeTask = Task.Run(() =>
-            plugin.Init(newContext, FishAudioModelPolicy.FreeModelCutoffUtc.AddDays(-1)));
+            plugin.Init(newContext));
         await WaitUntilAsync(() => plugin.InitializationGeneration >= 2, "replacement initialization request to publish its generation");
         var loadStartedBeforeSaveCompleted = ReferenceEquals(
             await Task.WhenAny(newLoadStarted.Task, Task.Delay(TimeSpan.FromMilliseconds(500))),
@@ -1311,12 +1104,12 @@ internal static class InitializationLifecycleSuite
     internal static async Task FailedReinitializationRestoresStartupSettingsSaveAuthorizationAsync()
     {
         using var network = OverrideNetworkAvailability(true);
-        var settings = new Settings { SelectedModel = FishAudioModelPolicy.S21ProFreeModel };
-        var releaseOldOnlineUtc = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var settings = new Settings { VoiceId = "fedcba9876543210fedcba9876543210", CachedVoice = new() { Title = "Old Voice" } };
+        var releaseOldVoiceResponse = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
         var revisionPublished = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var releaseRevision = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var (oldHttpService, oldHttp) = TestHttpServiceProxy.Create();
-        oldHttp.GetAsyncHandler = (_, _, _) => releaseOldOnlineUtc.Task;
+        oldHttp.GetAsyncHandler = (_, _, _) => releaseOldVoiceResponse.Task;
         var oldContext = CreateContext(settings: settings, httpService: oldHttpService);
         var oldContextProxy = (ContextProxy)(object)oldContext;
         var plugin = new Main(
@@ -1334,10 +1127,10 @@ internal static class InitializationLifecycleSuite
                 releaseRevision.Task.WaitAsync(RegressionExecution.Timeout).GetAwaiter().GetResult();
             });
 
-        plugin.Init(oldContext, FishAudioModelPolicy.FreeModelCutoffUtc.AddDays(-1));
+        plugin.Init(oldContext);
         var oldStartupTask = plugin.PendingStartupTask;
         var oldViewModel = plugin.GetOrCreateSettingsViewModel();
-        releaseOldOnlineUtc.SetResult("{\"dateTime\":\"2026-12-01T00:00:00Z\"}");
+        releaseOldVoiceResponse.SetResult("""{"_id":"fedcba9876543210fedcba9876543210","title":"Fresh Voice"}""");
         await revisionPublished.Task.WaitAsync(RegressionExecution.Timeout);
 
         var failedContext = CreateContext();
@@ -1346,7 +1139,7 @@ internal static class InitializationLifecycleSuite
         var loadFailed = false;
         try
         {
-            plugin.Init(failedContext, FishAudioModelPolicy.FreeModelCutoffUtc.AddDays(-1));
+            plugin.Init(failedContext);
         }
         catch (InvalidOperationException ex) when (ex.Message == "failed replacement load")
         {
@@ -1358,7 +1151,7 @@ internal static class InitializationLifecycleSuite
 
         AssertEqual(true, loadFailed, "The replacement Load failure should remain observable");
         AssertEqual(1, oldContextProxy.SaveCount, "A failed replacement should restore an already-revised startup settings save");
-        AssertEqual(FishAudioModelPolicy.S21ProModel, oldViewModel.SelectedModel, "A failed replacement should let the old ViewModel apply its authorized startup revision");
+        AssertEqual("Fresh Voice", oldViewModel.CachedVoiceTitle, "A failed replacement should let the old ViewModel apply its authorized startup metadata");
     }
 
     internal static async Task StartupRefreshDisposeCancelsPendingWorkWithoutLoggingAsync()
@@ -1380,7 +1173,7 @@ internal static class InitializationLifecycleSuite
             {
                 if (task.IsCanceled)
                     throw new OperationCanceledException(ct);
-                return "{\"dateTime\":\"2026-06-27T00:00:00Z\"}";
+                return """{"_id":"fedcba9876543210fedcba9876543210","title":"Fresh Voice"}""";
             }, CancellationToken.None);
         };
         var logger = new TestLogger();
@@ -1388,13 +1181,14 @@ internal static class InitializationLifecycleSuite
         var proxy = (ContextProxy)(object)context;
         var plugin = new Main();
 
-        plugin.Init(context, FishAudioModelPolicy.FreeModelCutoffUtc.AddDays(-1));
+        plugin.Init(context);
+        var startup = plugin.PendingStartupTask;
         await requestStarted.Task.WaitAsync(RegressionExecution.Timeout);
 
         plugin.Dispose();
 
         await requestCanceled.Task.WaitAsync(RegressionExecution.Timeout);
-        await plugin.PendingStartupTask.WaitAsync(RegressionExecution.Timeout);
+        await startup.WaitAsync(RegressionExecution.Timeout);
 
         AssertEqual("Keep", settings.CachedVoice?.Title, "Canceled startup refresh should preserve cached voice");
         AssertEqual(0, proxy.SaveCount, "Canceled startup refresh should not save settings");
@@ -1411,25 +1205,22 @@ internal static class InitializationLifecycleSuite
         };
         var (httpService, http) = TestHttpServiceProxy.Create();
         var plugin = new Main();
-        var disposeBeforeModelResponse = true;
         var logger = new TestLogger();
         var context = CreateContext(settings: settings, httpService: httpService, logger: logger);
         var proxy = (ContextProxy)(object)context;
 
-        http.GetAsyncHandler = (_, _, _) =>
+        var releaseResponse = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        http.GetAsyncHandler = async (_, _, _) =>
         {
-            if (disposeBeforeModelResponse)
-            {
-                disposeBeforeModelResponse = false;
-                return Task.FromResult("{\"dateTime\":\"2026-06-27T00:00:00Z\"}");
-            }
-
+            await releaseResponse.Task.WaitAsync(RegressionExecution.Timeout);
             plugin.Dispose();
-            return Task.FromResult("{\"_id\":\"fedcba9876543210fedcba9876543210\",\"title\":\"Should Not Apply\",\"description\":\"\",\"cover_image\":\"\",\"samples\":[],\"task_count\":0}");
+            return """{"_id":"fedcba9876543210fedcba9876543210","title":"Should Not Apply"}""";
         };
 
-        plugin.Init(context, FishAudioModelPolicy.FreeModelCutoffUtc.AddDays(-1));
-        await plugin.PendingStartupTask.WaitAsync(RegressionExecution.Timeout);
+        plugin.Init(context);
+        var startup = plugin.PendingStartupTask;
+        releaseResponse.SetResult();
+        await startup.WaitAsync(RegressionExecution.Timeout);
 
         AssertEqual("Keep", settings.CachedVoice?.Title, "Startup cancellation after model response should skip cached voice side effects");
         AssertEqual(0, proxy.SaveCount, "Startup cancellation after model response should not save settings");
@@ -1449,21 +1240,26 @@ internal static class InitializationLifecycleSuite
             VoiceId = "",
             CachedVoice = new CachedVoiceInfo { Title = "New Keep" },
         };
+        var oldRequestStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var oldRelease = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
         var (oldHttpService, oldHttp) = TestHttpServiceProxy.Create();
-        oldHttp.GetAsyncHandler = (_, _, _) => oldRelease.Task;
+        oldHttp.GetAsyncHandler = (_, _, _) =>
+        {
+            oldRequestStarted.SetResult();
+            return oldRelease.Task;
+        };
         var oldContext = CreateContext(settings: oldSettings, httpService: oldHttpService);
         var oldProxy = (ContextProxy)(object)oldContext;
 
-        var (newHttpService, newHttp) = TestHttpServiceProxy.Create();
-        newHttp.GetResponseJson = "{\"dateTime\":\"2026-06-27T00:00:00Z\"}";
+        var (newHttpService, _) = TestHttpServiceProxy.Create();
         var newContext = CreateContext(settings: newSettings, httpService: newHttpService);
         var newProxy = (ContextProxy)(object)newContext;
         var plugin = new Main();
 
-        plugin.Init(oldContext, FishAudioModelPolicy.FreeModelCutoffUtc.AddDays(-1));
+        plugin.Init(oldContext);
         var oldStartupTask = plugin.PendingStartupTask;
-        plugin.Init(newContext, FishAudioModelPolicy.FreeModelCutoffUtc.AddDays(-1));
+        await oldRequestStarted.Task.WaitAsync(RegressionExecution.Timeout);
+        plugin.Init(newContext);
         oldRelease.SetResult("{\"_id\":\"11111111111111111111111111111111\",\"title\":\"Old Should Not Leak\",\"description\":\"\",\"cover_image\":\"\",\"samples\":[],\"task_count\":0}");
         await oldStartupTask.WaitAsync(RegressionExecution.Timeout);
         await plugin.PendingStartupTask.WaitAsync(RegressionExecution.Timeout);

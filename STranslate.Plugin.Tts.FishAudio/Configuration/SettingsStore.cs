@@ -10,19 +10,16 @@ public static class SettingsStore
     public static Settings Load(IPluginContext context, DateTimeOffset nowUtc)
     {
         lock (Gate)
-            return LoadCore(context, nowUtc);
+            return LoadCore(context);
     }
 
-    internal static Settings Load(
-        IPluginContext context,
-        DateTimeOffset nowUtc,
-        out SettingsWriteLease writeLease)
+    internal static Settings Load(IPluginContext context, out SettingsWriteLease writeLease)
     {
         lock (Gate)
         {
             var storageSettings = context.LoadSettingStorage<Settings>() ?? new Settings();
             var settings = Clone(storageSettings);
-            if (SettingsNormalizer.Normalize(settings, nowUtc))
+            if (SettingsNormalizer.Normalize(settings))
                 settings.NeedsCanonicalSave = true;
 
             writeLease = new SettingsWriteLease(NextWriteLease(), storageSettings);
@@ -31,10 +28,10 @@ public static class SettingsStore
         }
     }
 
-    private static Settings LoadCore(IPluginContext context, DateTimeOffset nowUtc)
+    private static Settings LoadCore(IPluginContext context)
     {
         var settings = context.LoadSettingStorage<Settings>() ?? new Settings();
-        if (SettingsNormalizer.Normalize(settings, nowUtc))
+        if (SettingsNormalizer.Normalize(settings))
             settings.NeedsCanonicalSave = true;
 
         if (settings.NeedsCanonicalSave)
@@ -293,7 +290,6 @@ public static class SettingsStore
                 CreatedAt = source.CachedVoice.CreatedAt,
                 SampleAudioUrl = source.CachedVoice.SampleAudioUrl,
             };
-        target.IsS21ProFreePromoDismissed = source.IsS21ProFreePromoDismissed;
         target.IsReadOnly = source.IsReadOnly;
         target.NeedsCanonicalSave = source.NeedsCanonicalSave;
         target.ReadOnlyReason = source.ReadOnlyReason;

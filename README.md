@@ -18,13 +18,13 @@
 > [!TIP]
 > 使用 `.edu` 邮箱注册 Fish Audio 并完成学生认证，即可申请免费学生额度。[申请入口](https://fish.audio/students/)
 
-> [!TIP]
-> S2.1 Pro 模型限时免费至 **2026-11-30 UTC**，在插件内选用模型 `s2.1-pro-free` 进行调用。[活动说明](https://fish.audio/blog/s2-1-pro-free-api/)
+> [!IMPORTANT]
+> 插件已移除 `s2.1-pro-free`。如果升级前选用的是此模型，请在插件设置中选择可用的合成模型后再朗读。
 
 > [!IMPORTANT]
 > S1 将于 **2026-12-31** 退役。此后，使用模型 `s1` 的 API 请求将由 S2.1 Pro 以相同价格提供服务。请在此之前切换到 `s2.1-pro`。[官方说明](https://docs.fish.audio/api-reference/endpoint/websocket/tts-live)
 
-福利资格与免费活动条件以 Fish Audio 官方页面为准。
+学生额度申请资格以 Fish Audio 官方页面为准。
 
 ## 功能概览
 
@@ -65,7 +65,7 @@
 
 **Q: 不设置声音会扣费吗？**
 
-A: 是否扣费取决于所选合成模型。未设置声音时 Fish Audio 会使用随机声音生成音频；使用付费模型仍会消耗 API 余额，免费模型以官方活动条件为准。
+A: 未设置声音时，Fish Audio 会使用随机声音合成。合成仍按选用模型的 API 价格扣除余额。
 
 **Q: 试听会扣费吗？**
 

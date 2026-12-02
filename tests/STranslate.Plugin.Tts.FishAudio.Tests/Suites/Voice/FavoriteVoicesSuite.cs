@@ -233,7 +233,7 @@ internal static class FavoriteVoicesSuite
         File.WriteAllText(FilePath(directory), JsonSerializer.Serialize(new[] { Id(1) }));
         var settings = SelectedSettings();
         var context = CreateContext(settings: settings, pluginSettingsDirectoryPath: directory);
-        var runtime = SettingsStore.Load(context, DateTimeOffset.UtcNow, out var lease);
+        var runtime = SettingsStore.Load(context, out var lease);
         using var store = new FavoriteVoiceStore(directory, (_, _) => throw new IOException("Synthetic atomic-rename failure"));
         using var view = new SettingsViewModel(context, runtime, null, null, settingsWriteLease: lease, favoriteVoiceStore: store);
         var baseline = File.ReadAllText(FilePath(directory));

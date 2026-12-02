@@ -18,7 +18,7 @@ Search, ID lookup and public-sample previews work without a Key, but still need 
 
 1. Create a key on the [official API Key page](https://fish.audio/app/api-keys) and paste it into **API Key** in the plugin. It saves automatically. Keep it private and do not add whitespace or newlines.
 2. In **Search**, find a voice, preview it, then click **Apply**. You can also leave the voice unset for a random voice.
-3. Choose the synthesis model and check its [cost conditions](#playback-and-cost). For zero spending, confirm official eligibility and explicitly select `s2.1-pro-free` before any test reading.
+3. Choose a synthesis model and check the [cost](#playback-and-cost). If you need zero spending, stop after search and preview.
 4. Return to STranslate and read a short sentence with **Fish Audio TTS** selected.
 
 ### Optional: credits, manual installation and updates
@@ -72,16 +72,9 @@ Once a sample is playing from any card, Apply/Clear, Like/Unlike, queries, pagin
 
 Account registration, credits, capabilities and billing follow the [official documentation](https://docs.fish.audio) and [API pricing](https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits).
 
-**If spending must be zero, confirm free eligibility first.**
+The model list is `drama-3`, `s2.1-pro`, `s2-pro`, and `s1`, in that order. New configurations default to `s2.1-pro`. Upgrades keep saved models that are still available. If you previously selected `s2.1-pro-free`, the model dropdown appears empty after upgrading. Choose an available model before reading aloud.
 
-If spending must be zero, check your account under the [official promotion conditions](https://fish.audio/blog/s2-1-pro-free-api/), then explicitly select `s2.1-pro-free`. If you require zero spending and cannot confirm eligibility, use only search and previews; do not synthesize. A random voice, usable key, “free” in a name or unchanged balance is insufficient by itself. Paid models require credits and follow the official API pricing linked above; deductions can lag, and the plugin has no hard spending limit.
-
-| Time | Available models and default |
-|---|---|
-| Through 30 November 2026 (UTC) | `s2.1-pro-free`, `drama-3`, `s2.1-pro`, `s2-pro`, `s1`; a new configuration defaults to free. |
-| From 1 December 2026 (UTC) | Free is hidden; the remaining models stay available. Drama 3 is first in the list, but the default is `s2.1-pro`. |
-
-Valid saved selections survive reordering; an unavailable selection changes to the current default. After the free period, that default, `s2.1-pro`, is a paid model. **Recheck the selected model after updates or promotion expiry, before reading.** Clicking the free-model card selects free; dismissing it remembers the dismissal. The card does not change account eligibility.
+Synthesis uses credits at the official API rates above. Deductions can lag, and the plugin has no hard spending limit. If you need zero spending, use voice search and previews. A preview plays an existing sample without synthesizing your text.
 
 S1 remains selectable. The [official notice](https://docs.fish.audio/api-reference/endpoint/websocket/tts-live) announces retirement on 2026-12-31, after which S1 requests are served by S2.1-Pro. Check pricing and plugin updates near that date; a saved choice is not a permanent service guarantee.
 
@@ -91,7 +84,7 @@ Stopping in STranslate or starting new speech cancels the previous playback. New
 
 **Stopping does not guarantee zero charges.**
 
-The provider may already have generated or charged for audio. A disconnect, timeout or playback error does not automatically trigger another synthesis or a model switch; decide whether to retry after fixing the cause. Balance updates can lag; an old balance is not a cost safeguard. Server queues, model generation and networking affect the start; free service has no fixed first-audio guarantee.
+The provider may already have generated or charged for audio. A disconnect, timeout or playback error does not automatically trigger another synthesis or a model switch; decide whether to retry after fixing the cause. Balance updates can lag; an old balance is not a cost safeguard. Server queues, model generation and networking affect when audio starts.
 
 ## 4. Adjust speech
 
@@ -116,7 +109,7 @@ All three methods retain 0.01 precision:
 
 | Option | Default and use |
 |---|---|
-| Normalize Loudness | On. Shown only for `s2.1-pro-free`, `s2.1-pro` and `s2-pro`. Other models hide it while keeping the value; returning restores it. |
+| Normalize Loudness | On. Shown only for `s2.1-pro` and `s2-pro`. Other models hide it while keeping the value; returning restores it. |
 | Latency | Quality First; Balanced and Low Latency are alternatives. Compare results, without expecting a fixed start time. |
 | Text Normalization | Off; can turn numbers, units and similar content into more readable text. |
 | Context Conditioning | On; uses earlier content within this synthesis for consistency, not audio from previous readings. |
@@ -159,7 +152,8 @@ There is no separate proxy switch or address field in the plugin. If Fish Audio 
 | Key editing is temporarily locked | Wait for the current speech or credit request to finish. |
 | Credits unavailable | Check the key, account permissions and host connection, then refresh. |
 | Search works, speech fails | Check [both connections](#network-and-proxy), then model availability and account permissions. |
-| Long wait before audio | Check system networking and output device; compare PCM/MP3. Model generation and free-service queues may still dominate. |
+| The model dropdown is empty after an upgrade | Choose an available synthesis model in the plugin settings, then start reading. |
+| Long wait before audio | Check system networking and the output device, and compare PCM and MP3. Model generation and server queues can also affect startup. |
 | Silent or interrupted audio | Check Windows output selection, system/app volume and device connection. Fix the cause, then decide whether to retry manually. Volume 0 dB is not mute. |
 | Charges after stopping / balance unchanged | Stopping does not reverse provider charges. Wait and refresh, then check the official bill; see [cost limits](#playback-and-cost). |
 

@@ -18,7 +18,7 @@ internal static class FavoriteSettingsIntegrationSuite
             ConditionOnPreviousChunks = false, CachedVoice = new() { Title = "Selected metadata" },
         };
         var context = CreateContext(settings: storage, pluginSettingsDirectoryPath: directory);
-        var runtime = SettingsStore.Load(context, new DateTimeOffset(2026, 10, 20, 0, 0, 0, TimeSpan.Zero), out var lease);
+        var runtime = SettingsStore.Load(context, out var lease);
         var before = JsonSerializer.Serialize(runtime);
         var snapshot = SettingsStore.CaptureSnapshot(runtime);
         var cache = new VoiceMetadataCache();

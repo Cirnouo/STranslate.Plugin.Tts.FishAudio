@@ -23,7 +23,6 @@ internal static class SettingsMigrator
         "ConditionOnPreviousChunks",
         "CachedVoice",
         "CachedModel",
-        "IsS21ProFreePromoDismissed",
     ];
 
     private static readonly HashSet<string> KnownCachedVoiceProperties =
@@ -73,7 +72,6 @@ internal static class SettingsMigrator
         ReadInt32(properties, "Mp3Bitrate", value => settings.Mp3Bitrate = value, settings);
         ReadBoolean(properties, "ConditionOnPreviousChunks", value => settings.ConditionOnPreviousChunks = value, settings);
         ReadCachedVoice(properties, settings);
-        ReadBoolean(properties, "IsS21ProFreePromoDismissed", value => settings.IsS21ProFreePromoDismissed = value, settings);
 
         if (settings.SchemaVersion < SettingsSchema.Current && !settings.IsReadOnly)
         {

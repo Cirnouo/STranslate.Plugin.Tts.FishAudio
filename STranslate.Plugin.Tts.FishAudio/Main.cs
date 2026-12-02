@@ -54,7 +54,7 @@ public class Main : ITtsPlugin
     public void Init(IPluginContext context) => _initializationCoordinator.Init(context);
 
     internal void Init(IPluginContext context, DateTimeOffset nowUtc) =>
-        _initializationCoordinator.Init(context, nowUtc);
+        _initializationCoordinator.Init(context);
 
     public void Dispose()
     {
@@ -77,6 +77,15 @@ public class Main : ITtsPlugin
         {
             operation.Context.Snackbar.ShowWarning(
                 operation.Context.GetTranslation("STranslate_Plugin_Tts_FishAudio_Text_Empty"));
+            return;
+        }
+
+        if (!FishAudioModelPolicy.IsSupported(operation.Settings.SelectedModel))
+        {
+            var messageKey = FishAudioModelPolicy.IsRetired(operation.Settings.SelectedModel)
+                ? "STranslate_Plugin_Tts_FishAudio_Model_Retired"
+                : "STranslate_Plugin_Tts_FishAudio_Model_Unavailable";
+            operation.Context.Snackbar.ShowWarning(operation.Context.GetTranslation(messageKey));
             return;
         }
 

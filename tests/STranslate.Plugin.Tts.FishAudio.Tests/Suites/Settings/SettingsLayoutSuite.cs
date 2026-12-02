@@ -1,3 +1,4 @@
+using STranslate.Plugin.Tts.FishAudio;
 using STranslate.Plugin.Tts.FishAudio.Configuration;
 using STranslate.Plugin;
 using STranslate.Plugin.Tts.FishAudio.View;
@@ -16,6 +17,7 @@ using System.Windows.Threading;
 using iNKORE.UI.WPF.Modern;
 using iNKORE.UI.WPF.Modern.Controls;
 using static ContextProxy;
+using static RuntimeOverrideScopes;
 using static StaTestHost;
 using static TestAssertions;
 
@@ -468,6 +470,58 @@ internal static class SettingsLayoutSuite
         element.SetValue(key, value);
         DrainBindings();
     }
+
+    internal static Task RetiredModelRequiresExplicitSelectionInCompiledSettingsAsync() =>
+        RunOnStaThreadAsync(() =>
+        {
+            const string retiredModel = "s2.1-pro-free";
+            using var network = OverrideNetworkAvailability(false);
+            using var plugin = new Main();
+            var settings = new Settings { SelectedModel = retiredModel };
+            var snackbar = new TestSnackbar();
+            var context = CreateContext(settings: settings, snackbar: snackbar);
+            var storage = (ContextProxy)(object)context;
+            plugin.Init(context);
+            var viewModel = plugin.GetOrCreateSettingsViewModel();
+            var view = CreateThemedView(viewModel);
+            Layout(view);
+
+            var selector = BoundComboBox(view, nameof(SettingsViewModel.SelectedAvailableModel));
+            var description = (TextBlock)Ancestor<SettingsCard>(selector).Description;
+            var retirementMessage = (string)view.FindResource("STranslate_Plugin_Tts_FishAudio_Model_Retired");
+            AssertEnumerableEqual(new[] { "drama-3", "s2.1-pro", "s2-pro", "s1" }, selector.Items.Cast<string>(), "The retired model must be absent from the compiled selector");
+            AssertEqual<object?>(null, selector.SelectedItem, "Opening settings must leave the retired model unselected");
+            AssertEqual(retirementMessage, description.Text, "The settings card must display localized guidance for the retired selection");
+            Layout(view, 400);
+            AssertEqual(TextWrapping.Wrap, description.TextWrapping, "The retired selection guidance must wrap on a narrow settings page");
+            AssertEqual(true, description.TranslatePoint(new Point(description.ActualWidth, 0), view).X <= 400,
+                "The retired selection guidance must fit within the narrow page");
+            AssertEqual(0, storage.SaveCount, "Opening settings must not persist a replacement model");
+
+            storage.OnSave = () => throw new InvalidOperationException("Synthetic model save failure");
+            selector.SetCurrentValue(ComboBox.SelectedItemProperty, "drama-3");
+            DrainBindings();
+
+            AssertEqual<object?>(null, selector.SelectedItem, "A failed model save must restore the unselected control");
+            AssertEqual(retiredModel, viewModel.SelectedModel, "A failed replacement leaves the prior model accepted");
+            AssertEqual(retiredModel, settings.SelectedModel, "A failed save must not publish the prospective choice");
+            AssertEqual("STranslate_Plugin_Tts_FishAudio_Model_SaveFailed", snackbar.LastError, "The failed choice must explain the save failure");
+
+            storage.OnSave = null;
+            selector.SetCurrentValue(ComboBox.SelectedItemProperty, "s2-pro");
+            DrainBindings();
+
+            AssertEqual("s2-pro", selector.SelectedItem as string, "The compiled setting must accept a supported choice");
+            AssertEqual("s2-pro", viewModel.SelectedModel, "The explicit choice must be accepted by the ViewModel");
+            AssertEqual("s2-pro", settings.SelectedModel, "The explicit choice must reach host storage");
+            AssertEqual(2, storage.SaveCount, "Each explicit choice should attempt at most one save");
+            var supportedMessage = (string)view.FindResource("STranslate_Plugin_Tts_FishAudio_Engine_Description");
+            AssertEqual(supportedMessage, description.Text, "The regular description must return after the replacement is saved");
+
+            plugin.Init(context);
+            AssertEqual("s2-pro", plugin.GetOrCreateSettingsViewModel().SelectedAvailableModel, "Reopening retains the explicit replacement");
+            AssertEqual(2, storage.SaveCount, "Reopening a valid selection must not rewrite it");
+        });
 
     private static void LoudnessCardFollowsModelCapability(bool stored)
     {

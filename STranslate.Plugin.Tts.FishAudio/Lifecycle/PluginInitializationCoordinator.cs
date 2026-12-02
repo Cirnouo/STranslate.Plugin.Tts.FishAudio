@@ -118,11 +118,6 @@ internal sealed class PluginInitializationCoordinator : IDisposable
 
     internal void Init(IPluginContext context)
     {
-        Init(context, FishAudioClock.LocalUtcNow());
-    }
-
-    internal void Init(IPluginContext context, DateTimeOffset nowUtc)
-    {
         long generation;
         lock (_stateGate)
             generation = ++_initializationGeneration;
@@ -155,7 +150,7 @@ internal sealed class PluginInitializationCoordinator : IDisposable
                 var replacementWriteLease = default(SettingsWriteLease);
                 try
                 {
-                    replacementSettings = SettingsStore.Load(context, nowUtc, out replacementWriteLease);
+                    replacementSettings = SettingsStore.Load(context, out replacementWriteLease);
                     var audioPlayer = context.AudioPlayer;
                     var cancellationTokenSource = new CancellationTokenSource();
                     var cancellationToken = cancellationTokenSource.Token;
@@ -335,50 +330,8 @@ internal sealed class PluginInitializationCoordinator : IDisposable
     {
         try
         {
-            var onlineUtc = await FishAudioClock.TryGetOnlineUtcNowAsync(
-                context,
-                FishAudioRequestPolicy.IsNetworkAvailable,
-                cancellationToken);
             await publicationTask.WaitAsync(cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
-
-            var normalizedModel = false;
-            var settingsRevision = 0L;
-            var currentOnlineUtc = onlineUtc.GetValueOrDefault();
-            if (onlineUtc.HasValue
-                && !TryReserveCurrentSettingsRevision(
-                    identity,
-                    settings,
-                    settingsWriteLease,
-                    () => SettingsNormalizer.NeedsSelectedModelNormalization(settings, currentOnlineUtc),
-                    out normalizedModel,
-                    out settingsRevision))
-            {
-                return;
-            }
-
-            if (normalizedModel)
-            {
-                _startupSettingsRevisionPublished?.Invoke();
-                cancellationToken.ThrowIfCancellationRequested();
-                if (!TrySaveStartupSettings(
-                        identity,
-                        settingsRevision,
-                        context,
-                        settings,
-                        settingsWriteLease,
-                        candidate =>
-                        {
-                            SettingsNormalizer.NormalizeSelectedModel(candidate, currentOnlineUtc);
-                            return true;
-                        }))
-                {
-                    return;
-                }
-
-                if (TryGetCurrentViewModel(identity, out var viewModel))
-                    viewModel?.ApplyAvailableModels(currentOnlineUtc);
-            }
 
             await RefreshSelectedVoiceMetadataOnStartupAsync(
                 identity,
@@ -431,8 +384,6 @@ internal sealed class PluginInitializationCoordinator : IDisposable
                     identity,
                     settings,
                     settingsWriteLease,
-                    () => true,
-                    out _,
                     out var settingsRevision))
             {
                 return;
@@ -491,12 +442,9 @@ internal sealed class PluginInitializationCoordinator : IDisposable
         object identity,
         Settings settings,
         SettingsWriteLease settingsWriteLease,
-        Func<bool> shouldRevise,
-        out bool revised,
         out long settingsRevision)
     {
         var isCurrent = false;
-        var localRevised = false;
         var localSettingsRevision = 0L;
         var leaseIsActive = SettingsStore.TryUpdate(
             settings,
@@ -514,20 +462,11 @@ internal sealed class PluginInitializationCoordinator : IDisposable
                     }
 
                     isCurrent = true;
-                    localRevised = shouldRevise();
-                    if (localRevised)
-                    {
-                        localSettingsRevision = state.SettingsRevision + 1;
-                        _initializationState = state with { SettingsRevision = localSettingsRevision };
-                    }
-                    else
-                    {
-                        localSettingsRevision = state.SettingsRevision;
-                    }
+                    localSettingsRevision = state.SettingsRevision + 1;
+                    _initializationState = state with { SettingsRevision = localSettingsRevision };
                 }
             });
 
-        revised = localRevised;
         settingsRevision = localSettingsRevision;
         return leaseIsActive && isCurrent;
     }

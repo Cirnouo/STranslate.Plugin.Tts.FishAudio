@@ -28,7 +28,7 @@ internal static class InputClearSuite
             var stored = new Settings { ApiKey = "accepted" };
             var (service, http) = TestHttpServiceProxy.Create();
             var context = CreateContext(settings: stored, httpService: service);
-            var settings = SettingsStore.Load(context, DateTimeOffset.UtcNow, out var lease);
+            var settings = SettingsStore.Load(context, out var lease);
             using var vm = new SettingsViewModel(context, settings, null, null, settingsWriteLease: lease);
             var identity = settings.CredentialIdentity;
             var held = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);

@@ -107,7 +107,7 @@ internal static class VoiceLanguageSuite
         AssertEnumerableEqual(new[] { "en", "zh-cn", "x-new", "ja", "ko" }, metadata.ToCachedVoice().Languages, "Cache outputs cannot mutate retained metadata");
         AssertEqual(false, metadata.Languages is string[] || metadata.Languages is List<string>, "Published metadata must not expose a mutable backing collection");
         var context = CreateContext(settings: settings);
-        var runtime = SettingsStore.Load(context, FishAudioModelPolicy.FreeModelCutoffUtc.AddDays(-1), out var lease);
+        var runtime = SettingsStore.Load(context, out var lease);
         runtime.CachedVoice!.Languages = new[] { "PT_BR" };
         SettingsStore.Commit(context, runtime, lease);
         runtime.CachedVoice.Languages = new[] { "ja" };
@@ -138,7 +138,7 @@ internal static class VoiceLanguageSuite
         http.GetResponseJson = """{"title":"Startup","created_at":"2026-09-18T01:02:03.1234567+08:00","languages":["ZH_cn","JA"]}""";
         using (var plugin = new Main())
         {
-            plugin.Init(CreateContext(settings: settings, httpService: service), FishAudioModelPolicy.FreeModelCutoffUtc.AddDays(-1));
+            plugin.Init(CreateContext(settings: settings, httpService: service));
             await plugin.PendingStartupTask.WaitAsync(RegressionExecution.Timeout);
             AssertEqual(VoiceCreationDateSuite.Date.ToUniversalTime(), settings.CachedVoice!.CreatedAt, "Startup conditional persistence includes creation date");
             AssertEqual(settings.CachedVoice.CreatedAt, plugin.GetOrCreateSettingsViewModel().CachedVoiceCreatedAt, "Startup selected facade carries creation date");
@@ -148,7 +148,7 @@ internal static class VoiceLanguageSuite
         http.GetResponseJson = """{"title":"Startup without a date"}""";
         using (var plugin = new Main())
         {
-            plugin.Init(CreateContext(settings: settings, httpService: service), FishAudioModelPolicy.FreeModelCutoffUtc.AddDays(-1));
+            plugin.Init(CreateContext(settings: settings, httpService: service));
             await plugin.PendingStartupTask.WaitAsync(RegressionExecution.Timeout);
             AssertEqual<DateTimeOffset?>(null, settings.CachedVoice!.CreatedAt, "Startup absent authoritative date clears stored date");
             AssertEqual<DateTimeOffset?>(null, plugin.GetOrCreateSettingsViewModel().CachedVoiceCreatedAt, "Startup absent date clears selected facade date");

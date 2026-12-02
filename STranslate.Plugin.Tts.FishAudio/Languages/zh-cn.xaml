@@ -50,10 +50,10 @@
 
     <!-- 模型 (原引擎) -->
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Engine">合成模型</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Engine_Description">推荐 S2-Pro，支持 80+ 种语言和情绪标记</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Engine_Description_Free">s2.1-pro-free 限时免费至 2026-11-30 UTC，支持 80+ 种语言和情绪标记</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Engine_Description_Paid">推荐 s2.1-pro，支持 80+ 种语言和情绪标记</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Promo_Close">关闭推广</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Engine_Description">推荐 s2.1-pro，支持 80+ 种语言和情绪标记</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Retired">免费模型已下线。请选择受支持的模型后继续，合成将消耗 API 额度。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Unavailable">请在设置中选择受支持的 Fish Audio 模型。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_SaveFailed">无法保存合成模型。</sys:String>
 
     <!-- 韵律 -->
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Speed">语速</sys:String>
