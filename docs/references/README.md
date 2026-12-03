@@ -18,7 +18,7 @@ The [real evidence index](../evidences/2026-10-20/manifest.json) is the authorit
 
 The [probe instructions](../../tools/FishAudioProbe/README.md) describe invocation, case selection, byte limits, sanitization, and hashes. Repeated invocations append unique runs. No reference page authorizes paid synthesis, account changes, guessed endpoints, or automatic fallback to a paid engine.
 
-Shared details are collected in [native request fields](tts-fields.md) and [audio formats and stream boundaries](audio-formats.md). Voice IDs from `/model` identify a speaker asset; engine IDs such as `s2.1-pro-free` select inference. Neither list order nor the word `model` makes them interchangeable.
+Shared details are collected in [native request fields](tts-fields.md) and [audio formats and stream boundaries](audio-formats.md). Voice IDs from `/model` identify a speaker asset; engine IDs such as `s3-pro-free` select inference. Neither list order nor the word `model` makes them interchangeable.
 
 ## Findings and recommended use
 

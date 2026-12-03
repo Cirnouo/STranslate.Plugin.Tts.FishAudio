@@ -471,56 +471,69 @@ internal static class SettingsLayoutSuite
         DrainBindings();
     }
 
-    internal static Task RetiredModelRequiresExplicitSelectionInCompiledSettingsAsync() =>
+    internal static Task S3ModelControlsFollowCapabilitiesInCompiledSettingsAsync() =>
         RunOnStaThreadAsync(() =>
         {
-            const string retiredModel = "s2.1-pro-free";
             using var network = OverrideNetworkAvailability(false);
             using var plugin = new Main();
-            var settings = new Settings { SelectedModel = retiredModel };
+            var settings = new Settings { SelectedModel = "s2.1-pro-free", Latency = "low", Temperature = 0.55, TopP = 0.61 };
             var snackbar = new TestSnackbar();
             var context = CreateContext(settings: settings, snackbar: snackbar);
             var storage = (ContextProxy)(object)context;
             plugin.Init(context);
-            var viewModel = plugin.GetOrCreateSettingsViewModel();
-            var view = CreateThemedView(viewModel);
+            var view = CreateThemedView(plugin.GetOrCreateSettingsViewModel());
             Layout(view);
 
             var selector = BoundComboBox(view, nameof(SettingsViewModel.SelectedAvailableModel));
-            var description = (TextBlock)Ancestor<SettingsCard>(selector).Description;
-            var retirementMessage = (string)view.FindResource("STranslate_Plugin_Tts_FishAudio_Model_Retired");
-            AssertEnumerableEqual(new[] { "drama-3", "s2.1-pro", "s2-pro", "s1" }, selector.Items.Cast<string>(), "The retired model must be absent from the compiled selector");
-            AssertEqual<object?>(null, selector.SelectedItem, "Opening settings must leave the retired model unselected");
-            AssertEqual(retirementMessage, description.Text, "The settings card must display localized guidance for the retired selection");
+            var latency = BoundComboBox(view, nameof(SettingsViewModel.EffectiveLatency));
+            var modelDescription = (StackPanel)Ancestor<SettingsCard>(selector).Description;
+            var notice = (TextBlock)view.FindName("FreeModelNotice");
+            var pricing = modelDescription.Children.OfType<HyperlinkButton>().Single();
+            var sliders = Descendants(view).OfType<Slider>().Where(slider =>
+                BindingOperations.GetBinding(slider, Slider.ValueProperty)?.Path.Path
+                    is nameof(SettingsViewModel.Temperature) or nameof(SettingsViewModel.TopP)).ToArray();
+
+            AssertEnumerableEqual(new[] { "s3-pro-free", "s3-pro", "drama-3", "s2.1-pro", "s2-pro", "s1" }, selector.Items.Cast<string>(), "The selector shows both S3 models and the existing choices");
+            AssertEqual("s3-pro-free", selector.SelectedItem as string, "The selector shows the committed free successor");
+            AssertEqual(view.FindResource("STranslate_Plugin_Tts_FishAudio_Engine_Description"), notice.Text, "The localized free offer appears in model settings");
+            AssertEqual("docs.fish.audio", pricing.NavigateUri.Host, "Model settings link to provider pricing");
             Layout(view, 400);
-            AssertEqual(TextWrapping.Wrap, description.TextWrapping, "The retired selection guidance must wrap on a narrow settings page");
-            AssertEqual(true, description.TranslatePoint(new Point(description.ActualWidth, 0), view).X <= 400,
-                "The retired selection guidance must fit within the narrow page");
-            AssertEqual(0, storage.SaveCount, "Opening settings must not persist a replacement model");
+            AssertEqual(TextWrapping.Wrap, notice.TextWrapping, "The free-model notice wraps on narrow settings pages");
+            AssertEqual(true, notice.TranslatePoint(new Point(notice.ActualWidth, 0), view).X <= 400,
+                "The free-model notice fits on a narrow settings page");
+            AssertEnumerableEqual(new[] { "normal", "balanced" }, latency.Items.Cast<string>(), "The free model excludes low latency");
+            AssertEqual("normal", latency.SelectedItem as string, "A saved low preference is presented as quality first on the free model");
+            AssertEqual("low", settings.Latency, "Displaying the effective latency must not overwrite the saved preference");
+            AssertEqual(2, sliders.Length, "Both sampling controls are present");
+            AssertEqual(true, sliders.All(slider => !slider.IsEnabled), "The free model's sampling controls are disabled");
+            AssertEqual(1, storage.SaveCount, "Opening settings must not save on top of the migration");
 
             storage.OnSave = () => throw new InvalidOperationException("Synthetic model save failure");
             selector.SetCurrentValue(ComboBox.SelectedItemProperty, "drama-3");
             DrainBindings();
-
-            AssertEqual<object?>(null, selector.SelectedItem, "A failed model save must restore the unselected control");
-            AssertEqual(retiredModel, viewModel.SelectedModel, "A failed replacement leaves the prior model accepted");
-            AssertEqual(retiredModel, settings.SelectedModel, "A failed save must not publish the prospective choice");
-            AssertEqual("STranslate_Plugin_Tts_FishAudio_Model_SaveFailed", snackbar.LastError, "The failed choice must explain the save failure");
+            AssertEqual("s3-pro-free", selector.SelectedItem as string, "A rejected choice restores the committed model");
+            AssertEqual("s3-pro-free", settings.SelectedModel, "A failed save must not publish the prospective model");
+            AssertEqual("STranslate_Plugin_Tts_FishAudio_Model_SaveFailed", snackbar.LastError, "The failed selection explains its save failure");
 
             storage.OnSave = null;
+            selector.SetCurrentValue(ComboBox.SelectedItemProperty, "s3-pro");
+            DrainBindings();
+            AssertEqual("low", latency.SelectedItem as string, "The paid S3 model restores the saved low latency");
+            AssertEqual(true, sliders.All(slider => !slider.IsEnabled), "Both S3 models disable sampling controls");
+
+            selector.SetCurrentValue(ComboBox.SelectedItemProperty, "s3-pro-free");
+            DrainBindings();
+            AssertEqual("normal", latency.SelectedItem as string, "Entering the free model restores its effective selection after removing Low");
+            AssertEqual("low", settings.Latency, "Removing the unavailable latency item must not write a new preference");
+
             selector.SetCurrentValue(ComboBox.SelectedItemProperty, "s2-pro");
             DrainBindings();
-
-            AssertEqual("s2-pro", selector.SelectedItem as string, "The compiled setting must accept a supported choice");
-            AssertEqual("s2-pro", viewModel.SelectedModel, "The explicit choice must be accepted by the ViewModel");
-            AssertEqual("s2-pro", settings.SelectedModel, "The explicit choice must reach host storage");
-            AssertEqual(2, storage.SaveCount, "Each explicit choice should attempt at most one save");
-            var supportedMessage = (string)view.FindResource("STranslate_Plugin_Tts_FishAudio_Engine_Description");
-            AssertEqual(supportedMessage, description.Text, "The regular description must return after the replacement is saved");
-
-            plugin.Init(context);
-            AssertEqual("s2-pro", plugin.GetOrCreateSettingsViewModel().SelectedAvailableModel, "Reopening retains the explicit replacement");
-            AssertEqual(2, storage.SaveCount, "Reopening a valid selection must not rewrite it");
+            AssertEqual("s2-pro", settings.SelectedModel, "The explicit choice reaches host storage");
+            AssertEqual("low", latency.SelectedItem as string, "Leaving the free model restores the original Low preference");
+            AssertEqual(true, sliders.All(slider => slider.IsEnabled), "Switching back restores the sampling controls");
+            AssertEqual(0.55, settings.Temperature, "Switching models preserves the stored temperature");
+            AssertEqual(0.61, settings.TopP, "Switching models preserves the stored Top P");
+            AssertEqual(5, storage.SaveCount, "Each explicit model choice attempts one save");
         });
 
     private static void LoudnessCardFollowsModelCapability(bool stored)
@@ -543,7 +556,7 @@ internal static class SettingsLayoutSuite
 
     private static void TopPMinimumKeepsSliderTracksAligned()
     {
-        var settings = new Settings();
+        var settings = new Settings { SelectedModel = FishAudioModelPolicy.S2ProModel };
         using var viewModel = new SettingsViewModel(CreateContext(settings: settings), settings);
         var view = CreateThemedView(viewModel);
         DrainBindings();
@@ -622,7 +635,7 @@ internal static class SettingsLayoutSuite
     private static void AssertStandardCard(SettingsView view, FrameworkElement input)
     {
         var card = Ancestor<SettingsCard>(input);
-        var reference = Ancestor<SettingsCard>(BoundComboBox(view, nameof(SettingsViewModel.SelectedLatency)));
+        var reference = Ancestor<SettingsCard>(BoundComboBox(view, nameof(SettingsViewModel.EffectiveLatency)));
         AssertEqual(true, card.HeaderIcon is FontIcon, "Each new setting must use the existing FontIcon header column");
         var icon = (FontIcon)card.HeaderIcon;
         var referenceIcon = (FontIcon)reference.HeaderIcon;

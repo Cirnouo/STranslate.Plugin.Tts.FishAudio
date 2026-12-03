@@ -29,7 +29,7 @@ internal static class FishAudioStreamingProtocol
             ["temperature"] = request.Temperature,
             ["top_p"] = request.TopP,
             ["normalize"] = request.Normalize,
-            ["latency"] = request.Latency,
+            ["latency"] = FishAudioModelPolicy.EffectiveLatency(request.Model, request.Latency),
             ["condition_on_previous_chunks"] = request.ConditionOnPreviousChunks,
             ["prosody"] = prosody,
             ["chunk_length"] = 100,

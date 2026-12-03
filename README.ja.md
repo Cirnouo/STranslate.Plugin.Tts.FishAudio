@@ -16,10 +16,10 @@
 > `.edu` メールアドレスで Fish Audio に登録し、学生認証を完了すると、学生向けの無料クレジットを申請できます。[申請ページ](https://fish.audio/students/)
 
 > [!IMPORTANT]
-> プラグインでの `s2.1-pro-free` の提供は終了しました。更新前に使っていた場合は、読み上げる前にプラグイン設定で利用可能な合成モデルを選んでください。
+> 新規設定では `s3-pro-free` が既定の合成モデルです。無料で利用できる期間は **2026 年 12 月末まで**の予定で、公平利用の制限が適用されます。[公式料金と利用制限](https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits)
 
 > [!IMPORTANT]
-> S1 は **2026年12月31日** に提供を終了します。それ以降、モデル `s1` を指定した API リクエストは、同じ料金で S2.1 Pro によって処理されます。それまでに `s2.1-pro` に切り替えてください。[公式案内](https://docs.fish.audio/api-reference/endpoint/websocket/tts-live)
+> S1 は **2026年12月31日** に提供を終了します。それ以降、モデル `s1` を指定した API リクエストは、同じ料金で S3 Pro によって処理されます。それまでに `s3-pro` に切り替えてください。[公式案内](https://docs.fish.audio/developer-guide/models-pricing/migrate-from-s1)
 
 学生向けクレジットの対象条件は Fish Audio の公式ページをご確認ください。
 

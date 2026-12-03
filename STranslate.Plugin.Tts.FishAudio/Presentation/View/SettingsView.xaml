@@ -1219,19 +1219,16 @@
 
         <ui:SettingsCard x:Name="SynthesisModelCard" Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_Engine}">
             <ui:SettingsCard.Description>
-                <TextBlock>
-                    <TextBlock.Style>
-                        <Style TargetType="TextBlock">
-                            <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Engine_Description}" />
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding IsSelectedModelRetired}" Value="True">
-                                    <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Model_Retired}" />
-                                    <Setter Property="TextWrapping" Value="Wrap" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </TextBlock.Style>
-                </TextBlock>
+                <StackPanel>
+                    <TextBlock x:Name="FreeModelNotice" TextWrapping="Wrap"
+                               Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Engine_Description}" />
+                    <TextBlock TextWrapping="Wrap"
+                               Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Model_Retired}"
+                               Visibility="{Binding IsSelectedModelRetired, Converter={StaticResource BtvConverter}}" />
+                    <ui:HyperlinkButton
+                        Content="{DynamicResource STranslate_Plugin_Tts_FishAudio_Model_Pricing}"
+                        NavigateUri="https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits" />
+                </StackPanel>
             </ui:SettingsCard.Description>
             <ui:SettingsCard.HeaderIcon>
                 <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.BrainCircuit_24_Regular}" />
@@ -1331,7 +1328,7 @@
             <ui:SettingsCard.HeaderIcon>
                 <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Sparkle_24_Regular}" />
             </ui:SettingsCard.HeaderIcon>
-            <StackPanel Orientation="Horizontal" Width="270" Height="32" HorizontalAlignment="Left">
+            <StackPanel Orientation="Horizontal" Width="270" Height="32" HorizontalAlignment="Left" IsEnabled="{Binding IsSamplingConfigurable}">
                 <view:NumericSlider Width="180" IsMoveToPointEnabled="True" IsSnapToTickEnabled="True" Maximum="1.0" Minimum="0" TickFrequency="0.01" SmallChange="0.01" AutoToolTipPrecision="2" AutoToolTipPlacement="TopLeft" Value="{Binding Temperature}" />
                 <view:InlineNumericEditor Margin="8,0,0,0" Value="{Binding Temperature}" Minimum="0" Maximum="1" DecimalPlaces="2"
                                           Label="{DynamicResource STranslate_Plugin_Tts_FishAudio_Temperature}" />
@@ -1345,7 +1342,7 @@
             <ui:SettingsCard.HeaderIcon>
                 <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Diversity_24_Regular}" />
             </ui:SettingsCard.HeaderIcon>
-            <StackPanel Orientation="Horizontal" Width="270" Height="32" HorizontalAlignment="Left">
+            <StackPanel Orientation="Horizontal" Width="270" Height="32" HorizontalAlignment="Left" IsEnabled="{Binding IsSamplingConfigurable}">
                 <view:NumericSlider Width="180" IsMoveToPointEnabled="True" IsSnapToTickEnabled="True" Maximum="1.0" Minimum="0.05" TickFrequency="0.01" SmallChange="0.01" AutoToolTipPrecision="2" AutoToolTipPlacement="TopLeft" Value="{Binding TopP}" />
                 <view:InlineNumericEditor Margin="8,0,0,0" Value="{Binding TopP}" Minimum="0.05" Maximum="1" DecimalPlaces="2"
                                           Label="{DynamicResource STranslate_Plugin_Tts_FishAudio_TopP}" />
@@ -1359,7 +1356,7 @@
             <ui:SettingsCard.HeaderIcon>
                 <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Timer_24_Regular}" />
             </ui:SettingsCard.HeaderIcon>
-            <ComboBox MinWidth="120" ItemsSource="{Binding Latencies}" SelectedItem="{Binding SelectedLatency}">
+            <ComboBox MinWidth="120" ItemsSource="{Binding EffectiveLatencies}" SelectedItem="{Binding EffectiveLatency, Mode=TwoWay}">
                 <ComboBox.ItemTemplate>
                     <DataTemplate>
                         <TextBlock>

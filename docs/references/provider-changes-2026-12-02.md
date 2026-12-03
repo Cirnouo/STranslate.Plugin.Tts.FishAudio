@@ -1,5 +1,7 @@
 # Fish Audio provider changes, 2026-10-25 to 2026-12-02
 
+The findings below preserve the pre-launch review. Fish Audio's later December 2 launch documents `s3-pro` and `s3-pro-free` for ordinary native WebSocket and changes the S1 successor to S3 Pro. See the [current WebSocket reference](tts-websocket.md) and [provider changelog](https://docs.fish.audio/developer-guide/getting-started/changelog).
+
 Reviewed public provider sources through 2026-12-02 UTC. Dates below identify provider announcements, documentation revisions or integration releases. The review made no authenticated requests, synthesis calls or billing checks. The repository's October captures retain their original scope. [Fish Audio changelog at the reviewed revision](https://github.com/fishaudio/docs/blob/521d48ef35a37244a834e8dcdde220570c3d98db/developer-guide/getting-started/changelog.mdx) · [Dated repository evidence](../evidences/2026-10-20/README.md)
 
 ## S3 Pro model discovery

@@ -61,7 +61,7 @@ internal static class ProjectRepositoryLinkSuite
         AssertEqual(false, Logical(card).OfType<System.Windows.Controls.Primitives.ButtonBase>().Any(), "Support must have no text-containing button or button chrome");
         var providerLink = Visuals(view).OfType<HyperlinkButton>().Single(button => button.NavigateUri?.AbsoluteUri == "https://fish.audio/app/api-keys");
         AssertEqual("fish.audio", providerLink.Content, "The API Key card must retain its provider link");
-        var referenceInput = Logical(view).OfType<ComboBox>().Single(input => BindingOperations.GetBinding(input, ComboBox.SelectedItemProperty)?.Path.Path == "SelectedLatency");
+        var referenceInput = Logical(view).OfType<ComboBox>().Single(input => BindingOperations.GetBinding(input, ComboBox.SelectedItemProperty)?.Path.Path == "EffectiveLatency");
         var reference = Ancestor<SettingsCard>(referenceInput);
         foreach (var width in new[] { 400d, 600d })
         {
