@@ -58,7 +58,6 @@ public static class SettingsNormalizer
 
     private static bool NormalizeSelectedModel(Settings settings)
     {
-        // Keep the saved retired choice until an explicit selection authorizes a paid model.
         if (FishAudioModelPolicy.IsSupported(settings.SelectedModel) || FishAudioModelPolicy.IsRetired(settings.SelectedModel))
             return false;
 

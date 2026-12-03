@@ -16,10 +16,10 @@
 > `.edu` 이메일로 Fish Audio에 가입하고 학생 인증을 완료하면 학생용 무료 크레딧을 신청할 수 있습니다. [신청하기](https://fish.audio/students/)
 
 > [!IMPORTANT]
-> 플러그인에서 `s2.1-pro-free`를 제거했습니다. 업데이트 전에 이 모델을 사용했다면 플러그인 설정에서 사용 가능한 합성 모델을 선택한 뒤 읽기를 시작하세요.
+> 새 설정의 기본 합성 모델은 `s3-pro-free`입니다. 무료 제공은 **2026년 12월 말까지**로 예정되어 있으며 공정 사용 한도가 적용됩니다. [공식 요금 및 한도](https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits)
 
 > [!IMPORTANT]
-> S1은 **2026년 12월 31일**에 서비스가 종료됩니다. 이후 모델 `s1`을 사용하는 API 요청은 같은 요금으로 S2.1 Pro에서 처리됩니다. 그 전에 `s2.1-pro`로 전환하세요. [공식 안내](https://docs.fish.audio/api-reference/endpoint/websocket/tts-live)
+> S1은 **2026년 12월 31일**에 서비스가 종료됩니다. 이후 모델 `s1`을 사용하는 API 요청은 같은 요금으로 S3 Pro에서 처리됩니다. 그 전에 `s3-pro`로 전환하세요. [공식 안내](https://docs.fish.audio/developer-guide/models-pricing/migrate-from-s1)
 
 학생용 크레딧의 신청 자격은 Fish Audio 공식 페이지를 확인하세요.
 

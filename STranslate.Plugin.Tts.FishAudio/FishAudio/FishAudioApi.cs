@@ -40,7 +40,7 @@ internal static class FishAudioApi
             ["temperature"] = settings.Temperature,
             ["top_p"] = SettingsNormalizer.NormalizeTopP(settings.TopP),
             ["normalize"] = settings.Normalize,
-            ["latency"] = settings.Latency,
+            ["latency"] = FishAudioModelPolicy.EffectiveLatency(model, settings.Latency),
             ["condition_on_previous_chunks"] = settings.ConditionOnPreviousChunks,
             ["prosody"] = prosody,
         };

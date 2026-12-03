@@ -46,8 +46,9 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_RandomVoice">Случайный голос</sys:String>
 
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Engine">Модель синтеза</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Engine_Description">Рекомендуется s2.1-pro: 80+ языков и эмоциональные метки</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Retired">Бесплатная модель больше недоступна. Выберите поддерживаемую модель. Для синтеза используются кредиты API.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Engine_Description">Бесплатный доступ к s3-pro-free ожидается до конца декабря 2026 года.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Retired">Модель, сохранённая в текущих настройках, недоступна.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Pricing">Официальные цены и лимиты</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Unavailable">Выберите поддерживаемую модель Fish Audio в настройках.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_SaveFailed">Не удалось сохранить модель синтеза.</sys:String>
 

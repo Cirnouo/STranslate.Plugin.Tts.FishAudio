@@ -112,14 +112,13 @@ internal static class TtsSuite
         }
     }
 
-    internal static async Task RetiredModelBlocksPlaybackUntilExplicitReplacementAsync()
+    internal static async Task LegacyFreeModelRequiresSuccessfulMigrationBeforePlaybackAsync()
     {
-        const string retiredModel = "s2.1-pro-free";
+        const string legacyModel = "s2.1-pro-free";
         using var network = OverrideNetworkAvailability(false);
-        var settings = new Settings { ApiKey = AppliedKey, SelectedModel = retiredModel };
+        var settings = new Settings { ApiKey = AppliedKey, SelectedModel = legacyModel, IsReadOnly = true };
         var snackbar = new TestSnackbar();
-        var (httpService, http) = TestHttpServiceProxy.Create();
-        http.GetResponseJson = """{"credit":"1.00"}""";
+        var (service, http) = TestHttpServiceProxy.Create();
         var session = new StreamingSessionDouble();
         var sessionCreations = 0;
         using var plugin = StreamingEntrySuite.CreatePlugin(() =>
@@ -127,24 +126,48 @@ internal static class TtsSuite
             sessionCreations++;
             return session;
         });
-        var context = CreateContext(snackbar: snackbar, settings: settings, httpService: httpService);
+        var context = CreateContext(snackbar: snackbar, settings: settings, httpService: service);
+        var storage = (ContextProxy)(object)context;
         plugin.Init(context);
         await plugin.PendingStartupTask.WaitAsync(RegressionExecution.Timeout);
         network.Set(true);
 
         await plugin.PlayAudioAsync("offline model selection fixture");
 
-        AssertEqual("STranslate_Plugin_Tts_FishAudio_Model_Retired", snackbar.LastWarning, "Playback needs a localized instruction to select a supported model");
-        AssertEqual(0, sessionCreations, "The retired model must be rejected before creating even a replacement session");
-        AssertEqual(0, http.GetCallCount + http.PostAsBytesCallCount, "A retired selection must not start a network request");
-        AssertEqual(retiredModel, settings.SelectedModel, "Blocked playback must not replace the saved model");
+        AssertEqual("STranslate_Plugin_Tts_FishAudio_Model_Retired", snackbar.LastWarning, "A read-only legacy choice needs localized guidance");
+        AssertEqual(0, storage.SaveCount, "Read-only settings are never written");
+        AssertEqual(0, sessionCreations, "Unmigrated legacy IDs must never create a synthesis session");
+        AssertEqual(0, http.GetCallCount + http.PostAsBytesCallCount, "The rejected playback must not issue an API request");
 
-        plugin.GetOrCreateSettingsViewModel().SelectedAvailableModel = "s2-pro";
+        // A writable replacement may migrate only when its generation commits.
+        var writable = new Settings { ApiKey = AppliedKey, SelectedModel = legacyModel };
+        var replacement = CreateContext(snackbar: snackbar, settings: writable, httpService: service);
+        var replacementStorage = (ContextProxy)(object)replacement;
+        replacementStorage.OnSave = () => throw new InvalidOperationException("Expected model migration save failure");
+        network.Set(false);
+        var failed = false;
+        try { plugin.Init(replacement); }
+        catch (InvalidOperationException error) when (error.Message == "Expected model migration save failure") { failed = true; }
+        AssertEqual(true, failed, "The original initialization save failure must remain observable");
+        AssertEqual(legacyModel, writable.SelectedModel, "A failed migration rolls back host storage");
+        AssertEqual(legacyModel, plugin.GetOrCreateSettingsViewModel().SelectedModel, "A failed migration cannot publish its candidate");
+
+        network.Set(true);
+        await plugin.PlayAudioAsync("offline model selection fixture");
+        AssertEqual(0, sessionCreations, "A failed migration must not enable playback");
+
+        replacementStorage.OnSave = null;
+        network.Set(false);
+        plugin.Init(replacement);
+        await plugin.PendingStartupTask.WaitAsync(RegressionExecution.Timeout);
+        network.Set(true);
+        using var utc = OverrideLocalUtcNow(new DateTimeOffset(2027, 1, 1, 0, 0, 1, TimeSpan.Zero));
         await plugin.PlayAudioAsync("offline model selection fixture");
 
-        AssertEqual(1, sessionCreations, "An explicit supported choice enables one session");
+        AssertEqual("s3-pro-free", writable.SelectedModel, "Successful migration persists the canonical ID");
+        AssertEqual(1, sessionCreations, "Passing the posted offer date must not stop the migrated model");
         AssertEqual(1, session.Calls, "An accepted playback must not retry");
-        AssertEqual("s2-pro", session.Request!.Model, "The session must use the exact explicitly selected model");
+        AssertEqual("s3-pro-free", session.Request!.Model, "Playback after the notice date uses the same explicit free model");
     }
 
     internal static async Task PlayAudioWithFormattedKeyStreamsWithoutCreditValidationAsync()

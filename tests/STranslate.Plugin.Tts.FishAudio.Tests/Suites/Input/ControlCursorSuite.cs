@@ -83,7 +83,7 @@ internal static class ControlCursorSuite
     {
         stage("VM/settings setup begin");
         const string id = "0123456789abcdef0123456789abcdef";
-        var settings = new Settings { VoiceId = id, CachedVoice = new()
+        var settings = new Settings { VoiceId = id, SelectedModel = FishAudioModelPolicy.S21ProModel, CachedVoice = new()
         { Title = "Selected", AuthorName = "Author", Description = "Passive description", Languages = ["en", "ja", "ko", "fr", "de", "es", "pt", "ru", "tr", "zh"], SampleAudioUrl = "https://example.invalid/sample.mp3" } };
         // Only Format owns the fresh PCM transition; other workflows start in its completed state.
         if (workflow != CursorWorkflow.Format) settings.AudioFormat = "mp3";

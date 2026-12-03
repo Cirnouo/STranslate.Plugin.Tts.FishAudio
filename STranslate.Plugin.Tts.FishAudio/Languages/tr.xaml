@@ -46,8 +46,9 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_RandomVoice">Rastgele ses</sys:String>
 
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Engine">Sentez modeli</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Engine_Description">Önerilen model: s2.1-pro; 80+ dil ve duygu etiketleri</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Retired">Ücretsiz model kullanımdan kaldırıldı. Devam etmek için desteklenen bir model seçin. Sentez API kredisi kullanır.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Engine_Description">s3-pro-free modelinin Aralık 2026 sonuna kadar ücretsiz olması bekleniyor.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Retired">Geçerli yapılandırmada kayıtlı model kullanılamıyor.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Pricing">Resmî fiyatlandırma ve sınırlar</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Unavailable">Ayarlardan desteklenen bir Fish Audio modeli seçin.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_SaveFailed">Sentez modeli kaydedilemedi.</sys:String>
 

@@ -22,6 +22,13 @@ public static class SettingsStore
             if (SettingsNormalizer.Normalize(settings))
                 settings.NeedsCanonicalSave = true;
 
+            if (!settings.IsReadOnly && FishAudioModelPolicy.IsRetired(settings.SelectedModel))
+            {
+                // The free successor becomes active only when this candidate commits.
+                settings.SelectedModel = FishAudioModelPolicy.S3ProFreeModel;
+                settings.NeedsCanonicalSave = true;
+            }
+
             writeLease = new SettingsWriteLease(NextWriteLease(), storageSettings);
             settings.ActiveWriteLease = writeLease.Value;
             return settings;

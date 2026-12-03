@@ -19,10 +19,10 @@
 > 使用 `.edu` 電子郵件註冊 Fish Audio 並完成學生認證，即可申請免費學生額度。[申請入口](https://fish.audio/students/)
 
 > [!IMPORTANT]
-> 外掛已移除 `s2.1-pro-free`。如果升級前選用的是此模型，請在外掛設定中選擇可用的合成模型後再朗讀。
+> `s3-pro-free` 是新設定的預設合成模型，免費活動預計持續至 **2026 年 12 月底**，適用公平使用限制。[官方價格與限制](https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits)
 
 > [!IMPORTANT]
-> S1 將於 **2026-12-31** 退役。此後，使用模型 `s1` 的 API 請求將由 S2.1 Pro 以相同價格提供服務。請在此之前切換至 `s2.1-pro`。[官方說明](https://docs.fish.audio/api-reference/endpoint/websocket/tts-live)
+> S1 將於 **2026-12-31** 退役。此後，使用模型 `s1` 的 API 請求將由 S3 Pro 以相同價格提供服務。請在此之前切換至 `s3-pro`。[官方說明](https://docs.fish.audio/developer-guide/models-pricing/migrate-from-s1)
 
 學生額度申請資格以 Fish Audio 官方頁面為準。
 

@@ -16,7 +16,7 @@ This is a compact field report for the shared HTTP body and ordinary WS `start.r
 | `temperature`, `top_p` | Both default 0.7, range 0–1. | Omitted by probe. |
 | `chunk_length` | Integer 100–300, default 300; text segment size. | Explicit 100. It is not a WS transport frame size. |
 | `min_chunk_length` | Integer 0–100, default 50; minimum characters before a split. | Omitted by probe. |
-| `latency` | `normal`, `balanced`, `low`. Native HTTP and ordinary WS use `balanced` when the field is omitted. | The plugin sends its selected value explicitly and defaults to `normal`. The probe explicitly sets `balanced`. No fixed delay is guaranteed. |
+| `latency` | `normal`, `balanced`, `low`. Native HTTP and ordinary WS use `balanced` when the field is omitted. | The plugin sends its selected value explicitly and defaults to `normal`. For `s3-pro-free` it sends `normal` instead of an unsupported saved `low` preference. The historical probe used `balanced`. |
 | `condition_on_previous_chunks` | Default true; previous audio as consistency context. | Shared schema; Drama 3-specific behavior is unverified. |
 | `max_new_tokens` | Default 1024; maximum audio tokens per text chunk. | Not an input text-length limit. |
 | `repetition_penalty` | Default 1.2; discourages repeated audio patterns. | Omitted by probe. |
@@ -46,9 +46,13 @@ Rechecked on 2026-10-20 UTC: the [native OpenAPI](https://docs.fish.audio/api-re
 
 The user reported errors at zero; no new real request in this revision reproduces that failure or establishes its model coverage. The plugin's 0.05 floor is a client compatibility guard based on its existing positive step, documented in [DD-057](../adr/current/DD-057.md). It must not be presented as an official minimum or a live-tested matrix. Temperature remains zero-inclusive. The same schema recheck continues to confirm loudness normalization for the three S2-family IDs, no effect on S1, and no explicit Drama 3 effect guarantee.
 
+## S3 generation settings
+
+Fish Audio manages sampling and chunking for both S3 routes. `temperature` and `top_p` are validated, but do not change S3 audio. The plugin retains these fields for request compatibility and disables their settings controls. The S3 free tier uses the same model under fair-use limits and excludes `latency: "low"`. [Fixed model card](https://github.com/fishaudio/docs/blob/0500aa8086a25f07ceb3d9f7f6dd0a8654adb289/developer-guide/models-pricing/models/s3-pro.mdx)
+
 ## S1 retirement notice
 
-Rechecked on 2026-10-23 against the [official native WS specification](https://docs.fish.audio/api-reference/endpoint/websocket/tts-live): S1 retires on December 31, 2026; subsequent requests specifying `s1` are served by `s2.1-pro`. No timezone is stated there. The README announcement retains the maintainer-supplied wording that this substitution uses the same price and recommends switching to `s2.1-pro` beforehand. The accessed specification and its HTML confirm the retirement and replacement, but do not independently confirm that price clause. No paid request was made to test future billing behavior. The plugin retains its current S1 selection policy in this revision.
+Fish Audio's December 2 update confirms that S1 retires on December 31, 2026. Subsequent S1 requests use S3 Pro at the same price. To migrate, send `s3-pro` and use bracketed emotion tags in place of S1 parentheses markup. [Official migration guide](https://docs.fish.audio/developer-guide/models-pricing/migrate-from-s1)
 
 ## Numeric parameter granularity
 

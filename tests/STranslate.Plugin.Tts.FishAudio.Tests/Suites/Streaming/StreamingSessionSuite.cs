@@ -99,12 +99,12 @@ internal static class StreamingSessionSuite
             AssertEqual(true, failure is InvalidOperationException, "Unavailable native models must fail locally");
             AssertEqual(0, socketCreations, "Missing, unknown and retired model IDs must fail before creating a socket");
         }
-        foreach (var model in new[] { "s1", "s2-pro", "s2.1-pro", "drama-3" })
+        foreach (var model in new[] { "s1", "s2-pro", "s2.1-pro", "drama-3", "s3-pro", "s3-pro-free" })
         foreach (var format in new[] { "pcm", "mp3" })
         {
             var socket = new FishAudioSocketDouble();
             socket.OnSend = m => { if (Event(m) == "stop") { socket.QueueAudio([1, 2]); socket.QueueFinish(); } };
-            var settings = new Settings { SelectedModel = model, AudioFormat = format, ApiKey = "offline-key", VoiceId = "voice", Mp3Bitrate = 128 };
+            var settings = new Settings { SelectedModel = model, AudioFormat = format, ApiKey = "offline-key", VoiceId = "voice", Mp3Bitrate = 128, Latency = "low" };
             var request = new SynthesisRequest(settings);
             settings.SelectedModel = "changed";
             settings.Mp3Bitrate = 192;
@@ -118,6 +118,8 @@ internal static class StreamingSessionSuite
             AssertEqual(model, socketModel, "The socket must receive the exact accepted model from the captured request");
             var body = socket.Sent.First().GetProperty("request");
             AssertEqual("", body.GetProperty("text").GetString(), "Start must never upload the full input");
+            AssertEqual(model == "s3-pro-free" ? "normal" : "low", body.GetProperty("latency").GetString(),
+                "Native TTS sends a supported latency for the exact model");
             AssertEqual(44100, body.GetProperty("sample_rate").GetInt32(), "Native rate must stay explicitly 44.1kHz");
             AssertEqual(format == "mp3", body.TryGetProperty("mp3_bitrate", out var bitrate), "MP3 bitrate must be format-specific");
             if (format == "mp3") AssertEqual(128, bitrate.GetInt32(), "The captured snapshot cannot observe later mutation");

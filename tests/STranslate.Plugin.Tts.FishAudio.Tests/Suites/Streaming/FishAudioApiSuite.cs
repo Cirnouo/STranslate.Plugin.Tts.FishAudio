@@ -76,6 +76,30 @@ internal static class FishAudioApiSuite
         AssertEqual(-2.5, prosody["volume"], "s1 TTS request should still include volume");
     }
 
+    internal static async Task PostTtsUsesTheSelectedS3ModelAndSupportedLatencyAsync()
+    {
+        foreach (var (model, latency, expected) in new[]
+        {
+            ("s3-pro", "low", "low"),
+            ("s3-pro-free", "low", "normal"),
+            ("s3-pro-free", "balanced", "balanced"),
+        })
+        {
+            var settings = CreateTtsSettings(model);
+            settings.Latency = latency;
+            settings.NormalizeLoudness = true;
+            var (service, http) = TestHttpServiceProxy.Create();
+
+            await FishAudioApi.PostTtsAsync(CreateContext(settings: settings, httpService: service), settings, "offline fixture", CancellationToken.None);
+
+            var body = AssertDictionary(http.LastPostBody, "S3 TTS request body");
+            AssertEqual(model, AssertHeaders(http.LastPostOptions, "S3 TTS headers")["model"], "S3 TTS sends the exact selected model");
+            AssertEqual(expected, body["latency"], "S3 TTS sends a supported latency");
+            AssertEqual(latency, settings.Latency, "Sending S3 TTS must preserve the user's saved latency");
+            AssertEqual(false, AssertDictionary(body["prosody"], "S3 TTS prosody").ContainsKey("normalize_loudness"), "S3 TTS omits S2 loudness normalization");
+        }
+    }
+
     internal static async Task PostTtsRejectsUnavailableModelsBeforeHttpAsync()
     {
         foreach (var model in new[] { "s2.1-pro-free", "S2.1-PRO", "", "unknown" })

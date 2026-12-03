@@ -177,7 +177,7 @@ internal static class InitializationLifecycleSuite
     internal static void FailedSameInstanceNormalizationRestoresOldStateAndBackingStore()
     {
         using var network = OverrideNetworkAvailability(false);
-        var settings = new Settings { SelectedModel = "s2.1-pro-free" };
+        var settings = new Settings { SelectedModel = "s2.1-pro" };
         var backingStore = new SharedSettingsBackingStore(settings);
         var context = CreateContext(settings: settings);
         var contextProxy = (ContextProxy)(object)context;
@@ -200,6 +200,7 @@ internal static class InitializationLifecycleSuite
 
         plugin.Init(context);
         var oldViewModel = plugin.GetOrCreateSettingsViewModel();
+        settings.SelectedModel = "s2.1-pro-free";
         settings.Latency = "invalid-replacement-latency";
         var factoryFailed = false;
         try
@@ -213,8 +214,8 @@ internal static class InitializationLifecycleSuite
 
         AssertEqual(true, factoryFailed, "The normalized replacement factory failure should remain observable");
         AssertEqual("s2.1-pro-free", settings.SelectedModel, "Failed replacement normalization should not mutate the host-owned old Settings instance");
-        AssertEqual("s2.1-pro-free", oldViewModel.SelectedModel, "Failed replacement normalization should preserve the old ViewModel model");
-        AssertEqual("s2.1-pro-free", backingStore.Load().SelectedModel, "Failed replacement normalization should not canonical-save over the backing store");
+        AssertEqual("s2.1-pro", oldViewModel.SelectedModel, "Failed replacement normalization should preserve the old ViewModel model");
+        AssertEqual("s2.1-pro", backingStore.Load().SelectedModel, "Failed replacement normalization should not canonical-save over the backing store");
         AssertEqual("invalid-replacement-latency", settings.Latency, "A prepared candidate must not normalize its host-owned settings before commit");
         AssertEqual("normal", oldViewModel.SelectedLatency, "The failed replacement must preserve the published latency");
         AssertEqual("normal", backingStore.Load().Latency, "The failed replacement must preserve the saved latency");
@@ -255,7 +256,7 @@ internal static class InitializationLifecycleSuite
         var viewModel = await viewModelTask.WaitAsync(RegressionExecution.Timeout);
 
         AssertEqual(false, viewModelPublishedBeforeCommit, "Settings ViewModel publication should wait for an in-flight replacement commit");
-        AssertEqual(FishAudioModelPolicy.S21ProModel, viewModel.SelectedModel, "The waiting settings ViewModel request should bind the committed replacement state");
+        AssertEqual(FishAudioModelPolicy.S3ProFreeModel, viewModel.SelectedModel, "The waiting settings ViewModel request should bind the committed replacement state");
         AssertEqual(1, replacementContextProxy.SaveCount, "Replacement normalization should canonical-save exactly once");
     }
 
@@ -472,9 +473,9 @@ internal static class InitializationLifecycleSuite
         AssertEqual(DraftKey, backingStore.Load().ApiKey, "The serialized old save and replacement Load should leave backing storage consistent");
     }
 
-    internal static async Task RetiredModelRemainsSelectedWithoutAStartupTimeRequestAsync()
+    internal static async Task LegacyFreeModelMigratesWithoutAStartupTimeRequestAsync()
     {
-        const string retiredModel = "s2.1-pro-free";
+        const string nextModel = "s3-pro-free";
         using var network = OverrideNetworkAvailability(true);
         var settings = JsonSerializer.Deserialize<Settings>("""
             {"SchemaVersion":2,"SelectedModel":"s2.1-pro-free"}
@@ -487,8 +488,9 @@ internal static class InitializationLifecycleSuite
         plugin.Init(context, new DateTimeOffset(2026, 12, 2, 0, 0, 0, TimeSpan.Zero));
         await plugin.PendingStartupTask.WaitAsync(RegressionExecution.Timeout);
 
-        AssertEqual(retiredModel, settings.SelectedModel, "Startup must preserve the saved retired model until the user chooses another model");
-        AssertEqual(retiredModel, plugin.GetOrCreateSettingsViewModel().SelectedModel, "The settings view model must retain the retired selection");
+        AssertEqual(nextModel, settings.SelectedModel, "Startup must persist the canonical free model");
+        AssertEqual(1, ((ContextProxy)(object)context).SaveCount, "Migration must persist once");
+        AssertEqual(nextModel, plugin.GetOrCreateSettingsViewModel().SelectedModel, "The view model must reflect the committed migration");
         AssertEqual(0, http.GetCallCount, "Startup with no selected voice or API key must not issue a time lookup");
     }
 
@@ -514,7 +516,7 @@ internal static class InitializationLifecycleSuite
 
         AssertEqual("ABC", settings.ApiKey, "Startup normalization should not clear malformed API Key text");
         AssertEqual("not-a-voice-id", settings.VoiceId, "Startup normalization should not clear malformed Voice ID text");
-        AssertEqual("s2.1-pro-free", settings.SelectedModel, "Startup must preserve the retired selection when canonicalizing other settings");
+        AssertEqual("s3-pro-free", settings.SelectedModel, "Startup must migrate the free model when canonicalizing other settings");
         AssertEqual("normal", settings.Latency, "Invalid latency should normalize to default");
         AssertEqual(192, settings.Mp3Bitrate, "Invalid MP3 bitrate should normalize to default");
         AssertEqual(1.0, settings.Speed, "Invalid speed should normalize to default");

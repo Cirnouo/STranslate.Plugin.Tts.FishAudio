@@ -46,8 +46,9 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_RandomVoice">Random Voice</sys:String>
 
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Engine">Synthesis Model</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Engine_Description">s2.1-pro recommended, with 80+ languages and emotion tags</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Retired">The free model has retired. Choose a supported model to continue. Synthesis uses API credits.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Engine_Description">The s3-pro-free offer is expected to run through the end of December 2026.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Retired">The model saved in the current configuration is unavailable.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Pricing">Official pricing and limits</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Unavailable">Choose a supported Fish Audio model in settings.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_SaveFailed">Could not save the synthesis model.</sys:String>
 

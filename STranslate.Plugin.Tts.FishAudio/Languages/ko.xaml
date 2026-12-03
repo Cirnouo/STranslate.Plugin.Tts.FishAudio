@@ -46,8 +46,9 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_RandomVoice">무작위 보이스</sys:String>
 
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Engine">합성 모델</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Engine_Description">s2.1-pro 권장, 80+ 언어와 감정 태그 지원</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Retired">무료 모델 제공이 종료되었습니다. 계속하려면 지원되는 모델을 선택하세요. 음성 합성에는 API 크레딧이 사용됩니다.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Engine_Description">s3-pro-free 무료 제공은 2026년 12월 말까지로 예정되어 있습니다.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Retired">현재 설정에 저장된 모델을 사용할 수 없습니다.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Pricing">공식 요금 및 한도</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Unavailable">설정에서 지원되는 Fish Audio 모델을 선택하세요.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_SaveFailed">음성 합성 모델을 저장할 수 없습니다.</sys:String>
 

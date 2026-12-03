@@ -18,7 +18,7 @@ Search, ID lookup and public-sample previews work without a Key, but still need 
 
 1. Create a key on the [official API Key page](https://fish.audio/app/api-keys) and paste it into **API Key** in the plugin. It saves automatically. Keep it private and do not add whitespace or newlines.
 2. In **Search**, find a voice, preview it, then click **Apply**. You can also leave the voice unset for a random voice.
-3. Choose a synthesis model and check the [cost](#playback-and-cost). If you need zero spending, stop after search and preview.
+3. Choose a synthesis model and check the [cost](#playback-and-cost).
 4. Return to STranslate and read a short sentence with **Fish Audio TTS** selected.
 
 ### Optional: credits, manual installation and updates
@@ -72,11 +72,11 @@ Once a sample is playing from any card, Apply/Clear, Like/Unlike, queries, pagin
 
 Account registration, credits, capabilities and billing follow the [official documentation](https://docs.fish.audio) and [API pricing](https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits).
 
-The model list is `drama-3`, `s2.1-pro`, `s2-pro`, and `s1`, in that order. New configurations default to `s2.1-pro`. Upgrades keep saved models that are still available. If you previously selected `s2.1-pro-free`, the model dropdown appears empty after upgrading. Choose an available model before reading aloud.
+Models appear in this order: `s3-pro-free`, `s3-pro`, `drama-3`, `s2.1-pro`, `s2-pro` and `s1`. New configurations default to `s3-pro-free`. Upgrades retain supported saved models and migrate an earlier free-model selection to `s3-pro-free`.
 
-Synthesis uses credits at the official API rates above. Deductions can lag, and the plugin has no hard spending limit. If you need zero spending, use voice search and previews. A preview plays an existing sample without synthesizing your text.
+Fish Audio offers `s3-pro-free` at no charge under its fair-use limits. Paid models use credits at official rates. Deductions can lag, and the plugin has no hard spending limit. Voice previews play existing samples without running synthesis.
 
-S1 remains selectable. The [official notice](https://docs.fish.audio/api-reference/endpoint/websocket/tts-live) announces retirement on 2026-12-31, after which S1 requests are served by S2.1-Pro. Check pricing and plugin updates near that date; a saved choice is not a permanent service guarantee.
+S1 remains selectable. Fish Audio retires it on December 31, 2026. Subsequent requests that specify S1 will be served by S3 Pro at the same price. You can switch to `s3-pro` in advance. [Official migration guide](https://docs.fish.audio/developer-guide/models-pricing/migrate-from-s1)
 
 ### Stop, replace and check credits
 
@@ -100,6 +100,8 @@ Edits save automatically. These are new-configuration defaults; change one setti
 | Expressiveness (Temperature) | 0.7 | 0–1 | Higher is more varied, lower more consistent; zero is valid. |
 | Diversity (Top P) | 0.7 | 0.05–1 | Adjusts sampling diversity; this is the plugin's allowed range. |
 
+Fish Audio manages sampling for both S3 models. Temperature and Top P are disabled in the plugin for these models, and your saved values are retained.
+
 All three methods retain 0.01 precision:
 
 - Click a slider track or drag its thumb, or hover over its slider or resting number for about 350 ms, then use the mouse wheel to adjust by 0.01.
@@ -110,7 +112,7 @@ All three methods retain 0.01 precision:
 | Option | Default and use |
 |---|---|
 | Normalize Loudness | On. Shown only for `s2.1-pro` and `s2-pro`. Other models hide it while keeping the value; returning restores it. |
-| Latency | Quality First; Balanced and Low Latency are alternatives. Compare results, without expecting a fixed start time. |
+| Latency | Quality First by default. Balanced is also available. Low Latency is available for models other than `s3-pro-free`. |
 | Text Normalization | Off; can turn numbers, units and similar content into more readable text. |
 | Context Conditioning | On; uses earlier content within this synthesis for consistency, not audio from previous readings. |
 

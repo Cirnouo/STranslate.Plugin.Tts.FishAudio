@@ -16,10 +16,10 @@
 > Sign up with a `.edu` email and complete student verification to apply for free student credits. [Apply](https://fish.audio/students/)
 
 > [!IMPORTANT]
-> The plugin has removed `s2.1-pro-free`. If you used it before upgrading, choose an available synthesis model in the plugin settings before reading aloud.
+> New configurations default to `s3-pro-free`. The free offer is expected to run through **the end of December 2026**, subject to fair-use limits. [Official pricing and limits](https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits)
 
 > [!IMPORTANT]
-> S1 retires on **December 31, 2026**. After that date, API requests using model `s1` will be served by S2.1 Pro at the same price. Switch to `s2.1-pro` before then. [Official details](https://docs.fish.audio/api-reference/endpoint/websocket/tts-live)
+> S1 retires on **December 31, 2026**. After that date, API requests using model `s1` will be served by S3 Pro at the same price. Switch to `s3-pro` before then. [Official details](https://docs.fish.audio/developer-guide/models-pricing/migrate-from-s1)
 
 Fish Audio determines student credit eligibility.
 
