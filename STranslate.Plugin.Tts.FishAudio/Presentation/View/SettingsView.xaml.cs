@@ -4,6 +4,7 @@ using System.Windows.Navigation;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
 
@@ -81,6 +82,18 @@ public partial class SettingsView : UserControl
         {
             if (DataContext is ViewModel.SettingsViewModel vm) vm.ReportRepositoryLinkFailure();
         }
+    }
+
+    private void LatencyOptions_TargetUpdated(object sender, DataTransferEventArgs e)
+    {
+        if (sender is not ComboBox combo || !ReferenceEquals(e.TargetObject, combo)
+            || e.Property != ItemsControl.ItemsSourceProperty || combo.DataContext is not ViewModel.SettingsViewModel viewModel)
+            return;
+
+        // Replacing the items can clear the selector even when the binding has transferred the effective value.
+        var index = combo.Items.IndexOf(viewModel.EffectiveLatency);
+        if (index >= 0 && combo.SelectedIndex != index)
+            combo.SetCurrentValue(Selector.SelectedIndexProperty, index);
     }
 
     private void VoiceIdInput_PreviewTextInput(object sender, TextCompositionEventArgs e)

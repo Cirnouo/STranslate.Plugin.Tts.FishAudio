@@ -1356,7 +1356,10 @@
             <ui:SettingsCard.HeaderIcon>
                 <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Timer_24_Regular}" />
             </ui:SettingsCard.HeaderIcon>
-            <ComboBox MinWidth="120" ItemsSource="{Binding EffectiveLatencies}" SelectedItem="{Binding EffectiveLatency, Mode=TwoWay}">
+            <ComboBox MinWidth="120"
+                      ItemsSource="{Binding EffectiveLatencies, NotifyOnTargetUpdated=True}"
+                      SelectedItem="{Binding EffectiveLatency, Mode=TwoWay}"
+                      TargetUpdated="LatencyOptions_TargetUpdated">
                 <ComboBox.ItemTemplate>
                     <DataTemplate>
                         <TextBlock>
