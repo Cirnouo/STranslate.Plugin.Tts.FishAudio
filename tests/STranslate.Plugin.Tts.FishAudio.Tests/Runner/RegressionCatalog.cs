@@ -291,6 +291,7 @@ internal static class RegressionCatalog
         Add("input.clear/run-requests", "core", () => InputClearSuite.RunRequestsAsync());
         Add("input.clear/run", "native-settings", () => InputClearControlSuite.RunAsync());
         Add("settings.layout/s3-model-controls-follow-capabilities", "native-settings", () => SettingsLayoutSuite.S3ModelControlsFollowCapabilitiesInCompiledSettingsAsync());
+        Add("settings.layout/s3-free-latency-remains-visible-after-model-switch", "native-settings", () => SettingsLayoutSuite.S3FreeLatencyRemainsVisibleAfterModelSwitchAsync());
         Add("input.settings/native-tool-tip-diagnostics-preserve-failures-without-retry", "core", () => SettingsInputInteractionSuite.NativeToolTipDiagnosticsPreserveFailuresWithoutRetryAsync());
         AddCases(SettingsInputInteractionSuite.CreateCases(), "native-input");
         Add("repository.link/run-all", "native-input", () => ProjectRepositoryLinkSuite.RunAllAsync());

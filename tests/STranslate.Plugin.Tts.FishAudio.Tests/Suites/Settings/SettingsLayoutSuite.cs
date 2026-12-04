@@ -12,6 +12,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
 using iNKORE.UI.WPF.Modern;
@@ -535,6 +536,67 @@ internal static class SettingsLayoutSuite
             AssertEqual(0.61, settings.TopP, "Switching models preserves the stored Top P");
             AssertEqual(5, storage.SaveCount, "Each explicit model choice attempts one save");
         });
+
+    internal static async Task S3FreeLatencyRemainsVisibleAfterModelSwitchAsync()
+    {
+        foreach (var savedLatency in new[] { "normal", "balanced", "low" })
+            await RunOnStaThreadAsync(() => S3FreeLatencyRemainsVisibleAfterModelSwitch(savedLatency));
+    }
+
+    private static void S3FreeLatencyRemainsVisibleAfterModelSwitch(string savedLatency)
+    {
+        using var network = OverrideNetworkAvailability(false);
+        using var plugin = new Main();
+        var settings = new Settings { SelectedModel = "s3-pro", Latency = savedLatency };
+        var context = CreateContext(settings: settings);
+        var storage = (ContextProxy)(object)context;
+        plugin.Init(context);
+        var view = CreateThemedView(plugin.GetOrCreateSettingsViewModel());
+        using var source = new HwndSource(new HwndSourceParameters("Offline latency selection fixture")
+        {
+            Width = 480,
+            Height = 1600,
+            PositionX = -10000,
+            PositionY = -10000,
+        });
+        source.RootVisual = view;
+        Layout(view, 480);
+
+        var model = BoundComboBox(view, nameof(SettingsViewModel.SelectedAvailableModel));
+        var latency = BoundComboBox(view, nameof(SettingsViewModel.EffectiveLatency));
+
+        AssertEqual(savedLatency, latency.SelectionBoxItem as string, "Paid S3 must display the saved latency");
+        model.SetCurrentValue(Selector.SelectedIndexProperty, model.Items.IndexOf("s3-pro-free"));
+        Layout(view, 480);
+
+        var freeLatency = savedLatency == "low" ? "normal" : savedLatency;
+        AssertEqual("s3-pro-free", settings.SelectedModel, "The model switch must reach host storage");
+        AssertEqual(freeLatency, latency.SelectedItem as string,
+            $"The free model must select {freeLatency} after switching from saved {savedLatency}");
+        AssertEqual(freeLatency, latency.SelectionBoxItem as string, "The closed dropdown must display the effective latency");
+        var label = freeLatency == "normal" ? "Normal" : "Balanced";
+        var expectedText = (string)view.FindResource($"STranslate_Plugin_Tts_FishAudio_Latency_{label}");
+        AssertEqual(true, VisualDescendants(latency).OfType<TextBlock>().Any(text => text.Text == expectedText),
+            "The closed dropdown renders the localized label for the selected latency");
+        AssertEqual(savedLatency, settings.Latency, "The model switch must not replace the saved latency preference");
+        AssertEqual(1, storage.SaveCount, "The model switch must only save the model");
+
+        model.SetCurrentValue(Selector.SelectedIndexProperty, model.Items.IndexOf("s3-pro"));
+        Layout(view, 480);
+        AssertEqual(savedLatency, latency.SelectionBoxItem as string, "Returning to paid S3 restores the saved selection");
+        AssertEqual(2, storage.SaveCount, "Refreshing the visible selection must not save a latency edit");
+
+        if (savedLatency == "low")
+        {
+            model.SetCurrentValue(Selector.SelectedIndexProperty, model.Items.IndexOf("s3-pro-free"));
+            Layout(view, 480);
+            latency.SetCurrentValue(Selector.SelectedIndexProperty, latency.Items.IndexOf("balanced"));
+            Layout(view, 480);
+            AssertEqual("balanced", latency.SelectionBoxItem as string, "The dropdown still displays an explicit free latency edit");
+            AssertEqual("balanced", settings.Latency, "An explicit latency edit persists through the host");
+            AssertEqual(4, storage.SaveCount, "One model switch and one latency edit produce exactly two saves");
+        }
+    }
 
     private static void LoudnessCardFollowsModelCapability(bool stored)
     {
