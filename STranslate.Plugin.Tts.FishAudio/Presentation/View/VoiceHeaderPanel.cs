@@ -23,6 +23,16 @@ public sealed class VoiceHeaderPanel : Panel
     private double _baseline;
     private double _lineHeight;
 
+    protected override void OnVisualChildrenChanged(DependencyObject visualAdded, DependencyObject visualRemoved)
+    {
+        base.OnVisualChildrenChanged(visualAdded, visualRemoved);
+        if (visualRemoved is Button previous) previous.IsEnabledChanged -= TitleAvailabilityChanged;
+        if (visualAdded is Button current) current.IsEnabledChanged += TitleAvailabilityChanged;
+    }
+
+    // A different ID can change the copy affordance without changing the title or its allocated width.
+    private void TitleAvailabilityChanged(object sender, DependencyPropertyChangedEventArgs args) => InvalidateMeasure();
+
     protected override Size MeasureOverride(Size availableSize)
     {
         if (InternalChildren.Count != 3 || InternalChildren[0] is not Button { Content: TextBlock titleText } title ||
@@ -31,9 +41,12 @@ public sealed class VoiceHeaderPanel : Panel
 
         var hasTitle = titleText.Visibility == Visibility.Visible && !string.IsNullOrWhiteSpace(TitleText);
         var hasAuthor = !string.IsNullOrWhiteSpace(AuthorText);
+        title.SetCurrentValue(VisibilityProperty, hasTitle ? Visibility.Visible : Visibility.Collapsed);
         author.SetCurrentValue(VisibilityProperty, hasAuthor ? Visibility.Visible : Visibility.Collapsed);
         separator.SetCurrentValue(VisibilityProperty, hasTitle && hasAuthor ? Visibility.Visible : Visibility.Collapsed);
-        var titleNaturalWidth = hasTitle ? Format(titleText).WidthIncludingTrailingWhitespace : 0;
+        var textNaturalWidth = hasTitle ? Format(titleText).WidthIncludingTrailingWhitespace : 0;
+        var iconSpace = hasTitle ? title.Padding.Right : 0;
+        var titleNaturalWidth = textNaturalWidth + iconSpace;
         var authorNaturalWidth = hasAuthor ? Format(author).WidthIncludingTrailingWhitespace : 0;
         var separatorNaturalWidth = hasTitle && hasAuthor ? Format(separator).WidthIncludingTrailingWhitespace + separator.Margin.Left + separator.Margin.Right : 0;
         var width = double.IsFinite(availableSize.Width) ? Math.Max(0, availableSize.Width) :
@@ -50,7 +63,8 @@ public sealed class VoiceHeaderPanel : Panel
         // allocation. Explicit finite widths cap its native layout clip/viewport
         // inside the reserved line even when native RenderSize stays wider.
         title.SetCurrentValue(WidthProperty, _titleWidth);
-        titleText.SetCurrentValue(MaxWidthProperty, _titleWidth);
+        titleText.SetCurrentValue(MaxWidthProperty, _titleWidth == titleNaturalWidth
+            ? textNaturalWidth : Math.Max(0, _titleWidth - iconSpace));
         separator.SetCurrentValue(WidthProperty, Math.Max(0, _separatorWidth - separator.Margin.Left - separator.Margin.Right));
         author.SetCurrentValue(WidthProperty, _authorWidth);
         author.SetCurrentValue(MaxWidthProperty, _authorWidth);

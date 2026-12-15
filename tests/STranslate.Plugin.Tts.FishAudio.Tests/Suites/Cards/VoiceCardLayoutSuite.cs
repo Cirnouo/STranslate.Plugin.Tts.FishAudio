@@ -292,6 +292,7 @@ internal static class VoiceCardLayoutSuite
             if (selected) { vm.CachedVoiceTitle = originalTitle; vm.CachedVoiceAuthor = originalAuthor; }
             else { card.Title = originalTitle; card.AuthorName = originalAuthor; }
             SettingsLayoutSuite.Layout(view, width);
+            AssertInlineHeader(title, author, actions, cardRoot);
         }
     }
 
@@ -377,11 +378,13 @@ internal static class VoiceCardLayoutSuite
         var hasTitle = name.Visibility == Visibility.Visible && !string.IsNullOrWhiteSpace(name.Text);
         AssertEqual(hasAuthor ? Visibility.Visible : Visibility.Collapsed, author.Visibility, "Trim-empty authors collapse without modifying metadata");
         AssertEqual(hasAuthor && hasTitle ? Visibility.Visible : Visibility.Collapsed, separator.Visibility, "The dot requires both a presented title and nonempty author");
-        var titleNatural = hasTitle ? NaturalWidth(name) : 0;
+        AssertEqual(hasTitle ? Visibility.Visible : Visibility.Collapsed, title.Visibility, "An absent title cannot leave an icon or copy action beside the author");
+        var titleNatural = hasTitle ? NaturalWidth(name) + 17 : 0;
         var authorNatural = hasAuthor ? NaturalWidth(author) : 0;
         var remaining = Math.Max(0, group.ActualWidth - (hasTitle && hasAuthor ? NaturalWidth(separator) + 12 : 0));
         var expectedTitleWidth = Math.Min(titleNatural, remaining - (hasTitle ? Math.Min(authorNatural, remaining * .35) : Math.Min(authorNatural, remaining)));
-        AssertEqual(true, Math.Abs(title.ActualWidth - expectedTitleWidth) < .001, "The title takes the reserved priority share, capped to its natural width");
+        AssertEqual(true, Math.Abs(title.ActualWidth - expectedTitleWidth) < .001, "The complete title and icon share one finite priority slot");
+        if (hasTitle) AssertCopyIcon(title, name, expectedTitleWidth);
         if (!hasAuthor) return;
         AssertEqual(author.Text, author.ToolTip, "The full author remains available in its tooltip");
         AssertEqual(author.Text, AutomationProperties.GetName(author), "The full author remains available to automation");
@@ -414,6 +417,29 @@ internal static class VoiceCardLayoutSuite
         AssertEqual(true, Math.Abs(baseline - separator.TranslatePoint(new Point(0, Baseline(separator)), group).Y) < .001, "Middle dot shares the title baseline");
         AssertEqual<object?>(null, name.ToolTip, "Title text does not override the button's combined native copy/full-title tooltip");
         AssertEqual(name.Text, AutomationProperties.GetHelpText(name), "Ellipsized title retains complete automation text");
+    }
+
+    private static void AssertCopyIcon(Button title, TextBlock text, double slot)
+    {
+        var icon = (System.Windows.Shapes.Path)title.Template.FindName("CopyIcon", title);
+        AssertEqual(true, title.IsEnabled && IsPresented(icon), "A valid title shows the copy icon without requiring hover");
+        AssertEqual(new Thickness(0, 0, 17, 0), title.Padding, "The title reserves twelve DIP plus the five-DIP gap");
+        AssertEqual(new Size(12, 12), icon.RenderSize, "Copy artwork has the same size on both card templates");
+        AssertEqual(true, !icon.RenderedGeometry.Bounds.IsEmpty && icon.StrokeThickness > 0 && icon.Opacity > 0, "The copy outline is drawn");
+        AssertEqual(title.FindResource("TextFillColorSecondaryBrush"), icon.Stroke, "The resting icon follows the secondary text brush");
+        AssertEqual(false, icon.IsHitTestVisible || icon.Focusable, "Copy artwork cannot take input or keyboard focus");
+        var iconBounds = icon.TransformToAncestor(title).TransformBounds(new Rect(icon.RenderSize));
+        AssertEqual(true, Math.Abs(slot - iconBounds.Right) < .001 && Math.Abs(iconBounds.Top + iconBounds.Height / 2 - title.ActualHeight / 2) < .001,
+            "The icon ends at the button edge and centers on the original text line");
+        AssertEqual(true, Math.Abs(text.MaxWidth - (slot - 17)) < .001, "Only the title text yields space for the icon");
+
+        // WPF can arrange an ellipsis wider than its allocated text viewport.
+        var viewport = text.TransformToAncestor(title).TransformBounds(new Rect(text.RenderSize));
+        for (Visual? current = text; current is not null && current != title; current = VisualTreeHelper.GetParent(current) as Visual)
+            if (VisualTreeHelper.GetClip(current) is { } clip)
+                viewport.Intersect(current.TransformToAncestor(title).TransformBounds(clip.Bounds));
+        AssertEqual(true, !viewport.IsEmpty && viewport.Width > 0 && viewport.Left >= -.001 && viewport.Right <= iconBounds.Left - 5 + .001,
+            "The visible title stays inside its own slot and leaves the full gap before the icon");
     }
 
     private static IEnumerable<Drawing> Drawings(Drawing drawing)
