@@ -10,7 +10,6 @@ internal static class RegressionCaseAliases
         ["input.cursor/run"] = "input.cursor/",
         ["input.settings/run-all"] = "input.settings/native/",
         ["numeric.geometry/compact-numeric-geometry"] = "numeric.geometry/compact/",
-        ["numeric.bottom/run"] = "numeric.bottom/",
         ["cards.ink/run"] = "cards.ink/",
         ["popup.search-adjustment/run-all"] = "popup.search-adjustment/native/",
         ["popup.language-tags/run-all"] = "popup.language-tags/",

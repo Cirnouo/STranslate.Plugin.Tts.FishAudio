@@ -94,7 +94,7 @@ internal static class SettingsControlAlignmentSuite
                 var presenter = (FrameworkElement)VisualTreeHelper.GetParent((FrameworkElement)slider.Parent);
                 Near(presenter.TranslatePoint(new Point(), view).X, slider.TranslatePoint(new Point(), view).X, "The slider must use the left edge of the native content slot in both responsive states");
                 AssertEqual(true, presenter.TranslatePoint(new Point(presenter.ActualWidth, 0), view).X <= width, "The numeric row must remain inside the native card content bounds");
-                AssertEqual(180d, slider.ActualWidth, "Adding a numeric editor must preserve the existing slider length");
+                AssertEqual(180d, slider.ActualWidth, "The numeric display must preserve the existing slider length");
             }
         }
     }

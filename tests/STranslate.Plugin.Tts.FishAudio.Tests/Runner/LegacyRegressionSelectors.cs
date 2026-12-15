@@ -21,9 +21,6 @@ internal static class LegacyRegressionSelectors
         ["--search-preview-retention-tests"] = false,
         ["--accepted-preview-continuity-tests"] = true,
         ["--preview-ownership-compatibility-tests"] = false,
-        ["--numeric-bottom-tests"] = true,
-        ["--numeric-bottom-lifecycle-tests"] = false,
-        ["--numeric-typography-tests"] = true,
         ["--numeric-glyph-observation-tests"] = false,
         ["--search-adjustment-diagnostic-tests"] = false,
         ["--streaming-cancellation-probe-tests"] = false,
@@ -49,7 +46,7 @@ internal static class LegacyRegressionSelectors
         ["--settings-input-tests"] = true,
         ["--numeric-tooltip-diagnostics-tests"] = false,
         ["--settings-control-tests"] = false,
-        ["--inline-numeric-tests"] = false,
+        ["--numeric-display-tests"] = false,
         ["--runner-contract-tests"] = false,
         ["--build-selection-tests"] = false,
     };
@@ -59,7 +56,7 @@ internal static class LegacyRegressionSelectors
         ["--accepted-preview-continuity-tests"] = ["selection", "unlike", "browsing", "handoff", "credentials", "lifecycle", "lease"],
         ["--page-entry-tests"] = ["fields", "search", "favorites"],
         ["--search-adjustment-control-tests"] = ["geometry", "intent", "drafts", "proof", "lifetime", "material", "radio", "edges", "titles"],
-        ["--settings-input-tests"] = ["tabs", "baseline", "wheel", "tooltip", "precision", "favorites", "copy", "fold-focus", "zero", "hover", "point"],
+        ["--settings-input-tests"] = ["tabs", "baseline", "wheel", "tooltip", "precision", "favorites", "copy", "fold-focus", "zero", "point"],
     };
 
     internal static bool ContainsSelector(string[] args) => args.Any(Selectors.ContainsKey);
@@ -276,27 +273,6 @@ internal static class LegacyRegressionSelectors
             await FavoriteVoicesSuite.UnfavoriteCancelsOriginatingPreviewAndRejectsLateWorkAsync();
             await SearchAdjustmentSuite.RunRequestsAsync();
             Console.WriteLine("Preview ownership compatibility regressions passed.");
-            return 0;
-        }
-
-        if (selector == "--numeric-bottom-tests")
-        {
-            await NumericBottomSuite.RunAsync(args.ElementAtOrDefault(Array.IndexOf(args, "--numeric-bottom-tests") + 1));
-            Console.WriteLine("Numeric visible-bottom regressions passed.");
-            return 0;
-        }
-
-        if (selector == "--numeric-bottom-lifecycle-tests")
-        {
-            await NumericAlignmentLifecycleSuite.RunAsync();
-            return 0;
-        }
-
-        if (selector == "--numeric-typography-tests")
-        {
-            await NumericGlyphObservationSuite.EquivalentNativeRunGroupingAsync();
-            await NumericTypographySuite.RunAsync(args.ElementAtOrDefault(Array.IndexOf(args, "--numeric-typography-tests") + 1));
-            Console.WriteLine("Numeric typography regressions passed.");
             return 0;
         }
 
@@ -522,11 +498,11 @@ internal static class LegacyRegressionSelectors
             return 0;
         }
 
-        if (selector == "--inline-numeric-tests")
+        if (selector == "--numeric-display-tests")
         {
             await SettingsLayoutSuite.CompactNumericGeometryAsync();
-            await SettingsLayoutSuite.InlineNumericInteractionsAsync();
-            Console.WriteLine("Inline numeric regression tests passed.");
+            await SettingsLayoutSuite.NumericInteractionsAsync();
+            Console.WriteLine("Numeric display regression tests passed.");
             return 0;
         }
 

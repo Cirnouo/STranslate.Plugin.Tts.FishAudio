@@ -19,6 +19,7 @@ See the [glossary](../glossary.md), [current behavior specs](../specs/README.md)
 - DD-049 amends DD-047's pending state presentation and same-voice cancellation across preview entry points; its bounded download and actual playback rules remain current.
 - DD-050 replaces the complete-buffer formal transport and continue-through-reinitialization portions of DD-009/039/041. Their settings, initialization, credit and ownership constraints remain current.
 - DD-053 advances DD-038's schema version and amends DD-009/031/041 for format, proxy and model choices. It preserves their other constraints. No fully replaced record is moved to history merely because one portion is amended.
+- DD-071 replaces the direct entry, wheel adjustment and unit layout in DD-031/058/059 and the corresponding numeric unit checks in DD-067. Slider precision, storage, Voice ID validation and the other native matrices remain active.
 
 ## Complete register
 
@@ -94,3 +95,4 @@ See the [glossary](../glossary.md), [current behavior specs](../specs/README.md)
 | DD-068 | [Gate complete CI coverage by the latest partition attempts](current/DD-068.md) | Current |
 | DD-069 | [Retire the free model and require an explicit replacement](current/DD-069.md) | Current |
 | DD-070 | [Use S3 Pro Free as the default and migrate the prior free model](current/DD-070.md) | Current |
+| DD-071 | [Show read-only values beside the speech sliders](current/DD-071.md) | Current |

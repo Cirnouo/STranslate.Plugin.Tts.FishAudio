@@ -286,8 +286,6 @@ internal static class RegressionCatalog
         AddCases(VoiceCardInkSuite.CreateCases(), "native-settings");
         Add("numeric.glyph/equivalent-native-run-grouping", "native-settings", () => NumericGlyphObservationSuite.EquivalentNativeRunGroupingAsync());
         AddCases(SettingsLayoutSuite.CreateCompactNumericCases(), "native-settings");
-        AddCases(NumericBottomSuite.CreateCases(), "native-settings");
-        Add("numeric.lifecycle/run", "native-settings", () => NumericAlignmentLifecycleSuite.RunAsync());
         Add("input.clear/run-requests", "core", () => InputClearSuite.RunRequestsAsync());
         Add("input.clear/run", "native-settings", () => InputClearControlSuite.RunAsync());
         Add("settings.layout/s3-model-controls-follow-capabilities", "native-settings", () => SettingsLayoutSuite.S3ModelControlsFollowCapabilitiesInCompiledSettingsAsync());

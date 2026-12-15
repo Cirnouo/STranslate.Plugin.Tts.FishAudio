@@ -351,13 +351,15 @@ internal static class RunnerContractSuite
 
     private static void LeafImpactRulesAvoidUnrelatedLayoutAndExplainSharedExpansion()
     {
-        var ids = new[] { "preview.ownership/failure", "preview.search-retention/selection", "preview.accepted-continuity/owner", "cards.avatar/ring", "cards.layout/header", "cards.description/text", "popup.direction/placement", "input.cursor/hand", "numeric.bottom/value" };
+        var ids = new[] { "preview.ownership/failure", "preview.search-retention/selection", "preview.accepted-continuity/owner", "cards.avatar/ring", "cards.layout/header", "cards.description/text", "popup.direction/placement", "input.cursor/hand", "numeric.geometry/value", "input.settings/drag", "settings.storage/precision" };
         var registry = ids.Select(id => new RegressionCase(id, "core", () => Task.CompletedTask)).ToArray();
         var preview = RegressionImpact.Select(registry, ["STranslate.Plugin.Tts.FishAudio/Presentation/PreviewPlaybackController.cs"]);
         Require(preview.Ids.SetEquals(["preview.ownership/failure", "preview.search-retention/selection", "preview.accepted-continuity/owner", "cards.avatar/ring"]), "A preview ownership leaf includes retained/accepted avatar compatibility without unrelated card layout.");
         Require(preview.RuleIds.SequenceEqual(["preview-ownership"]) && preview.RecommendedGroups.Contains("cards.avatar", StringComparer.Ordinal), "A leaf recommendation carries a fixed safe rule and logical groups.");
         var popup = RegressionImpact.Select(registry, ["STranslate.Plugin.Tts.FishAudio/Presentation/View/PopupViewport.cs"]);
         Require(popup.Ids.SetEquals(["popup.direction/placement", "input.cursor/hand"]), "A shared popup helper expands to cursor compatibility.");
+        var numeric = RegressionImpact.Select(registry, ["STranslate.Plugin.Tts.FishAudio/Presentation/View/NumericSlider.cs"]);
+        Require(numeric.Ids.SetEquals(["numeric.geometry/value", "input.settings/drag", "input.cursor/hand", "settings.storage/precision"]), "Slider changes retain passive display, input, cursor and precision coverage.");
         var header = RegressionImpact.Select(registry, ["STranslate.Plugin.Tts.FishAudio/Presentation/View/VoiceHeaderPanel.cs"]);
         Require(header.Ids.SetEquals(["cards.layout/header", "cards.description/text"]), "Header layout includes description compatibility.");
         var shared = RegressionImpact.Select(registry, ["STranslate.Plugin.Tts.FishAudio/Presentation/View/SettingsView.xaml"]);

@@ -46,23 +46,23 @@ internal static class SettingsLayoutSuite
     {
         // Actual root-DPI work remains deferred until after the ink first-use boundary.
         var cases = new List<(string Id, Func<Task> Run)>();
-        foreach (var (language, culture) in InlineNumericEditorSuite.Cultures)
+        foreach (var (language, culture) in NumericDisplaySuite.Cultures)
         foreach (var dark in new[] { false, true })
         foreach (var dpi in new[] { 1d, 1.25, 1.5 })
         {
             var scale = dpi switch { 1 => "1", 1.25 => "1-25", _ => "1-5" };
             var id = $"numeric.geometry/compact/{language}/culture-{culture.ToLowerInvariant()}/{(dark ? "dark" : "light")}/dpi-{scale}";
-            cases.Add((id, () => RunOnStaThreadAsync(() => InlineNumericEditorSuite.CompactGeometryForCulture(language, culture, dark, dpi))));
+            cases.Add((id, () => RunOnStaThreadAsync(() => NumericDisplaySuite.CompactGeometryForCulture(language, culture, dark, dpi))));
         }
         return cases;
     }
 
-    internal static async Task InlineNumericInteractionsAsync()
+    internal static async Task NumericInteractionsAsync()
     {
         // Every locale retains the same shared STA and shared execution action
         // deadline. CI must not fit eight complete UI fixtures into one action.
-        foreach (var (language, culture) in InlineNumericEditorSuite.Cultures)
-            await RunOnStaThreadAsync(() => InlineNumericEditorSuite.RunForCulture(CreateThemedView, Layout, language, culture));
+        foreach (var (language, culture) in NumericDisplaySuite.Cultures)
+            await RunOnStaThreadAsync(() => NumericDisplaySuite.KeyboardAndReload(language, culture));
     }
 
     // The host theme caches dispatcher-bound resources, so render these
@@ -95,7 +95,7 @@ internal static class SettingsLayoutSuite
         }
         // Keep the same dispatcher and bounded per-group deadline as the
         // native template/viewport matrix grows.
-        await InlineNumericInteractionsAsync();
+        await NumericInteractionsAsync();
     }
 
     private static void PcmHidesWholeBitrateCardAndMp3RestoresIt()
@@ -494,6 +494,16 @@ internal static class SettingsLayoutSuite
                 BindingOperations.GetBinding(slider, Slider.ValueProperty)?.Path.Path
                     is nameof(SettingsViewModel.Temperature) or nameof(SettingsViewModel.TopP)).ToArray();
 
+            var values = new[] { (TextBlock)view.FindName("TemperatureValue"), (TextBlock)view.FindName("TopPValue") };
+            void AssertSamplingDisplay(bool enabled)
+            {
+                var brush = view.FindResource(enabled ? "TextFillColorPrimaryBrush" : "TextFillColorDisabledBrush");
+                AssertEqual(true, values.All(value => value.IsEnabled == enabled && Equals(value.Foreground, brush)),
+                    "The sampling values must follow their sliders' enabled state and themed foreground");
+                AssertEqual(settings.Temperature.ToString("F2"), values[0].Text, "The temperature remains readable across model changes");
+                AssertEqual(settings.TopP.ToString("F2"), values[1].Text, "The Top P value remains readable across model changes");
+            }
+
             AssertEnumerableEqual(new[] { "s3-pro-free", "s3-pro", "drama-3", "s2.1-pro", "s2-pro", "s1" }, selector.Items.Cast<string>(), "The selector shows both S3 models and the existing choices");
             AssertEqual("s3-pro-free", selector.SelectedItem as string, "The selector shows the committed free successor");
             AssertEqual(view.FindResource("STranslate_Plugin_Tts_FishAudio_Engine_Description"), notice.Text, "The localized free offer appears in model settings");
@@ -507,6 +517,7 @@ internal static class SettingsLayoutSuite
             AssertEqual("low", settings.Latency, "Displaying the effective latency must not overwrite the saved preference");
             AssertEqual(2, sliders.Length, "Both sampling controls are present");
             AssertEqual(true, sliders.All(slider => !slider.IsEnabled), "The free model's sampling controls are disabled");
+            AssertSamplingDisplay(false);
             AssertEqual(1, storage.SaveCount, "Opening settings must not save on top of the migration");
 
             storage.OnSave = () => throw new InvalidOperationException("Synthetic model save failure");
@@ -521,6 +532,7 @@ internal static class SettingsLayoutSuite
             DrainBindings();
             AssertEqual("low", latency.SelectedItem as string, "The paid S3 model restores the saved low latency");
             AssertEqual(true, sliders.All(slider => !slider.IsEnabled), "Both S3 models disable sampling controls");
+            AssertSamplingDisplay(false);
 
             selector.SetCurrentValue(ComboBox.SelectedItemProperty, "s3-pro-free");
             DrainBindings();
@@ -532,6 +544,7 @@ internal static class SettingsLayoutSuite
             AssertEqual("s2-pro", settings.SelectedModel, "The explicit choice reaches host storage");
             AssertEqual("low", latency.SelectedItem as string, "Leaving the free model restores the original Low preference");
             AssertEqual(true, sliders.All(slider => slider.IsEnabled), "Switching back restores the sampling controls");
+            AssertSamplingDisplay(true);
             AssertEqual(0.55, settings.Temperature, "Switching models preserves the stored temperature");
             AssertEqual(0.61, settings.TopP, "Switching models preserves the stored Top P");
             AssertEqual(5, storage.SaveCount, "Each explicit model choice attempts one save");
