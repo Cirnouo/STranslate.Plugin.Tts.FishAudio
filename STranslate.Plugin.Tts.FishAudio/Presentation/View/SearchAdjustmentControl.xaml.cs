@@ -67,7 +67,7 @@ public partial class SearchAdjustmentControl : UserControl
                 tile.Checked += LanguageTile_CheckedChanged;
                 tile.Unchecked += LanguageTile_CheckedChanged;
                 Grid.SetRow(tile, index == 0 ? 0 : ((index + 1) / 2) * 2);
-                Grid.SetColumn(tile, index == 0 ? 0 : ((index - 1) % 2) * 2);
+                Grid.SetColumn(tile, index == 0 ? 2 : ((index - 1) % 2) * 2);
                 _languageTiles.Add(code, tile);
                 LanguageTiles.Children.Add(tile);
             }

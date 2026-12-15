@@ -134,6 +134,23 @@ internal static class PopupDirectionSuite
                 AssertEqual(true, top.X >= bounds.Left - 1 && top.Y >= bounds.Top - 1
                     && top.X + size.Width <= bounds.Right + 1 && top.Y + size.Height <= bounds.Bottom + 1,
                     $"synthetic/{name}: containment inside the explicit synthetic rectangle");
+                if (name is "neither-equal-prefers-below" or "below-full-with-larger-above")
+                {
+                    // The tiny shortfall must survive Rect's conversion from edges to a size and back.
+                    var bottomEdge = anchorBottom + 8 * scale.DpiScaleY + size.Height;
+                    var nearFit = new Rect(bounds.TopLeft, new Point(bounds.Right, bottomEdge - 1e-9));
+                    var lowerSpace = nearFit.Bottom - origin.Y - target.Height - 8 * scale.DpiScaleY;
+                    var upperSpace = origin.Y - 8 * scale.DpiScaleY - nearFit.Top;
+                    AssertEqual(true, lowerSpace < size.Height && lowerSpace < upperSpace,
+                        "The lower edge retains a measurable rounding difference");
+                    var rounded = PopupViewport.PlaceWithinBounds(fixture.Anchor, size, target, fixture.AlignRight, nearFit);
+                    AssertEqual(true, origin.Y + rounded.Single().Point.Y >= anchorBottom + 8 * scale.DpiScaleY - 1,
+                        "A floating-point shortfall still permits a downward placement");
+                    var lessBelow = new Rect(bounds.TopLeft, new Point(bounds.Right, bottomEdge - 1));
+                    var abovePlacement = PopupViewport.PlaceWithinBounds(fixture.Anchor, size, target, fixture.AlignRight, lessBelow);
+                    AssertEqual(true, origin.Y + abovePlacement.Single().Point.Y + size.Height <= origin.Y - 8 * scale.DpiScaleY + 1,
+                        "A real one-pixel difference still favors the larger upper side");
+                }
                 stage("synthetic/" + name);
             }
         }
@@ -270,8 +287,7 @@ internal static class PopupDirectionSuite
             Root.Resources["AccentButtonBackground"] = Brushes.DodgerBlue;
             Root.Resources["AccentButtonForeground"] = Brushes.White;
             Root.Resources["AccentFillColorDefaultBrush"] = Brushes.DodgerBlue;
-            Root.Resources["RadioButtonOuterEllipseCheckedFill"] = Brushes.DodgerBlue;
-            Root.Resources["RadioButtonOuterEllipseCheckedStroke"] = Brushes.DodgerBlue;
+            Root.Resources["AccentTextFillColorPrimaryBrush"] = Brushes.DodgerBlue;
             _control = language
                 ? new VoiceLanguageTags { Width = 190, Languages = ["en", "zh", "de", "ja", "fr", "es", "ko", "ar", "ru", "pt", "it", "nl", "pl", "tr", "hi", "vi", "th", "id"] }
                 : new SearchAdjustmentControl { DataContext = _viewModel };

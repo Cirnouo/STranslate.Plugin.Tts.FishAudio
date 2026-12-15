@@ -42,7 +42,9 @@ internal static class SearchAdjustmentControlSuite
         }
         if (group is "proof")
         {
-            foreach (var (locale, dark) in new[] { ("en", false), ("en", true), ("ru", true) })
+            var contexts = new List<(string, bool)> { ("en", false), ("en", true), ("ru", true) };
+            if (!string.IsNullOrEmpty(proofDirectory)) contexts.AddRange([("zh-cn", false), ("zh-cn", true)]);
+            foreach (var (locale, dark) in contexts)
                 await ObserveMatrixActionAsync($"proof/{locale}/{dark}", stage => GeometryAndFlags(locale, dark, 1.25, stage, proofDirectory));
             await RunOnStaThreadAsync(() => ShortViewportKeepsPopupInsideVisibleArea(proofDirectory));
             return;
@@ -63,7 +65,7 @@ internal static class SearchAdjustmentControlSuite
         }
         if (group is "radio")
         {
-            foreach (var dark in new[] { false, true }) await RunOnStaThreadAsync(() => RadioAppearanceMatchesNativePeer(dark));
+            foreach (var dark in new[] { false, true }) await RunOnStaThreadAsync(() => SortSegmentsReflectSelection(dark));
             return;
         }
         if (group is "edges")
@@ -88,7 +90,7 @@ internal static class SearchAdjustmentControlSuite
             ("popup.search-adjustment/native/captions-keyboard-apply", () => RunOnStaThreadAsync(CaptionsAndKeyboardApplyAsync)),
         };
         foreach (var dark in new[] { false, true })
-            cases.Add(($"popup.search-adjustment/native/radio/{(dark ? "dark" : "light")}", () => RunOnStaThreadAsync(() => RadioAppearanceMatchesNativePeer(dark))));
+            cases.Add(($"popup.search-adjustment/native/radio/{(dark ? "dark" : "light")}", () => RunOnStaThreadAsync(() => SortSegmentsReflectSelection(dark))));
         cases.AddRange(new (string Id, Func<Task> Run)[]
         {
             ("popup.search-adjustment/native/drafts-apply-tile-input", () => RunOnStaThreadAsync(DraftsApplyAndTileInputAsync)),
@@ -736,13 +738,25 @@ internal static class SearchAdjustmentControlSuite
             AssertEqual(true, IsOpen(control), "Tile keyboard activation preserves the popup");
             AssertEqual(0, http.GetCallCount, "Tile keyboard activation cannot invoke Apply");
         }
-        Part<RadioButton>(control, "PopularityRadio").Focus();
-        LocalKey(Part<RadioButton>(control, "PopularityRadio"), Key.Enter); Drain();
-        AssertEqual(true, IsOpen(control), "Native radio Enter stays local without Apply");
+        foreach (var (name, key) in new[] { ("CreationRadio", Key.Space), ("PopularityRadio", Key.Enter) })
+        {
+            var choice = Part<RadioButton>(control, name);
+            choice.Focus();
+            LocalKey(choice, key, _ =>
+            {
+                var surface = (Border)choice.Template.FindName("SegmentSurface", choice);
+                AssertEqual(view.FindResource("TextFillColorPrimaryBrush"), surface.BorderBrush, "Keyboard focus outlines the segment");
+            });
+            Drain();
+            AssertEqual(true, choice.IsChecked, "Native keyboard activation selects the focused segment");
+            AssertEqual(true, IsOpen(control), "Radio activation stays local without Apply");
+            AssertEqual(0, http.GetCallCount, "Changing the sort draft cannot search");
+        }
         var apply = Part<Button>(control, "ApplyButton");
         apply.Focus(); LocalKey(apply, Key.Enter); Drain();
         AssertEqual(false, IsOpen(control), "Explicit keyboard Apply closes search adjustments");
         AssertEqual(1, http.GetCallCount, "Keyboard Apply invokes exactly one page-one GET");
+        AssertEqual("task_count", vm.SearchSort, "Apply commits the last keyboard-selected segment");
         await vm.SearchVoicesCommand.ExecuteAsync(null);
         AssertEqual(2, http.GetCallCount, "Explicit Search remains independent of popup keyboard Apply");
     }
@@ -775,6 +789,9 @@ internal static class SearchAdjustmentControlSuite
     }
 
     private static ToggleButton[] Tiles(FrameworkElement control) => Part<Grid>(control, "LanguageTiles").Children.OfType<ToggleButton>().ToArray();
+    private static IEnumerable<FrameworkElement> SearchOptions(FrameworkElement control) =>
+        Tiles(control).Concat<FrameworkElement>(Part<UniformGrid>(control, "SortSegments").Children.OfType<RadioButton>());
+
     private static void Toggle(FrameworkElement control, string code)
     {
         var tile = Tiles(control).Single(item => (string)item.Tag == code);
@@ -1004,7 +1021,7 @@ internal static class SearchAdjustmentControlSuite
                 "A short viewport chooses the available side of the trigger with a visible gap");
             var contentScroll = Part<ScrollViewer>(control, "PopupScroll");
             AssertEqual(true, contentScroll.ExtentHeight > contentScroll.ViewportHeight, "A popup taller than available space scrolls internally");
-            AssertScrollbarExclusion(contentScroll, Tiles(control), "search language tiles");
+            AssertScrollbarExclusion(contentScroll, SearchOptions(control), "search language tiles");
             foreach (var name in new[] { "CloseButton", "ResetButton", "ApplyButton" })
             {
                 var action = Part<Button>(control, name);
@@ -1017,13 +1034,13 @@ internal static class SearchAdjustmentControlSuite
             var oldBar = (ScrollBar)contentScroll.Template.FindName("PART_VerticalScrollBar", contentScroll);
             var oldLane = contentScroll.Padding.Right;
             oldBar.Width = oldBar.ActualWidth + 8; Drain();
-            AssertScrollbarExclusion(contentScroll, Tiles(control), "expanded replacement width");
+            AssertScrollbarExclusion(contentScroll, SearchOptions(control), "expanded replacement width");
             AssertEqual(true, contentScroll.Padding.Right > oldLane, "A wider actual scrollbar increases the owned lane");
             var template = contentScroll.Template;
             contentScroll.Template = null; contentScroll.UpdateLayout();
             contentScroll.Template = template; contentScroll.UpdateLayout(); Drain();
             AssertEqual(false, ReferenceEquals(oldBar, contentScroll.Template.FindName("PART_VerticalScrollBar", contentScroll)), "Template replacement realizes a new scrollbar part");
-            AssertScrollbarExclusion(contentScroll, Tiles(control), "replacement native template");
+            AssertScrollbarExclusion(contentScroll, SearchOptions(control), "replacement native template");
             SavePopupProof(surface, $"short-viewport-{(nearBottom ? "above" : "below")}-native{dpi.DpiScaleX * 100:0}", proofDirectory);
             Click(control, "CloseButton");
             AssertEqual(0d, contentScroll.Padding.Right, "Close detaches and restores the viewer's original padding");
@@ -1386,8 +1403,7 @@ internal static class SearchAdjustmentControlSuite
         view.Resources["AccentFillColorDefaultBrush"] = accentPalette;
         view.Resources["AccentButtonBackground"] = accentPalette;
         view.Resources["AccentButtonForeground"] = Brushes.White;
-        view.Resources["RadioButtonOuterEllipseCheckedFill"] = accentPalette;
-        view.Resources["RadioButtonOuterEllipseCheckedStroke"] = accentPalette;
+        view.Resources["AccentTextFillColorPrimaryBrush"] = accentPalette;
         stage("locale/theme ready (concrete accent fixture); source attach/layout begin");
         var source = Attach(view);
         stage("source attach/layout ready");
@@ -1451,7 +1467,7 @@ internal static class SearchAdjustmentControlSuite
                 Console.WriteLine($"[popup-dpi] ownerRequested={dpi:0.##}; ownerActual={VisualTreeHelper.GetDpi(view).DpiScaleX:0.##}; popupActual={VisualTreeHelper.GetDpi(surface).DpiScaleX:0.##}; tileActual={VisualTreeHelper.GetDpi(tiles[0]).DpiScaleX:0.##}; OSdisplay=UNCHANGED");
                 if (contentViewer.ScrollableHeight > 0)
                 {
-                    AssertScrollbarExclusion(contentViewer, tiles, $"{locale}/{dark}/{dpi}/{width} tiles");
+                    AssertScrollbarExclusion(contentViewer, SearchOptions(control), $"{locale}/{dark}/{dpi}/{width} tiles");
                     AssertFixedActions(control, surface);
                     Part<RadioButton>(control, "CreationRadio").BringIntoView(); Drain();
                     var finalBounds = Part<RadioButton>(control, "CreationRadio").TransformToAncestor(contentViewer).TransformBounds(new Rect(Part<RadioButton>(control, "CreationRadio").RenderSize));
@@ -1463,17 +1479,20 @@ internal static class SearchAdjustmentControlSuite
                 for (var index = 0; index < tiles.Length; index++)
                 {
                     var tile = tiles[index];
-                    AssertEqual(32d, tile.ActualHeight, "Every tile has the same 32-DIP height");
+                    if (index == 0) AssertEqual(true, tile.ActualHeight >= 32, "All languages can grow with its heading");
+                    else AssertEqual(32d, tile.ActualHeight, "Every preset tile retains its 32-DIP height");
                     AssertEqual(tiles[0].ActualWidth, tile.ActualWidth, "All and specific tiles have equal width");
                     AssertEqual(index == 0 ? 0 : ((index + 1) / 2) * 2, Grid.GetRow(tile), "All owns its first row and preset pairs follow below");
-                    AssertEqual(index == 0 ? 0 : ((index - 1) % 2) * 2, Grid.GetColumn(tile), "All occupies only the left cell");
+                    AssertEqual(index == 0 ? 2 : ((index - 1) % 2) * 2, Grid.GetColumn(tile), "All occupies the right cell beside the language heading");
                     var name = AutomationProperties.GetName(tile);
                     AssertEqual(true, !string.IsNullOrWhiteSpace(name), "Every tile exposes its full localized name");
                     AssertEqual(name, tile.ToolTip as string, "Tooltip retains the full accessible name");
                     var label = Visuals(tile).OfType<TextBlock>().Single();
-                    AssertEqual(TextTrimming.CharacterEllipsis, label.TextTrimming, "Constrained names trim without changing tile dimensions");
+                    if (index == 0) AssertCompleteLabel(label, tile, name);
+                    else AssertEqual(TextTrimming.CharacterEllipsis, label.TextTrimming, "Constrained preset names trim without changing tile dimensions");
                     AssertEqual(true, label.ActualWidth <= tile.ActualWidth && label.ActualHeight <= tile.ActualHeight, "Native text stays within the tile");
                 }
+                AssertOptionLayout(view, control, tiles);
                 var firstBounds = tiles[1].TransformToAncestor(Part<Grid>(control, "LanguageTiles")).TransformBounds(new Rect(tiles[1].RenderSize));
                 var secondBounds = tiles[2].TransformToAncestor(Part<Grid>(control, "LanguageTiles")).TransformBounds(new Rect(tiles[2].RenderSize));
                 AssertEqual(6d, secondBounds.Left - firstBounds.Right, "Columns have a six-DIP gap");
@@ -1484,7 +1503,9 @@ internal static class SearchAdjustmentControlSuite
                     AssertEqual(true, ReferenceEquals(VoiceLanguagePresentation.Describe((string)tile.Tag, locale).Flag, flag.Source), "Each tile reuses the matching embedded atlas flag");
                     AssertEqual(true, tile.Focusable && KeyboardNavigation.GetIsTabStop(tile), "Every native toggle remains keyboard reachable");
                 }
-                if (dpi == 1.25 && (locale == "en" || (locale == "ru" && width == 320)))
+                var capture = dpi == 1.25 && (locale == "en" || (locale == "ru" && width == 320)
+                    || (locale == "zh-cn" && !string.IsNullOrEmpty(proofDirectory)));
+                if (capture)
                     SavePopupProof(surface, $"{locale}-{(dark ? "dark" : "light")}-{width:0}-all-accentfixture-owner125-popup{VisualTreeHelper.GetDpi(surface).DpiScaleX * 100:0}", proofDirectory);
                 Toggle(control, "en"); Toggle(control, "zh");
                 foreach (var tile in tiles)
@@ -1498,7 +1519,7 @@ internal static class SearchAdjustmentControlSuite
                     AssertEqual(selected ? Visibility.Visible : Visibility.Hidden, check.Visibility, "Only selected tiles show the decorative check");
                     AssertEqual(false, check.Focusable, "The check adds no separate focus target");
                 }
-                if (dpi == 1.25 && (locale == "en" || (locale == "ru" && width == 320)))
+                if (capture)
                     SavePopupProof(surface, $"{locale}-{(dark ? "dark" : "light")}-{width:0}-multiple-accentfixture-owner125-popup{VisualTreeHelper.GetDpi(surface).DpiScaleX * 100:0}", proofDirectory);
                 foreach (var next in UiLocales.All)
                 {
@@ -1507,7 +1528,8 @@ internal static class SearchAdjustmentControlSuite
                     stage($"width={width}: locale={next} replacement/drain ready");
                     AssertEnumerableEqual(new[] { "en", "zh" }, Selected(control), "Live locale replacement preserves the entire draft set");
                     AssertEqual(true, IsOpen(control), "Live locale replacement updates the same open popup");
-                    if (contentViewer.ScrollableHeight > 0) AssertScrollbarExclusion(contentViewer, tiles, $"live {next} tiles");
+                    AssertLocalizedOptions(view, control);
+                    if (contentViewer.ScrollableHeight > 0) AssertScrollbarExclusion(contentViewer, SearchOptions(control), $"live {next} tiles");
                     foreach (var tile in tiles)
                     {
                         var code = (string)tile.Tag;
@@ -1520,7 +1542,8 @@ internal static class SearchAdjustmentControlSuite
                 view.Resources.MergedDictionaries.OfType<ThemeResources>().Single().RequestedTheme = dark ? ApplicationTheme.Light : ApplicationTheme.Dark;
                 ThemeManager.SetRequestedTheme(view, dark ? ElementTheme.Light : ElementTheme.Dark); Drain();
                 AssertEqual(true, IsOpen(control), "A live theme change preserves drafts and the same popup lifetime");
-                if (contentViewer.ScrollableHeight > 0) AssertScrollbarExclusion(contentViewer, tiles, "live theme replacement");
+                AssertOptionLayout(view, control, tiles);
+                if (contentViewer.ScrollableHeight > 0) AssertScrollbarExclusion(contentViewer, SearchOptions(control), "live theme replacement");
                 view.Resources.MergedDictionaries.OfType<ThemeResources>().Single().RequestedTheme = dark ? ApplicationTheme.Dark : ApplicationTheme.Light;
                 ThemeManager.SetRequestedTheme(view, dark ? ElementTheme.Dark : ElementTheme.Light); Drain();
                 var relevance = Part<RadioButton>(control, "RelevanceRadio").Content as string;
@@ -1539,73 +1562,152 @@ internal static class SearchAdjustmentControlSuite
     }
 
 
-    // A popup-only template/color override must diverge from a separate native
-    // peer using the exact same SDK theme, including its checked inner glyph.
-    private static void RadioAppearanceMatchesNativePeer(bool dark)
+    private static void AssertLocalizedOptions(FrameworkElement view, FrameworkElement control)
+    {
+        string Caption(string key) => (string)view.FindResource("STranslate_Plugin_Tts_FishAudio_Search_" + key);
+        var heading = Part<WrapPanel>(control, "LanguageHeading");
+        AssertEnumerableEqual(new[] { Caption("Language"), Caption("Multiple") }, heading.Children.OfType<TextBlock>().Select(label => label.Text),
+            "The language heading and multi-select hint follow the current locale independently");
+        foreach (var (name, key) in new[] { ("RelevanceRadio", "Relevance"), ("PopularityRadio", "Popularity"), ("CreationRadio", "CreationTime") })
+        {
+            var choice = Part<RadioButton>(control, name);
+            var label = (TextBlock)choice.Template.FindName("SegmentLabel", choice);
+            var expected = Caption(key);
+            AssertEqual(expected, choice.Content as string, "Changing locale updates the sort option");
+            AssertEqual(expected, label.Text, "The visible segment uses the complete localized title");
+            AssertEqual(expected, AutomationProperties.GetName(choice), "Each radio exposes its full localized title");
+        }
+    }
+
+    private static void AssertOptionLayout(FrameworkElement view, FrameworkElement control, ToggleButton[] tiles)
+    {
+        AssertLocalizedOptions(view, control);
+        var grid = Part<Grid>(control, "LanguageTiles");
+        var heading = Part<WrapPanel>(control, "LanguageHeading");
+        var left = heading.TransformToAncestor(grid).TransformBounds(new Rect(heading.RenderSize));
+        var right = tiles[0].TransformToAncestor(grid).TransformBounds(new Rect(tiles[0].RenderSize));
+        AssertEqual(true, left.Left >= 0 && left.Right <= right.Left - 5.9 && left.Top >= 0 && left.Bottom <= right.Bottom + .1,
+            "The heading and hint fit in the left cell alongside All languages");
+        AssertEqual(true, tiles[1].TranslatePoint(new Point(), grid).Y >= right.Bottom + 5.9, "The next language pair clears the entire heading row");
+        foreach (var label in heading.Children.OfType<TextBlock>()) AssertCompleteLabel(label, heading, label.Text);
+
+        var segments = Part<UniformGrid>(control, "SortSegments");
+        var choices = segments.Children.OfType<RadioButton>().ToArray();
+        AssertEnumerableEqual(new[] { "RelevanceRadio", "PopularityRadio", "CreationRadio" }, choices.Select(item => item.Name),
+            "The three native radio choices retain the established reading order");
+        var edge = 0d;
+        foreach (var choice in choices)
+        {
+            var bounds = choice.TransformToAncestor(segments).TransformBounds(new Rect(choice.RenderSize));
+            AssertEqual(true, bounds.Left >= edge - .1 && bounds.Right <= segments.ActualWidth + .1 && bounds.Height >= 32
+                && Math.Abs(bounds.Top) < .1 && Math.Abs(bounds.Bottom - segments.ActualHeight) < .1,
+                "The three sort targets share one nonoverlapping row");
+            AssertEqual(true, Math.Abs(bounds.Width - choices[0].ActualWidth) <= 1, "Every sort target receives equal width");
+            edge = bounds.Right;
+            AssertEqual("SearchSort", choice.GroupName, "The three segments remain one native radio group");
+            AssertEqual(true, choice.Focusable && KeyboardNavigation.GetIsTabStop(choice), "Native radio choices stay keyboard reachable");
+            var label = (TextBlock)choice.Template.FindName("SegmentLabel", choice);
+            AssertCompleteLabel(label, choice, (string)choice.Content);
+        }
+    }
+
+    private static void AssertCompleteLabel(TextBlock label, FrameworkElement cell, string expected)
+    {
+        AssertEqual(expected, label.Text, "The caption keeps its complete localized text");
+        AssertEqual(TextWrapping.Wrap, label.TextWrapping, "Long localized captions can grow vertically");
+        AssertEqual(TextTrimming.None, label.TextTrimming, "The complete caption remains readable");
+        var full = new TextBlock
+        {
+            Text = expected, TextWrapping = TextWrapping.Wrap, FontFamily = label.FontFamily, FontSize = label.FontSize,
+            FontWeight = label.FontWeight, FontStyle = label.FontStyle, FontStretch = label.FontStretch, Language = label.Language,
+        };
+        VisualTreeHelper.SetRootDpi(full, VisualTreeHelper.GetDpi(label));
+        TextOptions.SetTextFormattingMode(full, TextOptions.GetTextFormattingMode(label));
+        full.Measure(new Size(label.ActualWidth + .01, double.PositiveInfinity));
+        var bounds = label.TransformToAncestor(cell).TransformBounds(new Rect(label.RenderSize));
+        AssertEqual(true, bounds.Left >= -.1 && bounds.Top >= -.1 && bounds.Right <= cell.ActualWidth + .1
+            && bounds.Bottom <= cell.ActualHeight + .1 && bounds.Width > 0 && bounds.Height + 1 >= full.DesiredSize.Height,
+            $"The native caption fits its cell with all wrapped lines visible ({expected})");
+    }
+
+    private static void SortSegmentsReflectSelection(bool dark)
     {
         var settings = new Settings();
-        using var vm = new SettingsViewModel(CreateContext(settings: settings), settings);
+        var (service, http) = TestHttpServiceProxy.Create();
+        using var vm = new SettingsViewModel(CreateContext(settings: settings, httpService: service), settings);
         var view = SettingsLayoutSuite.CreateThemedView(vm);
         view.Resources.MergedDictionaries.OfType<ThemeResources>().Single().RequestedTheme = dark ? ApplicationTheme.Dark : ApplicationTheme.Light;
         ThemeManager.SetRequestedTheme(view, dark ? ElementTheme.Dark : ElementTheme.Light);
-        // This shared STA has no Application/OS accent initialization. Supply a
-        // concrete palette only; keep the actual native template and text brushes.
-        var accent = new SolidColorBrush(dark ? Color.FromRgb(0x4C, 0xC2, 0xFF) : Color.FromRgb(0x00, 0x5F, 0xB8));
-        view.Resources["RadioButtonOuterEllipseCheckedFill"] = accent;
-        view.Resources["RadioButtonOuterEllipseCheckedStroke"] = accent;
-        var peer = new RadioButton { Content = "Native peer", GroupName = "IndependentNativePeer" };
-        ((Panel)view.Content).Children.Insert(0, peer);
+        // The headless STA has no OS accent palette. All other brushes come from the active SDK theme.
+        view.Resources["AccentTextFillColorPrimaryBrush"] = new SolidColorBrush(dark ? Color.FromRgb(0x4C, 0xC2, 0xFF) : Color.FromRgb(0x00, 0x5F, 0xB8));
         using var source = Attach(view);
         var control = Control(view);
         Open(control);
-        var actual = Part<RadioButton>(control, "RelevanceRadio");
-        foreach (var isChecked in new[] { false, true })
+        try
         {
-            actual.IsChecked = isChecked; peer.IsChecked = isChecked;
-            foreach (var radio in new[] { actual, peer })
+            var segments = Part<UniformGrid>(control, "SortSegments");
+            var choices = segments.Children.OfType<RadioButton>().ToArray();
+            AssertEqual(true, PresentationSource.FromVisual(segments) is HwndSource popup && popup != source,
+                "The segment template is rendered in the native popup source");
+            Toggle(control, "en");
+            foreach (var selected in new[] { 1, 2, 0 })
             {
-                radio.ApplyTemplate();
-                VisualStateManager.GoToState(radio, "Normal", false);
-                VisualStateManager.GoToState(radio, isChecked ? "Checked" : "Unchecked", false);
+                var target = choices[selected];
+                var peer = UIElementAutomationPeer.CreatePeerForElement(target)!;
+                AssertEqual(AutomationControlType.RadioButton, peer.GetAutomationControlType(), "Each segment retains native radio automation");
+                var provider = (ISelectionItemProvider)peer.GetPattern(PatternInterface.SelectionItem)!;
+                provider.Select();
+                Drain();
+                AssertEqual(true, provider.IsSelected && IsOpen(control), "Selecting a segment updates only the open draft");
+                AssertEnumerableEqual(new[] { "en" }, Selected(control), "Changing sort leaves the language draft alone");
+                AssertEqual(0, http.GetCallCount, "Radio selection never invokes Apply");
+                AssertOptionLayout(view, control, Tiles(control));
+                foreach (var choice in choices)
+                {
+                    var active = choice == target;
+                    AssertEqual(active, choice.IsChecked, "Exactly one segment is selected");
+                    var surface = (Border)choice.Template.FindName("SegmentSurface", choice);
+                    var label = (TextBlock)choice.Template.FindName("SegmentLabel", choice);
+                    var ink = active ? "AccentTextFillColorPrimaryBrush" : "TextFillColorSecondaryBrush";
+                    AssertEqual(view.FindResource(ink), label.Foreground, "Sort text follows the themed selection color");
+                    if (active)
+                        AssertEqual(view.FindResource("CardBackgroundFillColorDefaultBrush"), surface.Background, "The selected segment uses the themed card fill");
+                    else if (!choice.IsMouseOver)
+                        AssertEqual(true, surface.Background is SolidColorBrush { Color.A: 0 }, "Idle segments are transparent");
+
+                    foreach (var x in new[] { 2d, choice.ActualWidth / 2, choice.ActualWidth - 2 })
+                    {
+                        var point = choice.TranslatePoint(new Point(x, choice.ActualHeight / 2), segments);
+                        var hit = (DependencyObject)segments.InputHitTest(point)!;
+                        AssertEqual(choice, AncestorsAndSelf(hit).OfType<RadioButton>().FirstOrDefault(),
+                            "The label and both padded edges hit the same radio");
+                    }
+
+                    // Render on transparency to distinguish the filled selection from text-only idle choices.
+                    var bitmap = RenderGlyph(surface);
+                    var pixels = new byte[bitmap.PixelWidth * bitmap.PixelHeight * 4];
+                    bitmap.CopyPixels(pixels, bitmap.PixelWidth * 4, 0);
+                    var painted = 0;
+                    for (var alpha = 3; alpha < pixels.Length; alpha += 4)
+                        if (pixels[alpha] != 0) painted++;
+                    var coverage = (double)painted / (bitmap.PixelWidth * bitmap.PixelHeight);
+                    AssertEqual(true, active ? coverage > .75 : choice.IsMouseOver || coverage is > 0 and < .65,
+                        "The rendered selection fills the segment while idle choices show readable text on transparency");
+                }
             }
-            Drain();
-            var actualGrid = Visuals(actual).OfType<Grid>().Single(grid => grid.Height == 32);
-            var peerGrid = Visuals(peer).OfType<Grid>().Single(grid => grid.Height == 32);
-            var actualBitmap = RenderGlyph(actualGrid, actual);
-            var peerBitmap = RenderGlyph(peerGrid, peer);
-            var actualPixels = new byte[actualBitmap.PixelWidth * actualBitmap.PixelHeight * 4];
-            var peerPixels = new byte[peerBitmap.PixelWidth * peerBitmap.PixelHeight * 4];
-            actualBitmap.CopyPixels(actualPixels, actualBitmap.PixelWidth * 4, 0);
-            peerBitmap.CopyPixels(peerPixels, peerBitmap.PixelWidth * 4, 0);
-            AssertEnumerableEqual(peerPixels, actualPixels, "Popup radio checked/unchecked raster matches the independent native themed peer");
-            foreach (var name in new[] { "OuterEllipse", "CheckOuterEllipse", "CheckGlyph" })
-            {
-                var glyph = (System.Windows.Shapes.Ellipse)actual.Template.FindName(name, actual);
-                var native = (System.Windows.Shapes.Ellipse)peer.Template.FindName(name, peer);
-                AssertEqual(native.Fill?.ToString(), glyph.Fill?.ToString(), "Popup and native peer use the same glyph fill");
-                AssertEqual(native.Stroke?.ToString(), glyph.Stroke?.ToString(), "Popup and native peer use the same glyph border");
-                AssertEqual(native.StrokeThickness, glyph.StrokeThickness, "Popup and native peer use the same border thickness");
-            }
-            var inner = (System.Windows.Shapes.Ellipse)actual.Template.FindName("CheckGlyph", actual);
-            var outer = (System.Windows.Shapes.Ellipse)actual.Template.FindName("CheckOuterEllipse", actual);
-            AssertEqual(accent.Color, ((SolidColorBrush)outer.Fill).Color, "The radio fixture has an initialized opaque checked accent palette");
-            Console.WriteLine($"[search-radio] {(dark ? "dark" : "light")}/{(isChecked ? "checked" : "unchecked")}: outer={outer.ActualWidth:0.##} fill={outer.Fill}, inner={inner.ActualWidth:0.##} fill={inner.Fill}, nativeDpi={VisualTreeHelper.GetDpi(actual).DpiScaleX:0.##}; peer raster matches.");
-            var directory = Path.Combine(Path.GetDirectoryName(FindRepoFile("build.ps1"))!, ".scratch", "task-4", "radio-proof");
-            Directory.CreateDirectory(directory);
-            SaveBitmap(actualBitmap, Path.Combine(directory, $"{(dark ? "dark" : "light")}-{(isChecked ? "checked" : "unchecked")}-popup.png"));
-            SaveBitmap(peerBitmap, Path.Combine(directory, $"{(dark ? "dark" : "light")}-{(isChecked ? "checked" : "unchecked")}-peer.png"));
         }
-        Click(control, "CloseButton");
+        finally { Click(control, "CloseButton"); }
     }
 
-    private static RenderTargetBitmap RenderGlyph(FrameworkElement glyph, FrameworkElement resourceOwner)
+    private static RenderTargetBitmap RenderGlyph(FrameworkElement glyph, FrameworkElement? resourceOwner = null)
     {
         var dpi = VisualTreeHelper.GetDpi(glyph);
         var bitmap = new RenderTargetBitmap((int)Math.Ceiling(glyph.ActualWidth * dpi.DpiScaleX), (int)Math.Ceiling(glyph.ActualHeight * dpi.DpiScaleY), 96 * dpi.DpiScaleX, 96 * dpi.DpiScaleY, PixelFormats.Pbgra32);
         var drawing = new DrawingVisual();
         using (var dc = drawing.RenderOpen())
         {
-            dc.DrawRectangle((Brush)resourceOwner.FindResource("FlyoutPresenterBackground"), null, new Rect(glyph.RenderSize));
+            if (resourceOwner is not null)
+                dc.DrawRectangle((Brush)resourceOwner.FindResource("FlyoutPresenterBackground"), null, new Rect(glyph.RenderSize));
             dc.DrawRectangle(new VisualBrush(glyph)
             {
                 ViewboxUnits = BrushMappingMode.Absolute,

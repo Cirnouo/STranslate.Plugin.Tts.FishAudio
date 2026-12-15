@@ -81,13 +81,21 @@ internal static class PopupViewport
         var bottom = anchor.PointToScreen(new Point(0, anchor.ActualHeight)).Y;
         var below = Math.Max(0, bounds.Bottom - bottom - 8 * dpi.DpiScaleY);
         var above = Math.Max(0, top - 8 * dpi.DpiScaleY - bounds.Top);
-        var available = naturalHeight <= below ? below : naturalHeight <= above ? above : Math.Max(above, below);
+        var available = PreferAbove(naturalHeight, above, below) ? above : below;
         var usefulHeight = (chromeHeight + 32) * dpi.DpiScaleY;
         if (available < usefulHeight) available = bounds.Height;
         if (bounds.Height <= chromeHeight * dpi.DpiScaleY || available <= chromeHeight * dpi.DpiScaleY) return false;
         surface.MaxHeight = Math.Min(bounds.Height, available) / dpi.DpiScaleY;
         body.MaxHeight = Math.Min(maximumBodyHeight, surface.MaxHeight - chromeHeight);
         return true;
+    }
+
+    private static bool PreferAbove(double height, double above, double below)
+    {
+        // Reconstructing the same device-pixel edge through Rect.Bottom and the anchor
+        // can differ by a few floating-point steps. Preserve the downward tie break.
+        const double tolerance = 1e-7;
+        return height > below + tolerance && above > below + tolerance;
     }
 
     private static void MeasureSurface(Border surface, ScrollViewer body)
@@ -121,7 +129,7 @@ internal static class PopupViewport
         left = Math.Clamp(left, bounds.Left, Math.Max(bounds.Left, bounds.Right - popupSize.Width));
         var below = bounds.Bottom - origin.Y - targetSize.Height - 8 * dpi.DpiScaleY;
         var above = origin.Y - 8 * dpi.DpiScaleY - bounds.Top;
-        var useAbove = popupSize.Height > below && (popupSize.Height <= above || above > below);
+        var useAbove = PreferAbove(popupSize.Height, above, below);
         var top = useAbove ? origin.Y - 8 * dpi.DpiScaleY - popupSize.Height : origin.Y + targetSize.Height + 8 * dpi.DpiScaleY;
         top = Math.Clamp(top, bounds.Top, Math.Max(bounds.Top, bounds.Bottom - popupSize.Height));
         return [new CustomPopupPlacement(new Point(left - origin.X, top - origin.Y), PopupPrimaryAxis.None)];
