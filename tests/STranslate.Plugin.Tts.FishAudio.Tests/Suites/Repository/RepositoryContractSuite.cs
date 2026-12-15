@@ -24,7 +24,7 @@ internal static class RepositoryContractSuite
         {
             var root = System.Xml.Linq.XDocument.Load(FindRepoFile($"STranslate.Plugin.Tts.FishAudio/Languages/{locale}.xaml")).Root!;
             var entries = root.Elements().ToArray();
-            AssertEqual(121, entries.Length, $"{locale} must have all 121 own resources without fallback");
+            AssertEqual(122, entries.Length, $"{locale} must have all 122 own resources without fallback");
             AssertEqual(true, entries.All(entry => entry.Name.LocalName == "String"
                 && ((string?)entry.Attribute(keyName))?.StartsWith(prefix, StringComparison.Ordinal) == true
                 && !string.IsNullOrWhiteSpace(entry.Value)), $"{locale} must have nonempty keyed string resources");
@@ -34,6 +34,8 @@ internal static class RepositoryContractSuite
         }
 
         var english = Load("en");
+        AssertEqual("Languages", english[prefix + "Search_Language"], "Search has a standalone language heading");
+        AssertEqual("Select multiple", english[prefix + "Search_Multiple"], "The multi-select hint has an independent resource");
         string[] protectedTokens = ["S2-Pro", "s3-pro-free", "s2.1-pro", "S2", "Fish Audio", "API", "ID", "MP3", "kbps", "dB", "80+", "300", "2026-11-30", "UTC"];
         foreach (var locale in UiLocales.All)
         {

@@ -270,8 +270,7 @@ internal static class PopupDirectionSuite
             Root.Resources["AccentButtonBackground"] = Brushes.DodgerBlue;
             Root.Resources["AccentButtonForeground"] = Brushes.White;
             Root.Resources["AccentFillColorDefaultBrush"] = Brushes.DodgerBlue;
-            Root.Resources["RadioButtonOuterEllipseCheckedFill"] = Brushes.DodgerBlue;
-            Root.Resources["RadioButtonOuterEllipseCheckedStroke"] = Brushes.DodgerBlue;
+            Root.Resources["AccentTextFillColorPrimaryBrush"] = Brushes.DodgerBlue;
             _control = language
                 ? new VoiceLanguageTags { Width = 190, Languages = ["en", "zh", "de", "ja", "fr", "es", "ko", "ar", "ru", "pt", "it", "nl", "pl", "tr", "hi", "vi", "th", "id"] }
                 : new SearchAdjustmentControl { DataContext = _viewModel };

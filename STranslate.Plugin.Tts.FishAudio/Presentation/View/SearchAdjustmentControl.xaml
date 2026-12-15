@@ -14,7 +14,19 @@
                         </Style>
                     </view:LanguageFlagImage.Style>
                 </view:LanguageFlagImage>
-                <TextBlock Grid.Column="1" Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+                <TextBlock Grid.Column="1" Text="{Binding Name}" VerticalAlignment="Center">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Code}" Value="{x:Null}">
+                                    <Setter Property="TextTrimming" Value="None"/>
+                                    <Setter Property="TextWrapping" Value="Wrap"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
                 <Path Grid.Column="2" Data="M0,4 L3,7 L9,0" Width="10" Height="9" Stretch="Uniform" StrokeThickness="1.5" Margin="6,0,0,0" VerticalAlignment="Center"
                       Stroke="{DynamicResource AccentFillColorDefaultBrush}">
                     <Path.Style><Style TargetType="Path"><Setter Property="Visibility" Value="Hidden"/><Style.Triggers>
@@ -24,7 +36,7 @@
             </Grid>
         </DataTemplate>
         <Style x:Key="LanguageTileStyle" TargetType="ToggleButton">
-            <Setter Property="Height" Value="32"/><Setter Property="MinHeight" Value="0"/><Setter Property="MinWidth" Value="0"/>
+            <Setter Property="MinHeight" Value="32"/><Setter Property="MinWidth" Value="0"/>
             <Setter Property="Padding" Value="8,0"/><Setter Property="HorizontalContentAlignment" Value="Stretch"/>
             <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
             <Setter Property="Background" Value="Transparent"/><Setter Property="BorderBrush" Value="{DynamicResource ControlStrokeColorDefaultBrush}"/>
@@ -35,9 +47,45 @@
                 </Border>
                 <ControlTemplate.Triggers>
                     <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}"/></Trigger>
+                    <Trigger Property="IsKeyboardFocused" Value="True"><Setter Property="BorderBrush" Value="{DynamicResource TextFillColorPrimaryBrush}"/></Trigger>
                     <Trigger Property="IsChecked" Value="True"><Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}"/><Setter Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}"/></Trigger>
                 </ControlTemplate.Triggers>
             </ControlTemplate></Setter.Value></Setter>
+        </Style>
+        <Style x:Key="SortSegmentStyle" TargetType="RadioButton">
+            <Setter Property="MinHeight" Value="32"/>
+            <Setter Property="MinWidth" Value="0"/>
+            <Setter Property="Margin" Value="1,0"/>
+            <Setter Property="Padding" Value="3,4"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="SegmentSurface" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}"
+                                CornerRadius="4" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1">
+                            <TextBlock x:Name="SegmentLabel" Text="{TemplateBinding Content}" TextAlignment="Center"
+                                       FontSize="{TemplateBinding FontSize}" FontWeight="{TemplateBinding FontWeight}"
+                                       Foreground="{TemplateBinding Foreground}" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}"/>
+                                <Setter Property="FontWeight" Value="SemiBold"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter Property="BorderBrush" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
     </UserControl.Resources>
     <Grid>
@@ -71,25 +119,36 @@
                     </DockPanel>
                     <ScrollViewer x:Name="PopupScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
                         <StackPanel>
-                            <TextBlock Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_Language}" FontSize="12" LineHeight="18" LineStackingStrategy="BlockLineHeight" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,0,0,6"/>
                             <Grid x:Name="LanguageTiles">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="6"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                                 <Grid.RowDefinitions>
-                                    <RowDefinition Height="32"/><RowDefinition Height="6"/><RowDefinition Height="32"/><RowDefinition Height="6"/>
+                                    <RowDefinition Height="Auto" MinHeight="32"/><RowDefinition Height="6"/><RowDefinition Height="32"/><RowDefinition Height="6"/>
                                     <RowDefinition Height="32"/><RowDefinition Height="6"/><RowDefinition Height="32"/><RowDefinition Height="6"/>
                                     <RowDefinition Height="32"/><RowDefinition Height="6"/><RowDefinition Height="32"/>
                                 </Grid.RowDefinitions>
+                                <WrapPanel x:Name="LanguageHeading" VerticalAlignment="Center">
+                                    <TextBlock Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_Language}"
+                                               FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,6,0"/>
+                                    <TextBlock Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_Multiple}"
+                                               FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center"
+                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
+                                </WrapPanel>
                             </Grid>
-                            <TextBlock Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_Sort}" FontSize="12" LineHeight="18" LineStackingStrategy="BlockLineHeight" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,12,0,4"/>
-                            <RadioButton x:Name="RelevanceRadio" GroupName="SearchSort" IsChecked="True" MinHeight="32"
-                                         Content="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_Relevance}"
-                                         AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_Relevance}"/>
-                            <RadioButton x:Name="PopularityRadio" GroupName="SearchSort" MinHeight="32"
-                                         Content="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_Popularity}"
-                                         AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_Popularity}"/>
-                            <RadioButton x:Name="CreationRadio" GroupName="SearchSort" MinHeight="32"
-                                         Content="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_CreationTime}"
-                                         AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_CreationTime}"/>
+                            <TextBlock Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_Sort}"
+                                       FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,12,0,6"/>
+                            <Border Background="{DynamicResource SubtleFillColorSecondaryBrush}" Padding="2,3" CornerRadius="6">
+                                <UniformGrid x:Name="SortSegments" Rows="1" Columns="3" KeyboardNavigation.DirectionalNavigation="Cycle">
+                                    <RadioButton x:Name="RelevanceRadio" GroupName="SearchSort" IsChecked="True" Style="{StaticResource SortSegmentStyle}"
+                                                 Content="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_Relevance}"
+                                                 AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_Relevance}"/>
+                                    <RadioButton x:Name="PopularityRadio" GroupName="SearchSort" Style="{StaticResource SortSegmentStyle}"
+                                                 Content="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_Popularity}"
+                                                 AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_Popularity}"/>
+                                    <RadioButton x:Name="CreationRadio" GroupName="SearchSort" Style="{StaticResource SortSegmentStyle}"
+                                                 Content="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_CreationTime}"
+                                                 AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_CreationTime}"/>
+                                </UniformGrid>
+                            </Border>
                         </StackPanel>
                     </ScrollViewer>
                     <Border x:Name="PopupFooter" Grid.Row="2" Margin="0,12,0,0" Padding="0,12,0,0" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource FlyoutBorderThemeBrush}">

@@ -128,7 +128,8 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Languages_UiLocale">en</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Languages_More">More languages</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Adjustments">Search adjustments</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Language">Languages (multiple)</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Language">Languages</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Multiple">Select multiple</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_AllLanguages">All languages</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Sort">Sort by</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Relevance">Relevance first</sys:String>
