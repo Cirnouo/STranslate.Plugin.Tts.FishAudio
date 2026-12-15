@@ -55,7 +55,9 @@ Open **Search adjustments** inside the search field to choose **All languages** 
 
 Search, By ID, Likes and the selected voice use the same language labels in a separate single-line row: a flag plus a name in the interface language. Wider cards show more labels, with no fixed limit of three; click `+N` to open exactly the remaining N languages in a popup. Names stay visible; only a first label whose full name cannot fit is shortened with an ellipsis (hover for its full name). Missing language metadata hides the row. Labels come from Fish Audio voice metadata, not a fixed synthesis-language whitelist, speaker nationality or a complete account of the engine's language capabilities. Unknown language codes keep their text with a generic icon.
 
-The lower-right date uses your system time zone (`yyyy-MM-dd`); hover for the complete timestamp and UTC offset. Missing or invalid dates show `—`. An empty description hides its entire row without leaving a gap.
+The lower-right date uses your system time zone (`yyyy-MM-dd`); hover for the complete timestamp and UTC offset. Missing or invalid dates show `—`.
+
+The card shows the first nonblank line of the voice description. A trailing `···` means there is more. Hover over the description to read the full text. Empty descriptions take up no space.
 
 Likes are saved on this computer, survive restart and are independent of your Fish Audio account. You can save up to 300. Remove one before adding another at the limit. Cached public voice cards can appear right after restart, and the plugin refreshes the current page when needed. To preview a voice, click Play to fetch its sample over the network. A failed lookup leaves the liked voice saved.
 
