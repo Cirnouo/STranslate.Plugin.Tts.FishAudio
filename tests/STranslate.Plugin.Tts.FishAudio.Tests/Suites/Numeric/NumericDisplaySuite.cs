@@ -72,9 +72,9 @@ internal static class NumericDisplaySuite
                     var (slider, display) = Controls(view, field.Property);
                     var row = (Panel)display.Parent;
                     var name = $"{language}/{culture}/{targetDark}/{dpi * 100}%/{width}/{field.Property}";
-                    AssertEqual(new Size(270, 32), row.RenderSize, $"{name} retains the settings row dimensions");
+                    AssertEqual(new Size(242, 32), row.RenderSize, $"{name} fits the track, gap and read-only number");
                     AssertEqual(180d, slider.ActualWidth, $"{name} retains the native track allocation");
-                    AssertEqual(82d, display.ActualWidth, $"{name} uses the full remaining value column");
+                    AssertEqual(54d, display.ActualWidth, $"{name} uses a fixed value column");
                     var origin = display.TranslatePoint(new Point(), row);
                     Near(188, origin.X, $"{name} reserves the slider and eight DIP gap");
                     Near(row.ActualHeight / 2, origin.Y + display.ActualHeight / 2, $"{name} centers the line vertically");

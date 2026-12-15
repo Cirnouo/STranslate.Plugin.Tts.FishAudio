@@ -19,7 +19,7 @@
 
     <UserControl.Resources>
         <Style x:Key="NumericValueStyle" TargetType="TextBlock">
-            <Setter Property="Width" Value="82" />
+            <Setter Property="Width" Value="54" />
             <Setter Property="Margin" Value="8,0,0,0" />
             <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="TextAlignment" Value="Center" />
@@ -1301,7 +1301,7 @@
             <ui:SettingsCard.HeaderIcon>
                 <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.TopSpeed_24_Regular}" />
             </ui:SettingsCard.HeaderIcon>
-            <StackPanel Orientation="Horizontal" Width="270" Height="32" HorizontalAlignment="Left">
+            <StackPanel Orientation="Horizontal" Width="242" Height="32" HorizontalAlignment="Left">
                 <view:NumericSlider Width="180" IsMoveToPointEnabled="True" IsSnapToTickEnabled="True" Maximum="2.0" Minimum="0.5" TickFrequency="0.01" SmallChange="0.01" AutoToolTipPrecision="2" AutoToolTipPlacement="TopLeft" Value="{Binding Speed}"
                                     AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Speed}" />
                 <TextBlock x:Name="SpeedValue" Style="{StaticResource NumericValueStyle}"
@@ -1313,7 +1313,7 @@
             <ui:SettingsCard.HeaderIcon>
                 <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Speaker2_24_Regular}" />
             </ui:SettingsCard.HeaderIcon>
-            <StackPanel Orientation="Horizontal" Width="270" Height="32" HorizontalAlignment="Left">
+            <StackPanel Orientation="Horizontal" Width="242" Height="32" HorizontalAlignment="Left">
                 <view:NumericSlider Width="180" IsMoveToPointEnabled="True" IsSnapToTickEnabled="True" Maximum="10" Minimum="-10" TickFrequency="0.01" SmallChange="0.01" AutoToolTipPrecision="2" AutoToolTipPlacement="TopLeft" Value="{Binding Volume}"
                                     AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Volume}" />
                 <TextBlock x:Name="VolumeValue" Style="{StaticResource NumericValueStyle}"
@@ -1343,7 +1343,7 @@
             <ui:SettingsCard.HeaderIcon>
                 <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Sparkle_24_Regular}" />
             </ui:SettingsCard.HeaderIcon>
-            <StackPanel Orientation="Horizontal" Width="270" Height="32" HorizontalAlignment="Left" IsEnabled="{Binding IsSamplingConfigurable}">
+            <StackPanel Orientation="Horizontal" Width="242" Height="32" HorizontalAlignment="Left" IsEnabled="{Binding IsSamplingConfigurable}">
                 <view:NumericSlider Width="180" IsMoveToPointEnabled="True" IsSnapToTickEnabled="True" Maximum="1.0" Minimum="0" TickFrequency="0.01" SmallChange="0.01" AutoToolTipPrecision="2" AutoToolTipPlacement="TopLeft" Value="{Binding Temperature}"
                                     AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Temperature}" />
                 <TextBlock x:Name="TemperatureValue" Style="{StaticResource NumericValueStyle}"
@@ -1358,7 +1358,7 @@
             <ui:SettingsCard.HeaderIcon>
                 <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Diversity_24_Regular}" />
             </ui:SettingsCard.HeaderIcon>
-            <StackPanel Orientation="Horizontal" Width="270" Height="32" HorizontalAlignment="Left" IsEnabled="{Binding IsSamplingConfigurable}">
+            <StackPanel Orientation="Horizontal" Width="242" Height="32" HorizontalAlignment="Left" IsEnabled="{Binding IsSamplingConfigurable}">
                 <view:NumericSlider Width="180" IsMoveToPointEnabled="True" IsSnapToTickEnabled="True" Maximum="1.0" Minimum="0.05" TickFrequency="0.01" SmallChange="0.01" AutoToolTipPrecision="2" AutoToolTipPlacement="TopLeft" Value="{Binding TopP}"
                                     AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_TopP}" />
                 <TextBlock x:Name="TopPValue" Style="{StaticResource NumericValueStyle}"
