@@ -4,20 +4,10 @@ min_version = "2026.12.6"
 # Read the same SDK version that the .NET CLI enforces.
 idiomatic_version_file_enable_tools = ["dotnet"]
 
-[vars]
-pwsh = "powershell.exe -NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File ./tools/Invoke-DevPowerShell.ps1"
-
-# Task-scoped so a machine with pwsh.exe on PATH needs no PowerShell download.
-[tasks.managed-pwsh]
-hide = true
-tools = { powershell-core = "latest" }
-run = "pwsh -NoProfile -NonInteractive"
-
 [tasks.setup]
 description = "Check the Windows toolchain and restore all maintained projects"
-shell = "powershell.exe -NoProfile -NonInteractive -Command"
+shell = "pwsh -NoProfile -NonInteractive -Command"
 run = [
-    "{{ vars.pwsh }} -Version",
     '''
 $ErrorActionPreference = 'Stop'
 $null = Get-Command git.exe
@@ -39,12 +29,12 @@ Write-Host ".NET SDK $sdk"
 
 [tasks.build]
 description = "Build and inspect the Debug plugin package"
-run = "{{ vars.pwsh }} -File ./build.ps1"
+run = "pwsh -NoProfile -NonInteractive -File ./build.ps1"
 
 [tasks.check]
 description = "Build Release and run affected regressions before pushing"
-run = "{{ vars.pwsh }} -File ./build.ps1 -Release -Test -Affected"
+run = "pwsh -NoProfile -NonInteractive -File ./build.ps1 -Release -Test -Affected"
 
 [tasks.test]
 description = "Build Release, run all regressions and clean intermediates"
-run = "{{ vars.pwsh }} -File ./build.ps1 -Release -Clean -Test"
+run = "pwsh -NoProfile -NonInteractive -File ./build.ps1 -Release -Clean -Test"
