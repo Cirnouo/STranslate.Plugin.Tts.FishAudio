@@ -895,6 +895,11 @@ internal static class SettingsInputInteractionSuite
         {
             AssertEqual(view.FindResource("STranslate_Plugin_Tts_FishAudio_CopyVoiceId"), AutomationProperties.GetName(title), "Title copy actions retain the localized action name");
             var text = (TextBlock)title.Content;
+            var icon = (System.Windows.Shapes.Path)title.Template.FindName("CopyIcon", title);
+            AssertEqual(true, title.Focusable && KeyboardNavigation.GetIsTabStop(title) && ToolTipService.GetIsEnabled(title),
+                "The existing copy button remains keyboard accessible with its own tooltip");
+            AssertEqual(false, Visuals(title).OfType<UIElement>().Any(child => child.Focusable || child is ButtonBase),
+                "The icon adds no keyboard stop or nested action");
             var tooltip = (ToolTip)title.ToolTip;
             tooltip.PlacementTarget = title;
             tooltip.IsOpen = true;
@@ -909,18 +914,45 @@ internal static class SettingsInputInteractionSuite
                 AssertEqual(text.Text, AutomationProperties.GetHelpText(title), "The copy button exposes the full title alongside its localized action name");
             }
             finally { tooltip.IsOpen = false; }
-            Near(text.ActualHeight, title.ActualHeight, "A text-only title action must preserve the title's native line height");
+            Near(text.ActualHeight, title.ActualHeight, "The title and copy icon must preserve the title's native line height");
             AssertEqual(0, Visuals(title).OfType<Border>().Count(), "Copyable titles must not gain a rectangular button surround");
             // Native input filters hidden/non-hit-testable sibling panels; a raw
             // visual hit can otherwise select their retained layout geometry.
-            var titleHit = view.InputHitTest(title.TranslatePoint(new Point(title.ActualWidth / 2, title.ActualHeight / 2), view)) as DependencyObject;
-            AssertEqual(true, titleHit is not null && IsInside(titleHit, title), $"The visible title's input-hit belongs to its dedicated copy button ({language}/{width}/{mode})");
-            var cursor = new QueryCursorEventArgs(Mouse.PrimaryDevice, Environment.TickCount) { RoutedEvent = Mouse.QueryCursorEvent, Cursor = Cursors.Arrow };
-            ((UIElement)titleHit!).RaiseEvent(cursor);
-            AssertEqual(Cursors.Hand, cursor.Cursor, "The actual title hit resolves the copy-action cursor through its scoped native route");
+            var iconLeft = icon.TranslatePoint(new Point(), title).X;
+            foreach (var x in new[] { title.ActualWidth / 2, text.ActualWidth / 2, iconLeft - 2.5, iconLeft + .5, iconLeft + 6, iconLeft + 11.5 })
+            {
+                var point = title.TranslatePoint(new Point(x, title.ActualHeight / 2), view);
+                var hit = view.InputHitTest(point) as UIElement;
+                AssertEqual(true, hit is not null && hit != icon && IsInside(hit, title),
+                    $"The title, gap and icon hit the same copy button ({language}/{width}/{mode}/{x})");
+                var cursor = new QueryCursorEventArgs(Mouse.PrimaryDevice, Environment.TickCount) { RoutedEvent = Mouse.QueryCursorEvent, Cursor = Cursors.Arrow };
+                hit!.RaiseEvent(cursor);
+                AssertEqual(Cursors.Hand, cursor.Cursor, "The entire copy action resolves the scoped Hand cursor");
+            }
+            if (width == 640 && mode == VoiceBrowseMode.Search)
+            {
+                var size = title.RenderSize;
+                // Use a local accent in the offline source without changing the host palette.
+                title.Resources["AccentFillColorDefaultBrush"] = Brushes.DodgerBlue;
+                try
+                {
+                    SetNativeState(title, "IsMouseOverPropertyKey", true, typeof(UIElement));
+                    Layout(view, width);
+                    AssertEqual(Brushes.DodgerBlue, icon.Stroke, "Hover highlights the existing copy outline");
+                    AssertEqual(size, title.RenderSize, "Hover preserves the complete title hit area");
+                }
+                finally
+                {
+                    SetNativeState(title, "IsMouseOverPropertyKey", false, typeof(UIElement));
+                    title.Resources.Remove("AccentFillColorDefaultBrush");
+                }
+                AssertEqual(view.FindResource("TextFillColorSecondaryBrush"), icon.Stroke, "The copy icon remains visible after hover");
+            }
+            var successes = snackbar.SuccessCount;
             var before = writes.Count;
             typeof(Button).GetMethod("OnClick", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(title, null);
             AssertEqual(before + 1, writes.Count, "A title click must write exactly one clipboard value");
+            AssertEqual(successes + 1, snackbar.SuccessCount, "A single title action shows exactly one success message");
             AssertEqual((string)title.CommandParameter, writes[^1], "The clicked title must copy its own complete voice ID");
             AssertEqual("STranslate_Plugin_Tts_FishAudio_CopyVoiceId_Success", snackbar.LastSuccess, "A successful clipboard write must use the host success snackbar");
         }
@@ -933,6 +965,35 @@ internal static class SettingsInputInteractionSuite
             text.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left) { RoutedEvent = Mouse.MouseDownEvent });
             text.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left) { RoutedEvent = Mouse.MouseUpEvent });
             AssertEqual(before, writes.Count, "Routed author/dot/description clicks cannot copy through a card-wide handler");
+        }
+        if (width == 640 && mode == VoiceBrowseMode.Search)
+        {
+            var selected = titles.Single(title => Equals(title.CommandParameter, selectedId));
+            var originalWidth = selected.ActualWidth;
+            var copied = writes.Count;
+            var results = vm.SearchResults;
+            vm.SearchResults = [new VoiceSearchItem { Id = "invalid", Title = "Invalid ID" }];
+            vm.CachedVoiceId = "invalid";
+            Layout(view, width);
+            var invalid = Visuals(view).OfType<Button>().Single(button => ReferenceEquals(button.Command, vm.CopyVoiceIdCommand)
+                && !ReferenceEquals(button, selected) && Shown(button));
+            AssertPassiveTitle(invalid, "Invalid ID");
+            AssertPassiveTitle(selected, "Selected title");
+            Near(originalWidth - 17, selected.ActualWidth, "An ID-only change releases the icon space even if the title is unchanged");
+
+            vm.CachedVoiceId = selectedId;
+            vm.SearchResults = results;
+            Layout(view, width);
+            Near(originalWidth, selected.ActualWidth, "Restoring the valid ID restores the icon space");
+            AssertEqual(true, selected.Focusable && ToolTipService.GetIsEnabled(selected), "Restoring the ID re-enables title navigation and feedback");
+            AssertEqual(Visibility.Visible, ((UIElement)selected.Template.FindName("CopyIcon", selected)).Visibility, "The icon returns with a valid ID");
+
+            vm.CachedVoiceId = null;
+            Layout(view, width);
+            AssertPassiveTitle(selected, (string)view.FindResource("STranslate_Plugin_Tts_FishAudio_RandomVoice"));
+            vm.CachedVoiceId = selectedId;
+            Layout(view, width);
+            AssertEqual(copied, writes.Count, "Changing copy availability never writes the clipboard");
         }
         if (width == 640 && mode == VoiceBrowseMode.Favorites)
         {
@@ -961,6 +1022,16 @@ internal static class SettingsInputInteractionSuite
             foreach (var suffix in new[] { "", "_Success", "_Failed" })
                 AssertNotNull(view.TryFindResource("STranslate_Plugin_Tts_FishAudio_CopyVoiceId" + suffix), "Every copy action and snackbar string must exist in all seven UI locales");
         }
+    }
+
+    private static void AssertPassiveTitle(Button title, string expected)
+    {
+        AssertEqual(expected, ((TextBlock)title.Content).Text, "An unavailable copy action still shows its original label");
+        AssertEqual(expected, AutomationProperties.GetName(title), "A passive title does not advertise a copy action");
+        AssertEqual(false, title.IsEnabled || title.Focusable || ToolTipService.GetIsEnabled(title),
+            "Invalid and random voices expose no copy shortcut, keyboard entry or tooltip");
+        AssertEqual(Visibility.Collapsed, ((UIElement)title.Template.FindName("CopyIcon", title)).Visibility, "The passive title hides the icon");
+        AssertEqual(new Thickness(), title.Padding, "The passive label reserves no icon space");
     }
 
     private static bool IsInside(DependencyObject child, DependencyObject owner)

@@ -121,7 +121,7 @@
         <Style x:Key="VoiceTitleButtonStyle" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
             <Setter Property="MinWidth" Value="0" />
             <Setter Property="MinHeight" Value="0" />
-            <Setter Property="Padding" Value="0" />
+            <Setter Property="Padding" Value="0,0,17,0" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
@@ -132,10 +132,35 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Center" />
+                        <Grid Background="{TemplateBinding Background}" ClipToBounds="True">
+                            <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Left"
+                                              VerticalAlignment="Center" ClipToBounds="True" />
+                            <Path x:Name="CopyIcon" Width="12" Height="12" Stretch="Uniform"
+                                  HorizontalAlignment="Right" VerticalAlignment="Center" IsHitTestVisible="False"
+                                  Stroke="{DynamicResource TextFillColorSecondaryBrush}" StrokeThickness="1.2"
+                                  StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                  Data="M4,2.5 L4,1.5 Q4,0.5 5,0.5 L10.5,0.5 Q11.5,0.5 11.5,1.5 L11.5,7 Q11.5,8 10.5,8 L9.5,8
+                                        M0.5,5 Q0.5,4 1.5,4 L7,4 Q8,4 8,5 L8,10.5 Q8,11.5 7,11.5 L1.5,11.5 Q0.5,11.5 0.5,10.5 Z" />
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="CopyIcon" Property="Visibility" Value="Collapsed" />
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="CopyIcon" Property="Stroke" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter Property="Padding" Value="0" />
+                    <Setter Property="Focusable" Value="False" />
+                    <Setter Property="ToolTipService.IsEnabled" Value="False" />
+                    <Setter Property="AutomationProperties.Name" Value="{Binding Content.Text, RelativeSource={RelativeSource Self}}" />
+                </Trigger>
+            </Style.Triggers>
         </Style>
         <Style x:Key="BareIconButtonStyle" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
             <Setter Property="Width" Value="32" />
