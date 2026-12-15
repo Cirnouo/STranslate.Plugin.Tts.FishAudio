@@ -686,6 +686,8 @@ internal static class SettingsLayoutSuite
         view.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri(FindRepoFile($"STranslate.Plugin.Tts.FishAudio/Languages/{locale}.xaml"), UriKind.Absolute) });
         view.Resources.MergedDictionaries.OfType<ThemeResources>().Single().RequestedTheme = dark ? ApplicationTheme.Dark : ApplicationTheme.Light;
         ThemeManager.SetRequestedTheme(view, dark ? ElementTheme.Dark : ElementTheme.Light);
+        // Realize the card template before applying the test DPI to the complete visual tree.
+        Layout(view, 640);
         VisualTreeHelper.SetRootDpi(view, new DpiScale(dpi, dpi));
 
         var card = (SettingsCard)view.FindName("SynthesisModelCard");
