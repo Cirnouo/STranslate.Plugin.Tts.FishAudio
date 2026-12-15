@@ -102,11 +102,8 @@ Edits save automatically. These are new-configuration defaults; change one setti
 
 Fish Audio manages sampling for both S3 models. Temperature and Top P are disabled in the plugin for these models, and your saved values are retained.
 
-All three methods retain 0.01 precision:
+Click the slider track or drag the thumb to adjust a value. For finer control, focus the slider and use the arrow keys to change the value by 0.01 at a time. The read-only number beside the slider shows two decimal places. The mouse wheel scrolls the page.
 
-- Click a slider track or drag its thumb, or hover over its slider or resting number for about 350 ms, then use the mouse wheel to adjust by 0.01.
-- For an exact value, click the right-aligned number and type in the centered input; its unit stays outside the input. Enter or clicking elsewhere saves; Esc cancels. Invalid, empty or out-of-range input restores the previous value.
-- Use a decimal point, or your region's decimal comma.
 ### Other options
 
 | Option | Default and use |
