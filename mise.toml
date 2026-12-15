@@ -1,0 +1,40 @@
+min_version = "2026.12.6"
+
+[settings]
+# Read the same SDK version that the .NET CLI enforces.
+idiomatic_version_file_enable_tools = ["dotnet"]
+
+[tasks.setup]
+description = "Check the Windows toolchain and restore all maintained projects"
+shell = "pwsh -NoProfile -NonInteractive -Command"
+run = [
+    '''
+$ErrorActionPreference = 'Stop'
+$null = Get-Command git.exe
+$sdk = dotnet --version
+if ($LASTEXITCODE -ne 0 -or $sdk -ne (Get-Content -Raw ./global.json | ConvertFrom-Json).sdk.version) {
+    throw "Unexpected .NET SDK $sdk. Check global.json and DOTNET_ROOT."
+}
+if (-not (dotnet --list-runtimes | Select-String '^Microsoft\.WindowsDesktop\.App 10\.')) {
+    throw 'The .NET 10 Windows Desktop Runtime is required.'
+}
+Write-Host ".NET SDK $sdk"
+''',
+    # Restoring the regression project also restores its plugin reference.
+    "dotnet restore tests/STranslate.Plugin.Tts.FishAudio.Tests",
+    "dotnet restore tools/FishAudioProbe",
+    "dotnet restore tools/FishAudioRelease",
+    "Write-Host 'Ready. Run mise run build, mise run check or mise run test.'",
+]
+
+[tasks.build]
+description = "Build and inspect the Debug plugin package"
+run = "pwsh -NoProfile -NonInteractive -File ./build.ps1"
+
+[tasks.check]
+description = "Build Release and run affected regressions before pushing"
+run = "pwsh -NoProfile -NonInteractive -File ./build.ps1 -Release -Test -Affected"
+
+[tasks.test]
+description = "Build Release, run all regressions and clean intermediates"
+run = "pwsh -NoProfile -NonInteractive -File ./build.ps1 -Release -Clean -Test"
