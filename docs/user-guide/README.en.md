@@ -49,7 +49,7 @@ A voice selects timbre; a model selects the synthesis engine. A voice's communit
 | Hear a sample | Hover over a voice card and click Play on its avatar. During loading or playback, click the square to cancel or stop; it stays available after the pointer leaves. The avatar remains visible beneath the translucent control. After playback ends, Play appears only while the card is hovered. Preview plays an existing public sample without applying the voice or synthesizing your text. |
 | Use the voice for reading | Click the tick, **Apply**. To return to random voice, click the cross, **Clear**. Your model and liked voices remain. Random voice does not mean free. |
 | Save it for later | Click Like or Unlike to save or remove a voice. Removing it does not clear the voice currently in use. A random voice has no fixed ID to save. |
-| Copy its Voice ID | Click the **card title**, not the author or description. |
+| Copy its Voice ID | Click the **card title** or the copy icon beside it to copy the full ID. |
 
 Open **Search adjustments** inside the search field to choose **All languages** or toggle one or more language tiles. All languages clears specific choices; clearing the last specific restores All. Selecting all ten presets still filters to those presets. Fish Audio determines how selected languages combine. Choose **Relevance first**, **Most used first**, or **Newest first**. **Apply** immediately accepts the language and sort choices, closes the options and refreshes page one using the current search text, even if nothing changed. Reopening while it loads shows those applied choices. **Reset** only restores the option drafts to All languages + Relevance first; **Close** discards drafts. Search or Enter uses the applied options, and changing pages keeps the last successful search. Options last only for the current settings session. If a refresh fails, the applied choices remain, along with the previous successful results and page.
 
@@ -167,7 +167,7 @@ There is no separate proxy switch or address field in the plugin. If Fish Audio 
 | ID found but selection unchanged | Click the result's tick, **Apply**. Preview and Like do not apply it. |
 | Cannot add a liked voice | At 300, remove one first. Otherwise retry saving; if the error repeats, keep your existing liked voices and report the error and steps. |
 | A liked voice shows only its ID | That voice still needs a detail lookup. Check the host connection and reopen Likes after a short wait. Its saved ID remains available for removal. |
-| Copying a title fails | Wait briefly and try the title again. If it still fails, copy the ID from the voice's [official community page](https://fish.audio/app/discovery). |
+| Copying a Voice ID fails | Wait briefly and try the title again. If it still fails, copy the ID from the voice's [official community page](https://fish.audio/app/discovery). |
 | A number returns to its old value | Enter a value within the [table's range](#configuration) and press Enter. Esc cancels an edit. |
 | A save error repeats | Reopen settings to check the saved value. If the problem persists, report the error and steps. Keep your configuration. |
 | Cards missing / no more pages | Expand the list first; if search is limited, use a more specific name. |
