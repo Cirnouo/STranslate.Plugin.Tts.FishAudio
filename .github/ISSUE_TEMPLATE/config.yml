@@ -1,7 +1,7 @@
 blank_issues_enabled: true
 contact_links:
   - name: User guides and support
-    url: https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio/blob/main/SUPPORT.md
+    url: https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio/blob/main/.github/SUPPORT.md
     about: Find setup help, language-specific guides and reporting guidance.
   - name: Report a security vulnerability privately
     url: https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio/security/advisories/new

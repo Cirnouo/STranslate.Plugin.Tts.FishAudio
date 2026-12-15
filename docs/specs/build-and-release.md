@@ -4,7 +4,7 @@ Status: current implementation with v1.2.2 release metadata. The plugin targets 
 
 When run from the repository root or a subdirectory, the .NET CLI uses [global.json](../../global.json) to select the exact SDK (`rollForward` is `disable`). [mise.toml](../../mise.toml) enables [mise's .NET version file support](https://mise.jdx.dev/lang/dotnet.html#version-files) to read the same version. The manual and mise workflows both require that SDK.
 
-The [contributor setup task](../../CONTRIBUTING.md#prepare-and-build) checks the SDK and Windows Desktop Runtime and restores all four maintained projects. The build, check and test tasks delegate to `build.ps1`. Workflows use `actions/setup-dotnet` independently of mise. When updating the SDK, change `global.json`, the workflow SDK inputs and their version assertions together.
+The [contributor setup task](../../.github/CONTRIBUTING.md#prepare-and-build) checks the SDK and Windows Desktop Runtime and restores all four maintained projects. The build, check and test tasks delegate to `build.ps1`. Workflows use `actions/setup-dotnet` independently of mise. When updating the SDK, change `global.json`, the workflow SDK inputs and their version assertions together.
 
 Validation, CodeQL C# extraction and Release publication pin their setup-dotnet SDK input to `10.0.403`, independently of the plugin version. The regression jobs and aggregate gate use a dedicated installation directory and assert the actual SDK is `10.0.403`. This exact SDK input avoids floating-channel selection; the pinned setup-dotnet action separately attempts its Runtime LTS installation, so the SDK pin does not freeze every runtime component.
 

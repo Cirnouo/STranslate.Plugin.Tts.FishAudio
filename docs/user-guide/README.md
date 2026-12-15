@@ -185,4 +185,4 @@ S1 目前仍可选。Fish Audio 将于 2026-12-31 退役 S1，此后指定 S1 �
 - 旧 Top P 的 0 会调整为 0.05；Temperature 的 0 仍有效，不需重置设置。
 - **清理缓存** 只删封面图片，保留声音选择和喜欢的声音；之后封面重新下载是正常现象。
 
-临时网络故障不需要删除配置或喜欢列表。仍无法解决时，到 [Issues](https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio/issues) 提供插件／宿主／Windows 版本、复现步骤、模型、格式、网络条件与脱敏错误。不要上传 API Key、完整签名 URL、代理密码或私人文本。开发与贡献见 [CONTRIBUTING](../../CONTRIBUTING.md)。
+临时网络故障不需要删除配置或喜欢列表。仍无法解决时，到 [Issues](https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio/issues) 提供插件／宿主／Windows 版本、复现步骤、模型、格式、网络条件与脱敏错误。不要上传 API Key、完整签名 URL、代理密码或私人文本。开发与贡献见 [CONTRIBUTING](../../.github/CONTRIBUTING.md)。

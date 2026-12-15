@@ -1,6 +1,6 @@
 # Fish Audio TTS user guide
 
-[Back to overview](../../README.en.md) · [简体中文](README.md) · [繁體中文](README.zh-TW.md) · **English** · [日本語](README.ja.md) · [한국어](README.ko.md)
+[Back to overview](../../.github/README.en.md) · [简体中文](README.md) · [繁體中文](README.zh-TW.md) · **English** · [日本語](README.ja.md) · [한국어](README.ko.md)
 
 [Get started](#installation) · [Choose and manage voices](#voices) · [Models and costs](#playback-and-cost) · [Adjust speech](#configuration) · [Formats and networking](#audio-formats) · [Troubleshoot](#troubleshooting)
 
@@ -183,4 +183,4 @@ There is no separate proxy switch or address field in the plugin. If Fish Audio 
 - An old Top P of zero becomes 0.05; Temperature zero remains valid. No reset is needed.
 - **Clear cache** removes covers only, keeping selection and liked voices. Downloading covers again afterward is expected.
 
-Do not delete settings or liked voices to repair a temporary connection failure. For unresolved problems, open an [issue](https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio/issues) with plugin/host/Windows versions, steps, model, format, network conditions and sanitized errors. Exclude API Keys, complete signed URLs, proxy passwords and private text. Development and contribution guidance is in [CONTRIBUTING](../../CONTRIBUTING.md).
+Do not delete settings or liked voices to repair a temporary connection failure. For unresolved problems, open an [issue](https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio/issues) with plugin/host/Windows versions, steps, model, format, network conditions and sanitized errors. Exclude API Keys, complete signed URLs, proxy passwords and private text. Development and contribution guidance is in [CONTRIBUTING](../../.github/CONTRIBUTING.md).
