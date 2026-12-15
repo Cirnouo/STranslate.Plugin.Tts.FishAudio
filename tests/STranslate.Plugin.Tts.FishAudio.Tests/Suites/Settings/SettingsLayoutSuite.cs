@@ -518,6 +518,7 @@ internal static class SettingsLayoutSuite
             AssertEqual(2, sliders.Length, "Both sampling controls are present");
             AssertEqual(true, sliders.All(slider => !slider.IsEnabled), "The free model's sampling controls are disabled");
             AssertSamplingDisplay(false);
+            AssertModelNotices(view, "s3-pro-free", "low");
             AssertEqual(1, storage.SaveCount, "Opening settings must not save on top of the migration");
 
             storage.OnSave = () => throw new InvalidOperationException("Synthetic model save failure");
@@ -526,21 +527,25 @@ internal static class SettingsLayoutSuite
             AssertEqual("s3-pro-free", selector.SelectedItem as string, "A rejected choice restores the committed model");
             AssertEqual("s3-pro-free", settings.SelectedModel, "A failed save must not publish the prospective model");
             AssertEqual("STranslate_Plugin_Tts_FishAudio_Model_SaveFailed", snackbar.LastError, "The failed selection explains its save failure");
+            AssertModelNotices(view, "s3-pro-free", "low");
 
             storage.OnSave = null;
             selector.SetCurrentValue(ComboBox.SelectedItemProperty, "s3-pro");
             DrainBindings();
+            AssertModelNotices(view, "s3-pro", "low");
             AssertEqual("low", latency.SelectedItem as string, "The paid S3 model restores the saved low latency");
             AssertEqual(true, sliders.All(slider => !slider.IsEnabled), "Both S3 models disable sampling controls");
             AssertSamplingDisplay(false);
 
             selector.SetCurrentValue(ComboBox.SelectedItemProperty, "s3-pro-free");
             DrainBindings();
+            AssertModelNotices(view, "s3-pro-free", "low");
             AssertEqual("normal", latency.SelectedItem as string, "Entering the free model restores its effective selection after removing Low");
             AssertEqual("low", settings.Latency, "Removing the unavailable latency item must not write a new preference");
 
             selector.SetCurrentValue(ComboBox.SelectedItemProperty, "s2-pro");
             DrainBindings();
+            AssertModelNotices(view, "s2-pro", "low");
             AssertEqual("s2-pro", settings.SelectedModel, "The explicit choice reaches host storage");
             AssertEqual("low", latency.SelectedItem as string, "Leaving the free model restores the original Low preference");
             AssertEqual(true, sliders.All(slider => slider.IsEnabled), "Switching back restores the sampling controls");
@@ -548,6 +553,15 @@ internal static class SettingsLayoutSuite
             AssertEqual(0.55, settings.Temperature, "Switching models preserves the stored temperature");
             AssertEqual(0.61, settings.TopP, "Switching models preserves the stored Top P");
             AssertEqual(5, storage.SaveCount, "Each explicit model choice attempts one save");
+            foreach (var model in new[] { "drama-3", "s2.1-pro", "s1" })
+            {
+                selector.SetCurrentValue(ComboBox.SelectedItemProperty, model);
+                DrainBindings();
+                AssertEqual(model, settings.SelectedModel, "A supported selection reaches storage");
+                AssertModelNotices(view, model, "low");
+                AssertSamplingDisplay(true);
+            }
+            AssertEqual(8, storage.SaveCount, "Changing notice visibility adds no saves");
         });
 
     internal static async Task S3FreeLatencyRemainsVisibleAfterModelSwitchAsync()
@@ -578,10 +592,29 @@ internal static class SettingsLayoutSuite
         var model = BoundComboBox(view, nameof(SettingsViewModel.SelectedAvailableModel));
         var latency = BoundComboBox(view, nameof(SettingsViewModel.EffectiveLatency));
 
+        AssertModelNotices(view, "s3-pro", savedLatency);
+        if (savedLatency == "low")
+        {
+            model.IsDropDownOpen = true;
+            try
+            {
+                Layout(view, 480);
+                for (var index = 0; index < model.Items.Count; index++)
+                {
+                    var item = (ComboBoxItem)model.ItemContainerGenerator.ContainerFromIndex(index);
+                    AssertNotNull(item, "The native model selector generates all six items");
+                    var presenter = VisualDescendants(item).OfType<ContentPresenter>().Single(part => Equals(part.Content, model.Items[index]));
+                    var labels = VisualDescendants(presenter).OfType<TextBlock>().Select(text => text.Text);
+                    AssertEnumerableEqual(new[] { (string)model.Items[index] }, labels, "Each dropdown item contains only the plain model name");
+                }
+            }
+            finally { model.IsDropDownOpen = false; }
+        }
         AssertEqual(savedLatency, latency.SelectionBoxItem as string, "Paid S3 must display the saved latency");
         model.SetCurrentValue(Selector.SelectedIndexProperty, model.Items.IndexOf("s3-pro-free"));
         Layout(view, 480);
 
+        AssertModelNotices(view, "s3-pro-free", savedLatency);
         var freeLatency = savedLatency == "low" ? "normal" : savedLatency;
         AssertEqual("s3-pro-free", settings.SelectedModel, "The model switch must reach host storage");
         AssertEqual(freeLatency, latency.SelectedItem as string,
@@ -596,6 +629,7 @@ internal static class SettingsLayoutSuite
 
         model.SetCurrentValue(Selector.SelectedIndexProperty, model.Items.IndexOf("s3-pro"));
         Layout(view, 480);
+        AssertModelNotices(view, "s3-pro", savedLatency);
         AssertEqual(savedLatency, latency.SelectionBoxItem as string, "Returning to paid S3 restores the saved selection");
         AssertEqual(2, storage.SaveCount, "Refreshing the visible selection must not save a latency edit");
 
@@ -603,11 +637,141 @@ internal static class SettingsLayoutSuite
         {
             model.SetCurrentValue(Selector.SelectedIndexProperty, model.Items.IndexOf("s3-pro-free"));
             Layout(view, 480);
+            AssertModelNotices(view, "s3-pro-free", "low");
             latency.SetCurrentValue(Selector.SelectedIndexProperty, latency.Items.IndexOf("balanced"));
             Layout(view, 480);
             AssertEqual("balanced", latency.SelectionBoxItem as string, "The dropdown still displays an explicit free latency edit");
             AssertEqual("balanced", settings.Latency, "An explicit latency edit persists through the host");
+            AssertModelNotices(view, "s3-pro-free", "balanced");
             AssertEqual(4, storage.SaveCount, "One model switch and one latency edit produce exactly two saves");
+        }
+    }
+
+    private static void AssertModelNotices(SettingsView view, string model, string savedLatency)
+    {
+        var limits = (Border)view.FindName("ModelLimits");
+        var sampling = (TextBlock)view.FindName("SamplingNotice");
+        var latency = (TextBlock)view.FindName("LatencyNotice");
+        var s3 = model is "s3-pro-free" or "s3-pro";
+        AssertEqual(s3 ? Visibility.Visible : Visibility.Collapsed, limits.Visibility, $"{model} shows the entire notice row only for S3");
+        AssertEqual(model == "s3-pro-free" ? Visibility.Visible : Visibility.Collapsed, latency.Visibility, $"{model} shows latency limits only on free S3");
+        if (!s3) return;
+        AssertEqual(Visibility.Visible, sampling.Visibility, $"{model} explains provider-managed sampling");
+        AssertEqual(view.FindResource("STranslate_Plugin_Tts_FishAudio_Model_Sampling"), sampling.Text, $"{model} shows the localized sampling notice");
+        if (model != "s3-pro-free") return;
+        var key = savedLatency == "low" ? "LatencyFallback" : "NoLowLatency";
+        AssertEqual(view.FindResource($"STranslate_Plugin_Tts_FishAudio_Model_{key}"), latency.Text,
+            $"The latency explanation distinguishes saved {savedLatency} from a temporary effective selection");
+    }
+
+    internal static IReadOnlyList<(string Id, Func<Task> Run)> CreateModelNoticeCases()
+    {
+        var cases = new List<(string Id, Func<Task> Run)>();
+        foreach (var locale in UiLocales.All)
+        foreach (var dark in new[] { false, true })
+        foreach (var dpi in new[] { 1d, 1.25, 1.5 })
+        {
+            var scale = dpi switch { 1 => "1", 1.25 => "1-25", _ => "1-5" };
+            var id = $"settings.layout/s3-notices/{locale}/{(dark ? "dark" : "light")}/dpi-{scale}";
+            cases.Add((id, () => RunOnStaThreadAsync(() => ModelNoticeLayout(locale, dark, dpi))));
+        }
+        return cases;
+    }
+
+    private static void ModelNoticeLayout(string locale, bool dark, double dpi)
+    {
+        var settings = new Settings { SelectedModel = "s3-pro-free", Latency = "low" };
+        using var vm = new SettingsViewModel(CreateContext(settings: settings), settings);
+        var view = CreateThemedView(vm);
+        view.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri(FindRepoFile($"STranslate.Plugin.Tts.FishAudio/Languages/{locale}.xaml"), UriKind.Absolute) });
+        view.Resources.MergedDictionaries.OfType<ThemeResources>().Single().RequestedTheme = dark ? ApplicationTheme.Dark : ApplicationTheme.Light;
+        ThemeManager.SetRequestedTheme(view, dark ? ElementTheme.Dark : ElementTheme.Light);
+        VisualTreeHelper.SetRootDpi(view, new DpiScale(dpi, dpi));
+
+        var card = (SettingsCard)view.FindName("SynthesisModelCard");
+        var selector = (ComboBox)card.Content;
+        var description = (FrameworkElement)card.Description;
+        var host = (Grid)card.Parent;
+        var limits = (Border)view.FindName("ModelLimits");
+        var surface = host.Children.OfType<Border>().Single(border => border != limits);
+        var sampling = (TextBlock)view.FindName("SamplingNotice");
+        var latency = (TextBlock)view.FindName("LatencyNotice");
+        var icon = ((Grid)limits.Child).Children.OfType<FontIcon>().Single();
+        foreach (var width in new[] { 640d, 480d, 400d, 320d })
+        {
+            vm.SelectedModel = "s3-pro-free";
+            vm.SelectedLatency = "low";
+            Layout(view, width);
+            var context = $"{locale}/{(dark ? "dark" : "light")}/{dpi * 100}%/{width}";
+            if (width <= 400)
+            {
+                // Exercise the real native storyboard without a desktop window.
+                AssertEqual(true, VisualStateManager.GoToState(card, "RightWrapped", false), $"{context} supports wrapped content");
+                Layout(view, width);
+            }
+            if (width == 640) AssertStandardCard(view, selector);
+            AssertModelNotices(view, "s3-pro-free", "low");
+            AssertEqual(host.RenderSize, surface.RenderSize, $"{context} the card surface extends behind both rows");
+            AssertEqual(true, surface.Background is SolidColorBrush { Color.A: > 0, Opacity: > 0 }
+                && surface.BorderBrush is not null && surface.BorderThickness.Top > 0,
+                $"{context} the native card background and stroke resolve in the active theme");
+            AssertEqual(true, limits.BorderBrush is not null && limits.BorderThickness.Top > 0 && icon.ActualWidth > 0,
+                $"{context} the notice has a visible divider and information icon");
+            var row = Bounds(limits);
+            var input = Bounds(selector);
+            var details = Bounds(description);
+            AssertEqual(true, row.Top >= Math.Max(input.Bottom, details.Bottom) - .01 && row.Bottom <= host.ActualHeight + .01,
+                $"{context} the notice is below both the selector and pricing information");
+            AssertEqual(true, input.Left >= 0 && input.Right <= host.ActualWidth + .01 && input.Width > 0,
+                $"{context} the native model selector stays inside the card");
+            AssertEqual(true, Math.Abs(row.Left - 17) < .01 && Math.Abs(host.ActualWidth - row.Right - 17) < .01
+                && host.TranslatePoint(new Point(host.ActualWidth, 0), view).X <= width + .01,
+                $"{context} the divider spans the full settings width inside the card insets");
+            AssertEqual(true, Bounds(icon).Right <= Bounds(sampling).Left && Bounds(sampling).Bottom <= Bounds(latency).Top,
+                $"{context} the icon, sampling message and latency message do not overlap");
+            AssertNoticeText(sampling, row, dpi, context);
+            AssertNoticeText(latency, row, dpi, context);
+
+            vm.SelectedLatency = "balanced";
+            Layout(view, width);
+            AssertModelNotices(view, "s3-pro-free", "balanced");
+            AssertNoticeText(latency, Bounds(limits), dpi, context);
+            var heightWithLatency = limits.ActualHeight;
+            vm.SelectedModel = "s3-pro";
+            Layout(view, width);
+            AssertModelNotices(view, "s3-pro", "balanced");
+            AssertEqual(true, latency.DesiredSize.Height == 0 && limits.ActualHeight < heightWithLatency,
+                $"{context} paid S3 retains only the sampling row");
+            AssertNoticeText(sampling, Bounds(limits), dpi, context);
+
+            vm.SelectedModel = "s2-pro";
+            Layout(view, width);
+            AssertModelNotices(view, "s2-pro", "balanced");
+            AssertEqual(0d, limits.DesiredSize.Height, $"{context} inactive notices reserve no space");
+            AssertEqual(card.ActualHeight, host.ActualHeight, $"{context} the surface shrinks to the native card alone");
+        }
+
+        Rect Bounds(FrameworkElement element) => new(element.TranslatePoint(new Point(), host), element.RenderSize);
+
+        void AssertNoticeText(TextBlock text, Rect row, double scale, string context)
+        {
+            var bounds = Bounds(text);
+            var actualDpi = VisualTreeHelper.GetDpi(text);
+            AssertEqual((scale, scale), (actualDpi.DpiScaleX, actualDpi.DpiScaleY), $"{context} notice inherits actual root DPI");
+            AssertEqual(view.FindResource("TextFillColorSecondaryBrush"), text.Foreground, $"{context} notices use themed secondary text");
+            AssertEqual(TextWrapping.Wrap, text.TextWrapping, $"{context} localized notices wrap");
+            AssertEqual(true, bounds.Left > row.Left && Math.Abs(bounds.Right - row.Right) < .01
+                && bounds.Top >= row.Top && bounds.Bottom <= row.Bottom + .01, $"{context} the text uses the full space beside the icon");
+            var full = new TextBlock
+            {
+                Text = text.Text, TextWrapping = TextWrapping.Wrap, Language = text.Language,
+                FontFamily = text.FontFamily, FontSize = text.FontSize, FontWeight = text.FontWeight,
+                FontStyle = text.FontStyle, FontStretch = text.FontStretch,
+            };
+            VisualTreeHelper.SetRootDpi(full, actualDpi);
+            full.Measure(new Size(bounds.Width, double.PositiveInfinity));
+            AssertEqual(true, bounds.Height > 0 && bounds.Height + .01 >= full.DesiredSize.Height,
+                $"{context} the complete wrapped notice fits without vertical clipping");
         }
     }
 

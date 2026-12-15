@@ -182,7 +182,8 @@ internal static class StreamingSettingsSuite
         foreach (var locale in UiLocales.All)
         {
             var document = XDocument.Load(FindRepoFile($"STranslate.Plugin.Tts.FishAudio/Languages/{locale}.xaml"));
-            foreach (var suffix in new[] { "Format_Description", "Streaming_Failed", "Model_Retired", "Model_Unavailable", "Model_SaveFailed" })
+            foreach (var suffix in new[] { "Format_Description", "Streaming_Failed", "Model_Retired", "Model_Unavailable", "Model_SaveFailed",
+                "Model_Sampling", "Model_NoLowLatency", "Model_LatencyFallback" })
                 AssertEqual(true, document.Root!.Elements().Any(e => (string?)e.Attribute(x + "Key") == "STranslate_Plugin_Tts_FishAudio_" + suffix && !string.IsNullOrWhiteSpace(e.Value)), $"{locale} translates {suffix}");
         }
     }
