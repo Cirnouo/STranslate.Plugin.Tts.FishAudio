@@ -41,7 +41,7 @@ internal static class RegressionCatalogSuite
         {
             ("cards.like/run-all", 87, "native-cards"),
             ("cards.avatar/run-all", 36, "native-cards"),
-            ("cards.description/run", 25, "native-cards"),
+            ("cards.description/run", 26, "native-cards"),
             ("input.cursor/run", 31, "native-input"),
             ("input.settings/run-all", 133, "native-input"),
             ("numeric.geometry/compact-numeric-geometry", 48, "native-settings"),

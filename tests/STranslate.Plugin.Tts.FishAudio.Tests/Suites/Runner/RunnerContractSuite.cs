@@ -363,6 +363,9 @@ internal static class RunnerContractSuite
         var header = RegressionImpact.Select(registry, ["STranslate.Plugin.Tts.FishAudio/Presentation/View/VoiceHeaderPanel.cs"]);
         Require(header.Ids.SetEquals(["cards.layout/header", "cards.description/text", "cards.avatar/ring", "input.settings/native/copy/en", "input.cursor/hand"]),
             "Header layout includes copy targets, cursor routing, avatar independence and description compatibility without unrelated slider tests.");
+        var description = RegressionImpact.Select(registry, ["STranslate.Plugin.Tts.FishAudio/Presentation/View/VoiceDescriptionLine.cs"]);
+        Require(!description.ConservativeFallback && description.Ids.SetEquals(header.Ids),
+            "Description measurement selects native cards and their input compatibility checks.");
         var shared = RegressionImpact.Select(registry, ["STranslate.Plugin.Tts.FishAudio/Presentation/View/SettingsView.xaml"]);
         Require(shared.Ids.Count == ids.Length && shared.RuleIds.SequenceEqual(["shared-input"]), "The shared compiled settings root conservatively expands to all partitions.");
     }

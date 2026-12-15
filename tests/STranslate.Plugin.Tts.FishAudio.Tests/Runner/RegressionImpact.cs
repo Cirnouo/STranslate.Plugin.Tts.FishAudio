@@ -10,7 +10,7 @@ internal static class RegressionImpact
             ["preview", "cards.avatar", "voice.favorites", "voice.credentials", "voice.credential-display", "voice.language", "lifecycle.activity-dispatcher", "repository.architecture"]),
         new("avatar-presentation", path => IsPresentationLeaf(path, "AvatarPreviewGlyphSizeConverter.cs", "AvatarPreviewRingConverter.cs", "ProgressToDashOffsetConverter.cs") || IsSuite(path, "AvatarPreviewSuite.cs"),
             ["cards.avatar", "preview", "repository.presentation"]),
-        new("card-header-description", path => IsPresentationLeaf(path, "VoiceHeaderPanel.cs", "VoiceDescriptionVisibilityConverter.cs") || IsSuite(path, "VoiceDescriptionSuite.cs", "VoiceCardLayoutSuite.cs"),
+        new("card-header-description", path => IsPresentationLeaf(path, "VoiceHeaderPanel.cs", "VoiceDescriptionLine.cs", "VoiceDescriptionVisibilityConverter.cs") || IsSuite(path, "VoiceDescriptionSuite.cs", "VoiceCardLayoutSuite.cs"),
             ["cards.layout", "cards.description", "cards.like", "cards.avatar", "input.settings/native/copy", "input.cursor", "repository.presentation"]),
         new("numeric-input", path => IsPresentationLeaf(path, "NumericSlider.cs") || IsSuite(path, "NumericDisplaySuite.cs", "NumericGlyphObservationSuite.cs", "TopPCompatibilitySuite.cs"),
             ["numeric", "input.settings", "input.cursor", "settings.storage", "settings.layout", "settings.binding", "settings.alignment", "repository.presentation"]),
