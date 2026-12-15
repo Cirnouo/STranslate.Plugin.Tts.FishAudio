@@ -1,21 +1,21 @@
 # Development and contributions
 
-Start with [Prepare and build](#prepare-and-build) to set up the Windows development environment for Fish Audio TTS for STranslate. For installation and configuration, use the [user overview](README.md) and [user guide](docs/user-guide/README.en.md). This project targets Windows/WPF and .NET 10, uses STranslate.Plugin 1.0.15, and maintains the public plugin identity, settings compatibility and localized UI contracts.
+Start with [Prepare and build](#prepare-and-build) to set up the Windows development environment for Fish Audio TTS for STranslate. For installation and configuration, use the [user overview](../README.md) and [user guide](../docs/user-guide/README.en.md). This project targets Windows/WPF and .NET 10, uses STranslate.Plugin 1.0.15, and maintains the public plugin identity, settings compatibility and localized UI contracts.
 
-The root [AGENTS.md](AGENTS.md) supplies common repository boundaries and a conditional reading map. Follow the canonical owners below for the operation at hand instead of loading or copying every policy into each task.
+The root [AGENTS.md](../AGENTS.md) supplies common repository boundaries and a conditional reading map. Follow the canonical owners below for the operation at hand instead of loading or copying every policy into each task.
 
 ## Start with the current contract
 
-Read the [domain glossary](docs/glossary.md) and [current specification index](docs/specs/README.md) before changing behavior. Each specification links its code owners and regression suites:
+Read the [domain glossary](../docs/glossary.md) and [current specification index](../docs/specs/README.md) before changing behavior. Each specification links its code owners and regression suites:
 
-- [Architecture and initialization lifecycle](docs/specs/architecture-and-lifecycle.md): state publication, settings write leases and operation snapshots.
-- [Settings and model policy](docs/specs/settings-and-model-policy.md): schema interpretation, normalization, format migration, removal of obsolete proxy fields and time-dependent defaults.
-- [Formal TTS and credit](docs/specs/tts-and-credit.md): entry preflight, replacement, cancellation and account activity.
-- [Native streaming session](docs/specs/streaming-session.md), [text preparation](docs/specs/streaming-text.md) and [incremental playback](docs/specs/streaming-playback.md): protocol, ownership, resource bounds and output completion.
-- [Voice browsing and preview](docs/specs/voice-browsing-and-preview.md) covers search windows, magnifier lookup versus tick Apply/cross Clear, local Likes, selected/browse-card state, metadata, sample URLs and covers. Tick/cross state synchronizes by Voice ID across the selected card, Search, By ID and Favorites. A matching cross clears selection independently of Likes. Input Paste controls sit inside the right edge without overlapping text. [DD-054](docs/adr/current/DD-054.md) records the storage and ownership decisions for ordered IDs, public display snapshots and live metadata. Regressions cover [favorite state](tests/STranslate.Plugin.Tts.FishAudio.Tests/Suites/Voice/FavoriteVoicesSuite.cs), [ID storage and metadata cache](tests/STranslate.Plugin.Tts.FishAudio.Tests/Suites/Voice/FavoriteStorageCacheSuite.cs), [settings integration](tests/STranslate.Plugin.Tts.FishAudio.Tests/Suites/Voice/FavoriteSettingsIntegrationSuite.cs) and [settings layout](tests/STranslate.Plugin.Tts.FishAudio.Tests/Suites/Settings/SettingsLayoutSuite.cs). Clearing shared covers preserves IDs and metadata.
-- [Build and release](docs/specs/build-and-release.md): package content, command modes, CI and tagged publication.
+- [Architecture and initialization lifecycle](../docs/specs/architecture-and-lifecycle.md): state publication, settings write leases and operation snapshots.
+- [Settings and model policy](../docs/specs/settings-and-model-policy.md): schema interpretation, normalization, format migration, removal of obsolete proxy fields and time-dependent defaults.
+- [Formal TTS and credit](../docs/specs/tts-and-credit.md): entry preflight, replacement, cancellation and account activity.
+- [Native streaming session](../docs/specs/streaming-session.md), [text preparation](../docs/specs/streaming-text.md) and [incremental playback](../docs/specs/streaming-playback.md): protocol, ownership, resource bounds and output completion.
+- [Voice browsing and preview](../docs/specs/voice-browsing-and-preview.md) covers search windows, magnifier lookup versus tick Apply/cross Clear, local Likes, selected/browse-card state, metadata, sample URLs and covers. Tick/cross state synchronizes by Voice ID across the selected card, Search, By ID and Favorites. A matching cross clears selection independently of Likes. Input Paste controls sit inside the right edge without overlapping text. [DD-054](../docs/adr/current/DD-054.md) records the storage and ownership decisions for ordered IDs, public display snapshots and live metadata. Regressions cover [favorite state](../tests/STranslate.Plugin.Tts.FishAudio.Tests/Suites/Voice/FavoriteVoicesSuite.cs), [ID storage and metadata cache](../tests/STranslate.Plugin.Tts.FishAudio.Tests/Suites/Voice/FavoriteStorageCacheSuite.cs), [settings integration](../tests/STranslate.Plugin.Tts.FishAudio.Tests/Suites/Voice/FavoriteSettingsIntegrationSuite.cs) and [settings layout](../tests/STranslate.Plugin.Tts.FishAudio.Tests/Suites/Settings/SettingsLayoutSuite.cs). Clearing shared covers preserves IDs and metadata.
+- [Build and release](../docs/specs/build-and-release.md): package content, command modes, CI and tagged publication.
 
-Use the [ADR register](docs/adr/README.md) for rationale and current/history relationships. Historical decisions explain replaced behavior; they are not instructions to restore it.
+Use the [ADR register](../docs/adr/README.md) for rationale and current/history relationships. Historical decisions explain replaced behavior; they are not instructions to restore it.
 
 ## Maintenance policies
 
@@ -23,15 +23,15 @@ Apply the canonical policies rather than copying their rules into a new contribu
 
 | Policy | Use it for |
 |---|---|
-| [C# maintenance](docs/policies/csharp.md) | Ownership, cancellation, concurrency, settings I/O, localization and diagnostics. |
-| [Documentation](docs/policies/documentation.md) | Document roles, language, links, ADR amendments and historical releases. |
-| [Verification](docs/policies/verification.md) | Meaningful tests, final-state checks and distributable dependencies. |
-| [Versions and releases](docs/policies/releases.md) | Published stable baseline, net changelog categories, release notes and guarded tag publication. |
-| [Repository governance](docs/policies/repository-governance.md) | Conventional subjects, PRs, squash references, real required checks and main rules. |
-| [Streaming verification](docs/policies/streaming-validation.md) | Framing, decoding, backpressure, startup, drain and failure cleanup. |
-| [API evidence and zero-cost testing](docs/policies/api-evidence.md) | Live-run authorization, exact free-model guards, redaction and measured boundaries. |
+| [C# maintenance](../docs/policies/csharp.md) | Ownership, cancellation, concurrency, settings I/O, localization and diagnostics. |
+| [Documentation](../docs/policies/documentation.md) | Document roles, language, links, ADR amendments and historical releases. |
+| [Verification](../docs/policies/verification.md) | Meaningful tests, final-state checks and distributable dependencies. |
+| [Versions and releases](../docs/policies/releases.md) | Published stable baseline, net changelog categories, release notes and guarded tag publication. |
+| [Repository governance](../docs/policies/repository-governance.md) | Conventional subjects, PRs, squash references, real required checks and main rules. |
+| [Streaming verification](../docs/policies/streaming-validation.md) | Framing, decoding, backpressure, startup, drain and failure cleanup. |
+| [API evidence and zero-cost testing](../docs/policies/api-evidence.md) | Live-run authorization, exact free-model guards, redaction and measured boundaries. |
 
-Provider contracts belong in [API references](docs/references/README.md); actual observations belong in the [evidence index](docs/evidences/README.md). A provider capability, passing offline scenario and physical audio measurement support different conclusions. The [probe guide](tools/FishAudioProbe/README.md) documents the evidence tool; ordinary development does not require a credential or live synthesis.
+Provider contracts belong in [API references](../docs/references/README.md); actual observations belong in the [evidence index](../docs/evidences/README.md). A provider capability, passing offline scenario and physical audio measurement support different conclusions. The [probe guide](../tools/FishAudioProbe/README.md) documents the evidence tool; ordinary development does not require a credential or live synthesis.
 
 ## Prepare and build
 
@@ -41,7 +41,7 @@ Clone the repository with Git for Windows. Install PowerShell (`pwsh`) separatel
 
 Install [mise](https://mise.jdx.dev/installing-mise.html) **2026.12.6 or later** with `winget install jdx.mise` or `scoop install mise`. Check `mise --version` in a new terminal. For an older version, use the same package manager to run `winget upgrade jdx.mise` or `scoop update mise`.
 
-Review [mise.toml](mise.toml) and [global.json](global.json) before trusting the checkout. Then prepare the environment with one command.
+Review [mise.toml](../mise.toml) and [global.json](../global.json) before trusting the checkout. Then prepare the environment with one command.
 
 ```powershell
 mise run setup
@@ -66,7 +66,7 @@ If setup or the first build fails, check the reported step.
 
 ### Build directly
 
-For a manual setup, install the exact SDK from `global.json` and run the commands below in `pwsh`. The distributable version is declared in [plugin.json](STranslate.Plugin.Tts.FishAudio/plugin.json). The `STranslate.Plugin` SDK dependency version is separate.
+For a manual setup, install the exact SDK from `global.json` and run the commands below in `pwsh`. The distributable version is declared in [plugin.json](../STranslate.Plugin.Tts.FishAudio/plugin.json). The `STranslate.Plugin` SDK dependency version is separate.
 
 For ordinary local pre-push verification, build and inspect the current package and run affected regression groups:
 
@@ -97,7 +97,7 @@ For local iteration:
 .\build.ps1 -CleanOnly
 ```
 
-The regression project uses an explicit [catalog](tests/STranslate.Plugin.Tts.FishAudio.Tests/Runner/RegressionCatalog.cs), not framework test discovery. Register meaningful new scenarios there with a stable logical group/case ID and an execution partition. Use `dotnet run --project tests/STranslate.Plugin.Tts.FishAudio.Tests -c Release -- --list` to inspect metadata without constructing fixtures. Keep same-owner lifecycle sequences intact. Normal tests use fakes and local fixtures and should remain deterministic and offline. For probe changes, run its documented offline self-tests. See the verification policies for device/host acceptance, final-state reruns and package runtime checks.
+The regression project uses an explicit [catalog](../tests/STranslate.Plugin.Tts.FishAudio.Tests/Runner/RegressionCatalog.cs), not framework test discovery. Register meaningful new scenarios there with a stable logical group/case ID and an execution partition. Use `dotnet run --project tests/STranslate.Plugin.Tts.FishAudio.Tests -c Release -- --list` to inspect metadata without constructing fixtures. Keep same-owner lifecycle sequences intact. Normal tests use fakes and local fixtures and should remain deterministic and offline. For probe changes, run its documented offline self-tests. See the verification policies for device/host acceptance, final-state reruns and package runtime checks.
 
 ## Make a focused change
 
@@ -119,8 +119,8 @@ Sanitize diagnostics before posting. Do not include API Keys, Authorization head
 
 ## Submit a pull request
 
-Open a focused PR against main using the [PR template](.github/PULL_REQUEST_TEMPLATE.md) and link the issue when one exists. Explain the concrete problem, resulting behavior, compatibility implications and relevant validation. Include commands/results, what file state they cover, and any skipped host/device/live checks. Keep the PR's own number out of its title; the final squash subject retains `(#PR-number)`, including when explicitly supplied through a CLI. Screenshots are useful for a rendered UI change when they show the changed behavior and contain no secrets; they are not required for unrelated code changes.
+Open a focused PR against main using the [PR template](PULL_REQUEST_TEMPLATE.md) and link the issue when one exists. Explain the concrete problem, resulting behavior, compatibility implications and relevant validation. Include commands/results, what file state they cover, and any skipped host/device/live checks. Keep the PR's own number out of its title; the final squash subject retains `(#PR-number)`, including when explicitly supplied through a CLI. Screenshots are useful for a rendered UI change when they show the changed behavior and contain no secrets; they are not required for unrelated code changes.
 
 Run affected checks after the final code, resource, documentation and changelog edits. Keep generated packages, build intermediates, credentials and local runtime artifacts out of the commit. Respond to review with evidence; update the PR description if its final scope changes. The standard PR/main validation workflow verifies builds and tests; tagged release publication is a separate maintainer action.
 
-Contributions are under the repository's [MIT license](LICENSE).
+Contributions are under the repository's [MIT license](../LICENSE).

@@ -24,4 +24,4 @@ Use meaningful behavior/compatibility regressions at fake network, clock, storag
 | Creating/editing a PR or preparing its squash message | [PR template](.github/PULL_REQUEST_TEMPLATE.md) and [repository governance](docs/policies/repository-governance.md). |
 | Changing workflow checks, branch protections or rulesets | [Repository governance](docs/policies/repository-governance.md); verify actual successful check contexts before requiring them. |
 
-For the human setup/contribution path, use [CONTRIBUTING](CONTRIBUTING.md). Specs describe current implementation; references describe provider contracts; dated evidence describes observations; current/history ADRs explain active/replaced decisions. Follow those owners instead of copying their procedures into this entry.
+For the human setup/contribution path, use [CONTRIBUTING](.github/CONTRIBUTING.md). Specs describe current implementation; references describe provider contracts; dated evidence describes observations; current/history ADRs explain active/replaced decisions. Follow those owners instead of copying their procedures into this entry.

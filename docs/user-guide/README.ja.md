@@ -1,6 +1,6 @@
 # Fish Audio TTS ユーザーガイド
 
-[概要へ戻る](../../README.ja.md) · [简体中文](README.md) · [繁體中文](README.zh-TW.md) · [English](README.en.md) · **日本語** · [한국어](README.ko.md)
+[概要へ戻る](../../.github/README.ja.md) · [简体中文](README.md) · [繁體中文](README.zh-TW.md) · [English](README.en.md) · **日本語** · [한국어](README.ko.md)
 
 [使い始める](#installation) · [ボイスを選ぶ・管理する](#voices) · [モデルと料金](#playback-and-cost) · [読み上げを調整する](#configuration) · [形式と接続](#audio-formats) · [問題を解決する](#troubleshooting)
 
@@ -183,4 +183,4 @@ v1.1.2 以前からアップグレードすると、MP3 と有効なビットレ
 - 古い Top P の 0 は 0.05 になります。Temperature の 0 は有効で、設定の初期化は不要です。
 - キャッシュ削除はカバー画像だけを消し、選択といいねしたボイスは残します。後の画像再取得は正常です。
 
-一時的な接続障害で設定やいいねしたボイスを消す必要はありません。解決しない場合は [Issues](https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio/issues) にプラグイン／ホスト／Windows 版、再現手順、モデル、形式、接続条件、機密情報を除いたエラーを記載します。API Key、署名 URL 全文、プロキシのパスワード、私的な文章は送らないでください。開発・貢献は [CONTRIBUTING](../../CONTRIBUTING.md)へ。
+一時的な接続障害で設定やいいねしたボイスを消す必要はありません。解決しない場合は [Issues](https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio/issues) にプラグイン／ホスト／Windows 版、再現手順、モデル、形式、接続条件、機密情報を除いたエラーを記載します。API Key、署名 URL 全文、プロキシのパスワード、私的な文章は送らないでください。開発・貢献は [CONTRIBUTING](../../.github/CONTRIBUTING.md)へ。

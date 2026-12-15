@@ -285,10 +285,10 @@ internal static class RepositoryContractSuite
         foreach (var relativePath in new[]
                  {
                      "README.md",
-                     "README.en.md",
-                     "README.zh-TW.md",
-                     "README.ja.md",
-                     "README.ko.md",
+                     ".github/README.en.md",
+                     ".github/README.zh-TW.md",
+                     ".github/README.ja.md",
+                     ".github/README.ko.md",
                  })
         {
             var readme = File.ReadAllText(FindRepoFile(relativePath));
@@ -309,7 +309,7 @@ internal static class RepositoryContractSuite
         foreach (var relativePath in new[]
                  {
                      "README.md",
-                     "README.zh-TW.md",
+                     ".github/README.zh-TW.md",
                  })
         {
             var readme = File.ReadAllText(FindRepoFile(relativePath));

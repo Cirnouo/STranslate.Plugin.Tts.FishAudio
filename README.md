@@ -9,7 +9,7 @@
     <img alt=".NET" src="https://img.shields.io/badge/.NET-10.0-512bd4?style=flat-square" />
     <img alt="WPF" src="https://img.shields.io/badge/WPF-Plugin-blue?style=flat-square" />
   </p>
-  <p><b>简体中文</b> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.en.md">English</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a></p>
+  <p><b>简体中文</b> · <a href=".github/README.zh-TW.md">繁體中文</a> · <a href=".github/README.en.md">English</a> · <a href=".github/README.ja.md">日本語</a> · <a href=".github/README.ko.md">한국어</a></p>
 </div>
 
 > [!WARNING]
@@ -91,7 +91,7 @@ A: 不会。清理缓存只删除声音封面图片缓存；声音 ID 和已选�
 
 ## 开发
 
-请先阅读[开发与贡献指南](CONTRIBUTING.md)，了解环境准备、必读文档、构建测试和提交要求。
+请先阅读[开发与贡献指南](.github/CONTRIBUTING.md)，了解环境准备、必读文档、构建测试和提交要求。
 
 快速验证：在 Windows 上使用 .NET 10 SDK 执行：
 
@@ -103,7 +103,7 @@ A: 不会。清理缓存只删除声音封面图片缓存；声音 ID 和已选�
 
 ## 反馈与贡献
 
-[提交问题与建议](https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio/issues) · [更新日志](CHANGELOG.md) · [参与贡献](CONTRIBUTING.md)
+[提交问题与建议](https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio/issues) · [更新日志](CHANGELOG.md) · [参与贡献](.github/CONTRIBUTING.md)
 
 ## 许可证
 

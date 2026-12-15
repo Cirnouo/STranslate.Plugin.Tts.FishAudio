@@ -1,6 +1,6 @@
 # Fish Audio TTS 사용자 가이드
 
-[개요로 돌아가기](../../README.ko.md) · [简体中文](README.md) · [繁體中文](README.zh-TW.md) · [English](README.en.md) · [日本語](README.ja.md) · **한국어**
+[개요로 돌아가기](../../.github/README.ko.md) · [简体中文](README.md) · [繁體中文](README.zh-TW.md) · [English](README.en.md) · [日本語](README.ja.md) · **한국어**
 
 [시작하기](#installation) · [보이스 선택과 관리](#voices) · [모델과 비용](#playback-and-cost) · [읽기 조절](#configuration) · [형식과 네트워크](#audio-formats) · [문제 해결](#troubleshooting)
 
@@ -183,4 +183,4 @@ v1.1.2 이하에서 업그레이드하면 MP3와 유효한 비트레이트 설�
 - 이전 Top P의 0은 0.05가 됩니다. Temperature의 0은 유효하며 설정을 초기화할 필요는 없습니다.
 - **캐시 지우기**는 표지만 지우고 선택과 좋아요한 보이스는 남깁니다. 이후 표지가 다시 다운로드되는 것은 정상입니다.
 
-일시적 연결 문제 때문에 설정이나 좋아요한 보이스를 지울 필요는 없습니다. 해결되지 않으면 [Issues](https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio/issues)에 플러그인/호스트/Windows 버전, 재현 단계, 모델, 형식, 연결 조건과 민감 정보를 뺀 오류를 적어 주세요. API Key, 전체 서명 URL, 프록시 암호나 개인 텍스트는 올리지 마세요. 개발과 기여는 [CONTRIBUTING](../../CONTRIBUTING.md)를 참고하세요.
+일시적 연결 문제 때문에 설정이나 좋아요한 보이스를 지울 필요는 없습니다. 해결되지 않으면 [Issues](https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio/issues)에 플러그인/호스트/Windows 버전, 재현 단계, 모델, 형식, 연결 조건과 민감 정보를 뺀 오류를 적어 주세요. API Key, 전체 서명 URL, 프록시 암호나 개인 텍스트는 올리지 마세요. 개발과 기여는 [CONTRIBUTING](../../.github/CONTRIBUTING.md)를 참고하세요.

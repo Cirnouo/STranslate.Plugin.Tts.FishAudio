@@ -1,6 +1,6 @@
 # Fish Audio TTS 使用指南
 
-[返回概覽](../../README.zh-TW.md) · [简体中文](README.md) · **繁體中文** · [English](README.en.md) · [日本語](README.ja.md) · [한국어](README.ko.md)
+[返回概覽](../../.github/README.zh-TW.md) · [简体中文](README.md) · **繁體中文** · [English](README.en.md) · [日本語](README.ja.md) · [한국어](README.ko.md)
 
 [開始使用](#installation) · [選擇與管理聲音](#voices) · [模型與費用](#playback-and-cost) · [調整朗讀](#configuration) · [格式與網路](#audio-formats) · [問題排解](#troubleshooting)
 
@@ -185,4 +185,4 @@ S1 目前仍可選。Fish Audio 將於 2026-12-31 退役 S1，此後指定 S1 �
 - 舊 Top P 的 0 會調整至 0.05；Temperature 的 0 仍有效，不需重設設定。
 - **清理快取** 只刪封面圖片，保留聲音選擇與喜歡的聲音；之後封面重新下載是正常現象。
 
-暫時網路故障不需刪除設定或喜歡清單。仍無法解決時，到 [Issues](https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio/issues) 提供外掛／宿主／Windows 版本、重現步驟、模型、格式、網路條件及去識別化錯誤。不要上傳 API Key、完整簽名 URL、代理密碼或私人文字。開發與貢獻見 [CONTRIBUTING](../../CONTRIBUTING.md)。
+暫時網路故障不需刪除設定或喜歡清單。仍無法解決時，到 [Issues](https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio/issues) 提供外掛／宿主／Windows 版本、重現步驟、模型、格式、網路條件及去識別化錯誤。不要上傳 API Key、完整簽名 URL、代理密碼或私人文字。開發與貢獻見 [CONTRIBUTING](../../.github/CONTRIBUTING.md)。
