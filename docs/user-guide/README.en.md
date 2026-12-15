@@ -109,7 +109,7 @@ Click the slider track or drag the thumb to adjust a value. For finer control, f
 | Option | Default and use |
 |---|---|
 | Normalize Loudness | On. Shown only for `s2.1-pro` and `s2-pro`. Other models hide it while keeping the value; returning restores it. |
-| Latency | Quality First by default. Balanced is also available. Low Latency is available for models other than `s3-pro-free`. |
+| Latency Mode | Choose Quality First (default) or Balanced. Low Latency works on every model except `s3-pro-free`, which temporarily uses Quality First instead. Switch back without changing the setting to restore Low Latency. |
 | Text Normalization | Off; can turn numbers, units and similar content into more readable text. |
 | Context Conditioning | On; uses earlier content within this synthesis for consistency, not audio from previous readings. |
 
