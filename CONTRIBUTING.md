@@ -1,6 +1,6 @@
 # Development and contributions
 
-This is the developer entry point for Fish Audio TTS for STranslate. For installation and configuration, use the [user overview](README.md) and [user guide](docs/user-guide/README.en.md). This project targets Windows/WPF and .NET 10, uses STranslate.Plugin 1.0.15, and maintains the public plugin identity, settings compatibility and localized UI contracts.
+Start with [Prepare and build](#prepare-and-build) to set up the Windows development environment for Fish Audio TTS for STranslate. For installation and configuration, use the [user overview](README.md) and [user guide](docs/user-guide/README.en.md). This project targets Windows/WPF and .NET 10, uses STranslate.Plugin 1.0.15, and maintains the public plugin identity, settings compatibility and localized UI contracts.
 
 The root [AGENTS.md](AGENTS.md) supplies common repository boundaries and a conditional reading map. Follow the canonical owners below for the operation at hand instead of loading or copying every policy into each task.
 
@@ -35,7 +35,40 @@ Provider contracts belong in [API references](docs/references/README.md); actual
 
 ## Prepare and build
 
-Use Windows, the .NET 10 SDK and PowerShell. Clone the repository, create a focused branch from current main, and inspect existing changes before editing. The distributable version is declared in [plugin.json](STranslate.Plugin.Tts.FishAudio/plugin.json); the `STranslate.Plugin` SDK dependency version is separate.
+Clone the repository with Git for Windows. Use Windows PowerShell (`powershell.exe`) or PowerShell 7 to run the following commands from the repository root. Create a focused branch from current main and inspect existing changes before editing.
+
+### Set up with mise
+
+Install [mise](https://mise.jdx.dev/installing-mise.html) **2026.12.6 or later** with `winget install jdx.mise` or `scoop install mise`. Check `mise --version` in a new terminal. For an older version, use the same package manager to run `winget upgrade jdx.mise` or `scoop update mise`.
+
+Review [mise.toml](mise.toml), the [PowerShell selection script](tools/Invoke-DevPowerShell.ps1), [global.json](global.json) and [mise.lock](mise.lock) before trusting the checkout. Then prepare the environment with one command.
+
+```powershell
+mise run setup
+```
+
+Setup installs the exact SDK from `global.json`, checks the Windows Desktop Runtime and restores NuGet dependencies for the plugin, regression runner, API probe and release tool. It stops before building or running tests. Allow access to Microsoft downloads and your NuGet feeds. No Fish Audio key or audio device is needed.
+
+All four tasks use the first local `pwsh.exe` on PATH, regardless of version. If it is missing, mise downloads PowerShell from GitHub Releases using the lockfile. Keep Windows PowerShell (`powershell.exe`) available for setup and regressions.
+
+| Command | When to use it |
+|---|---|
+| `mise run build` | Build and inspect a Debug package after setup. |
+| `mise run check` | Check a changed branch before pushing. With no changes from `origin/main`, the runner rejects an empty selection. |
+| `mise run test` | Run the full Release verification and clean intermediates. |
+
+These tasks work without shell activation. For custom build options, use `mise run build -- -Release -Test -TestGroup repository`.
+
+If setup or the first build fails, check the reported step.
+
+- If mise requires explicit trust, review the checkout and run `mise trust`. If automatic installation is disabled, run `mise install` for the SDK. When `pwsh.exe` is also missing, use `mise install --include-task-tools` instead.
+- For download errors, check access to the failing source and retry `mise run setup`.
+- For SDK selection errors, compare `mise exec -- dotnet --list-sdks` and `mise exec -- dotnet --version` with `global.json` and check `DOTNET_ROOT`.
+- If PowerShell blocks `build.ps1`, inspect `Get-ExecutionPolicy -List` in the affected shell and follow your organization's script policy.
+
+### Build directly
+
+For a manual setup, install the exact SDK from `global.json` and keep Git, Windows PowerShell (`powershell.exe`) and PowerShell (`pwsh`) on PATH for regressions. Run the commands below in `pwsh` with that SDK available. The distributable version is declared in [plugin.json](STranslate.Plugin.Tts.FishAudio/plugin.json). The `STranslate.Plugin` SDK dependency version is separate.
 
 For ordinary local pre-push verification, build and inspect the current package and run affected regression groups:
 
