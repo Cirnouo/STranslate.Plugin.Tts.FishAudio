@@ -34,7 +34,7 @@ internal static class SettingsInputInteractionSuite
 
     internal static IReadOnlyList<(string Id, Func<Task> Run)> CreateCases(string? group = null)
     {
-        if (group is not (null or "tabs" or "baseline" or "wheel" or "tooltip" or "precision" or "favorites" or "copy" or "fold-focus" or "zero" or "hover" or "point")) throw new ArgumentException("Unknown settings input test group", nameof(group));
+        if (group is not (null or "tabs" or "baseline" or "wheel" or "tooltip" or "precision" or "favorites" or "copy" or "fold-focus" or "zero" or "point")) throw new ArgumentException("Unknown settings input test group", nameof(group));
         var cases = new List<(string Id, Func<Task> Run)>();
         if (group is null or "point")
             foreach (var field in new[] {
@@ -56,30 +56,16 @@ internal static class SettingsInputInteractionSuite
                 cases.Add(($"input.settings/native/tabs/{language}/{(dark ? "dark" : "light")}", () => RunOnStaThreadAsync(() => SelectedTabsKeepAccentThroughNativeStates(language, dark))));
         if (group is null or "baseline")
             cases.Add(("input.settings/native/by-id-text-geometry", () => RunOnStaThreadAsync(ByIdUsesUnchangedSearchTextGeometry)));
-        if (group is null or "wheel" or "hover")
-            foreach (var property in new[] { "Speed", "Volume", "Temperature", "TopP" })
-                cases.Add(($"input.settings/native/continuous-hover/{property.ToLowerInvariant()}", () => RunOnStaThreadAsync(() => NumericWheelRequiresContinuousHover(property))));
-        if (group is null or "wheel" or "hover")
-            cases.Add(("input.settings/native/hover-rearms-over-target", () => RunOnStaThreadAsync(NumericHoverRearmsWhenPointerRemainsOverTarget)));
         if (group is null or "wheel")
             foreach (var property in new[] { "Speed", "Volume", "Temperature", "TopP" })
-                cases.Add(($"input.settings/native/resting-wheel/{property.ToLowerInvariant()}", () => RunOnStaThreadAsync(() => RestingNumericWheelEditsWithoutScrolling(property))));
-        if (group is null or "wheel")
-            foreach (var field in new[]
-            {
-                ("Speed", 1d, 1.01, .99, .5, 2d, 1.99, .51, .01),
-                ("Volume", 0d, .01, -.01, -10d, 10d, 9.99, -9.99, .01),
-                ("Temperature", .7, .71, .69, 0d, 1d, .99, .01, .01),
-                ("TopP", .7, .71, .69, .05, 1d, .99, .06, .01),
-            })
-                cases.Add(($"input.settings/native/slider-wheel/{field.Item1.ToLowerInvariant()}", () => RunOnStaThreadAsync(() => SliderWheelEditsWithoutScrolling(field))));
+                cases.Add(($"input.settings/native/slider-wheel/{property.ToLowerInvariant()}", () => RunOnStaThreadAsync(() => WheelScrollsPageOverNumericRow(property))));
         if (group is null or "wheel" or "tooltip")
             foreach (var culture in new[] { "en-US", "de-DE", "ru-RU", "tr-TR" })
             foreach (var field in new[] { "Speed", "Volume", "Temperature", "TopP" })
                 cases.Add(($"input.settings/native/native-tooltip/{culture.ToLowerInvariant()}/{field.ToLowerInvariant()}",
-                    () => ObserveNativeToolTipActionAsync($"{culture}/{field}", stage => SliderWheelUsesNativeValueToolTipAsync(culture, field, stage))));
+                    () => ObserveNativeToolTipActionAsync($"{culture}/{field}", stage => SliderDragUsesNativeValueToolTipAsync(culture, field, stage))));
         if (group is null or "wheel" or "tooltip")
-            cases.Add(("input.settings/native/tooltip-drag-template-ownership", () => RunOnStaThreadAsync(SliderWheelToolTipKeepsDragAndTemplateOwnershipAsync)));
+            cases.Add(("input.settings/native/tooltip-drag-template-ownership", () => RunOnStaThreadAsync(DragToolTipFollowsTemplateAndUnloadAsync)));
         if (group is null or "favorites")
             cases.Add(("input.settings/native/empty-favorites", () => RunOnStaThreadAsync(EmptyFavoritesStayVisibleOutsideCollapsedResults)));
         if (group is null or "copy")
@@ -107,7 +93,7 @@ internal static class SettingsInputInteractionSuite
         source.RootVisual = view;
         Layout(view, 600);
         var (property, minimum, maximum, requested) = field;
-        var slider = Logical(view).OfType<NumericSlider>().Single(item => BindingOperations.GetBinding(item, Slider.ValueProperty)?.Path.Path == property);
+        var (slider, display) = NumericDisplaySuite.Controls(view, property);
         var track = (Track)slider.Template.FindName("PART_Track", slider);
         var saves = storage.SaveCount;
         var x = track.Thumb.ActualWidth / 2 + (requested - minimum) / (maximum - minimum) * (track.ActualWidth - track.Thumb.ActualWidth);
@@ -120,6 +106,7 @@ internal static class SettingsInputInteractionSuite
         AssertEqual(true, Math.Abs(expected - slider.Value) < 1e-9, $"{property} must move to the clicked hundredth in one press");
         AssertEqual(expected, Math.Round((double)typeof(Settings).GetProperty(property)!.GetValue(settings)!, 2), $"{property} point-click must reach its bound persisted setting");
         AssertEqual(saves + 1, storage.SaveCount, $"{property} point-click must save exactly once");
+        AssertEqual(expected.ToString("F2"), display.Text, $"{property} label must follow the clicked hundredth");
         Layout(view, 600);
         foreach (var (pointX, bound, target) in new[] {
             (0d, minimum, track.DecreaseRepeatButton),
@@ -129,6 +116,7 @@ internal static class SettingsInputInteractionSuite
             saves = storage.SaveCount;
             TrackPress(source, track, new Point(pointX, track.ActualHeight / 2), target);
             AssertEqual(bound, slider.Value, $"{property} endpoint click must respect its existing bounds");
+            AssertEqual(bound.ToString("F2"), display.Text, $"{property} displays its full endpoint");
             AssertEqual(saves + 1, storage.SaveCount, $"{property} changed endpoint must save once");
             Layout(view, 600);
             TrackPress(source, track, new Point(pointX, track.ActualHeight / 2), target);
@@ -177,22 +165,19 @@ internal static class SettingsInputInteractionSuite
             var view = CreateView(vm);
             using var source = new HwndSource(new HwndSourceParameters("Fish Audio canonical volume zero fixture") { Width = 600, Height = 800, WindowStyle = 0, PositionX = -10000, PositionY = -10000 });
             source.RootVisual = view;
-            var slider = Logical(view).OfType<Slider>().Single(item => BindingOperations.GetBinding(item, Slider.ValueProperty)?.Path.Path == "Volume");
-            var editor = Logical(view).OfType<InlineNumericEditor>().Single(item => BindingOperations.GetBinding(item, InlineNumericEditor.ValueProperty)?.Path.Path == "Volume");
-            var display = (Button)editor.FindName("DisplayButton");
-            var input = (TextBox)editor.FindName("EditorBox");
+            var (slider, display) = NumericDisplaySuite.Controls(view, "Volume");
             var expected = CultureInfo.CurrentCulture.NumberFormat.NumberDecimalSeparator == "," ? "0,00" : "0.00";
             var failures = new List<string>();
             AssertEqual(.3, Logical(view).OfType<Slider>().Single(item => BindingOperations.GetBinding(item, Slider.ValueProperty)?.Path.Path == "Temperature").Value, "Precision initialization must preserve a valid fractional bound value");
             AssertEqual(.05, Logical(view).OfType<Slider>().Single(item => BindingOperations.GetBinding(item, Slider.ValueProperty)?.Path.Path == "TopP").Value, "Zero canonicalization must preserve the positive TopP floor during construction");
             void CheckZero(string route, ToolTip? toolTip = null)
             {
-                var values = new[] { slider.Value, editor.Value, vm.Volume, settings.Volume };
+                var values = new[] { slider.Value, vm.Volume, settings.Volume };
                 var bits = string.Join(", ", values.Select(value => $"{value:R}/0x{BitConverter.DoubleToInt64Bits(value):X16}"));
                 if (values.Any(value => BitConverter.DoubleToInt64Bits(value) != 0)
-                    || !Equals(expected, display.Content)
+                    || !Equals(expected, display.Text)
                     || (toolTip is not null && !Equals(expected, toolTip.Content)))
-                    failures.Add($"{route}: slider/editor/VM/settings {bits}; label={display.Content}; bubble={toolTip?.Content}");
+                    failures.Add($"{route}: slider/VM/settings {bits}; label={display.Text}; bubble={toolTip?.Content}");
             }
             foreach (var width in new[] { 400d, 600d })
             foreach (var initial in new[] { -.01, .01 })
@@ -201,8 +186,9 @@ internal static class SettingsInputInteractionSuite
                 var track = (Track)slider.Template.FindName("PART_Track", slider);
                 slider.SetCurrentValue(Slider.ValueProperty, initial);
                 var saves = storage.SaveCount;
-                Wheel(track.Thumb, initial < 0 ? 120 : -120);
-                CheckZero($"{width}/slider wheel from {initial}", (ToolTip)track.Thumb.ToolTip);
+                var command = initial < 0 ? Slider.IncreaseSmall : Slider.DecreaseSmall;
+                command.Execute(null, slider);
+                CheckZero($"{width}/keyboard from {initial}");
                 AssertEqual(saves + 1, storage.SaveCount, "Crossing to zero must save exactly once");
                 track.Thumb.RaiseEvent(new DragStartedEventArgs(0, 0) { RoutedEvent = Thumb.DragStartedEvent });
                 track.Thumb.RaiseEvent(new DragDeltaEventArgs(0, 0) { RoutedEvent = Thumb.DragDeltaEvent });
@@ -210,11 +196,7 @@ internal static class SettingsInputInteractionSuite
                 track.Thumb.RaiseEvent(new DragCompletedEventArgs(0, 0, false) { RoutedEvent = Thumb.DragCompletedEvent });
                 var loaded = JsonSerializer.Deserialize<Settings>(saved!)!;
                 SettingsStore.Load(CreateContext(settings: loaded), new DateTimeOffset(2026, 10, 23, 0, 0, 0, TimeSpan.Zero));
-                if (BitConverter.DoubleToInt64Bits(loaded.Volume) != 0) failures.Add("Wheel zero must survive canonical save/reload");
-                slider.RaiseEvent(new MouseEventArgs(Mouse.PrimaryDevice, 0) { RoutedEvent = Mouse.MouseLeaveEvent });
-                slider.SetCurrentValue(Slider.ValueProperty, initial);
-                Wheel(display, initial < 0 ? 120 : -120);
-                CheckZero($"{width}/numeric label wheel from {initial}");
+                if (BitConverter.DoubleToInt64Bits(loaded.Volume) != 0) failures.Add("Keyboard zero must survive canonical save/reload");
                 slider.SetCurrentValue(Slider.ValueProperty, initial);
                 Layout(view, width);
                 saves = storage.SaveCount;
@@ -224,11 +206,6 @@ internal static class SettingsInputInteractionSuite
                 CheckZero($"{width}/native drag from {initial}", (ToolTip)track.Thumb.ToolTip);
                 AssertEqual(saves + 1, storage.SaveCount, "A native drag to zero must persist one effective value");
                 track.Thumb.RaiseEvent(new DragCompletedEventArgs(0, 0, false) { RoutedEvent = Thumb.DragCompletedEvent });
-                slider.SetCurrentValue(Slider.ValueProperty, initial);
-                display.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                input.Text = CultureInfo.CurrentCulture.NumberFormat.NumberDecimalSeparator == "," ? "-0,00" : "-0.00";
-                editor.CommitEdit();
-                CheckZero($"{width}/direct entry from {initial}");
             }
             foreach (var initial in new[] { -.01, .01 })
             foreach (var target in new[] { -.001, .001, -1e-16, 1e-16 })
@@ -271,18 +248,14 @@ internal static class SettingsInputInteractionSuite
             vm.Volume = BitConverter.Int64BitsToDouble(long.MinValue);
             CheckZero("An equal signed-zero ViewModel write");
             AssertEqual(0, notifications.Count, "A signed-zero source no-op must not raise duplicate notifications");
-            display.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            input.Text = "-0.00";
-            editor.CommitEdit();
-            CheckZero("Invariant negative-zero entry while already at zero");
             var zeroTrack = (Track)slider.Template.FindName("PART_Track", slider);
             zeroTrack.Thumb.RaiseEvent(new DragStartedEventArgs(0, 0) { RoutedEvent = Thumb.DragStartedEvent });
-            CheckZero("Native drag after a negative-zero input commit", (ToolTip)zeroTrack.Thumb.ToolTip);
+            CheckZero("Native drag after a signed-zero source write", (ToolTip)zeroTrack.Thumb.ToolTip);
             zeroTrack.Thumb.RaiseEvent(new DragCompletedEventArgs(0, 0, false) { RoutedEvent = Thumb.DragCompletedEvent });
             AssertEqual(zeroSaves, storage.SaveCount, "Canonicalizing an already-zero value must not introduce a redundant save");
             vm.Volume = -.005;
             AssertEqual(-.005, vm.Volume, "The negative rounding midpoint must not be classified as zero");
-            AssertEqual(CultureInfo.CurrentCulture.NumberFormat.NumberDecimalSeparator == "," ? "-0,01" : "-0.01", display.Content, "The existing midpoint-away-from-zero display rule must remain intact");
+            AssertEqual(CultureInfo.CurrentCulture.NumberFormat.NumberDecimalSeparator == "," ? "-0,01" : "-0.01", display.Text, "The existing midpoint-away-from-zero display rule must remain intact");
             vm.Volume = 0d;
             slider.Minimum = .05;
             AssertEqual(.05, slider.Value, "Derived value coercion must retain native dynamic minimum clamping");
@@ -295,11 +268,12 @@ internal static class SettingsInputInteractionSuite
             slider.Maximum = 10;
             slider.SetCurrentValue(Slider.ValueProperty, -.02);
             var negativeTrack = (Track)slider.Template.FindName("PART_Track", slider);
-            Wheel(negativeTrack.Thumb, 120);
-            AssertEqual(-.01, slider.Value, "A real negative hundredth must remain negative");
-            AssertEqual(CultureInfo.CurrentCulture.NumberFormat.NumberDecimalSeparator == "," ? "-0,01" : "-0.01", display.Content, "Canonical zero must not erase real negative values");
-            AssertEqual(display.Content, ((ToolTip)negativeTrack.Thumb.ToolTip).Content, "Native bubble and label must retain matching negative hundredths");
-            slider.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent));
+            Slider.IncreaseSmall.Execute(null, slider);
+            AssertEqual(true, Math.Abs(-.01 - slider.Value) < 1e-9, "A real negative hundredth must remain negative");
+            AssertEqual(CultureInfo.CurrentCulture.NumberFormat.NumberDecimalSeparator == "," ? "-0,01" : "-0.01", display.Text, "Canonical zero must not erase real negative values");
+            negativeTrack.Thumb.RaiseEvent(new DragStartedEventArgs(0, 0) { RoutedEvent = Thumb.DragStartedEvent });
+            AssertEqual(display.Text, ((ToolTip)negativeTrack.Thumb.ToolTip).Content, "Native bubble and label must retain matching negative hundredths");
+            negativeTrack.Thumb.RaiseEvent(new DragCompletedEventArgs(0, 0, false) { RoutedEvent = Thumb.DragCompletedEvent });
             AssertEqual("", string.Join(Environment.NewLine, failures), "All zero-producing routes must publish positive zero with identical text");
         }
         finally { CultureInfo.CurrentCulture = previousCulture; }
@@ -476,388 +450,47 @@ internal static class SettingsInputInteractionSuite
         }
     }
 
-    // Removing dwell gating, swallowing early events, or retaining an old
-    // target's partial notch each breaks these real compiled routed controls.
-    private static void NumericWheelRequiresContinuousHover(string property)
+    private static void WheelScrollsPageOverNumericRow(string property)
     {
         var settings = new Settings { SelectedModel = "s2-pro" };
         var context = CreateContext(settings: settings);
         var storage = (ContextProxy)(object)context;
         using var vm = new SettingsViewModel(context, settings);
         var view = CreateView(vm);
-        Layout(view, 600);
         var page = new ScrollViewer { Content = view, Height = 180, CanContentScroll = false };
-        page.Measure(new Size(600, 180)); page.Arrange(new Rect(0, 0, 600, 180)); page.UpdateLayout();
-        var editor = Logical(view).OfType<InlineNumericEditor>().Single(item => BindingOperations.GetBinding(item, InlineNumericEditor.ValueProperty)?.Path.Path == property);
-        var slider = Logical(view).OfType<NumericSlider>().Single(item => BindingOperations.GetBinding(item, Slider.ValueProperty)?.Path.Path == property);
-        var display = (Button)editor.FindName("DisplayButton");
-        var input = (TextBox)editor.FindName("EditorBox");
-        var track = (Track)slider.Template.FindName("PART_Track", slider);
-        foreach (var target in new UIElement[] { slider, display })
-        {
-            var clock = HoverClockFor(target);
-            LeaveHover(target);
-            var initial = slider.Value;
-            var saves = storage.SaveCount;
-            page.ScrollToTop(); page.UpdateLayout();
-            RawWheel(target, -120); page.UpdateLayout();
-            AssertEqual(initial, slider.Value, "Before entering, wheel must not change the setting");
-            AssertEqual(saves, storage.SaveCount, "Before entering, wheel must not save");
-            AssertEqual(true, page.VerticalOffset > 0, "Before activation, the real ScrollViewer must move normally");
-            target.RaiseEvent(new MouseEventArgs(Mouse.PrimaryDevice, 0) { RoutedEvent = Mouse.MouseEnterEvent });
-            clock.Advance(349);
-            page.ScrollToTop(); page.UpdateLayout();
-            RawWheel(target, -60); page.UpdateLayout();
-            AssertEqual(initial, slider.Value, "At 349 ms, wheel must not change the value");
-            AssertEqual(true, page.VerticalOffset > 0, "At 349 ms ordinary scrolling remains available");
-            AssertEqual(false, track.Thumb.ToolTip is ToolTip { IsOpen: true }, "Unqualified input must not show a bubble");
-            clock.Advance(1);
-            var qualified = RawWheel(target, 60);
-            AssertEqual(true, qualified.Handled, "At exactly 350 ms, the target owns the routed event");
-            AssertEqual(initial, slider.Value, "An early half notch must not leak into the first qualified half notch");
-            AssertEqual(saves, storage.SaveCount, "A first qualified half notch must not save");
-            RawWheel(target, 60);
-            AssertEqual(Math.Round(initial + .01, 2), Math.Round(slider.Value, 2), "Qualified half notches apply exactly one hundredth");
-            AssertEqual(saves + 1, storage.SaveCount, "A qualified effective change saves exactly once");
-            if (target == slider) AssertEqual(true, track.Thumb.ToolTip is ToolTip { IsOpen: true }, "Qualified slider input uses the native value bubble");
-            slider.SetCurrentValue(Slider.ValueProperty, slider.Maximum);
-            saves = storage.SaveCount;
-            AssertEqual(true, RawWheel(target, 120).Handled, "A qualified bound still consumes the gesture");
-            AssertEqual(saves, storage.SaveCount, "A bound does not save redundantly");
-            slider.SetCurrentValue(Slider.ValueProperty, initial);
-            RawWheel(target, 60);
-            LeaveHover(target);
-            target.RaiseEvent(new MouseEventArgs(Mouse.PrimaryDevice, 0) { RoutedEvent = Mouse.MouseEnterEvent });
-            clock.Advance(349);
-            RawWheel(target, 60);
-            AssertEqual(initial, slider.Value, "Reentering requires a fresh continuous dwell");
-            clock.Advance(1);
-            RawWheel(target, 60);
-            AssertEqual(initial, slider.Value, "Leave/reenter discards the old partial notch");
-            LeaveHover(target);
-            // A template or unload invalidates both elapsed time and remainder.
-            foreach (var reset in new Action[] {
-                () => target.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent)),
-                () => { if (target == slider) slider.OnApplyTemplate(); else editor.OnApplyTemplate(); },
-            })
-            {
-                EstablishHover(target);
-                RawWheel(target, 60);
-                reset();
-                RawWheel(target, 60);
-                AssertEqual(initial, slider.Value, "Lifecycle reset must discard dwell and fine-wheel remainder");
-                EstablishHover(target);
-                RawWheel(target, 60);
-                AssertEqual(initial, slider.Value, "The first qualified half notch after lifecycle reset remains incomplete");
-                LeaveHover(target);
-            }
-        }
-        EstablishHover(display);
-        RawWheel(display, 60);
-        display.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        editor.CommitEdit();
-        var editingValue = slider.Value;
-        RawWheel(display, 60);
-        AssertEqual(editingValue, slider.Value, "Entering editing retires numeric-label dwell and remainder");
-        EstablishHover(display);
-        RawWheel(display, 60);
-        AssertEqual(editingValue, slider.Value, "Editing reset prevents old half notches from leaking");
-        LeaveHover(display);
-        // Moving between descendants stays inside one slider hover; moving
-        // between the slider and its label starts an independent dwell.
-        EstablishHover(slider);
-        RawWheel(track.Thumb, 60);
-        RawWheel(track.IncreaseRepeatButton, 60);
-        AssertEqual(Math.Round(editingValue + .01, 2), slider.Value, "Thumb and track descendants share one uninterrupted slider hover");
-        LeaveHover(slider);
-        display.RaiseEvent(new MouseEventArgs(Mouse.PrimaryDevice, 0) { RoutedEvent = Mouse.MouseEnterEvent });
-        var transferredValue = slider.Value;
-        RawWheel(display, 120);
-        AssertEqual(transferredValue, slider.Value, "Slider dwell cannot authorize a newly entered numeric label");
-        LeaveHover(display);
-        EstablishHover(display);
-        RawWheel(display, 60);
-        LeaveHover(display);
-        slider.RaiseEvent(new MouseEventArgs(Mouse.PrimaryDevice, 0) { RoutedEvent = Mouse.MouseEnterEvent });
-        RawWheel(slider, 60);
-        AssertEqual(transferredValue, slider.Value, "Label dwell and its half notch cannot authorize a newly entered slider");
-        HoverClockFor(slider).Advance(350);
-        RawWheel(slider, 60);
-        AssertEqual(transferredValue, slider.Value, "The first qualified slider half notch must remain independent of the label");
-        LeaveHover(slider);
-    }
-
-    private static void NumericHoverRearmsWhenPointerRemainsOverTarget()
-    {
-        var settings = new Settings { SelectedModel = "s2-pro", Speed = 1 };
-        using var vm = new SettingsViewModel(CreateContext(settings: settings), settings);
-        var view = CreateView(vm);
-        using var source = new HwndSource(new HwndSourceParameters("Fish Audio hover lifecycle theme-state fixture") { Width = 600, Height = 800, WindowStyle = 0, PositionX = -10000, PositionY = -10000 });
-        source.RootVisual = view;
-        Layout(view, 600);
-        var slider = Logical(view).OfType<NumericSlider>().First();
-        var editor = Logical(view).OfType<InlineNumericEditor>().First();
-        var display = (Button)editor.FindName("DisplayButton");
-        // This is an explicit WPF state fixture, not physical pointer evidence.
-        // Hold the real read-only mouse-over property true across lifecycle
-        // callbacks; do not raise MouseEnter to reauthorize after the reset.
-        foreach (var target in new UIElement[] { slider, display })
-        {
-            var clock = HoverClockFor(target);
-            SetMouseOverCache(target, true);
-            var resets = new List<Action> {
-                () => { if (target == slider) slider.OnApplyTemplate(); else { var template = display.Template; display.Template = null; display.Template = template; } },
-                () => { target.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent)); target.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent)); },
-            };
-            if (target == display) resets.Add(() => { display.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); editor.CommitEdit(); });
-            for (var resetIndex = 0; resetIndex < resets.Count; resetIndex++)
-            {
-                slider.SetCurrentValue(Slider.ValueProperty, 1d);
-                resets[resetIndex]();
-                Console.WriteLine($"[numeric-hover] {target.GetType().Name}/reset-{resetIndex}: mouseOver={target.IsMouseOver}, visible={target.IsVisible}.");
-                AssertEqual(1d, slider.Value, "Lifecycle rearming itself must not change the setting");
-                clock.Advance(349);
-                AssertEqual(false, RawWheel(target, 60).Handled, "A retained pointer must still wait a fresh 350ms after lifecycle reset");
-                clock.Advance(1);
-                AssertEqual(true, RawWheel(target, 60).Handled, "A retained pointer must rearm without a new MouseEnter");
-                AssertEqual(1d, slider.Value, "The early half notch cannot enter the fresh remainder");
-                RawWheel(target, 60);
-                AssertEqual(1.01, slider.Value, "A rearmed target must preserve ordinary fine wheel adjustment");
-            }
-            SetMouseOverCache(target, false);
-            LeaveHover(target);
-        }
-    }
-
-    private static void SetMouseOverCache(UIElement target, bool value)
-    {
-        // IsMouseOver reads WPF's cached CoreFlags bit, rather than the public
-        // dependency-property value. Model that retained native state without
-        // moving the user's pointer or manufacturing a new MouseEnter.
-        var writeFlag = typeof(UIElement).GetMethod("WriteFlag", BindingFlags.Instance | BindingFlags.NonPublic)!;
-        var mouseOver = Enum.Parse(writeFlag.GetParameters()[0].ParameterType, "IsMouseOverCache");
-        writeFlag.Invoke(target, [mouseOver, value]);
-        AssertEqual(value, target.IsMouseOver, "The explicit retained-pointer fixture must set the actual WPF mouse-over cache");
-    }
-
-    private static void RestingNumericWheelEditsWithoutScrolling(string property)
-    {
-        var settings = new Settings { SelectedModel = "s2-pro", Speed = 1, Volume = 0, Temperature = .7, TopP = .7 };
-        var context = CreateContext(settings: settings);
-        var storage = (ContextProxy)(object)context;
-        using var vm = new SettingsViewModel(context, settings);
-        var view = CreateView(vm);
-        var page = new Border { Child = view };
-        var pageWheels = 0;
-        page.MouseWheel += (_, _) => pageWheels++;
-        var editor = Logical(view).OfType<InlineNumericEditor>().Single(item => BindingOperations.GetBinding(item, InlineNumericEditor.ValueProperty)?.Path.Path == property);
-        var display = (Button)editor.FindName("DisplayButton");
-        var input = (TextBox)editor.FindName("EditorBox");
-        var unit = (TextBlock)editor.FindName("UnitText");
-        var slider = Logical(view).OfType<Slider>().Single(slider => BindingOperations.GetBinding(slider, Slider.ValueProperty)?.Path.Path == property);
-        var step = .01;
-        var initial = editor.Value;
+        var (slider, display) = NumericDisplaySuite.Controls(view, property);
+        var initial = slider.Value;
+        var saves = storage.SaveCount;
+        var bubbles = 0;
+        view.MouseWheel += (_, _) => bubbles++;
         foreach (var width in new[] { 400d, 600d })
         {
-            Layout(view, width);
-            var position = editor.TranslatePoint(new Point(), view);
-            var saves = storage.SaveCount;
-            var bubbles = pageWheels;
-            var label = Visuals(display).OfType<TextBlock>().Single();
-            var wheel = Wheel(label, 120);
-            AssertEqual(true, wheel.Handled, "A wheel over resting numeric text must be consumed before the settings page scrolls");
-            Near(initial + step, editor.Value, "A resting wheel notch must apply the display precision step rather than slider ticks");
-            Near(editor.Value, slider.Value, "Wheel edits must synchronize the real slider without tick re-snapping");
-            AssertEqual(saves + 1, storage.SaveCount, "An effective wheel notch must persist exactly once");
-            AssertEqual(bubbles, pageWheels, "The resting numeric wheel must not bubble to the settings page");
-            AssertEqual(position, editor.TranslatePoint(new Point(), view), "Wheel editing must preserve row geometry");
-            Wheel(display, -120);
-            Near(initial, editor.Value, "Reverse wheel direction must restore the previous value exactly");
-            saves = storage.SaveCount;
-            Wheel(display, 60);
-            Near(initial, editor.Value, "A partial high-resolution notch must accumulate without an early save");
-            AssertEqual(saves, storage.SaveCount, "A partial notch must not save an unchanged value");
-            Wheel(display, 60);
-            Near(initial + step, editor.Value, "Two high-resolution half notches must produce one precision step");
-            Wheel(display, -120);
-            editor.SetCurrentValue(InlineNumericEditor.ValueProperty, editor.Maximum);
-            saves = storage.SaveCount;
-            bubbles = pageWheels;
-            AssertEqual(true, Wheel(display, 120).Handled, "A wheel at the upper bound must still prevent page jumping");
-            Near(editor.Maximum, editor.Value, "Wheel edits must clamp at the upper bound");
-            AssertEqual(saves, storage.SaveCount, "A wheel at the bound must not persist a redundant value");
-            AssertEqual(bubbles, pageWheels, "A bound must not release the wheel into page scrolling");
-            Wheel(display, 60);
-            Wheel(display, -120);
-            Near(editor.Maximum - step, editor.Value, "An outward partial notch at the upper bound must not delay an inward notch");
-            editor.SetCurrentValue(InlineNumericEditor.ValueProperty, editor.Minimum);
-            AssertEqual(true, Wheel(display, -240).Handled, "Lower-bound notches must remain consumed");
-            Near(editor.Minimum, editor.Value, "Multiple notches must clamp at the lower bound");
-            editor.SetCurrentValue(InlineNumericEditor.ValueProperty, initial);
-            display.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            Layout(view, width);
-            AssertEqual(Visibility.Visible, input.Visibility, "The numeric text must still open its existing native editor");
-            var draft = input.Text;
-            saves = storage.SaveCount;
-            bubbles = pageWheels;
-            var editingWheel = Wheel(input, 120);
-            AssertEqual(false, editingWheel.Handled, "A wheel over the editing TextBox must not be consumed by numeric editing");
-            Near(initial, editor.Value, "An editing TextBox wheel must not change the committed value");
-            AssertEqual(draft, input.Text, "An editing TextBox wheel must preserve the active draft");
-            AssertEqual(saves, storage.SaveCount, "An editing wheel must not save");
-            AssertEqual(bubbles + 1, pageWheels, "An editing wheel must retain the ordinary page bubble path");
-            var contentHost = (UIElement)input.Template.FindName("PART_ContentHost", input);
-            var textView = Visuals(input).OfType<UIElement>().Single(element => element.GetType().Name == "TextBoxView");
-            foreach (var nativeTarget in new[] { contentHost, textView })
-            {
-                bubbles = pageWheels;
-                AssertEqual(false, Wheel(nativeTarget, 120).Handled, "A wheel from the actual native editing content must retain normal page scrolling");
-                AssertEqual(bubbles + 1, pageWheels, "The native editing content host must not swallow the page's wheel route");
-                Near(initial, editor.Value, "Wheel over actual native editing content must not adjust the numeric value");
-                AssertEqual(draft, input.Text, "Wheel over actual native editing content must preserve the draft");
-            }
-            editor.CommitEdit();
-            bubbles = pageWheels;
-            AssertEqual(false, Wheel(unit, 120).Handled, "Wheel over a separate unit must retain ordinary page scrolling");
-            AssertEqual(bubbles + 1, pageWheels, "The unit must not steal wheel scrolling from the page");
-            bubbles = pageWheels;
-            AssertEqual(false, Wheel(view, 120).Handled, "Wheel over the rest of a card must retain ordinary page scrolling");
-            AssertEqual(bubbles + 1, pageWheels, "Ordinary card space must retain the page bubble path");
-        }
-    }
-
-    // Missing preview ownership, using drag ticks, losing bindings or sharing
-    // partial notches across hover sessions each breaks an observable assertion.
-    private static void SliderWheelEditsWithoutScrolling((string Property, double Initial, double Increased, double Decreased, double Minimum, double Maximum, double BelowMaximum, double AboveMinimum, double Tick) field)
-    {
-        var settings = new Settings { SelectedModel = "s2-pro", Speed = 1, Volume = 0, Temperature = .7, TopP = .7 };
-        var context = CreateContext(settings: settings);
-        var storage = (ContextProxy)(object)context;
-        string? saved = null;
-        storage.SaveSettings = value => saved = JsonSerializer.Serialize(value);
-        using var vm = new SettingsViewModel(context, settings);
-        var view = CreateView(vm);
-        var page = new Border { Child = view };
-        var pageWheels = 0;
-        page.MouseWheel += (_, _) => pageWheels++;
-        var (property, initial, increased, decreased, minimum, maximum, belowMaximum, aboveMinimum, tick) = field;
-        var editor = Logical(view).OfType<InlineNumericEditor>().Single(item => BindingOperations.GetBinding(item, InlineNumericEditor.ValueProperty)?.Path.Path == property);
-        var slider = Logical(view).OfType<Slider>().Single(item => BindingOperations.GetBinding(item, Slider.ValueProperty)?.Path.Path == property);
-        var display = (Button)editor.FindName("DisplayButton");
-        var input = (TextBox)editor.FindName("EditorBox");
-        void AssertValue(double expected)
-        {
-            AssertEqual(expected, slider.Value, $"{property}: wheel must preserve precise slider values");
-            AssertEqual(expected, editor.Value, $"{property}: wheel must synchronize the numeric editor");
-            AssertEqual(expected, (double)typeof(SettingsViewModel).GetProperty(property)!.GetValue(vm)!, $"{property}: wheel must update the bound VM");
-            AssertEqual(expected, (double)typeof(Settings).GetProperty(property)!.GetValue(settings)!, $"{property}: wheel must update settings");
-        }
-        foreach (var width in new[] { 400d, 600d })
-        {
-            Layout(view, width);
-            slider.SetCurrentValue(Slider.ValueProperty, initial);
-            Slider.IncreaseSmall.Execute(null, slider);
-            AssertEqual(true, Math.Abs(slider.Value - increased) < .000001, "Native small-increment keyboard actions must agree with the fine slider step");
-            slider.SetCurrentValue(Slider.ValueProperty, initial);
+            Layout(page, width);
             var track = (Track)slider.Template.FindName("PART_Track", slider);
-            // Route from real template descendants, as a physical track or
-            // thumb hit does, rather than invoking a private handler.
-            var sources = new UIElement[] { track, Visuals(track.Thumb).OfType<UIElement>().Last(), Visuals(track.DecreaseRepeatButton).OfType<UIElement>().Last(), Visuals(track.IncreaseRepeatButton).OfType<UIElement>().Last() };
-            foreach (var source in sources)
+            var original = track.Thumb.ToolTip;
+            UIElement[] targets = [display, slider, track, Visuals(track.Thumb).OfType<UIElement>().Last(),
+                Visuals(track.DecreaseRepeatButton).OfType<UIElement>().Last(), Visuals(track.IncreaseRepeatButton).OfType<UIElement>().Last()];
+            foreach (var target in targets)
             {
-                slider.SetCurrentValue(Slider.ValueProperty, initial);
-                var saves = storage.SaveCount;
-                var bubbles = pageWheels;
-                AssertEqual(true, Wheel(source, 120).Handled, "Slider thumb/track preview must consume the wheel");
-                AssertValue(increased);
-                AssertEqual(saves + 1, storage.SaveCount, "An effective slider notch must persist exactly once");
-                AssertEqual(bubbles, pageWheels, "Slider wheel ownership must prevent page scrolling");
-                var loaded = JsonSerializer.Deserialize<Settings>(saved!)!;
-                SettingsStore.Load(CreateContext(settings: loaded), new DateTimeOffset(2026, 10, 23, 0, 0, 0, TimeSpan.Zero));
-                using (var reopened = new SettingsViewModel(CreateContext(settings: loaded), loaded))
-                    AssertEqual(increased, (double)typeof(SettingsViewModel).GetProperty(property)!.GetValue(reopened)!, "Off-tick slider wheel values must survive save and reload");
-                Wheel(source, -240);
-                AssertValue(decreased);
-                Wheel(source, 120);
-                AssertValue(initial);
-                saves = storage.SaveCount;
-                AssertEqual(true, Wheel(source, 60).Handled, "Incomplete slider notches must also prevent page scrolling");
-                AssertValue(initial);
-                AssertEqual(saves, storage.SaveCount, "A half notch must not persist an unchanged value");
-                Wheel(source, 60);
-                AssertValue(increased);
-                Wheel(source, -120);
-                Wheel(source, 60);
-                slider.RaiseEvent(new MouseEventArgs(Mouse.PrimaryDevice, 0) { RoutedEvent = Mouse.MouseLeaveEvent });
-                Wheel(source, 60);
-                AssertValue(initial);
-                Wheel(source, -60);
-                AssertValue(initial);
-                Wheel(source, -120);
-                AssertValue(decreased);
-                slider.SetCurrentValue(Slider.ValueProperty, maximum);
-                saves = storage.SaveCount;
-                AssertEqual(true, Wheel(source, 240).Handled, "Upper-bound slider notches must remain consumed");
-                Wheel(source, 60);
-                AssertValue(maximum);
-                AssertEqual(saves, storage.SaveCount, "Outward upper-bound input must not save");
-                Wheel(source, -120);
-                AssertValue(belowMaximum);
-                Wheel(source, int.MaxValue);
-                AssertValue(maximum);
-                slider.SetCurrentValue(Slider.ValueProperty, minimum);
-                saves = storage.SaveCount;
-                AssertEqual(true, Wheel(source, -240).Handled, "Lower-bound slider notches must remain consumed");
-                Wheel(source, -60);
-                AssertValue(minimum);
-                AssertEqual(saves, storage.SaveCount, "Outward lower-bound input must not save");
-                Wheel(source, 120);
-                AssertValue(aboveMinimum);
-                Wheel(source, int.MinValue);
-                AssertValue(minimum);
-                AssertEqual(bubbles, pageWheels, "Neither partial notches nor bounds may leak page movement");
+                target.RaiseEvent(new MouseEventArgs(Mouse.PrimaryDevice, 0) { RoutedEvent = Mouse.MouseEnterEvent });
+                foreach (var delta in new[] { -120, -60, -60, 120, 240 })
+                {
+                    page.ScrollToVerticalOffset(page.ScrollableHeight / 2);
+                    page.UpdateLayout();
+                    var offset = page.VerticalOffset;
+                    var before = bubbles;
+                    Wheel(target, delta);
+                    page.UpdateLayout();
+                    AssertEqual(before + 1, bubbles, $"{property} wheel reaches the page exactly once");
+                    AssertEqual(true, delta < 0 ? page.VerticalOffset > offset : page.VerticalOffset < offset,
+                        $"{property} full and partial wheel gestures scroll the surrounding ScrollViewer");
+                    AssertEqual(initial, slider.Value, $"{property} wheel preserves the slider value");
+                    AssertEqual(initial.ToString("F2"), display.Text, $"{property} wheel preserves the label");
+                    AssertEqual(original, track.Thumb.ToolTip, $"{property} wheel never replaces the thumb tooltip");
+                    AssertEqual(saves, storage.SaveCount, $"{property} wheel cannot save");
+                }
+                target.RaiseEvent(new MouseEventArgs(Mouse.PrimaryDevice, 0) { RoutedEvent = Mouse.MouseLeaveEvent });
             }
-            slider.SetCurrentValue(Slider.ValueProperty, initial);
-            display.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            input.Text = minimum.ToString(System.Globalization.CultureInfo.CurrentCulture);
-            var draftSaves = storage.SaveCount;
-            Wheel(track.Thumb, 120);
-            AssertValue(increased);
-            AssertEqual(Visibility.Collapsed, input.Visibility, "A slider wheel value supersedes an active stale draft");
-            editor.CommitEdit();
-            AssertValue(increased);
-            AssertEqual(draftSaves + 1, storage.SaveCount, "Later editor blur must not overwrite or re-save the slider value");
-            foreach (var bound in new[] { minimum, maximum })
-            {
-                slider.SetCurrentValue(Slider.ValueProperty, bound);
-                display.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                input.Text = initial.ToString(System.Globalization.CultureInfo.CurrentCulture);
-                var draft = input.Text;
-                draftSaves = storage.SaveCount;
-                var bubbles = pageWheels;
-                AssertEqual(true, Wheel(track.Thumb, bound == minimum ? -120 : 120).Handled, "An unchanged slider bound still owns the wheel during editing");
-                AssertValue(bound);
-                AssertEqual(Visibility.Visible, input.Visibility, "An unchanged bound creates no newer value to supersede an active draft");
-                AssertEqual(draft, input.Text, "An outward bound gesture must retain the draft until its ordinary completion");
-                AssertEqual(draftSaves, storage.SaveCount, "An unchanged bound must not save the draft");
-                AssertEqual(bubbles, pageWheels, "An unchanged bound must not scroll even during editing");
-                editor.CommitEdit();
-                AssertValue(initial);
-                AssertEqual(draftSaves + 1, storage.SaveCount, "The still-current valid draft retains its normal blur commit");
-            }
-            Wheel(display, 60);
-            Wheel(track.Thumb, 60);
-            AssertValue(initial);
-            Wheel(track.IncreaseRepeatButton, 60);
-            AssertValue(increased);
-            display.RaiseEvent(new MouseEventArgs(Mouse.PrimaryDevice, 0) { RoutedEvent = Mouse.MouseLeaveEvent });
-            slider.RaiseEvent(new MouseEventArgs(Mouse.PrimaryDevice, 0) { RoutedEvent = Mouse.MouseLeaveEvent });
-            slider.SetCurrentValue(Slider.ValueProperty, initial);
-            Wheel(display, 60);
-            AssertValue(initial);
-            display.RaiseEvent(new MouseEventArgs(Mouse.PrimaryDevice, 0) { RoutedEvent = Mouse.MouseLeaveEvent });
-            AssertEqual(tick, slider.TickFrequency, "Wheel and dragging must share hundredth steps");
-            AssertEqual(true, slider.IsSnapToTickEnabled, "Dragging must retain snapping");
         }
     }
 
@@ -1054,7 +687,7 @@ internal static class SettingsInputInteractionSuite
     private static Task BoundNativeToolTipObservation(Task observation, TimeProvider? timeProvider = null) =>
         RegressionDiagnostics.BoundAsync(observation, timeProvider);
 
-    private static async Task SliderWheelUsesNativeValueToolTipAsync(string culture, string field, Action<string> stage)
+    private static async Task SliderDragUsesNativeValueToolTipAsync(string culture, string field, Action<string> stage)
     {
         var previousCulture = CultureInfo.CurrentCulture;
         try
@@ -1078,7 +711,7 @@ internal static class SettingsInputInteractionSuite
             stage("attached Layout end");
             try
             {
-                var slider = Logical(view).OfType<Slider>().Single(item => BindingOperations.GetBinding(item, Slider.ValueProperty)?.Path.Path == field);
+                var (slider, display) = NumericDisplaySuite.Controls(view, field);
                 stage($"{field} native peer construction/add begin");
                 var nativePeer = new Slider();
                 var row = (Panel)slider.Parent;
@@ -1086,7 +719,7 @@ internal static class SettingsInputInteractionSuite
                 stage($"{field} native peer added; Layout begin");
                 Layout(view, 600);
                 stage($"{field} native peer Layout end");
-                AssertEqual(nativePeer.Template, slider.Template, "The wheel-capable slider must retain the same resolved native theme template as Slider");
+                AssertEqual(nativePeer.Template, slider.Template, "The numeric slider must retain the same resolved native theme template as Slider");
                 stage($"{field} native peer remove begin");
                 row.Children.Remove(nativePeer);
                 stage($"{field} native peer removed; Layout begin");
@@ -1098,80 +731,36 @@ internal static class SettingsInputInteractionSuite
                 var originalToolTip = new object();
                 thumb.ToolTip = originalToolTip;
                 var saves = storage.SaveCount;
-                Wheel(track.DecreaseRepeatButton, 60);
+                thumb.RaiseEvent(new DragStartedEventArgs(0, 0) { RoutedEvent = Thumb.DragStartedEvent });
                 var toolTip = thumb.ToolTip as ToolTip;
-                AssertNotNull(toolTip, "Wheel over the actual slider must show its native current-value tooltip");
-                AssertEqual(true, toolTip!.IsOpen, "A partial notch must display the current value immediately");
+                AssertNotNull(toolTip, "Native dragging must show the current slider value");
+                AssertEqual(true, toolTip!.IsOpen, "The native bubble opens at drag start");
                 AssertEqual(initial.ToString("N2", CultureInfo.CurrentCulture), toolTip.Content, "The tooltip must use two decimal places in the display culture");
                 AssertEqual(thumb, toolTip.PlacementTarget, "The value bubble must remain anchored to the actual thumb");
-                AssertEqual(PlacementMode.Custom, toolTip.Placement, "Wheel must use the same native placement as dragging");
-                AssertEqual(saves, storage.SaveCount, "Showing a value bubble must not save or re-snap a partial notch");
-                Wheel(thumb, 60);
-                AssertEqual((double)((decimal)initial + .01m), slider.Value, "Updating the bubble must not apply an additional native drag step");
-                AssertEqual(saves + 1, storage.SaveCount, "Refreshing the native tooltip must not duplicate a wheel save");
-                AssertEqual(slider.Value.ToString("N2", CultureInfo.CurrentCulture), toolTip.Content, "An open bubble must track the current wheel value");
-                stage($"{field} wheel bubble updated; Layout begin");
-                Layout(view, 600);
-                stage($"{field} bubble Layout end; wheel-to-drag begin");
-                var wheelTemplate = toolTip.Template;
-                var wheelPlacement = toolTip.CustomPopupPlacementCallback!(new Size(50, 20), new Size(12, 12), new Point());
-                thumb.RaiseEvent(new DragStartedEventArgs(0, 0) { RoutedEvent = Thumb.DragStartedEvent });
-                AssertEqual(toolTip, thumb.ToolTip, "Real dragging must reuse the native bubble rather than open a second one");
-                AssertEqual(wheelTemplate, toolTip.Template, "Dragging and wheel input must have exactly the same resolved appearance");
-                AssertEqual(wheelPlacement[0].Point, toolTip.CustomPopupPlacementCallback!(new Size(50, 20), new Size(12, 12), new Point())[0].Point, "The native wheel and drag popup anchors must agree");
-                Wheel(thumb, -120);
-                AssertEqual(initial, slider.Value, "Wheel during a real drag must adjust only once");
-                AssertEqual(initial.ToString("N2", CultureInfo.CurrentCulture), toolTip.Content, "Wheel during dragging must refresh the current native bubble");
-                slider.RaiseEvent(new MouseEventArgs(Mouse.PrimaryDevice, 0) { RoutedEvent = Mouse.MouseLeaveEvent });
-                AssertEqual(true, toolTip.IsOpen, "Leaving while dragging must retain native drag ownership");
-                thumb.RaiseEvent(new DragCompletedEventArgs(0, 0, false) { RoutedEvent = Thumb.DragCompletedEvent });
-                AssertEqual(false, toolTip.IsOpen, "Completing a real drag must close its native bubble");
-                AssertEqual(originalToolTip, thumb.ToolTip, "Wheel-to-drag transition must preserve the original thumb tooltip");
-                stage($"{field} wheel-to-drag leave/completion end; native drag begin");
+                AssertEqual(PlacementMode.Custom, toolTip.Placement, "Dragging retains native placement");
+                AssertEqual(saves, storage.SaveCount, "Starting a drag must not save");
+                stage($"{field} native bubble opened; drag begin");
                 var distance = .01 / (slider.Maximum - slider.Minimum) * (track.ActualWidth - thumb.ActualWidth);
-                thumb.RaiseEvent(new DragStartedEventArgs(0, 0) { RoutedEvent = Thumb.DragStartedEvent });
                 thumb.RaiseEvent(new DragDeltaEventArgs(distance, 0) { RoutedEvent = Thumb.DragDeltaEvent });
-                AssertEqual(true, Math.Abs(slider.Value - (double)((decimal)initial + .01m)) < .000001, "Actual native thumb dragging must allow one-hundredth increments");
+                var expected = (double)((decimal)initial + .01m);
+                AssertEqual(true, Math.Abs(slider.Value - expected) < 1e-9, "Actual native thumb dragging must allow one-hundredth increments");
+                AssertEqual(expected.ToString("F2"), display.Text, "The numeric label follows the drag immediately");
+                AssertEqual(display.Text, toolTip.Content, "The open bubble follows the same number as the display");
+                AssertEqual(saves + 1, storage.SaveCount, "A single drag increment saves once");
+                stage($"{field} bubble updated; Layout begin");
+                Layout(view, 600);
+                var current = slider.Value;
+                AssertEqual(false, Wheel(thumb, -120).Handled, "Wheel during dragging must still reach the page");
+                slider.RaiseEvent(new MouseEventArgs(Mouse.PrimaryDevice, 0) { RoutedEvent = Mouse.MouseLeaveEvent });
+                await Dispatcher.Yield(DispatcherPriority.ContextIdle);
+                AssertEqual(current, slider.Value, "A wheel event cannot move the thumb during a drag");
+                AssertEqual(true, toolTip.IsOpen, "Leaving while dragging retains the native bubble");
+                AssertEqual(display.Text, toolTip.Content, "The drag bubble keeps its current value");
                 thumb.RaiseEvent(new DragCompletedEventArgs(0, 0, false) { RoutedEvent = Thumb.DragCompletedEvent });
-                Wheel(thumb, -120);
-                AssertEqual(true, toolTip.IsOpen, "Wheel after dragging must reopen the same native bubble");
-                slider.RaiseEvent(new MouseEventArgs(Mouse.PrimaryDevice, 0) { RoutedEvent = Mouse.MouseLeaveEvent });
-                AssertEqual(false, toolTip.IsOpen, "Leaving the slider must close a wheel-owned bubble immediately");
-                AssertEqual(originalToolTip, thumb.ToolTip, "Leaving must restore the original thumb tooltip");
-                stage($"{field} native drag and wheel leave end; unload begin");
-                Wheel(thumb, 120);
-                slider.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent));
-                AssertEqual(false, toolTip.IsOpen, "Unloading must close an open wheel bubble");
-                AssertEqual(originalToolTip, thumb.ToolTip, "Unloading must restore the original tooltip");
-                stage($"{field} unload end; bound bubble begin");
-                slider.SetCurrentValue(Slider.ValueProperty, slider.Maximum);
-                saves = storage.SaveCount;
-                Wheel(track.IncreaseRepeatButton, 120);
-                AssertEqual(slider.Maximum.ToString("N2", CultureInfo.CurrentCulture), toolTip.Content, "An outward bound gesture must show the current bounded value");
-                AssertEqual(saves, storage.SaveCount, "Showing a bound tooltip must not save");
-                slider.RaiseEvent(new MouseEventArgs(Mouse.PrimaryDevice, 0) { RoutedEvent = Mouse.MouseLeaveEvent });
-                stage($"{field} bound bubble and leave complete");
-                if (field == "Speed")
-                {
-                    stage("idle bubble setup begin");
-                    var idleSlider = slider;
-                    var idleThumb = ((Track)idleSlider.Template.FindName("PART_Track", idleSlider)).Thumb;
-                    var idleOriginal = idleThumb.ToolTip;
-                    Wheel(idleThumb, 120);
-                    var idleToolTip = (ToolTip)idleThumb.ToolTip;
-                    AssertEqual(true, idleToolTip.IsOpen, "The idle lifecycle starts with a visible value bubble");
-                    var idle = Stopwatch.StartNew();
-                    stage("idle wait begin; original 2s loop and minimum 700ms assertion");
-                    while (idleToolTip.IsOpen && idle.Elapsed < TimeSpan.FromSeconds(2))
-                    {
-                        await Task.Delay(20);
-                        stage($"idle resume at {idle.ElapsedMilliseconds}ms; open={idleToolTip.IsOpen}");
-                    }
-                    stage($"idle wait end after {idle.ElapsedMilliseconds}ms");
-                    AssertEqual(false, idleToolTip.IsOpen, "A wheel-owned bubble must disappear after a bounded idle interval");
-                    AssertEqual(true, idle.Elapsed >= TimeSpan.FromMilliseconds(700), "The bubble must remain visible long enough to read the wheel value");
-                    AssertEqual(idleOriginal, idleThumb.ToolTip, "Idle close must restore the original tooltip");
-                }
+                AssertEqual(false, toolTip.IsOpen, "Completing a drag closes its native bubble");
+                AssertEqual(originalToolTip, thumb.ToolTip, "Drag completion restores the original thumb tooltip");
+                AssertEqual(saves + 1, storage.SaveCount, "Wheel and drag completion must not add a save");
+                stage($"{field} drag completed and tooltip restored");
             }
             finally { stage("source then viewmodel cleanup begin"); }
         }
@@ -1183,7 +772,7 @@ internal static class SettingsInputInteractionSuite
         }
     }
 
-    private static async Task SliderWheelToolTipKeepsDragAndTemplateOwnershipAsync()
+    private static async Task DragToolTipFollowsTemplateAndUnloadAsync()
     {
         var settings = new Settings { SelectedModel = "s2-pro", Speed = 1 };
         var context = CreateContext(settings: settings);
@@ -1197,50 +786,34 @@ internal static class SettingsInputInteractionSuite
         var track = (Track)slider.Template.FindName("PART_Track", slider);
         var originalToolTip = new object();
         track.Thumb.ToolTip = originalToolTip;
-        var dragStarts = 0;
-        var dragCompletions = 0;
-        slider.AddHandler(Thumb.DragStartedEvent, new DragStartedEventHandler((_, _) => dragStarts++));
-        slider.AddHandler(Thumb.DragCompletedEvent, new DragCompletedEventHandler((_, _) => dragCompletions++));
         var saves = storage.SaveCount;
-        Wheel(track.Thumb, 120);
-        var toolTip = (ToolTip)track.Thumb.ToolTip;
-        await Task.Delay(650);
-        AssertEqual(true, toolTip.IsOpen, "The native wheel bubble must survive dispatcher processing");
-        Wheel(track.IncreaseRepeatButton, 120);
-        await Task.Delay(650);
-        AssertEqual(true, toolTip.IsOpen, "A repeated wheel gesture must restart the idle deadline without a queued native close");
-        AssertEqual(1.02.ToString("N2", CultureInfo.CurrentCulture), toolTip.Content, "Repeated wheel input must keep the current native bubble content");
-        AssertEqual(0, dragStarts, "Wheel feedback must not raise synthetic routed drag events");
-        AssertEqual(0, dragCompletions, "Wheel refresh must not publish synthetic drag completions");
-        AssertEqual(saves + 2, storage.SaveCount, "Repeated bubble refresh must save exactly once per effective notch");
+        var initial = slider.Value;
         track.Thumb.RaiseEvent(new DragStartedEventArgs(0, 0) { RoutedEvent = Thumb.DragStartedEvent });
-        Wheel(track.Thumb, -120);
-        await Task.Delay(1100);
-        AssertEqual(true, toolTip.IsOpen, "A wheel idle deadline must not close a bubble owned by an active drag");
-        AssertEqual(1, dragStarts, "Only the actual routed drag start must reach drag listeners");
-        track.Thumb.RaiseEvent(new DragCompletedEventArgs(0, 0, false) { RoutedEvent = Thumb.DragCompletedEvent });
-        AssertEqual(false, toolTip.IsOpen, "Actual drag completion retains ownership of closing its bubble");
-        AssertEqual(originalToolTip, track.Thumb.ToolTip, "Drag completion after wheel refresh must restore the original tooltip");
-        AssertEqual(1, dragCompletions, "Only the actual routed completion must reach drag listeners");
-        Wheel(track.Thumb, 60);
-        var beforeTemplate = slider.Value;
+        var toolTip = (ToolTip)track.Thumb.ToolTip;
+        AssertEqual(true, toolTip.IsOpen, "The original thumb owns the open drag bubble");
         var nativeTemplate = slider.Template;
         slider.Template = null;
         slider.ApplyTemplate();
         slider.Template = nativeTemplate;
         Layout(view, 600);
-        AssertEqual(false, toolTip.IsOpen, "Reapplying a template must close the old thumb's bubble");
-        AssertEqual(originalToolTip, track.Thumb.ToolTip, "The removed thumb must regain its original tooltip");
+        AssertEqual(false, toolTip.IsOpen, "Reapplying a template closes the old thumb's bubble");
+        AssertEqual(originalToolTip, track.Thumb.ToolTip, "The removed thumb regains its original tooltip");
         var replacement = (Track)slider.Template.FindName("PART_Track", slider);
         AssertEqual(false, ReferenceEquals(track.Thumb, replacement.Thumb), "The template lifecycle fixture must create a replacement thumb");
-        Wheel(replacement.Thumb, 60);
-        AssertEqual(beforeTemplate, slider.Value, "A replacement template must discard the old hover's half notch");
+        var replacementOriginal = new object();
+        replacement.Thumb.ToolTip = replacementOriginal;
+        AssertEqual(false, Wheel(replacement.Thumb, 120).Handled, "Template changes preserve page wheel routing");
+        AssertEqual(replacementOriginal, replacement.Thumb.ToolTip, "Wheel cannot open the replacement thumb's bubble");
+        replacement.Thumb.RaiseEvent(new DragStartedEventArgs(0, 0) { RoutedEvent = Thumb.DragStartedEvent });
         var replacementToolTip = (ToolTip)replacement.Thumb.ToolTip;
-        AssertEqual(replacement.Thumb, replacementToolTip.PlacementTarget, "The native popup must follow the replacement thumb");
+        AssertEqual(replacement.Thumb, replacementToolTip.PlacementTarget, "The native popup follows the replacement thumb");
         await Dispatcher.Yield(DispatcherPriority.ContextIdle);
-        AssertEqual(true, replacementToolTip.IsOpen, "The replacement thumb's popup must remain open through native dispatcher work");
+        AssertEqual(true, replacementToolTip.IsOpen, "The replacement thumb's popup remains open through native dispatcher work");
         slider.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent));
-        AssertEqual(false, replacementToolTip.IsOpen, "The replacement thumb's popup must close on unload");
+        AssertEqual(false, replacementToolTip.IsOpen, "The replacement thumb's popup closes on unload");
+        AssertEqual(replacementOriginal, replacement.Thumb.ToolTip, "Unload restores the replacement thumb's original tooltip");
+        AssertEqual(initial, slider.Value, "Template replacement and unload preserve the bound value");
+        AssertEqual(saves, storage.SaveCount, "Tooltip lifecycle work must not save");
     }
 
     private static void EmptyFavoritesStayVisibleOutsideCollapsedResults()
@@ -1404,46 +977,7 @@ internal static class SettingsInputInteractionSuite
         return false;
     }
 
-    private sealed class HoverClock : TimeProvider
-    {
-        private long _milliseconds;
-        public override long TimestampFrequency => 1000;
-        public override long GetTimestamp() => _milliseconds;
-        internal void Advance(long milliseconds) => _milliseconds += milliseconds;
-    }
-    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<UIElement, HoverClock> HoverClocks = new();
-    private static UIElement HoverTarget(UIElement target)
-    {
-        for (DependencyObject? current = target; current is not null; current = VisualTreeHelper.GetParent(current))
-        {
-            if (current is NumericSlider slider) return slider;
-            if (current is Button { Name: "DisplayButton" } button) return button;
-        }
-        return target;
-    }
-    private static HoverClock HoverClockFor(UIElement target) => HoverClocks.GetValue(target, owner =>
-    {
-        var clock = new HoverClock();
-        if (owner is NumericSlider slider) slider.WheelTimeProvider = clock;
-        else if (owner is Button button)
-            for (DependencyObject? current = button; current is not null; current = VisualTreeHelper.GetParent(current))
-                if (current is InlineNumericEditor editor) { editor.WheelTimeProvider = clock; break; }
-        return clock;
-    });
-    private static void EstablishHover(UIElement target)
-    {
-        target = HoverTarget(target);
-        var clock = HoverClockFor(target);
-        target.RaiseEvent(new MouseEventArgs(Mouse.PrimaryDevice, 0) { RoutedEvent = Mouse.MouseEnterEvent });
-        clock.Advance(350);
-    }
-    private static void LeaveHover(UIElement target) => target.RaiseEvent(new MouseEventArgs(Mouse.PrimaryDevice, 0) { RoutedEvent = Mouse.MouseLeaveEvent });
     private static MouseWheelEventArgs Wheel(UIElement target, int delta)
-    {
-        EstablishHover(target);
-        return RawWheel(target, delta);
-    }
-    private static MouseWheelEventArgs RawWheel(UIElement target, int delta)
     {
         var args = new MouseWheelEventArgs(Mouse.PrimaryDevice, 0, delta) { RoutedEvent = Mouse.PreviewMouseWheelEvent };
         target.RaiseEvent(args);

@@ -43,9 +43,8 @@ internal static class RegressionCatalogSuite
             ("cards.avatar/run-all", 36, "native-cards"),
             ("cards.description/run", 25, "native-cards"),
             ("input.cursor/run", 31, "native-input"),
-            ("input.settings/run-all", 142, "native-input"),
+            ("input.settings/run-all", 133, "native-input"),
             ("numeric.geometry/compact-numeric-geometry", 48, "native-settings"),
-            ("numeric.bottom/run", 12, "native-settings"),
             ("cards.ink/run", 25, "native-settings"),
             ("popup.search-adjustment/run-all", 60, "native-popups"),
             ("popup.language-tags/run-all", 84, "native-popups"),
@@ -55,7 +54,7 @@ internal static class RegressionCatalogSuite
         {
             AssertEqual(false, cases.Any(item => item.Id == oldId), "A former native aggregate is an alias rather than duplicate default work");
             var owners = RegressionCaseAliases.Resolve(oldId, cases);
-            AssertEqual(count, owners.Length, "The native aggregate alias retains every original independently dispatched owner");
+            AssertEqual(count, owners.Length, "The native aggregate alias retains every current independently dispatched owner");
             AssertEqual(true, owners.All(id => cases.Single(item => item.Id == id).Partition == partition),
                 "Native leaves retain their existing process partition");
         }
@@ -73,8 +72,6 @@ internal static class RegressionCatalogSuite
             "cards.ink/run",
             "numeric.glyph/equivalent-native-run-grouping",
             "numeric.geometry/compact-numeric-geometry",
-            "numeric.bottom/run",
-            "numeric.lifecycle/run",
             "input.clear/run-requests",
             "input.clear/run",
         };
@@ -96,6 +93,8 @@ internal static class RegressionCatalogSuite
             new[] { "--page-entry-tests", "fields" },
             new[] { "--search-adjustment-control-tests", "titles" },
             new[] { "--settings-input-tests", "fold-focus" },
+            new[] { "--numeric-display-tests" },
+            new[] { "--settings-input-tests", "wheel" },
             new[] { "--popup-proof-tests", "private-proof-directory" },
             new[] { "--voice-card-layout-tests", "private-proof-directory" },
         })

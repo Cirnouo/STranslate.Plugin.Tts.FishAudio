@@ -253,7 +253,7 @@ internal static class VoiceLanguageTagsSuite
         var key = new KeyEventArgs(Keyboard.PrimaryDevice, popupSource, Environment.TickCount, Key.Escape) { RoutedEvent = Keyboard.PreviewKeyDownEvent };
         InputManager.Current.ProcessInput(key);
         AssertEqual(false, tags.IsPopupOpen, "Escape from the Popup's presentation source closes the overlay");
-        AssertEqual(true, key.Handled, "Popup Escape is consumed before parent numeric editor handling");
+        AssertEqual(true, key.Handled, "Popup Escape is consumed before reaching the parent view");
         AssertEqual(true, more.IsKeyboardFocused, "Escape returns focus to the surviving trigger");
         tags.OpenPopup();
         var pointer = new MouseButtonEventArgs(Mouse.PrimaryDevice, Environment.TickCount, MouseButton.Left)

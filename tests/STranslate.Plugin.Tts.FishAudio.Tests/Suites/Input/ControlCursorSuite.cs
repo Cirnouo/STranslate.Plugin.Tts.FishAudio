@@ -201,16 +201,9 @@ internal static class ControlCursorSuite
             var linkActual = Query(hyperlink); ActionCursor.SetIsScope(view, false);
             var linkNative = Query(hyperlink); ActionCursor.SetIsScope(view, true);
             AssertEqual(linkNative, linkActual, "Native hyperlink text cursor remains untouched");
-            var numeric = Visuals(view).OfType<InlineNumericEditor>().First(control => control.IsVisible);
-            SetOfflineInputBrushes((TextBox)numeric.FindName("EditorBox"));
-            var display = (Button)numeric.FindName("DisplayButton");
-            AssertHand(display, "Numeric resting display is actionable");
-            display.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); SettingsLayoutSuite.Layout(view, width);
-            AssertEqual(true, numeric.IsEditing, "The native numeric input is realized in editing state");
-            AssertInputUnchanged(view, (TextBox)numeric.FindName("EditorBox"));
-            AssertNative((TextBlock)numeric.FindName("UnitText"), "Separate numeric units remain passive");
-            numeric.CommitEdit();
-            stage("inputs/links/numeric editing completed");
+            foreach (var name in new[] { "SpeedValue", "VolumeValue", "TemperatureValue", "TopPValue" })
+                AssertNative((TextBlock)view.FindName(name), $"{name} displays a value without advertising an action");
+            stage("inputs/links/passive numbers completed");
         }
         else
         {

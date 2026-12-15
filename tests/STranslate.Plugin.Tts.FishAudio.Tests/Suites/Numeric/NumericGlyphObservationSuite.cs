@@ -5,7 +5,6 @@ using System.Windows.Documents;
 using System.Windows.Markup;
 using System.Windows.Media;
 using STranslate.Plugin.Tts.FishAudio.Configuration;
-using STranslate.Plugin.Tts.FishAudio.View;
 using STranslate.Plugin.Tts.FishAudio.ViewModel;
 using static ContextProxy;
 using static StaTestHost;
@@ -32,37 +31,18 @@ internal static class NumericGlyphObservationSuite
         using var vm = new SettingsViewModel(CreateContext(settings: settings), settings);
         var view = SettingsLayoutSuite.CreateThemedView(vm);
         SettingsLayoutSuite.Layout(view);
-        var editor = Visuals(view).OfType<InlineNumericEditor>().Single(item => item.Unit == "dB");
-        var button = (Button)editor.FindName("DisplayButton");
-        var number = Visuals(button).OfType<TextBlock>().Single();
-        var unit = (TextBlock)editor.FindName("UnitText");
-        var nativeNumbers = NumericGlyphObservation.Read(number, editor);
-        var nativeUnits = NumericGlyphObservation.Read(unit, editor);
+        var number = (TextBlock)view.FindName("VolumeValue");
+        var nativeNumbers = NumericGlyphObservation.Read(number, view);
         GroupNative(number);
-        GroupNative(unit);
         SettingsLayoutSuite.Layout(view);
         var runs = Drawings(VisualTreeHelper.GetDrawing(number)).ToArray();
         Console.WriteLine($"GROUPING controlled-native number={number.Text} runs={runs.Length} " +
             string.Join("; ", runs.Select(run => $"chars={new string(run.GlyphRun.Characters.ToArray())} glyphs={string.Join(",", run.GlyphRun.GlyphIndices)} baseline={run.GlyphRun.BaselineOrigin} em={run.GlyphRun.FontRenderingEmSize} family={string.Join(",", run.GlyphRun.GlyphTypeface.FamilyNames.Values.Distinct())}")));
         AssertEqual(true, runs.Length > 1, "Controlled native language spans must expose multiple glyph runs");
-        AssertEqual(true, Drawings(VisualTreeHelper.GetDrawing(unit)).Count() > 1, "Controlled native suffix must expose a separate trailing fragment");
-        var actualNumbers = NumericGlyphObservation.Read(number, editor);
-        var actualUnits = NumericGlyphObservation.Read(unit, editor);
+        var actualNumbers = NumericGlyphObservation.Read(number, view);
         NumericGlyphObservation.AssertText(actualNumbers, "-10.00", "controlled split sign/decimal/tail");
-        NumericGlyphObservation.AssertText(actualUnits, "dB", "controlled split unit tail");
         NumericGlyphObservation.Compare(actualNumbers, nativeNumbers, new Vector(), "equivalent native number grouping");
-        NumericGlyphObservation.Compare(actualUnits, nativeUnits, new Vector(), "equivalent native unit grouping");
-        NumericTypographySuite.AssertResting(editor, number, unit, "controlled-native-grouping");
-        var splitReference = new NumericPhraseReference(editor, number, unit, GroupNative);
-        splitReference.AssertMatches("controlled-native-reference-grouping");
-        AssertSensitivity(actualNumbers, nativeNumbers, actualUnits, nativeUnits, VisualTreeHelper.GetDpi(number).PixelsPerDip);
-        button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        SettingsLayoutSuite.Layout(view);
-        var input = (TextBox)editor.FindName("EditorBox");
-        NumericTypographySuite.AssertEditing(editor, input, unit, "controlled-native-grouping");
-        var viewport = Visuals(input).OfType<Visual>().Single(element => element.GetType().Name == "TextBoxView");
-        splitReference.AssertEditingMatches(input, viewport, "controlled-native-reference-grouping");
-        Console.WriteLine("GROUPING complete sign/decimal/tail and font/paint/placement sensitivity passed in resting and editing observers.");
+        AssertSensitivity(actualNumbers, nativeNumbers);
     }
 
     private static void GroupNative(TextBlock line)
@@ -79,8 +59,7 @@ internal static class NumericGlyphObservationSuite
             });
     }
 
-    private static void AssertSensitivity(NumericGlyphObservation.Glyph[] numbers, NumericGlyphObservation.Glyph[] nativeNumbers,
-        NumericGlyphObservation.Glyph[] units, NumericGlyphObservation.Glyph[] nativeUnits, double dpi)
+    private static void AssertSensitivity(NumericGlyphObservation.Glyph[] numbers, NumericGlyphObservation.Glyph[] nativeNumbers)
     {
         void Compare(NumericGlyphObservation.Glyph[] changed, string reason) =>
             ExpectMismatch(() => NumericGlyphObservation.Compare(changed, nativeNumbers, new Vector(), "number sensitivity"), reason);
@@ -121,13 +100,6 @@ internal static class NumericGlyphObservationSuite
         Compare(Change(numbers.Length - 1, glyph => glyph with { Typeface = alternate! }), "native typeface");
         var simulated = new GlyphTypeface(numbers[^1].Typeface.FontUri, StyleSimulations.BoldSimulation);
         Compare(Change(numbers.Length - 1, glyph => glyph with { Typeface = simulated }), "native font simulations");
-        var shiftedTail = units.ToArray();
-        var threePixels = 3 / dpi;
-        shiftedTail[^1] = shiftedTail[^1] with { Baseline = shiftedTail[^1].Baseline + new Vector(0, threePixels) };
-        ExpectMismatch(() => NumericGlyphObservation.Compare(shiftedTail, nativeUnits, new Vector(), "separate suffix tail displacement"), "native baseline");
-        shiftedTail[^1] = units[^1] with { Baseline = units[^1].Baseline + new Vector(threePixels, 0) };
-        ExpectMismatch(() => NumericGlyphObservation.Compare(shiftedTail, nativeUnits, new Vector(), "separate suffix tail displacement"), "horizontal baseline placement");
-        Console.WriteLine("SENSITIVITY rejected omitted sign/decimal/tails, extra native tail, sign/tail shifts, glyph/font/em/offset/advance/brush/opacity mismatches and +3px suffix-tail shifts.");
     }
 
     private static void ExpectMismatch(Action compare, string reason)
@@ -143,15 +115,5 @@ internal static class NumericGlyphObservationSuite
         if (drawing is DrawingGroup group)
             foreach (var child in group.Children)
                 foreach (var run in Drawings(child)) yield return run;
-    }
-
-    private static IEnumerable<DependencyObject> Visuals(DependencyObject root)
-    {
-        for (var index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
-        {
-            var child = VisualTreeHelper.GetChild(root, index);
-            yield return child;
-            foreach (var descendant in Visuals(child)) yield return descendant;
-        }
     }
 }
