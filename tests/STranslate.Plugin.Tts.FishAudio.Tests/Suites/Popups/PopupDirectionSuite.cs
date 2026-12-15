@@ -134,6 +134,18 @@ internal static class PopupDirectionSuite
                 AssertEqual(true, top.X >= bounds.Left - 1 && top.Y >= bounds.Top - 1
                     && top.X + size.Width <= bounds.Right + 1 && top.Y + size.Height <= bounds.Bottom + 1,
                     $"synthetic/{name}: containment inside the explicit synthetic rectangle");
+                if (name == "neither-equal-prefers-below")
+                {
+                    // Exercise round-off independently of the current theme's natural height.
+                    var almostEqual = new Rect(bounds.TopLeft, new Point(bounds.Right, Math.BitDecrement(bounds.Bottom)));
+                    var rounded = PopupViewport.PlaceWithinBounds(fixture.Anchor, size, target, fixture.AlignRight, almostEqual);
+                    AssertEqual(true, origin.Y + rounded.Single().Point.Y >= anchorBottom + 8 * scale.DpiScaleY - 1,
+                        "A one-step loss of precision at the lower edge preserves a downward tie");
+                    var lessBelow = new Rect(bounds.TopLeft, new Point(bounds.Right, bounds.Bottom - 1));
+                    var abovePlacement = PopupViewport.PlaceWithinBounds(fixture.Anchor, size, target, fixture.AlignRight, lessBelow);
+                    AssertEqual(true, origin.Y + abovePlacement.Single().Point.Y + size.Height <= origin.Y - 8 * scale.DpiScaleY + 1,
+                        "A real one-pixel difference still favors the larger upper side");
+                }
                 stage("synthetic/" + name);
             }
         }
