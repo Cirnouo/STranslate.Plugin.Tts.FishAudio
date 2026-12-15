@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Interop;
@@ -38,6 +39,7 @@ internal static class VoiceDescriptionSuite
                     stage("VM cleanup begin"); vm.Dispose(); stage("VM cleanup completed");
                 }
             }, prefix: "description", details: "shared-guard construction action.")),
+            ("cards.description/line-boundaries", () => StaTestHost.RunOnStaThreadAsync(InspectLineBoundaries)),
         };
         foreach (var dark in new[] { false, true })
         foreach (var width in new[] { 400d, 424, 480, 640 })
@@ -52,10 +54,84 @@ internal static class VoiceDescriptionSuite
         return cases;
     }
 
+    internal static VoiceDescriptionLine BoundLine(DependencyObject root, string path) =>
+        Visuals(root).OfType<VoiceDescriptionLine>().Single(line => VisualTreeHelper.GetParent(line) is UIElement { IsVisible: true }
+            && BindingOperations.GetBinding(line, VoiceDescriptionLine.DescriptionProperty)?.Path.Path == path);
+
+    internal static void AssertShortened(TextBlock preview, string original)
+    {
+        AssertEqual(TextWrapping.NoWrap, preview.TextWrapping, "A long description never adds a second native line");
+        AssertEqual(TextTrimming.None, preview.TextTrimming, "Native trimming cannot replace the three middle dots");
+        AssertEqual(true, preview.Text.Length > 3 && preview.Text.Length < original.Length
+            && preview.Text.EndsWith("···", StringComparison.Ordinal) && original.StartsWith(preview.Text[..^3], StringComparison.Ordinal),
+            "The long single-line sample retains a visible prefix followed by exactly three middle dots");
+        AssertEqual(original, AutomationProperties.GetName(preview), "A shortened preview preserves its accessible description");
+    }
+
+    private static void InspectLineBoundaries()
+    {
+        var preview = new TextBlock { FontFamily = new FontFamily("Segoe UI"), FontSize = 12 };
+        var line = new VoiceDescriptionLine { Child = preview };
+        TextOptions.SetTextFormattingMode(line, TextFormattingMode.Display);
+        VisualTreeHelper.SetRootDpi(line, new DpiScale(1, 1));
+
+        double Width(string value)
+        {
+            var reference = new TextBlock { Text = value, FontSize = preview.FontSize, FontFamily = preview.FontFamily };
+            TextOptions.SetTextFormattingMode(reference, TextFormattingMode.Display);
+            VisualTreeHelper.SetRootDpi(reference, VisualTreeHelper.GetDpi(preview));
+            reference.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            return reference.DesiredSize.Width;
+        }
+
+        string Show(string original, double width)
+        {
+            line.Description = original;
+            line.Measure(new Size(width, double.PositiveInfinity));
+            line.Arrange(new Rect(0, 0, width, line.DesiredSize.Height));
+            line.UpdateLayout();
+            AssertEqual(original, line.Description, "Measuring never rewrites the underlying description");
+            return preview.Text;
+        }
+
+        const string first = "WWWWWWWW";
+        const string suffix = "···";
+        var exact = Width(first);
+        AssertEqual(first, Show(first, exact), "An exactly fitting single line needs no suffix");
+        AssertEqual(first, Show(" \r\n\t" + first + " \r\n \t", exact), "Outer blank lines alone do not cause truncation");
+        foreach (var separator in new[] { "\r", "\n", "\r\n", "\v", "\f", "\u0085", "\u2028", "\u2029" })
+            AssertEqual(first + suffix, Show("  " + first + "  " + separator + "  " + separator + "tail", Width(first + suffix)),
+                "The fitting first line signals later nonblank content across every explicit break");
+        foreach (var ending in new[] { "·", "···", "…", "… ··· " })
+            AssertEqual("A···", Show("A" + ending + "\nB", exact), "A truncated line never doubles an existing ellipsis");
+        AssertEqual(suffix, Show(first, Width(suffix)), "The full marker may occupy the last available space");
+        AssertEqual("", Show(first, Width(suffix) - 1), "A viewport narrower than the marker never shows a partial marker");
+        AssertEqual(first[..^1] + suffix, Show(first + "\ntail", exact), "A first line that fits alone makes room for the marker");
+
+        const string cluster = "e\u0301👩‍💻";
+        var mixed = string.Concat(Enumerable.Repeat(cluster, 10));
+        foreach (var prefix in new[] { "e\u0301", cluster, cluster + "e\u0301" })
+            AssertEqual(prefix + suffix, Show(mixed, Width(prefix + suffix)), "A boundary retains whole accents and joined emoji");
+
+        foreach (var scale in new[] { 1d, 1.25, 1.5 })
+        {
+            VisualTreeHelper.SetRootDpi(line, new DpiScale(scale, scale));
+            var width = Width(first);
+            AssertEqual(first, Show(first, width), "Widening restores the full line at the current DPI");
+            AssertEqual("WW···", Show(first, Width("WW···")), "A narrower viewport recomputes the visible prefix");
+            AssertEqual(first, Show(first, width), "Widening again reads the unmodified original");
+            preview.FontSize = 24;
+            AssertEqual(true, Show(first, width).EndsWith(suffix, StringComparison.Ordinal), "Larger native glyphs force a shorter preview");
+            preview.FontSize = 12;
+            AssertEqual(first, Show(first, width), "Restoring the font restores the fitting text");
+        }
+    }
+
     private static void Inspect(double width, bool dark, VoiceBrowseMode mode, string? directory, Action<string> stage)
     {
         stage("VM/settings setup begin");
-        const string id = "0123456789abcdef0123456789abcdef";
+        // Synthetic offline text with a short first line and further paragraphs for the reported voice.
+        const string id = "fb58ccc13c6e4f6a9470019d72062891";
         var settings = new Settings { VoiceId = id, CachedVoice = new() { Title = "Selected", Languages = ["ja"], SampleAudioUrl = "https://example.invalid/sample.mp3" } };
         var vm = new SettingsViewModel(ContextProxy.CreateContext(settings: settings), settings);
         try
@@ -92,8 +168,9 @@ internal static class VoiceDescriptionSuite
                     {
                         stage($"mode={mode}; sample={name}; selected={selected}; description observation begin");
                         var path = selected ? nameof(vm.CachedVoiceDescription) : nameof(card.Description);
-                        var description = Visuals(view).OfType<TextBlock>().Single(block => VisualTreeHelper.GetParent(block) is UIElement { IsVisible: true } && BindingOperations.GetBinding(block, TextBlock.TextProperty)?.Path.Path == path);
-                        var metadata = (StackPanel)VisualTreeHelper.GetParent(description);
+                        var line = BoundLine(view, path);
+                        var description = (TextBlock)line.Child;
+                        var metadata = (StackPanel)VisualTreeHelper.GetParent(line);
                         var tags = Visuals(metadata).OfType<VoiceLanguageTags>().Single();
                         var runs = description.Visibility == Visibility.Visible ? Drawings(VisualTreeHelper.GetDrawing(description)).ToArray() : [];
                         var lines = runs.Select(run => run.GlyphRun.BaselineOrigin.Y).Distinct().Order().ToArray();
@@ -117,34 +194,47 @@ internal static class VoiceDescriptionSuite
                             var encoder = new PngBitmapEncoder(); encoder.Frames.Add(BitmapFrame.Create(bitmap));
                             using var output = File.Create(Path.Combine(directory, $"{name}-{selected}-{dark}-{width}.png")); encoder.Save(output);
                         }
-                        if (name == "three")
-                            AssertEqual(true, description.ActualHeight - bottom < 8, "The description allocation must end after its last visible native line, without a spare clipped line");
-                        AssertEqual(true, description.ActualHeight <= description.MaxHeight, "Long display descriptions retain their original bounded allocation");
-                        AssertEqual(selected ? 36d : 30d, description.MaxHeight, "Selected and shared caps remain unchanged");
-                        if (name is "three" or "long") AssertEqual(2, lines.Length, "Native bounded display retains two complete visible lines");
-                        if (name == "one") AssertEqual(1, lines.Length, "A single native line does not allocate an unused line");
-                        if (name == "empty") AssertEqual(Visibility.Collapsed, description.Visibility, "Trim-empty descriptions fold completely");
+                        AssertEqual(text, line.Description, "Card layout preserves the complete provider description");
+                        AssertEqual(name != "empty", ToolTipService.GetIsEnabled(description), "Blank descriptions do not enable a hover tooltip");
+                        if (name == "empty")
                         {
-                            AssertEqual(text, description.Text, "Card layout preserves the complete provider description");
-                            AssertEqual(!string.IsNullOrWhiteSpace(text), ToolTipService.GetIsEnabled(description), "Blank descriptions do not enable a hover tooltip");
-                            if (!string.IsNullOrWhiteSpace(text))
-                            {
-                                AssertEqual(true, description.ToolTip is ToolTip, "Every description uses a native tooltip");
-                                var tooltip = (ToolTip)description.ToolTip;
-                                AssertEqual(DependencyProperty.UnsetValue, description.ReadLocalValue(ToolTipService.InitialShowDelayProperty), "Descriptions inherit native host tooltip delay");
-                                stage($"mode={mode}; sample={name}; selected={selected}; tooltip before open");
-                                tooltip.PlacementTarget = description; tooltip.IsOpen = true;
-                                stage($"mode={mode}; sample={name}; selected={selected}; tooltip assigned open; original ContextIdle readiness begin");
-                                System.Windows.Threading.Dispatcher.CurrentDispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.ContextIdle);
-                                stage($"mode={mode}; sample={name}; selected={selected}; tooltip original ContextIdle readiness completed");
-                                AssertEqual(text, tooltip.Content, "Tooltip binds the full original description, including line breaks and clipped tails");
-                                var wrapped = Visuals(tooltip).OfType<TextBlock>().Single(block => block.Text == text);
-                                AssertEqual(TextWrapping.Wrap, wrapped.TextWrapping, "Native tooltip wraps the full description");
-                                AssertEqual(true, double.IsFinite(wrapped.MaxWidth) && wrapped.MaxWidth > 0, "Tooltip has a finite reading width");
-                                stage($"mode={mode}; sample={name}; selected={selected}; full content/wrap assertions completed; tooltip close begin");
-                                tooltip.IsOpen = false;
-                                stage($"mode={mode}; sample={name}; selected={selected}; tooltip close completed");
-                            }
+                            AssertEqual(Visibility.Collapsed, description.Visibility, "Trim-empty descriptions fold completely");
+                            AssertEqual(0d, line.DesiredSize.Height, "A blank description leaves no preview space");
+                            continue;
+                        }
+
+                        AssertEqual(text, AutomationProperties.GetName(description), "Assistive technology receives the full original description");
+                        AssertEqual(1, lines.Length, "Native glyphs occupy one line for short, multiline and long descriptions");
+                        AssertEqual(description.Text, string.Concat(runs.Select(run => new string(run.GlyphRun.Characters.ToArray()))),
+                            "The actual glyph runs include the complete preview, including any three middle dots");
+                        AssertEqual(true, runs.All(run => run.GlyphRun.BaselineOrigin.X + run.GlyphRun.AdvanceWidths.Sum() <= line.ActualWidth + 1),
+                            "The final glyph fits the viewport even at fractional DPI");
+                        AssertEqual(true, bottom > 0 && description.ActualHeight - bottom < 8, "The allocation ends after its last native line");
+                        if (name == "one") AssertEqual(text, description.Text, "A fitting single line remains unchanged");
+                        if (name == "three") AssertEqual(new string('あ', 12) + "···", description.Text, "A fitting first line still signals hidden paragraphs");
+                        if (name == "long") AssertShortened(description, text);
+
+                        AssertEqual(true, description.ToolTip is ToolTip, "Every description uses a native tooltip");
+                        var tooltip = (ToolTip)description.ToolTip;
+                        AssertEqual(DependencyProperty.UnsetValue, description.ReadLocalValue(ToolTipService.InitialShowDelayProperty), "Descriptions inherit native host tooltip delay");
+                        stage($"mode={mode}; sample={name}; selected={selected}; tooltip before open");
+                        tooltip.PlacementTarget = description;
+                        try
+                        {
+                            tooltip.IsOpen = true;
+                            stage($"mode={mode}; sample={name}; selected={selected}; tooltip assigned open; original ContextIdle readiness begin");
+                            System.Windows.Threading.Dispatcher.CurrentDispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.ContextIdle);
+                            stage($"mode={mode}; sample={name}; selected={selected}; tooltip original ContextIdle readiness completed");
+                            AssertEqual(text, tooltip.Content, "Tooltip binds the full original description, including line breaks and hidden tails");
+                            var wrapped = Visuals(tooltip).OfType<TextBlock>().Single(block => block.Text == text);
+                            AssertEqual(TextWrapping.Wrap, wrapped.TextWrapping, "Native tooltip wraps the full description");
+                            AssertEqual(true, double.IsFinite(wrapped.MaxWidth) && wrapped.MaxWidth > 0, "Tooltip has a finite reading width");
+                            stage($"mode={mode}; sample={name}; selected={selected}; full content/wrap assertions completed; tooltip close begin");
+                        }
+                        finally
+                        {
+                            tooltip.IsOpen = false;
+                            stage($"mode={mode}; sample={name}; selected={selected}; tooltip close completed");
                         }
                     }
                 }

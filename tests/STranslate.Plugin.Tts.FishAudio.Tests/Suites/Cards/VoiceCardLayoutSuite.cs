@@ -151,7 +151,7 @@ internal static class VoiceCardLayoutSuite
                 var cardRoot = CardBorder(tag);
                 var title = Visuals(cardRoot).OfType<Button>().Single(button => ReferenceEquals(button.Command, vm.CopyVoiceIdCommand));
                 var action = Visuals(cardRoot).OfType<Button>().Single(button => ReferenceEquals(button.Command, selected ? vm.ClearVoiceCommand : vm.SelectVoiceCommand));
-                var description = BoundText(cardRoot, selected ? nameof(vm.CachedVoiceDescription) : nameof(card.Description));
+                var description = VoiceDescriptionSuite.BoundLine(cardRoot, selected ? nameof(vm.CachedVoiceDescription) : nameof(card.Description));
                 var author = BoundText(cardRoot, selected ? nameof(vm.CachedVoiceAuthor) : nameof(card.AuthorName));
                 var date = BoundText(cardRoot, selected ? nameof(vm.CachedVoiceCreatedAt) : nameof(card.CreatedAt));
                 var titleRow = (DockPanel)VisualTreeHelper.GetParent((StackPanel)VisualTreeHelper.GetParent(action));
@@ -163,7 +163,7 @@ internal static class VoiceCardLayoutSuite
     }
 
     private sealed record CardParts(bool Selected, VoiceLanguageTags Tag, Border CardRoot, Button Title, Button Action,
-        TextBlock Description, TextBlock Author, TextBlock Date, DockPanel TitleRow, StackPanel Metadata, StackPanel Actions);
+        VoiceDescriptionLine Description, TextBlock Author, TextBlock Date, DockPanel TitleRow, StackPanel Metadata, StackPanel Actions);
 
     private static void InspectCards(double width, double dpi, bool dark, string locale, VoiceBrowseMode mode, string? proofDirectory) =>
         WithCards(width, dpi, dark, locale, mode, fixture =>
@@ -180,7 +180,10 @@ internal static class VoiceCardLayoutSuite
                 AssertEqual(((TextBlock)title.Content).ActualHeight, title.ActualHeight, "Title copy target remains exactly the native text height");
                 AssertEqual(true, actions.TranslatePoint(new Point(actions.ActualWidth, 0), metadata).X <= metadata.ActualWidth + 1, "Actions fit inside the content column");
                 AssertEqual(true, title.ActualWidth > 0 && title.ActualWidth + actions.ActualWidth <= titleRow.ActualWidth + 1, "Long title has a finite viewport beside actions");
-                AssertEqual(true, description.ActualHeight <= description.MaxHeight && description.ActualWidth <= metadata.ActualWidth, "Descriptions retain bounded lines at every width");
+                var preview = (TextBlock)description.Child;
+                AssertEqual(true, description.ActualWidth <= metadata.ActualWidth && preview.ActualWidth <= description.ActualWidth,
+                    "The description fits the metadata column at every width and DPI");
+                VoiceDescriptionSuite.AssertShortened(preview, (selected ? vm.CachedVoiceDescription : card.Description)!);
                 AssertEqual(true, author.TextTrimming == TextTrimming.CharacterEllipsis && author.ActualWidth <= metadata.ActualWidth, "Long author remains in a finite ellipsizing row");
                 AssertInlineHeader(title, author, actions, cardRoot);
                 AssertEqual(true, date.TranslatePoint(new Point(), metadata).Y > author.TranslatePoint(new Point(), metadata).Y, "Statistics/date have their own row below the inline header");
@@ -213,11 +216,13 @@ internal static class VoiceCardLayoutSuite
             var selected = part.Selected;
             var tag = part.Tag;
             var cardRoot = part.CardRoot;
-            var description = part.Description;
+            var line = part.Description;
+            var description = (TextBlock)line.Child;
             var author = part.Author;
             var metadata = part.Metadata;
             // Runtime whitespace transitions must fold the whole description row without changing provider text.
-            var original = description.Text;
+            var original = line.Description!;
+            var displayed = description.Text;
             var expandedAuthorY = author.TranslatePoint(new Point(), metadata).Y;
             var expandedTagsY = tag.TranslatePoint(new Point(), metadata).Y;
             double? foldedTagsY = null;
@@ -233,7 +238,8 @@ internal static class VoiceCardLayoutSuite
                 AssertEqual(true, tagsY < expandedTagsY, "Language/footer content moves up when description disappears");
                 if (foldedTagsY is { } prior) AssertEqual(prior, tagsY, "Every empty description leaves exactly the same lower-content geometry");
                 foldedTagsY = tagsY;
-                AssertEqual(empty ?? "", description.Text, "Visibility decisions do not trim meaningful provider text");
+                AssertEqual(0d, line.DesiredSize.Height, "The preview container also releases the whole row");
+                AssertEqual(empty ?? "", line.Description ?? "", "Visibility decisions preserve the provider text");
                 if (proofDirectory is not null && locale == "en" && width is 320 or 640 && dpi == 1 && empty == "")
                     Save(cardRoot, Path.Combine(proofDirectory, $"{(selected ? "selected" : mode.ToString())}-{(dark ? "dark" : "light")}-{width}-empty-description.png"));
             }
@@ -241,6 +247,8 @@ internal static class VoiceCardLayoutSuite
             else card.Description = original;
             SettingsLayoutSuite.Layout(view, width);
             AssertEqual(Visibility.Visible, description.Visibility, "Nonempty description row reappears at runtime");
+            AssertEqual(displayed, description.Text, "Restoring the original restores the same one-line preview");
+            AssertEqual(expandedTagsY, tag.TranslatePoint(new Point(), metadata).Y, "Restoring the description restores the space before languages");
             AssertEqual(expandedAuthorY, author.TranslatePoint(new Point(), metadata).Y, "Restoring description restores the metadata position");
         }
     }
