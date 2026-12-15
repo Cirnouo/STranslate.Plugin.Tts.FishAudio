@@ -49,6 +49,9 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Engine_Description">s3-pro-free modelinin Aralık 2026 sonuna kadar ücretsiz olması bekleniyor.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Retired">Geçerli yapılandırmada kayıtlı model kullanılamıyor.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Pricing">Resmî fiyatlandırma ve sınırlar</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Sampling">Bu modelde ifade gücünü ve çeşitliliği sunucu otomatik olarak ayarlar. Ayarlarınız korunur.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_NoLowLatency">Düşük gecikme desteklenmiyor. “Kalite öncelikli” veya “Dengeli” seçeneğini kullanabilirsiniz.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_LatencyFallback">Bu model düşük gecikmeyi desteklemediğinden geçici olarak “Kalite öncelikli” kullanılıyor.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Unavailable">Ayarlardan desteklenen bir Fish Audio modeli seçin.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_SaveFailed">Sentez modeli kaydedilemedi.</sys:String>
 

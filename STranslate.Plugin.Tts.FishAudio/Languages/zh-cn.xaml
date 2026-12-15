@@ -53,6 +53,9 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Engine_Description">s3-pro-free 的免费活动预计持续至 2026 年 12 月底。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Retired">当前配置中保存的模型不可用。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Pricing">官方价格与限额</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Sampling">此模型的表现力和多样性由服务端自动调节，原有设置会保留。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_NoLowLatency">不支持低延迟，可选「质量优先」或「平衡」。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_LatencyFallback">此模型不支持低延迟，暂时使用「质量优先」。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Unavailable">请在设置中选择受支持的 Fish Audio 模型。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_SaveFailed">无法保存合成模型。</sys:String>
 
