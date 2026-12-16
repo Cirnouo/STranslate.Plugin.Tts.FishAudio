@@ -379,7 +379,7 @@ internal static class PopupDirectionSuite
         {
             if (_control is SearchAdjustmentControl search)
             {
-                ((Grid)search.FindName("LanguageTiles")).Children.OfType<ToggleButton>().Single(tile => (string)tile.Tag == "en").IsChecked = true;
+                ((Panel)search.FindName("LanguageTiles")).Children.OfType<ToggleButton>().Single(tile => (string)tile.Tag == "en").IsChecked = true;
                 ((RadioButton)search.FindName("CreationRadio")).IsChecked = true;
             }
         }
@@ -387,7 +387,7 @@ internal static class PopupDirectionSuite
         {
             if (_control is SearchAdjustmentControl search)
             {
-                AssertEqual(true, ((Grid)search.FindName("LanguageTiles")).Children.OfType<ToggleButton>().Single(tile => (string)tile.Tag == "en").IsChecked, "Live geometry preserves language drafts");
+                AssertEqual(true, ((Panel)search.FindName("LanguageTiles")).Children.OfType<ToggleButton>().Single(tile => (string)tile.Tag == "en").IsChecked, "Live geometry preserves language drafts");
                 AssertEqual(true, ((RadioButton)search.FindName("CreationRadio")).IsChecked, "Live geometry preserves sort drafts");
             }
         }

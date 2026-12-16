@@ -129,7 +129,7 @@ internal static class SearchAdjustmentControlSuite
 
     internal static async Task ObserveMatrixActionAsync(string name, Action<Action<string>> action,
         Func<Action, TimeSpan, Task>? dispatch = null, Func<Task, Task>? observe = null, Action<string>? write = null, TimeProvider? observationTimeProvider = null,
-        string prefix = "search-adjustment", string details = "320/480 DIP.", TimeSpan? executionTimeout = null)
+        string prefix = "search-adjustment", string details = "320/400/480/640 DIP.", TimeSpan? executionTimeout = null)
     {
         var actionTimeout = executionTimeout ?? RegressionExecution.Timeout;
         var elapsed = Stopwatch.StartNew();
@@ -721,7 +721,7 @@ internal static class SearchAdjustmentControlSuite
             "Each native sort choice presents only its readable title without helper descriptions");
         AssertEqual("Most used first", Part<RadioButton>(control, "PopularityRadio").Content as string, "Popularity retains its rich title");
         AssertEqual("Newest first", Part<RadioButton>(control, "CreationRadio").Content as string, "Creation order retains its rich title");
-        AssertNotNull(control.FindName("LanguageTiles"), "Language options must be eleven equal toggle tiles");
+        AssertNotNull(control.FindName("LanguageTiles"), "The language toggle group must be present");
         var tile = Tiles(control).Single(item => (string)item.Tag == "en");
         foreach (var key in new[] { Key.Enter, Key.Space })
         {
@@ -788,7 +788,7 @@ internal static class SearchAdjustmentControlSuite
         finally { target.SetValue(focusKey, previous); }
     }
 
-    private static ToggleButton[] Tiles(FrameworkElement control) => Part<Grid>(control, "LanguageTiles").Children.OfType<ToggleButton>().ToArray();
+    private static ToggleButton[] Tiles(FrameworkElement control) => Part<Panel>(control, "LanguageTiles").Children.OfType<ToggleButton>().ToArray();
     private static IEnumerable<FrameworkElement> SearchOptions(FrameworkElement control) =>
         Tiles(control).Concat<FrameworkElement>(Part<UniformGrid>(control, "SortSegments").Children.OfType<RadioButton>());
 
@@ -814,7 +814,7 @@ internal static class SearchAdjustmentControlSuite
         var control = Control(view);
         Open(control);
         AssertEqual(true, IsOpen(control), "The embedded action opens a native popup");
-        AssertEqual(11, Tiles(control).Length, "All and ten approved languages use equal tiles");
+        AssertEqual(11, Tiles(control).Length, "All and ten approved languages share the toggle group");
         AssertEnumerableEqual(new[] { "" }, Selected(control), "All alone is the default");
         Toggle(control, "ja"); Toggle(control, "en");
         AssertEnumerableEqual(new[] { "en", "ja" }, Selected(control), "Specific languages toggle independently and exclude All");
@@ -1422,7 +1422,7 @@ internal static class SearchAdjustmentControlSuite
             stage("native text ready; root DPI setup begin");
             VisualTreeHelper.SetRootDpi(view, new DpiScale(dpi, dpi));
             stage("root DPI setup ready");
-            foreach (var width in new[] { 320d, 480d })
+            foreach (var width in new[] { 320d, 400d, 480d, 640d })
             {
                 stage($"width={width}: layout begin");
                 SettingsLayoutSuite.Layout(view, width); Drain();
@@ -1476,38 +1476,31 @@ internal static class SearchAdjustmentControlSuite
                     contentViewer.ScrollToTop(); Drain();
                 }
                 AssertEnumerableEqual(new[] { "", "en", "zh", "de", "ja", "fr", "es", "ko", "ar", "ru", "pt" }, tiles.Select(tile => (string)tile.Tag), "Preset tiles keep their approved order");
-                for (var index = 0; index < tiles.Length; index++)
+                AssertOptionLayout(view, control, tiles);
+                var panel = Part<Panel>(control, "LanguageTiles");
+                Rect Bounds(ToggleButton tile) => tile.TransformToAncestor(panel).TransformBounds(new Rect(tile.RenderSize));
+                var beforeSelection = tiles.Select(Bounds).ToArray();
+                if (locale == "zh-cn" && panel.ActualWidth >= 297)
+                    AssertEnumerableEqual(new[] { 4, 4, 3 }, beforeSelection.GroupBy(rect => rect.Top).Select(row => row.Count()),
+                        "The full Chinese popup fits eleven complete captions in three rows, starting with All");
+                AssertEqual(10, Visuals(panel).OfType<LanguageFlagImage>().Count(item => item.Visibility == Visibility.Visible), "Ten specifics have embedded flags while All has none");
+                foreach (var tile in tiles)
                 {
-                    var tile = tiles[index];
-                    if (index == 0) AssertEqual(true, tile.ActualHeight >= 32, "All languages can grow with its heading");
-                    else AssertEqual(32d, tile.ActualHeight, "Every preset tile retains its 32-DIP height");
-                    AssertEqual(tiles[0].ActualWidth, tile.ActualWidth, "All and specific tiles have equal width");
-                    AssertEqual(index == 0 ? 0 : ((index + 1) / 2) * 2, Grid.GetRow(tile), "All owns its first row and preset pairs follow below");
-                    AssertEqual(index == 0 ? 2 : ((index - 1) % 2) * 2, Grid.GetColumn(tile), "All occupies the right cell beside the language heading");
+                    AssertEqual(true, tile.Focusable && KeyboardNavigation.GetIsTabStop(tile), "Every native toggle remains keyboard reachable");
                     var name = AutomationProperties.GetName(tile);
                     AssertEqual(true, !string.IsNullOrWhiteSpace(name), "Every tile exposes its full localized name");
                     AssertEqual(name, tile.ToolTip as string, "Tooltip retains the full accessible name");
-                    var label = Visuals(tile).OfType<TextBlock>().Single();
-                    if (index == 0) AssertCompleteLabel(label, tile, name);
-                    else AssertEqual(TextTrimming.CharacterEllipsis, label.TextTrimming, "Constrained preset names trim without changing tile dimensions");
-                    AssertEqual(true, label.ActualWidth <= tile.ActualWidth && label.ActualHeight <= tile.ActualHeight, "Native text stays within the tile");
-                }
-                AssertOptionLayout(view, control, tiles);
-                var firstBounds = tiles[1].TransformToAncestor(Part<Grid>(control, "LanguageTiles")).TransformBounds(new Rect(tiles[1].RenderSize));
-                var secondBounds = tiles[2].TransformToAncestor(Part<Grid>(control, "LanguageTiles")).TransformBounds(new Rect(tiles[2].RenderSize));
-                AssertEqual(6d, secondBounds.Left - firstBounds.Right, "Columns have a six-DIP gap");
-                AssertEqual(10, Visuals(Part<Grid>(control, "LanguageTiles")).OfType<LanguageFlagImage>().Count(item => item.Visibility == Visibility.Visible), "Ten specifics have embedded flags while All has none");
-                foreach (var tile in tiles.Skip(1))
-                {
+                    if (tile == tiles[0]) continue;
                     var flag = Visuals(tile).OfType<LanguageFlagImage>().Single();
+                    AssertEqual(new Size(16, 12), flag.RenderSize, "The compact flag retains its aspect ratio");
                     AssertEqual(true, ReferenceEquals(VoiceLanguagePresentation.Describe((string)tile.Tag, locale).Flag, flag.Source), "Each tile reuses the matching embedded atlas flag");
-                    AssertEqual(true, tile.Focusable && KeyboardNavigation.GetIsTabStop(tile), "Every native toggle remains keyboard reachable");
                 }
                 var capture = dpi == 1.25 && (locale == "en" || (locale == "ru" && width == 320)
                     || (locale == "zh-cn" && !string.IsNullOrEmpty(proofDirectory)));
                 if (capture)
                     SavePopupProof(surface, $"{locale}-{(dark ? "dark" : "light")}-{width:0}-all-accentfixture-owner125-popup{VisualTreeHelper.GetDpi(surface).DpiScaleX * 100:0}", proofDirectory);
                 Toggle(control, "en"); Toggle(control, "zh");
+                AssertEnumerableEqual(beforeSelection, tiles.Select(Bounds), "Showing and hiding checks cannot move or resize any pill");
                 foreach (var tile in tiles)
                 {
                     var selected = tile.IsChecked == true;
@@ -1515,6 +1508,9 @@ internal static class SearchAdjustmentControlSuite
                     AssertEqual(true, ReferenceEquals(tile.BorderBrush, border.BorderBrush), "Selected border resolves through the template binding");
                     if (selected)
                         AssertEqual(true, ReferenceEquals(view.FindResource("AccentFillColorDefaultBrush"), border.BorderBrush), "Selected tiles resolve the current native accent resource");
+                    var label = Visuals(tile).OfType<TextBlock>().Single();
+                    var ink = selected ? "AccentTextFillColorPrimaryBrush" : "TextFillColorPrimaryBrush";
+                    AssertEqual(true, ReferenceEquals(view.FindResource(ink), label.Foreground), "Checked and unchecked labels follow the current palette");
                     var check = Visuals(tile).OfType<System.Windows.Shapes.Path>().Single();
                     AssertEqual(selected ? Visibility.Visible : Visibility.Hidden, check.Visibility, "Only selected tiles show the decorative check");
                     AssertEqual(false, check.Focusable, "The check adds no separate focus target");
@@ -1582,14 +1578,34 @@ internal static class SearchAdjustmentControlSuite
     private static void AssertOptionLayout(FrameworkElement view, FrameworkElement control, ToggleButton[] tiles)
     {
         AssertLocalizedOptions(view, control);
-        var grid = Part<Grid>(control, "LanguageTiles");
+        var panel = Part<Panel>(control, "LanguageTiles");
         var heading = Part<WrapPanel>(control, "LanguageHeading");
-        var left = heading.TransformToAncestor(grid).TransformBounds(new Rect(heading.RenderSize));
-        var right = tiles[0].TransformToAncestor(grid).TransformBounds(new Rect(tiles[0].RenderSize));
-        AssertEqual(true, left.Left >= 0 && left.Right <= right.Left - 5.9 && left.Top >= 0 && left.Bottom <= right.Bottom + .1,
-            "The heading and hint fit in the left cell alongside All languages");
-        AssertEqual(true, tiles[1].TranslatePoint(new Point(), grid).Y >= right.Bottom + 5.9, "The next language pair clears the entire heading row");
+        var headingEnd = heading.TranslatePoint(new Point(0, heading.ActualHeight), panel);
+        AssertEqual(true, Math.Abs(headingEnd.X) <= .1 && Math.Abs(headingEnd.Y + 6) <= .1,
+            "The language heading and hint sit above the first row of pills");
         foreach (var label in heading.Children.OfType<TextBlock>()) AssertCompleteLabel(label, heading, label.Text);
+
+        var nextLeft = 0d;
+        var rowTop = 0d;
+        var rowBottom = 0d;
+        foreach (var tile in tiles)
+        {
+            var bounds = tile.TransformToAncestor(panel).TransformBounds(new Rect(tile.RenderSize));
+            if (nextLeft + bounds.Width > panel.ActualWidth)
+            {
+                nextLeft = 0;
+                rowTop = rowBottom + 6;
+            }
+            AssertEqual(true, Math.Abs(bounds.Left - nextLeft) <= .1 && Math.Abs(bounds.Top - rowTop) <= .1
+                && bounds.Right <= panel.ActualWidth + .1 && bounds.Bottom <= panel.ActualHeight + .1,
+                $"Pills fill each row in reading order with four-DIP gaps and six DIP between rows ({tile.Tag}, {bounds}, width {panel.ActualWidth})");
+            var label = Visuals(tile).OfType<TextBlock>().Single();
+            AssertCompleteLabel(label, tile, AutomationProperties.GetName(tile));
+            AssertEqual(12d, label.FontSize, "The compact caption retains the hint's readable size");
+            AssertEqual(28d, bounds.Height, "The supported captions fit on one line in a compact target");
+            nextLeft = bounds.Right + 4;
+            rowBottom = Math.Max(rowBottom, bounds.Bottom);
+        }
 
         var segments = Part<UniformGrid>(control, "SortSegments");
         var choices = segments.Children.OfType<RadioButton>().ToArray();
