@@ -367,7 +367,7 @@ internal static class LegacyRegressionSelectors
 
         if (selector == "--voice-language-tags-tests")
         {
-            BuildScriptSuite.PackageMissingFlagIconsNoticeFails();
+            BuildCommandSuite.PackageMissingFlagIconsNoticeFails();
             await VoiceLanguageTagsSuite.RunAllAsync(args.ElementAtOrDefault(Array.IndexOf(args, "--voice-language-tags-tests") + 1));
             Console.WriteLine("Voice language tag tests passed.");
             return 0;
@@ -395,12 +395,12 @@ internal static class LegacyRegressionSelectors
 
         if (selector == "--package-contract-tests")
         {
-            BuildScriptSuite.PackageMissingRussianXamlFails();
-            BuildScriptSuite.PackageMissingTurkishMetadataFails();
-            BuildScriptSuite.PackageMissingAudioRuntimeDependencyFails();
-            BuildScriptSuite.PackageMissingStreamingRuntimeDependencyFails();
-            BuildScriptSuite.PackageMissingOcticonsNoticeFails();
-            BuildScriptSuite.ReleaseSwitchSelectsReleaseWithoutDebugPackaging();
+            BuildCommandSuite.PackageMissingRussianXamlFails();
+            BuildCommandSuite.PackageMissingTurkishMetadataFails();
+            BuildCommandSuite.PackageMissingAudioRuntimeDependencyFails();
+            BuildCommandSuite.PackageMissingStreamingRuntimeDependencyFails();
+            BuildCommandSuite.PackageMissingOcticonsNoticeFails();
+            BuildCommandSuite.ReleaseSwitchSelectsReleaseWithoutDebugPackaging();
             Console.WriteLine("Package contract tests passed.");
             return 0;
         }
@@ -515,9 +515,9 @@ internal static class LegacyRegressionSelectors
         }
         if (selector == "--build-selection-tests")
         {
-            BuildScriptSuite.TestSelectionArgumentsReachRunner();
-            BuildScriptSuite.TestSelectionWithoutTestIsRejected();
-            BuildScriptSuite.FailedSelectedTestsKeepExitCode();
+            BuildCommandSuite.TestSelectionArgumentsReachRunner();
+            BuildCommandSuite.TestSelectionWithoutTestIsRejected();
+            BuildCommandSuite.FailedSelectedTestsKeepExitCode();
             Console.WriteLine("Build regression selection contracts passed.");
             return 0;
         }
