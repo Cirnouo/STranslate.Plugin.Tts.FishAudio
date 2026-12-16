@@ -35,69 +35,65 @@ Provider contracts belong in [API references](../docs/references/README.md); act
 
 ## Prepare and build
 
-Clone the repository with Git for Windows. Install PowerShell (`pwsh`) separately and make sure it is on PATH. Keep Windows PowerShell (`powershell.exe`) available for regressions. Run the following commands from the repository root. Create a focused branch from current main and inspect existing changes before editing.
+Clone the repository with Git for Windows. Review changes in the checkout before trusting its tasks. Run commands from the repository root on a focused branch based on current main.
 
 ### Set up with mise
 
-Install [mise](https://mise.jdx.dev/installing-mise.html) **2026.12.6 or later** with `winget install jdx.mise` or `scoop install mise`. Check `mise --version` in a new terminal. For an older version, use the same package manager to run `winget upgrade jdx.mise` or `scoop update mise`.
+Install [mise](https://mise.jdx.dev/installing-mise.html) 2026.12.6 or later, for example with `winget install jdx.mise`. Open a fresh terminal and check `mise --version`. Review [mise.toml](../mise.toml) and [global.json](../global.json). Use `mise trust` if needed.
 
-Review [mise.toml](../mise.toml) and [global.json](../global.json) before trusting the checkout. Then prepare the environment with one command.
-
-```powershell
+```text
 mise run setup
+mise tasks
 ```
 
-Setup installs the exact SDK from `global.json`, checks the Windows Desktop Runtime and restores NuGet dependencies for the plugin, regression runner, build tool, API probe and release tool. It stops before building or running tests. Allow access to Microsoft downloads and your NuGet feeds. No Fish Audio key or audio device is needed.
+Setup selects the exact .NET SDK from global.json, checks Git and the Windows Desktop Runtime and restores the plugin, regression runner, build tool, API probe and release tool. No shell activation or Fish Audio key is required. For SDK problems, compare `mise exec -- dotnet --version` and `mise exec -- dotnet --list-sdks` with global.json and check DOTNET_ROOT. Run `mise install` if automatic installation is disabled. For download or restore failures, check Microsoft and NuGet connectivity.
 
-| Command | When to use it |
+Project tasks run executables directly. During cold setup, the upstream [mise .NET backend](https://github.com/jdx/mise/blob/v2026.12.9/src/plugins/core/dotnet.rs#L638-L659) and [Windows action installer](https://github.com/jdx/mise-action/blob/409a78585f16b1cb5a75497118d8054c35839b01/src/index.ts#L862-L893) can invoke Windows PowerShell internally.
+
+### Build and verify
+
+| Task | Purpose |
 |---|---|
-| `mise run build` | Build and inspect a Debug package after setup. |
-| `mise run check` | Check a changed branch before pushing. With no changes from `origin/main`, the runner rejects an empty selection. |
-| `mise run test` | Run the full Release verification and clean intermediates. |
+| `mise run build` | Build and inspect Debug. Use `mise run build:release` for Release. |
+| `mise run check` | Build and inspect Release, then run affected regressions before pushing. |
+| `mise run test` | Build and inspect Release, run the complete catalog and clean intermediates even on failure. |
+| `mise run test:list` | List stable case IDs without executing fixtures. |
+| `mise run clean` | Remove plugin and regression intermediates without building the plugin. |
+| `mise run clean:all` | Also clean the maintained tools' bin and obj directories. |
+| `mise run verify:package` | Inspect the existing root package. Add `-- --package <file> --against-output <directory>` to compare a specific package against build output. Either option works alone. |
+| `mise run test:probe` and `mise run test:release` | Run the separate offline tool checks. |
 
-These tasks work without shell activation. For custom build options, use `mise run build -- -Release -Test -TestGroup repository`.
+Ordinary builds clean first. Both cleanup modes preserve the root `STranslate.Plugin.Tts.FishAudio.spkg` and the default reports. A retained package only proves a previous package exists. Build-time verification compares the new package to this build before replacing the root file. Keep custom reports and their generation directories outside cleanable outputs.
 
-If setup or the first build fails, check the reported step.
-
-- If mise requires explicit trust, review the checkout and run `mise trust`. If automatic installation is disabled, run `mise install` for the SDK.
-- For download errors, check access to the failing source and retry `mise run setup`.
-- For SDK selection errors, compare `mise exec -- dotnet --list-sdks` and `mise exec -- dotnet --version` with `global.json` and check `DOTNET_ROOT`.
-- If PowerShell blocks `build.ps1`, inspect `Get-ExecutionPolicy -List` in the affected shell and follow your organization's script policy.
-
-### Build directly
-
-For a manual setup, install the exact SDK from `global.json` and run the commands below in `pwsh`. The distributable version is declared in [plugin.json](../STranslate.Plugin.Tts.FishAudio/plugin.json). The `STranslate.Plugin` SDK dependency version is separate.
-
-For ordinary local pre-push verification, build and inspect the current package and run affected regression groups:
-
-```powershell
-.\build.ps1 -Release -Test -Affected
+```text
+mise run build -- --clean --test
+mise run build:release -- --clean
+mise run check -- --base HEAD~3
+mise run test -- --group popup --group repository
+mise run test -- --partition native-input --results .scratch/selected.json
+mise run test -- --rerun-failed .scratch/selected.json
 ```
 
-The recommendation includes committed and working-tree changes from the merge-base with `origin/main`; unknown or shared dependencies conservatively expand coverage. Review the selected groups and reasons. Use `-TestBase` with `-Affected` for another comparison ref, `-TestGroup` or `-TestCase` for an explicit selection, and `-RerunFailed` for failed/incomplete coverage from a run report. After a fix, also include the groups affected by that fix. Full CI remains mandatory for every new PR/main validation commit.
+The affected scope includes committed changes since the merge-base with `origin/main`, working-tree edits and untracked files. Shared and unknown inputs expand coverage conservatively. An empty selection fails. Review selection reasons and include groups affected by subsequent repairs. Every new PR and main validation commit still runs complete CI.
 
-Run full combined verification when its coverage is required:
+### Command migration
 
-```powershell
-.\build.ps1 -Release -Clean -Test
-```
+The former build script has been removed. Pass additional arguments after `--`. Test selectors on a build require `--test`. The baseline option requires `--affected`, which `check` supplies automatically.
 
-It builds Release, checks the current distributable, runs the executable regression runner and cleans intermediates afterward. The copied `STranslate.Plugin.Tts.FishAudio.spkg` remains in the repository root. A package left by an earlier run is not evidence that the current command passed.
+| Former switch | Replacement |
+|---|---|
+| `-Release` | `build:release` or `build -- --release` |
+| `-Clean` | `--clean` for deferred cleanup |
+| `-CleanOnly` | `mise run clean` |
+| `-Test` | `--test` |
+| `-TestGroup` / `-TestCase` | Repeat `--group <name>` / `--case <id>` as needed |
+| `-TestPartition` / `-TestResults` | `--partition <name>` / `--results <path>` |
+| `-Affected` / `-TestBase` | `--affected` / `--base <ref>` |
+| `-RerunFailed` | `--rerun-failed <report>` |
 
-For local iteration:
+Only run [flag generation](../STranslate.Plugin.Tts.FishAudio/Assets/Flags/README.md) or [evidence tools](../tools/FishAudioProbe/README.md) explicitly. The optional `tools:flags` and `tools:analyze` tasks use their existing Node.js and Python dependencies. `tools:probe` makes live requests and requires an explicit output directory and group. Follow the [evidence policy](../docs/policies/api-evidence.md) before using it.
 
-```powershell
-# Debug is the default
-.\build.ps1
-
-# Debug plus regression runner, with cleanup afterward
-.\build.ps1 -Clean -Test
-
-# Cleanup only
-.\build.ps1 -CleanOnly
-```
-
-The regression project uses an explicit [catalog](../tests/STranslate.Plugin.Tts.FishAudio.Tests/Runner/RegressionCatalog.cs), not framework test discovery. Register meaningful new scenarios there with a stable logical group/case ID and an execution partition. Use `dotnet run --project tests/STranslate.Plugin.Tts.FishAudio.Tests -c Release -- --list` to inspect metadata without constructing fixtures. Keep same-owner lifecycle sequences intact. Normal tests use fakes and local fixtures and should remain deterministic and offline. For probe changes, run its documented offline self-tests. See the verification policies for device/host acceptance, final-state reruns and package runtime checks.
+The regression project uses an explicit [catalog](../tests/STranslate.Plugin.Tts.FishAudio.Tests/Runner/RegressionCatalog.cs), not framework test discovery. Register meaningful new scenarios there with a stable logical group/case ID and an execution partition. Use `mise run test:list` to inspect metadata without constructing fixtures. Keep same-owner lifecycle sequences intact. Normal tests use fakes and local fixtures and should remain deterministic and offline. For probe changes, run its documented offline self-tests. See the verification policies for device/host acceptance, final-state reruns and package runtime checks.
 
 ## Make a focused change
 

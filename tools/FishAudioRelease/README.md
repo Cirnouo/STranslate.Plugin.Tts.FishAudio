@@ -4,8 +4,8 @@ This BCL-only .NET 10 console tool implements the [release policy](../../docs/po
 
 Run the deterministic offline protocol tests:
 
-```powershell
-dotnet run --project tools/FishAudioRelease -c Release -- --self-test
+```text
+mise run test:release
 ```
 
 The self-test uses an in-memory Git/GitHub boundary and a fake HTTP message handler. It never reads `GITHUB_TOKEN`, creates Git commits, calls GitHub or publishes a release. Coverage includes canonical stable versions, fenced Markdown and duplicate/date/empty sections, new-tag event admission, source/package manifest agreement, draft upload/download/finalization order, draft resume, published-package skip, digest mismatch, remote movement at each write boundary, local tag rejection, injected upload/download/publication failures, and credential isolation on asset redirects.

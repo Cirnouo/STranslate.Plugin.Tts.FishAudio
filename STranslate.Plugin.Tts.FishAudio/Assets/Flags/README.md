@@ -8,8 +8,8 @@ The development-only [generator](../../../tools/generate-language-flags.cjs) rea
 
 To reproduce, extract the pinned archive into a temporary development directory, install `sharp` 0.35.5 in a temporary Node environment, make that environment available through `NODE_PATH`, and run:
 
-```powershell
-node tools/generate-language-flags.cjs <extracted-package>/flags/4x3 STranslate.Plugin.Tts.FishAudio/Assets/Flags
+```text
+mise run tools:flags -- <extracted-package>/flags/4x3 STranslate.Plugin.Tts.FishAudio/Assets/Flags
 ```
 
 Copy the extracted `LICENSE` byte-for-byte to `Assets/Licenses/flag-icons.LICENSE.txt`, then verify the index, atlas hash and compiled resource regressions. Raster encoding can differ across `sharp`/libvips platforms; inspect any changed bytes and raster output before updating the recorded hash. Node and sharp are asset preparation tools only; no production dependency or network lookup is added.

@@ -4,23 +4,23 @@ This .NET 10 console tool captures the plugin's seven API surfaces without chang
 
 Run from the repository root:
 
-```powershell
-dotnet run --project tools/FishAudioProbe -- --self-test
-dotnet run --project tools/FishAudioProbe -- --output C:/private/fish-evidence --group public
+```text
+mise run test:probe
+mise run tools:probe -- --output C:/private/fish-evidence --group public
 ```
 
-`public` is the default group and does not read `FISH_API_KEY`. It reads the anonymous engine catalog, anonymous voices, and public voices with the plugin's `Bearer dummy` convention. Other groups require `FISH_API_KEY` in the child process environment. The tool accepts no key argument and never prints the key. Provision the environment through your existing secret handling; do not put credentials in command history or repository files.
+The live task requires both `--output` and `--group`. The `public` group does not read `FISH_API_KEY`. It reads the anonymous engine catalog, anonymous voices, and public voices with the plugin's `Bearer dummy` convention. Other groups require `FISH_API_KEY` in the child process environment. The tool accepts no key argument and never prints the key. Provision the environment through your existing secret handling; do not put credentials in command history or repository files.
 
-```powershell
-dotnet run --project tools/FishAudioProbe -- --output C:/private/fish-evidence --group authenticated
-dotnet run --project tools/FishAudioProbe -- --output C:/private/fish-evidence --group http-tts
-dotnet run --project tools/FishAudioProbe -- --output C:/private/fish-evidence --group ws-tts
+```text
+mise run tools:probe -- --output C:/private/fish-evidence --group authenticated
+mise run tools:probe -- --output C:/private/fish-evidence --group http-tts
+mise run tools:probe -- --output C:/private/fish-evidence --group ws-tts
 ```
 
 `all` explicitly opts into every group, including free synthesis. `--case ID` can be repeated to select cases within a group. Voice-list and detail reads still run as dependencies to obtain genuine voice IDs and resource URLs; selecting a case does not bypass these reads. For example:
 
-```powershell
-dotnet run --project tools/FishAudioProbe -- --output C:/private/fish-evidence --group public --case public-sample-detail-full --case public-sample-detail-range
+```text
+mise run tools:probe -- --output C:/private/fish-evidence --group public --case public-sample-detail-full --case public-sample-detail-range
 ```
 
 ## Cases
@@ -83,8 +83,8 @@ See [the API references](../../docs/references/README.md) and [the collected evi
 
 The companion script verifies stored artifact hashes and analyzes the already captured bytes. It makes no service requests and uses no API key:
 
-```powershell
-python tools/FishAudioProbe/analyze-evidence.py docs/evidences/2026-10-20
+```text
+mise run tools:analyze -- docs/evidences/2026-10-20
 ```
 
 The positional argument is the evidence root. Python and `ffprobe`/`ffmpeg` must be available on PATH. The script validates all case-body stored hashes, then writes `audio-analysis.json` in that root. PCM statistics and decoding can test a proposed representation, durations, channel/rate information, and codec validity. They do not establish physical playback, audible speech intelligibility, or a cloud guarantee of PCM endianness. See the dated evidence README for the captured results.

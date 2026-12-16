@@ -15,7 +15,7 @@ See the [glossary](../glossary.md), [current behavior specs](../specs/README.md)
 - DD-040 replaces DD-037's unconditional selected-preview detail refresh and stale-URL fallback.
 - DD-045 replaced DD-036's cutoff date. DD-069 supersedes DD-045, ends the promotion-dependent model policy and amends DD-031/039/041/050/053. DD-070 adds S3 support and amends the saved free-model transition. Settings and startup ownership remain governed by their current ADRs.
 - DD-046 replaces DD-002's shared/legacy-only API Key format assumption. DD-016 retains Voice ID validation with a separate regex.
-- DD-043's one-time v1.1.0 Unreleased staging instruction is historical; its build switches and output isolation remain current.
+- DD-043's one-time v1.1.0 Unreleased staging instruction is historical; its output isolation remains current. DD-072 updates the command conventions of DD-023, DD-042 and DD-043.
 - DD-049 amends DD-047's pending state presentation and same-voice cancellation across preview entry points; its bounded download and actual playback rules remain current.
 - DD-050 replaces the complete-buffer formal transport and continue-through-reinitialization portions of DD-009/039/041. Their settings, initialization, credit and ownership constraints remain current.
 - DD-053 advances DD-038's schema version and amends DD-009/031/041 for format, proxy and model choices. It preserves their other constraints. No fully replaced record is moved to history merely because one portion is amended.
@@ -96,3 +96,4 @@ See the [glossary](../glossary.md), [current behavior specs](../specs/README.md)
 | DD-069 | [Retire the free model and require an explicit replacement](current/DD-069.md) | Current |
 | DD-070 | [Use S3 Pro Free as the default and migrate the prior free model](current/DD-070.md) | Current |
 | DD-071 | [Show read-only values beside the speech sliders](current/DD-071.md) | Current |
+| DD-072 | [Use mise tasks and a managed build host](current/DD-072.md) | Current |
