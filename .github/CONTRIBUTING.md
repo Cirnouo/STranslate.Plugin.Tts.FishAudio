@@ -47,7 +47,7 @@ Review [mise.toml](../mise.toml) and [global.json](../global.json) before trusti
 mise run setup
 ```
 
-Setup installs the exact SDK from `global.json`, checks the Windows Desktop Runtime and restores NuGet dependencies for the plugin, regression runner, API probe and release tool. It stops before building or running tests. Allow access to Microsoft downloads and your NuGet feeds. No Fish Audio key or audio device is needed.
+Setup installs the exact SDK from `global.json`, checks the Windows Desktop Runtime and restores NuGet dependencies for the plugin, regression runner, build tool, API probe and release tool. It stops before building or running tests. Allow access to Microsoft downloads and your NuGet feeds. No Fish Audio key or audio device is needed.
 
 | Command | When to use it |
 |---|---|

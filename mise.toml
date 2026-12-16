@@ -22,6 +22,7 @@ Write-Host ".NET SDK $sdk"
 ''',
     # Restoring the regression project also restores its plugin reference.
     "dotnet restore tests/STranslate.Plugin.Tts.FishAudio.Tests",
+    "dotnet restore tools/FishAudioBuild",
     "dotnet restore tools/FishAudioProbe",
     "dotnet restore tools/FishAudioRelease",
     "Write-Host 'Ready. Run mise run build, mise run check or mise run test.'",

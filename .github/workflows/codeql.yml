@@ -56,6 +56,7 @@ jobs:
           foreach ($project in @(
             'STranslate.Plugin.Tts.FishAudio/STranslate.Plugin.Tts.FishAudio.csproj',
             'tests/STranslate.Plugin.Tts.FishAudio.Tests/STranslate.Plugin.Tts.FishAudio.Tests.csproj',
+            'tools/FishAudioBuild/FishAudioBuild.csproj',
             'tools/FishAudioProbe/FishAudioProbe.csproj',
             'tools/FishAudioRelease/FishAudioRelease.csproj'
           )) {
@@ -79,6 +80,7 @@ jobs:
             foreach ($source in @(
               'STranslate.Plugin.Tts.FishAudio/Main.cs',
               'tests/STranslate.Plugin.Tts.FishAudio.Tests/Program.cs',
+              'tools/FishAudioBuild/Program.cs',
               'tools/FishAudioProbe/Program.cs',
               'tools/FishAudioRelease/Publisher.cs'
             )) {
