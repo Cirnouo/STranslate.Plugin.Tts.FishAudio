@@ -48,8 +48,6 @@ mise tasks
 
 Setup selects the exact .NET SDK from global.json, checks Git and the Windows Desktop Runtime and restores the plugin, regression runner, build tool, API probe and release tool. No shell activation or Fish Audio key is required. For SDK problems, compare `mise exec -- dotnet --version` and `mise exec -- dotnet --list-sdks` with global.json and check DOTNET_ROOT. Run `mise install` if automatic installation is disabled. For download or restore failures, check Microsoft and NuGet connectivity.
 
-Project tasks run executables directly. During cold setup, the upstream [mise .NET backend](https://github.com/jdx/mise/blob/v2026.12.9/src/plugins/core/dotnet.rs#L638-L659) and [Windows action installer](https://github.com/jdx/mise-action/blob/409a78585f16b1cb5a75497118d8054c35839b01/src/index.ts#L862-L893) can invoke Windows PowerShell internally.
-
 ### Build and verify
 
 | Task | Purpose |
