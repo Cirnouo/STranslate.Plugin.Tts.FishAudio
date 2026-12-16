@@ -80,7 +80,7 @@ internal sealed class RegressionSource
         };
     }
 
-    private static string? FindSourceRoot()
+    internal static string? FindSourceRoot()
     {
         // The executable's ancestry remains stable when an absolute build/run command is
         // invoked from another checkout. The ignored standalone harness has the same owner.
@@ -88,7 +88,7 @@ internal sealed class RegressionSource
         for (var directory = new DirectoryInfo(assemblyDirectory ?? AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
         {
             var root = directory.FullName;
-            if (File.Exists(Path.Combine(root, "build.ps1")) &&
+            if (File.Exists(Path.Combine(root, "global.json")) &&
                 File.Exists(Path.Combine(root, "STranslate.Plugin.Tts.FishAudio", "STranslate.Plugin.Tts.FishAudio.csproj")) &&
                 File.Exists(Path.Combine(root, "tests", "STranslate.Plugin.Tts.FishAudio.Tests", "STranslate.Plugin.Tts.FishAudio.Tests.csproj")))
                 return root;
