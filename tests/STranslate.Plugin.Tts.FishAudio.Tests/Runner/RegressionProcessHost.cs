@@ -360,7 +360,7 @@ internal sealed class RegressionProcessHost : IDisposable
         target.SecondaryFailureStage ??= stage;
     }
 
-    internal static ProcessStartInfo CreateStartInfo(string mode, string requestPath)
+    internal static ProcessStartInfo CreateStartInfo(string mode, string? requestPath = null)
     {
         var assembly = typeof(RegressionProcessHost).Assembly.Location;
         var apphost = Path.ChangeExtension(assembly, OperatingSystem.IsWindows() ? ".exe" : null);
@@ -373,7 +373,7 @@ internal sealed class RegressionProcessHost : IDisposable
         };
         if (!File.Exists(apphost)) info.ArgumentList.Add(assembly);
         info.ArgumentList.Add(mode);
-        info.ArgumentList.Add(requestPath);
+        if (requestPath is not null) info.ArgumentList.Add(requestPath);
         return info;
     }
 

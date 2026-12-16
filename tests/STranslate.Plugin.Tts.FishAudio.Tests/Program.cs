@@ -3,6 +3,8 @@
 var physicalProtocolOutput = Console.Out;
 try
 {
+    if (args is [RunnerContractSuite.GitFixtureMode])
+        return RunnerContractSuite.RunGitFixture();
     if (RegressionChildHost.IsChildInvocation(args))
         return await RegressionChildHost.RunAsync(args, physicalProtocolOutput);
     if (RegressionCiVerifier.IsInvocation(args))

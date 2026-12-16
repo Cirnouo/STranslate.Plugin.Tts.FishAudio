@@ -432,19 +432,23 @@ internal static class RunnerContractSuite
         Require(provider.Ids.Contains("numeric.top-p/raw-settings-cannot-send-zero-through-http-or-native-payloads"), "Provider changes include direct PostTts numeric compatibility.");
     }
 
+    internal const string GitFixtureMode = "--regression-git-fixture";
+
+    internal static int RunGitFixture()
+    {
+        Console.Out.WriteLine("stdout-before");
+        Console.Error.WriteLine("stderr-before");
+        if (Console.ReadLine() != "continue") return 1;
+        Console.Out.WriteLine("stdout-after");
+        Console.Error.WriteLine("stderr-after");
+        return 0;
+    }
+
     private static async Task GitFixtureWaitsForTheSameProcessBeyondFiveSecondsAsync()
     {
-        var process = new Process
-        {
-            StartInfo = new ProcessStartInfo("pwsh")
-            {
-                UseShellExecute = false, CreateNoWindow = true,
-                RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true
-            }
-        };
-        foreach (var argument in new[] { "-NoProfile", "-NonInteractive", "-Command",
-            "[Console]::Out.WriteLine('stdout-before'); [Console]::Error.WriteLine('stderr-before'); [void][Console]::ReadLine(); [Console]::Out.WriteLine('stdout-after'); [Console]::Error.WriteLine('stderr-after')" })
-            process.StartInfo.ArgumentList.Add(argument);
+        var startInfo = RegressionProcessHost.CreateStartInfo(GitFixtureMode);
+        startInfo.RedirectStandardInput = true;
+        var process = new Process { StartInfo = startInfo };
         var started = false;
         var stdout = Task.FromResult("");
         var stderr = Task.FromResult("");
@@ -545,6 +549,8 @@ internal static class RunnerContractSuite
             var registry = Registry([]);
             var expectedScope = RegressionImpact.Select(registry, await expected.ChangedPathsAsync("HEAD"));
             Environment.CurrentDirectory = fixture.DirectoryPath;
+            Require(string.Equals(expected.Root, RegressionSource.FindSourceRoot(), StringComparison.OrdinalIgnoreCase),
+                "Default popup proofs and source capture share the executable's checkout.");
             var actual = await RegressionSource.CaptureAsync();
             Require(string.Equals(expected.Root, actual.Root, StringComparison.OrdinalIgnoreCase) && expected.Identity.Commit == actual.Identity.Commit,
                 "A foreign checkout as current directory cannot replace the executable's source provenance.");
