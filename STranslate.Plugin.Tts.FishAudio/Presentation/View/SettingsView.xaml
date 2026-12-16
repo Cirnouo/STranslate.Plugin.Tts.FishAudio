@@ -578,7 +578,7 @@
             FontWeight="SemiBold"
             Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Group_Account}" />
 
-        <ui:SettingsCard Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_AccountInfo}">
+        <ui:SettingsCard Initialized="SettingsCard_Initialized" Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_AccountInfo}">
             <ui:SettingsCard.Description>
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <TextBlock Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit_NotLoaded}" VerticalAlignment="Center">
@@ -628,7 +628,7 @@
             </StackPanel>
         </ui:SettingsCard>
 
-        <ui:SettingsCard Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_Url}">
+        <ui:SettingsCard Initialized="SettingsCard_Initialized" Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_Url}">
             <ui:SettingsCard.HeaderIcon>
                 <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Globe_24_Regular}" />
             </ui:SettingsCard.HeaderIcon>
@@ -638,7 +638,7 @@
                 Text="https://api.fish.audio" />
         </ui:SettingsCard>
 
-        <view:ApiKeySettingsCard Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_ApiKey}">
+        <view:ApiKeySettingsCard Initialized="SettingsCard_Initialized" Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_ApiKey}">
             <view:ApiKeySettingsCard.Description>
                 <ui:HyperlinkButton
                     Content="fish.audio"
@@ -1314,7 +1314,7 @@
         <TextBlock Margin="0,8,0,0" FontSize="14" FontWeight="SemiBold"
                    Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Group_Model}" />
 
-        <ui:SettingsCard x:Name="SynthesisModelCard" Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_Engine}">
+        <ui:SettingsCard Initialized="SettingsCard_Initialized" x:Name="SynthesisModelCard" Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_Engine}">
             <ui:SettingsCard.Description>
                 <StackPanel>
                     <TextBlock x:Name="FreeModelNotice" TextWrapping="Wrap" FontSize="{DynamicResource SettingsCardDescriptionFontSize}"
@@ -1338,7 +1338,7 @@
         <TextBlock Margin="0,8,0,0" FontSize="14" FontWeight="SemiBold"
                    Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Group_AudioOutput}" />
 
-        <ui:SettingsCard Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_Format}">
+        <ui:SettingsCard Initialized="SettingsCard_Initialized" Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_Format}">
             <ui:SettingsCard.HeaderIcon>
                 <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.MusicNote2_24_Regular}" />
             </ui:SettingsCard.HeaderIcon>
@@ -1368,7 +1368,7 @@
             </ComboBox>
         </ui:SettingsCard>
 
-        <ui:SettingsCard Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_Mp3Bitrate}"
+        <ui:SettingsCard Initialized="SettingsCard_Initialized" Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_Mp3Bitrate}"
                          Visibility="{Binding IsMp3BitrateEnabled, Converter={StaticResource BtvConverter}}">
             <ui:SettingsCard.HeaderIcon>
                 <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.MusicNote2_24_Regular}" />
@@ -1381,7 +1381,7 @@
         <TextBlock Margin="0,8,0,0" FontSize="14" FontWeight="SemiBold"
                    Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Group_Prosody}" />
 
-        <ui:SettingsCard Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_Speed}">
+        <ui:SettingsCard Initialized="SettingsCard_Initialized" Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_Speed}">
             <ui:SettingsCard.HeaderIcon>
                 <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.TopSpeed_24_Regular}" />
             </ui:SettingsCard.HeaderIcon>
@@ -1393,7 +1393,7 @@
             </StackPanel>
         </ui:SettingsCard>
 
-        <ui:SettingsCard Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_Volume}">
+        <ui:SettingsCard Initialized="SettingsCard_Initialized" Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_Volume}">
             <ui:SettingsCard.HeaderIcon>
                 <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Speaker2_24_Regular}" />
             </ui:SettingsCard.HeaderIcon>
@@ -1405,7 +1405,7 @@
             </StackPanel>
         </ui:SettingsCard>
 
-        <ui:SettingsCard
+        <ui:SettingsCard Initialized="SettingsCard_Initialized"
             Visibility="{Binding IsNormalizeLoudnessEnabled, Converter={StaticResource BtvConverter}}"
             Description="{DynamicResource STranslate_Plugin_Tts_FishAudio_NormalizeLoudness_Description}"
             Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_NormalizeLoudness}">
@@ -1426,7 +1426,7 @@
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
             <Border Style="{StaticResource NoticeCardSurface}" />
-            <ui:SettingsCard x:Name="TemperatureCard" Background="Transparent" BorderBrush="Transparent"
+            <ui:SettingsCard Initialized="SettingsCard_Initialized" x:Name="TemperatureCard" Background="Transparent" BorderBrush="Transparent"
                              Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_Temperature}">
                 <ui:SettingsCard.Description>
                     <TextBlock Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Temperature_Description}" />
@@ -1464,7 +1464,7 @@
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
             <Border Style="{StaticResource NoticeCardSurface}" />
-            <ui:SettingsCard x:Name="TopPCard" Background="Transparent" BorderBrush="Transparent"
+            <ui:SettingsCard Initialized="SettingsCard_Initialized" x:Name="TopPCard" Background="Transparent" BorderBrush="Transparent"
                              Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_TopP}">
                 <ui:SettingsCard.Description>
                     <TextBlock Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_TopP_Description}" />
@@ -1502,7 +1502,7 @@
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
             <Border Style="{StaticResource NoticeCardSurface}" />
-            <ui:SettingsCard x:Name="LatencyCard" Background="Transparent" BorderBrush="Transparent"
+            <ui:SettingsCard Initialized="SettingsCard_Initialized" x:Name="LatencyCard" Background="Transparent" BorderBrush="Transparent"
                              Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_Latency}">
                 <ui:SettingsCard.Description>
                     <TextBlock Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Latency_Description}" />
@@ -1553,7 +1553,7 @@
             </Border>
         </Grid>
 
-        <ui:SettingsCard
+        <ui:SettingsCard Initialized="SettingsCard_Initialized"
             Description="{DynamicResource STranslate_Plugin_Tts_FishAudio_Normalize_Description}"
             Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_Normalize}">
             <ui:SettingsCard.HeaderIcon>
@@ -1562,7 +1562,7 @@
             <ui:ToggleSwitch IsOn="{Binding Normalize}" />
         </ui:SettingsCard>
 
-        <ui:SettingsCard
+        <ui:SettingsCard Initialized="SettingsCard_Initialized"
             Description="{DynamicResource STranslate_Plugin_Tts_FishAudio_ConditionOnPreviousChunks_Description}"
             Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_ConditionOnPreviousChunks}">
             <ui:SettingsCard.HeaderIcon>
@@ -1576,7 +1576,7 @@
         <TextBlock Margin="0,8,0,0" FontSize="14" FontWeight="SemiBold"
                    Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Group_Misc}" />
 
-        <ui:SettingsCard Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_Cache}">
+        <ui:SettingsCard Initialized="SettingsCard_Initialized" Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_Cache}">
             <ui:SettingsCard.Description>
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <TextBlock Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_CacheUsage}" />
@@ -1628,7 +1628,7 @@
             </Button>
         </ui:SettingsCard>
 
-        <ui:SettingsCard
+        <ui:SettingsCard Initialized="SettingsCard_Initialized"
             x:Name="SupportCard"
             Description="{DynamicResource STranslate_Plugin_Tts_FishAudio_Support_Description}"
             Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_Support}">
