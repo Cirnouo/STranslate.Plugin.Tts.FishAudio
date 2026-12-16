@@ -649,19 +649,34 @@ internal static class SettingsLayoutSuite
 
     private static void AssertModelNotices(SettingsView view, string model, string savedLatency)
     {
-        var limits = (Border)view.FindName("ModelLimits");
-        var sampling = (TextBlock)view.FindName("SamplingNotice");
-        var latency = (TextBlock)view.FindName("LatencyNotice");
+        const string prefix = "STranslate_Plugin_Tts_FishAudio_";
         var s3 = model is "s3-pro-free" or "s3-pro";
-        AssertEqual(s3 ? Visibility.Visible : Visibility.Collapsed, limits.Visibility, $"{model} shows the entire notice row only for S3");
-        AssertEqual(model == "s3-pro-free" ? Visibility.Visible : Visibility.Collapsed, latency.Visibility, $"{model} shows latency limits only on free S3");
-        if (!s3) return;
-        AssertEqual(Visibility.Visible, sampling.Visibility, $"{model} explains provider-managed sampling");
-        AssertEqual(view.FindResource("STranslate_Plugin_Tts_FishAudio_Model_Sampling"), sampling.Text, $"{model} shows the localized sampling notice");
-        if (model != "s3-pro-free") return;
-        var key = savedLatency == "low" ? "LatencyFallback" : "NoLowLatency";
-        AssertEqual(view.FindResource($"STranslate_Plugin_Tts_FishAudio_Model_{key}"), latency.Text,
-            $"The latency explanation distinguishes saved {savedLatency} from a temporary effective selection");
+        foreach (var setting in new[] { "Temperature", "TopP", "Latency" })
+        {
+            var card = (SettingsCard)view.FindName(setting + "Card");
+            var limits = (Border)view.FindName(setting + "Limits");
+            var text = (TextBlock)view.FindName(setting + "Notice");
+            var visible = setting == "Latency" ? model == "s3-pro-free" : s3;
+            var title = (string)view.FindResource(prefix + setting);
+            AssertEqual(title, card.Header, $"{setting} retains its original header");
+            AssertEqual(view.FindResource(prefix + setting + "_Description"), ((TextBlock)card.Description).Text,
+                $"{model} retains the original {setting} description");
+            AssertEqual(visible ? Visibility.Visible : Visibility.Collapsed, limits.Visibility, $"{model}/{setting} footer visibility");
+            if (!visible) continue;
+            AssertEqual(Visibility.Visible, text.Visibility, $"{model}/{setting} displays the notice text");
+
+            var key = setting != "Latency" ? "Sampling" : savedLatency == "low" ? "LatencyFallback" : "NoLowLatency";
+            var format = (string)view.FindResource(prefix + "Model_" + key);
+            var expected = setting == "Latency" ? string.Format(format, model) : string.Format(format, model, title);
+            AssertEqual(expected, text.Text, $"{model}/{setting} shows the localized notice for saved latency {savedLatency}");
+            AssertEqual(true, text.Text.Contains(model, StringComparison.Ordinal), $"{setting} names the accepted model");
+            if (setting != "Latency")
+            {
+                var other = (string)view.FindResource(prefix + (setting == "Temperature" ? "TopP" : "Temperature"));
+                AssertEqual(true, text.Text.Contains(title, StringComparison.Ordinal) && !text.Text.Contains(other, StringComparison.Ordinal),
+                    $"{model}/{setting} explains only the setting on its own card");
+            }
+        }
     }
 
     internal static IReadOnlyList<(string Id, Func<Task> Run)> CreateModelNoticeCases()
@@ -690,15 +705,15 @@ internal static class SettingsLayoutSuite
         Layout(view, 640);
         VisualTreeHelper.SetRootDpi(view, new DpiScale(dpi, dpi));
 
-        var card = (SettingsCard)view.FindName("SynthesisModelCard");
-        var selector = (ComboBox)card.Content;
-        var description = (FrameworkElement)card.Description;
-        var host = (Grid)card.Parent;
-        var limits = (Border)view.FindName("ModelLimits");
-        var surface = host.Children.OfType<Border>().Single(border => border != limits);
-        var sampling = (TextBlock)view.FindName("SamplingNotice");
-        var latency = (TextBlock)view.FindName("LatencyNotice");
-        var icon = ((Grid)limits.Child).Children.OfType<FontIcon>().Single();
+        var modelCard = (SettingsCard)view.FindName("SynthesisModelCard");
+        var freeOffer = (TextBlock)view.FindName("FreeModelNotice");
+        var fields = new[] { "Temperature", "TopP", "Latency" };
+        var cards = fields.Select(field => (SettingsCard)view.FindName(field + "Card")).ToArray();
+        AssertEqual(true, cards.All(card => ((Grid)card.Parent).Parent == modelCard.Parent),
+            "The selector is a standalone card alongside the three settings with footers");
+        AssertEqual(view.FindResource("SettingsCardDescriptionFontSize"), freeOffer.FontSize,
+            "The free offer uses the native card description size");
+
         foreach (var width in new[] { 640d, 480d, 400d, 320d })
         {
             vm.SelectedModel = "s3-pro-free";
@@ -707,59 +722,84 @@ internal static class SettingsLayoutSuite
             var context = $"{locale}/{(dark ? "dark" : "light")}/{dpi * 100}%/{width}";
             if (width <= 400)
             {
-                // Exercise the real native storyboard without a desktop window.
-                AssertEqual(true, VisualStateManager.GoToState(card, "RightWrapped", false), $"{context} supports wrapped content");
+                // Exercise the real native storyboards without a desktop window.
+                foreach (var card in cards.Append(modelCard))
+                    AssertEqual(true, VisualStateManager.GoToState(card, "RightWrapped", false), $"{context} supports wrapped content");
                 Layout(view, width);
             }
+            var selector = (ComboBox)modelCard.Content;
             if (width == 640) AssertStandardCard(view, selector);
-            AssertModelNotices(view, "s3-pro-free", "low");
-            AssertEqual(host.RenderSize, surface.RenderSize, $"{context} the card surface extends behind both rows");
-            AssertEqual(true, surface.Background is SolidColorBrush { Color.A: > 0, Opacity: > 0 }
-                && surface.BorderBrush is not null && surface.BorderThickness.Top > 0,
-                $"{context} the native card background and stroke resolve in the active theme");
-            AssertEqual(true, limits.BorderBrush is not null && limits.BorderThickness.Top > 0 && icon.ActualWidth > 0,
-                $"{context} the notice has a visible divider and information icon");
-            var row = Bounds(limits);
-            var input = Bounds(selector);
-            var details = Bounds(description);
-            AssertEqual(true, row.Top >= Math.Max(input.Bottom, details.Bottom) - .01 && row.Bottom <= host.ActualHeight + .01,
-                $"{context} the notice is below both the selector and pricing information");
-            AssertEqual(true, input.Left >= 0 && input.Right <= host.ActualWidth + .01 && input.Width > 0,
-                $"{context} the native model selector stays inside the card");
-            AssertEqual(true, Math.Abs(row.Left - 17) < .01 && Math.Abs(host.ActualWidth - row.Right - 17) < .01
-                && host.TranslatePoint(new Point(host.ActualWidth, 0), view).X <= width + .01,
-                $"{context} the divider spans the full settings width inside the card insets");
-            AssertEqual(true, Bounds(icon).Right <= Bounds(sampling).Left && Bounds(sampling).Bottom <= Bounds(latency).Top,
-                $"{context} the icon, sampling message and latency message do not overlap");
-            AssertNoticeText(sampling, row, dpi, context);
-            AssertNoticeText(latency, row, dpi, context);
+            var selectorLeft = selector.TranslatePoint(new Point(), modelCard).X;
+            var modelLeft = modelCard.TranslatePoint(new Point(), view).X;
+            AssertEqual(true, selector.Visibility == Visibility.Visible && selector.ActualWidth > 0 && selectorLeft >= 0
+                && selectorLeft + selector.ActualWidth <= modelCard.ActualWidth + .01
+                && modelLeft >= 0 && modelLeft + modelCard.ActualWidth <= width + .01,
+                $"{context} the model selector stays inside its card and the viewport");
+            CheckFooters("s3-pro-free", "low");
 
             vm.SelectedLatency = "balanced";
             Layout(view, width);
-            AssertModelNotices(view, "s3-pro-free", "balanced");
-            AssertNoticeText(latency, Bounds(limits), dpi, context);
-            var heightWithLatency = limits.ActualHeight;
+            CheckFooters("s3-pro-free", "balanced");
+
             vm.SelectedModel = "s3-pro";
             Layout(view, width);
-            AssertModelNotices(view, "s3-pro", "balanced");
-            AssertEqual(true, latency.DesiredSize.Height == 0 && limits.ActualHeight < heightWithLatency,
-                $"{context} paid S3 retains only the sampling row");
-            AssertNoticeText(sampling, Bounds(limits), dpi, context);
+            CheckFooters("s3-pro", "balanced");
 
             vm.SelectedModel = "s2-pro";
             Layout(view, width);
-            AssertModelNotices(view, "s2-pro", "balanced");
-            AssertEqual(0d, limits.DesiredSize.Height, $"{context} inactive notices reserve no space");
-            AssertEqual(card.ActualHeight, host.ActualHeight, $"{context} the surface shrinks to the native card alone");
+            CheckFooters("s2-pro", "balanced");
+
+            void CheckFooters(string model, string latency)
+            {
+                AssertModelNotices(view, model, latency);
+                foreach (var field in fields)
+                    CheckFooter(field, width, $"{context}/{model}/{latency}/{field}");
+            }
         }
 
-        Rect Bounds(FrameworkElement element) => new(element.TranslatePoint(new Point(), host), element.RenderSize);
-
-        void AssertNoticeText(TextBlock text, Rect row, double scale, string context)
+        void CheckFooter(string field, double width, string context)
         {
+            var card = (SettingsCard)view.FindName(field + "Card");
+            var host = (Grid)card.Parent;
+            var limits = (Border)view.FindName(field + "Limits");
+            var surface = host.Children.OfType<Border>().Single(border => border != limits);
+            var text = (TextBlock)view.FindName(field + "Notice");
+            var icon = ((DockPanel)limits.Child).Children.OfType<FontIcon>().Single();
+            Rect Bounds(FrameworkElement element) => new(element.TranslatePoint(new Point(), host), element.RenderSize);
+
+            AssertEqual(host, limits.Parent, $"{context} the footer belongs to the affected card surface");
+            AssertEqual(limits.Child, text.Parent, $"{context} the explanation is inside the footer");
+            AssertEqual(host.RenderSize, surface.RenderSize, $"{context} the surface extends behind both rows");
+            AssertEqual(true, surface.Background is SolidColorBrush { Color.A: > 0, Opacity: > 0 }
+                && surface.BorderBrush is not null && surface.BorderThickness.Top > 0,
+                $"{context} the native card background and stroke resolve in the active theme");
+            if (limits.Visibility == Visibility.Collapsed)
+            {
+                AssertEqual(0d, limits.DesiredSize.Height, $"{context} inactive notices reserve no space");
+                AssertEqual(card.ActualHeight, host.ActualHeight, $"{context} the surface shrinks to the native card alone");
+                return;
+            }
+
+            AssertEqual(true, limits.BorderBrush is not null && limits.BorderThickness.Top > 0
+                && icon.Visibility == Visibility.Visible && icon.ActualWidth > 0,
+                $"{context} the notice has a visible divider and information icon");
+            var row = Bounds(limits);
+            var input = Bounds((FrameworkElement)card.Content);
+            var details = Bounds((FrameworkElement)card.Description);
+            AssertEqual(true, row.Top >= Math.Max(input.Bottom, details.Bottom) - .01 && row.Bottom <= host.ActualHeight + .01,
+                $"{context} the notice is below the description and control");
+            AssertEqual(true, input.Left >= 0 && input.Right <= host.ActualWidth + .01 && input.Width > 0,
+                $"{context} the control stays inside the card");
+            AssertEqual(true, Math.Abs(row.Left - 17) < .01 && Math.Abs(host.ActualWidth - row.Right - 17) < .01
+                && host.TranslatePoint(new Point(host.ActualWidth, 0), view).X <= width + .01,
+                $"{context} the divider spans the full settings width inside the card insets");
             var bounds = Bounds(text);
+            AssertEqual(true, Bounds(icon).Right <= bounds.Left && icon.IsEnabled && text.IsEnabled,
+                $"{context} the icon and explanation remain readable beside a disabled control");
+            AssertEqual(freeOffer.FontSize, text.FontSize, $"{context} uses the same size as the model offer");
+            AssertEqual(FontWeights.Normal, text.FontWeight, $"{context} uses regular description weight");
             var actualDpi = VisualTreeHelper.GetDpi(text);
-            AssertEqual((scale, scale), (actualDpi.DpiScaleX, actualDpi.DpiScaleY), $"{context} notice inherits actual root DPI");
+            AssertEqual((dpi, dpi), (actualDpi.DpiScaleX, actualDpi.DpiScaleY), $"{context} notice inherits actual root DPI");
             AssertEqual(view.FindResource("TextFillColorSecondaryBrush"), text.Foreground, $"{context} notices use themed secondary text");
             AssertEqual(TextWrapping.Wrap, text.TextWrapping, $"{context} localized notices wrap");
             AssertEqual(true, bounds.Left > row.Left && Math.Abs(bounds.Right - row.Right) < .01

@@ -49,9 +49,9 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Engine_Description">s3-pro-free 的免費活動預計持續至 2026 年 12 月底。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Retired">目前設定中儲存的模型無法使用。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Pricing">官方價格與限制</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Sampling">此模型的表現力和多樣性由伺服器自動調節，原有設定會保留。</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_NoLowLatency">不支援低延遲，可選「品質優先」或「平衡」。</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_LatencyFallback">此模型不支援低延遲，暫時使用「品質優先」。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Sampling">{0} 模型的{1}由伺服器自動調節，原有設定會保留。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_NoLowLatency">{0} 模型不支援低延遲，可選「品質優先」或「平衡」。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_LatencyFallback">{0} 模型不支援低延遲，暫時使用「品質優先」。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Unavailable">請在設定中選擇支援的 Fish Audio 模型。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_SaveFailed">無法儲存合成模型。</sys:String>
 

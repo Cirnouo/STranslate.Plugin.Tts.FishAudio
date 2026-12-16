@@ -49,9 +49,9 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Engine_Description">Бесплатный доступ к s3-pro-free ожидается до конца декабря 2026 года.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Retired">Модель, сохранённая в текущих настройках, недоступна.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Pricing">Официальные цены и лимиты</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Sampling">Для этой модели сервер автоматически регулирует выразительность и разнообразие. Ваши настройки сохраняются.</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_NoLowLatency">Низкая задержка недоступна. Выберите «Приоритет качества» или «Сбалансированный».</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_LatencyFallback">Эта модель не поддерживает низкую задержку. Временно используется режим «Приоритет качества».</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Sampling">Для модели {0} сервер автоматически регулирует параметр «{1}». Ваше значение сохраняется.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_NoLowLatency">Модель {0} не поддерживает низкую задержку. Выберите «Приоритет качества» или «Сбалансированный».</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_LatencyFallback">Модель {0} не поддерживает низкую задержку. Временно используется режим «Приоритет качества».</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Unavailable">Выберите поддерживаемую модель Fish Audio в настройках.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_SaveFailed">Не удалось сохранить модель синтеза.</sys:String>
 
