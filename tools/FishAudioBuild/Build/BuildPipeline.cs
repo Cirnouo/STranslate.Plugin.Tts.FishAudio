@@ -6,6 +6,7 @@ internal sealed class BuildPipeline(RepositoryLayout repo, IProcessRunner proces
 
     internal async Task<int> RunAsync(BuildOptions options)
     {
+        ArtifactCleaner.GuardReports(repo, options.Selection);
         if (!options.Clean) _clean();
         var result = -1;
         try

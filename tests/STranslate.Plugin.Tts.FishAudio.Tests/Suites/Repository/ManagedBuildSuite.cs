@@ -85,6 +85,17 @@ internal static class ManagedBuildSuite
         var evidence = repo.At("report.json.generations");
         Directory.CreateDirectory(evidence);
         File.WriteAllText(repo.At(RepositoryLayout.Package), "keep");
+        var sentinel = Directory.CreateDirectory(repo.At(".artifacts")).FullName;
+        foreach (var option in new[] { "--results", "--rerun-failed" })
+        {
+            try { await fixture.Pipeline.RunAsync(BuildOptions.Parse("test", [option, "reports/../.artifacts/old.json"])); }
+            catch (ArgumentException)
+            {
+                AssertEqual(true, Directory.Exists(sentinel) && fixture.Calls.Count == 0, "Reject conflicting evidence paths before cleaning");
+                continue;
+            }
+            throw new InvalidOperationException("Accepted a report inside a cleanup directory.");
+        }
         ArtifactCleaner.Clean(repo, false);
         AssertEqual(true, outputs.All(Directory.Exists), "Ordinary clean preserves tool intermediates");
         ArtifactCleaner.Clean(repo, true);

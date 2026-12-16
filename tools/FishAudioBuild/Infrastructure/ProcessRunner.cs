@@ -28,7 +28,9 @@ internal sealed class ProcessRunner(RepositoryLayout repo, CancellationToken can
         using var registration = cancellation.Register(() =>
         {
             try { if (!process.HasExited) process.Kill(entireProcessTree: true); }
-            catch (InvalidOperationException) { }
+            catch (InvalidOperationException) { /* Process already exited. */ }
+            catch (System.ComponentModel.Win32Exception) { /* Wait for the original child below. */ }
+            catch (AggregateException) { /* Some descendants may already have exited. */ }
         });
         await process.WaitForExitAsync();
         var text = await output;
