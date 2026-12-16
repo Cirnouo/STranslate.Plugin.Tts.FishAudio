@@ -1224,6 +1224,7 @@ internal static class SearchAdjustmentControlSuite
             stage("search/" + locale + "/locale restored" + "/fixed captions begin");
             AssertFixedCaptions(control, surface);
             stage("search/" + locale + "/locale restored" + "/fixed captions end");
+            AssertLanguagePills(control, Tiles(control));
             AssertEnumerableEqual(new[] { "en" }, Selected(control), "Reopen restores successful languages after discarded drafts");
             AssertEqual(true, Part<RadioButton>(control, "PopularityRadio").IsChecked, "Reopen restores successful sort");
             var top = surface.PointToScreen(new Point());
@@ -1405,7 +1406,7 @@ internal static class SearchAdjustmentControlSuite
         view.Resources["AccentButtonForeground"] = Brushes.White;
         view.Resources["AccentTextFillColorPrimaryBrush"] = accentPalette;
         stage("locale/theme ready (concrete accent fixture); source attach/layout begin");
-        var source = Attach(view);
+        var source = Attach(view, 640);
         stage("source attach/layout ready");
         FrameworkElement? diagnosticControl = null;
         try
@@ -1480,9 +1481,17 @@ internal static class SearchAdjustmentControlSuite
                 var panel = Part<Panel>(control, "LanguageTiles");
                 Rect Bounds(ToggleButton tile) => tile.TransformToAncestor(panel).TransformBounds(new Rect(tile.RenderSize));
                 var beforeSelection = tiles.Select(Bounds).ToArray();
-                if (locale == "zh-cn" && panel.ActualWidth >= 297)
-                    AssertEnumerableEqual(new[] { 4, 4, 3 }, beforeSelection.GroupBy(rect => rect.Top).Select(row => row.Count()),
-                        "The full Chinese popup fits eleven complete captions in three rows, starting with All");
+                AssertEqual(true, beforeSelection.All(rect => rect.Height == 28), "Each supported caption fits a compact single-line target");
+                if (locale == "zh-cn")
+                {
+                    var rows = beforeSelection.GroupBy(rect => rect.Top).Select(row => row.Count()).ToArray();
+                    AssertEqual(true, rows[0] >= 3, "Even a constrained Chinese popup fits more than two filters on its first row");
+                    if (width == 640)
+                    {
+                        AssertEqual(324d, surface.ActualWidth, "The full popup keeps its original width");
+                        AssertEnumerableEqual(new[] { 4, 4, 3 }, rows, "The full Chinese popup fits eleven captions in three rows, starting with All");
+                    }
+                }
                 AssertEqual(10, Visuals(panel).OfType<LanguageFlagImage>().Count(item => item.Visibility == Visibility.Visible), "Ten specifics have embedded flags while All has none");
                 foreach (var tile in tiles)
                 {
@@ -1575,9 +1584,8 @@ internal static class SearchAdjustmentControlSuite
         }
     }
 
-    private static void AssertOptionLayout(FrameworkElement view, FrameworkElement control, ToggleButton[] tiles)
+    private static void AssertLanguagePills(FrameworkElement control, ToggleButton[] tiles)
     {
-        AssertLocalizedOptions(view, control);
         var panel = Part<Panel>(control, "LanguageTiles");
         var heading = Part<WrapPanel>(control, "LanguageHeading");
         var headingEnd = heading.TranslatePoint(new Point(0, heading.ActualHeight), panel);
@@ -1602,11 +1610,16 @@ internal static class SearchAdjustmentControlSuite
             var label = Visuals(tile).OfType<TextBlock>().Single();
             AssertCompleteLabel(label, tile, AutomationProperties.GetName(tile));
             AssertEqual(12d, label.FontSize, "The compact caption retains the hint's readable size");
-            AssertEqual(28d, bounds.Height, "The supported captions fit on one line in a compact target");
+            AssertEqual(true, bounds.Height >= 28, "Wrapped names can grow beyond the minimum target height");
             nextLeft = bounds.Right + 4;
             rowBottom = Math.Max(rowBottom, bounds.Bottom);
         }
+    }
 
+    private static void AssertOptionLayout(FrameworkElement view, FrameworkElement control, ToggleButton[] tiles)
+    {
+        AssertLocalizedOptions(view, control);
+        AssertLanguagePills(control, tiles);
         var segments = Part<UniformGrid>(control, "SortSegments");
         var choices = segments.Children.OfType<RadioButton>().ToArray();
         AssertEnumerableEqual(new[] { "RelevanceRadio", "PopularityRadio", "CreationRadio" }, choices.Select(item => item.Name),
