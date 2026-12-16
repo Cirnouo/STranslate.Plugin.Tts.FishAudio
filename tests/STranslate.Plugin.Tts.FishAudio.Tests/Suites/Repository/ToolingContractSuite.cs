@@ -51,6 +51,7 @@ internal static class ToolingContractSuite
                 foreach (var line in File.ReadLines(repo.At(path)))
                 {
                     var step = line.TrimStart().TrimStart('-').TrimStart();
+                    AssertEqual(false, step.StartsWith("shell:", StringComparison.Ordinal), "Use the runner's default shell");
                     if (!step.StartsWith("run:", StringComparison.Ordinal)) continue;
                     var command = step[4..].Trim();
                     AssertEqual(true, command == "exit 1" || Regex.IsMatch(command, @"\Amise run [a-z0-9:-]+\z"),
