@@ -86,6 +86,14 @@ internal static class SelfTests
             }),
             ("CLI defaults to public and refuses credential arguments", () =>
             {
+                Throws(() => CliOptions.Parse(["--collect"]));
+                Throws(() => CliOptions.Parse(["--collect", "--output", "--group"]));
+                Throws(() => CliOptions.Parse(["--collect", "--output", "folder", "--case", "--group"]));
+                Throws(() => CliOptions.Parse(["--collect", "--output", "folder"]));
+                Throws(() => CliOptions.Parse(["--collect", "--output", " ", "--group", "public"]));
+                Throws(() => CliOptions.Parse(["--collect", "--output", "folder", "--group", "public", "--group", "all"]));
+                Check(CliOptions.Parse(["--collect", "--output", AppContext.BaseDirectory, "--group", "public"]).Group == "public",
+                    "explicit offline parse failed");
                 Check(CliOptions.Parse(["--output", AppContext.BaseDirectory]).Group == "public", "default group is not anonymous");
                 Throws(() => CliOptions.Parse(["--output", AppContext.BaseDirectory, "--api-key", "synthetic-secret"]));
             }),

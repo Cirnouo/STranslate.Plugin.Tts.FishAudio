@@ -1,14 +1,5 @@
 using FishAudioProbe;
 
-if (args is ["--collect", ..])
-{
-    args = args[1..];
-    if (!args.Contains("--group", StringComparer.Ordinal) || !args.Contains("--output", StringComparer.Ordinal))
-    {
-        Console.Error.WriteLine("Live capture requires --output and --group. Nothing was sent.");
-        return 2;
-    }
-}
 if (args.Contains("--self-test", StringComparer.Ordinal)) return SelfTests.Run();
 if (args.Length == 0 || args.Contains("--help", StringComparer.Ordinal))
 {
