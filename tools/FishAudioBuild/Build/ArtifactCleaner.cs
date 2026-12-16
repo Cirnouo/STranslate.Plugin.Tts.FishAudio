@@ -10,6 +10,9 @@ internal static class ArtifactCleaner
             .Append(".artifacts").Append(RepositoryLayout.Plugin + "/.artifacts")
             .Select(repo.OwnedPath).ToArray();
 
+        if (paths.Any(path => AppContext.BaseDirectory.StartsWith(path + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)))
+            throw new InvalidOperationException("Start the build tool with --artifacts-path outside the cleanup directories.");
+
         foreach (var path in paths)
             if (Directory.Exists(path)) Directory.Delete(path, recursive: true);
     }

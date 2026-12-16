@@ -20,10 +20,16 @@ internal sealed class BuildPipeline(RepositoryLayout repo, IProcessRunner proces
                 try { _clean(); }
                 catch (Exception ex) when (result != 0)
                 {
-                    Console.Error.WriteLine($"Secondary cleanup failure ({ex.GetType().Name}).");
+                    ReportCleanupFailure(ex);
                 }
             }
         }
+    }
+
+    private static void ReportCleanupFailure(Exception failure)
+    {
+        try { Console.Error.WriteLine($"Secondary cleanup failure ({failure.GetType().Name})."); }
+        catch (IOException) { /* A closed diagnostic stream must not replace the primary failure. */ }
     }
 
     private async Task<int> BuildAndTestAsync(BuildOptions options)
@@ -66,7 +72,7 @@ internal sealed class BuildPipeline(RepositoryLayout repo, IProcessRunner proces
         catch
         {
             try { File.Delete(temporary); }
-            catch (Exception ex) { Console.Error.WriteLine($"Temporary file cleanup failed ({ex.GetType().Name})."); }
+            catch (Exception ex) { ReportCleanupFailure(ex); }
             throw;
         }
 
