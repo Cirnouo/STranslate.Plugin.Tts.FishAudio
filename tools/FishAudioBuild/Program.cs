@@ -12,6 +12,9 @@ try
             return await RegressionCommands.RunAsync(args[0], repo, processes, cancellation.Token);
         case ["ci:audit" or "ci:codeql-build"]:
             return await ValidationCommands.ProjectsAsync(processes, audit: args[0] == "ci:audit");
+        case ["ci:package-artifact"]:
+            PackageArtifact.Write(Environment.GetEnvironmentVariable);
+            return 0;
         case ["ci:commits"]:
             return await ValidationCommands.CommitsAsync(processes, Environment.GetEnvironmentVariable);
         case ["ci:codeql-verify"]:
