@@ -40,6 +40,7 @@ jobs:
           version: '2026.12.9'
           cache: false
           install: true
+          github_token: ''
       - name: Compile the release tool before the authenticated step
         run: mise run ci:prepare-release
       - name: Download package from complete successful validation

@@ -27,6 +27,9 @@ internal static class WorkflowTests
         var verifyStep = gate[verify..upload];
         const string annotations = "FISH_AUDIO_RELEASE_TAG_OBJECTS: ${{ vars.FISH_AUDIO_RELEASE_TAG_OBJECTS }}";
         SelfTest.Equal(true, verifyStep.Contains(annotations, StringComparison.Ordinal));
+        var setupStart = Position(release, "uses: jdx/mise-action@");
+        var setup = release[setupStart..release.IndexOf("\n      - ", setupStart, StringComparison.Ordinal)];
+        SelfTest.Equal(true, Regex.IsMatch(setup, @"(?m)^ +github_token: '' *$"));
         var publishStep = release[Position(release, "      - name: Validate draft, upload and verify package, then publish")..];
         SelfTest.Equal(true, publishStep.Contains(annotations, StringComparison.Ordinal));
         SelfTest.Equal(true, gate[canonical..verify].Contains("run: mise run ci:canonicalize-package", StringComparison.Ordinal));
