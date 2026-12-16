@@ -1344,7 +1344,7 @@ internal static class SearchAdjustmentControlSuite
 
     private static void SavePopupProof(FrameworkElement surface, string name, string? proofDirectory = null)
     {
-        var directory = proofDirectory ?? Path.Combine(Path.GetDirectoryName(FindRepoFile("build.ps1"))!, ".superpowers", "sdd", "2026-10-24-voice-search-and-controls", "task-13-candidate-proofs");
+        var directory = proofDirectory ?? Path.Combine(RegressionSource.FindSourceRoot() ?? throw new DirectoryNotFoundException("Missing regression checkout."), ".superpowers", "sdd", "2026-10-24-voice-search-and-controls", "task-13-candidate-proofs");
         Directory.CreateDirectory(directory);
         WriteProofAssembly(directory);
         SaveBitmap(RenderGlyph(surface, surface), Path.Combine(directory, name + ".png"));
