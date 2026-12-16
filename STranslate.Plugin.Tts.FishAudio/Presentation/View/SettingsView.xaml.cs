@@ -7,6 +7,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
+using SettingsCard = iNKORE.UI.WPF.Modern.Controls.SettingsCard;
 
 namespace STranslate.Plugin.Tts.FishAudio.View;
 
@@ -20,6 +21,9 @@ public partial class SettingsView : UserControl
         InitializeComponent();
         PreviewMouseDown += OnPreviewMouseDown;
     }
+
+    private void SettingsCard_Initialized(object sender, EventArgs e) =>
+        SettingsCardPointerTracking.UseLocalTracking((SettingsCard)sender);
 
     private void OnPreviewMouseDown(object sender, MouseButtonEventArgs e)
     {

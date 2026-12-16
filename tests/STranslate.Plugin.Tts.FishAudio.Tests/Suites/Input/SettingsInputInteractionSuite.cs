@@ -1055,7 +1055,7 @@ internal static class SettingsInputInteractionSuite
         if (!args.Handled) { args.RoutedEvent = Mouse.MouseWheelEvent; target.RaiseEvent(args); }
         return args;
     }
-    private static void SetNativeState(DependencyObject target, string key, object value, Type owner) =>
+    internal static void SetNativeState(DependencyObject target, string key, object value, Type owner) =>
         target.SetValue((DependencyPropertyKey)owner.GetField(key, BindingFlags.Static | BindingFlags.NonPublic)!.GetValue(null)!, value);
     private static Color Blend(Color background, Color overlay, double opacity)
     {

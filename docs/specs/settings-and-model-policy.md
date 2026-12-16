@@ -80,6 +80,12 @@ Navigation opens only that fixed HTTPS repository URI through the default browse
 
 Selected CachedVoice additionally carries nullable UTC `CreatedAt` without advancing schema 2. Its manual nested-field migrator independently clears malformed/wrong-type/duplicate dates and requests canonical cleanup, while old absent/null values remain compatible. Snapshots, leased saves, conditional updates and rollback copy the date with the existing metadata. Future or duplicate schema markers remain read-only. See the [creation-date browsing contract](voice-browsing-and-preview.md#creation-dates-and-card-rows).
 
+## Settings card lifetime
+
+The host can reuse a settings view while it owns it. Once released, even a view that was never attached to a window must be collectible. The host UI library supplied by SDK 1.0.15 (iNKORE.UI.WPF.Modern 0.10.2.1, controls assembly 0.10.2.0) registers each card's hover and press callback with two long-lived WPF property descriptors at construction. A single registration can retain the entire settings view.
+
+[SettingsCardPointerTracking](../../STranslate.Plugin.Tts.FishAudio/Presentation/View/SettingsCardPointerTracking.cs) removes those exact instance subscriptions at card initialization and forwards the same two properties to the native callback through bindings owned by the card. This covers collapsed cards and the API Key card before any window loads. The adapter only runs on plugin cards when the controls assembly version is 0.10.2.0 and the expected private callback signature is present. A host update that reuses both requires rechecking the subscriptions and regression cases. [Lifetime regressions](../../tests/STranslate.Plugin.Tts.FishAudio.Tests/Suites/Settings/SettingsCardLifetimeSuite.cs) exercise release and compare pointer states against an independent native peer through template replacement and remounting.
+
 ## Actionable pointer cursors
 
 The plugin's [instance-scoped cursor behavior](../../STranslate.Plugin.Tts.FishAudio/Presentation/View/ActionCursor.cs) answers routed QueryCursor only for enabled, visible, hit-testable actions inside its SettingsView and owned popup surfaces. Buttons, generated combo items, noneditable combo bodies, native ToggleSwitch controls, slider and scrollbar tracks/thumbs, and the explicit promo action show Hand. Native SettingsCard is actionable only when IsClickEnabled is true. Transparent native track regions remain actions: opacity alone does not remove mouse input. Existing avatar sample/active visibility and hit-test gates remain authoritative.
