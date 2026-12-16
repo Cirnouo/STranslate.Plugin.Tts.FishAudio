@@ -8,7 +8,7 @@ namespace STranslate.Plugin.Tts.FishAudio.View;
 /// <summary>Measures a one-line preview without changing the description used by the tooltip.</summary>
 public sealed class VoiceDescriptionLine : Decorator
 {
-    private const string Suffix = "···";
+    private const string Suffix = "…";
 
     public static readonly DependencyProperty DescriptionProperty = DependencyProperty.Register(
         nameof(Description), typeof(string), typeof(VoiceDescriptionLine),

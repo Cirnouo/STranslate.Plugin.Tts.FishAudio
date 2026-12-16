@@ -14,6 +14,8 @@ using static TestAssertions;
 
 internal static class VoiceDescriptionSuite
 {
+    private const string Ellipsis = "\u2026";
+
     internal static async Task RunAsync(string? directory = null)
     {
         foreach (var testCase in CreateCases(directory))
@@ -61,10 +63,11 @@ internal static class VoiceDescriptionSuite
     internal static void AssertShortened(TextBlock preview, string original)
     {
         AssertEqual(TextWrapping.NoWrap, preview.TextWrapping, "A long description never adds a second native line");
-        AssertEqual(TextTrimming.None, preview.TextTrimming, "Native trimming cannot replace the three middle dots");
-        AssertEqual(true, preview.Text.Length > 3 && preview.Text.Length < original.Length
-            && preview.Text.EndsWith("···", StringComparison.Ordinal) && original.StartsWith(preview.Text[..^3], StringComparison.Ordinal),
-            "The long single-line sample retains a visible prefix followed by exactly three middle dots");
+        AssertEqual(TextTrimming.None, preview.TextTrimming, "A second trimming pass must not change the measured preview");
+        AssertEqual(true, preview.Text.Length > Ellipsis.Length && preview.Text.Length < original.Length
+            && preview.Text.EndsWith(Ellipsis, StringComparison.Ordinal)
+            && original.StartsWith(preview.Text[..^Ellipsis.Length], StringComparison.Ordinal),
+            "The long single-line sample retains a visible prefix followed by a single horizontal ellipsis");
         AssertEqual(original, AutomationProperties.GetName(preview), "A shortened preview preserves its accessible description");
     }
 
@@ -95,33 +98,34 @@ internal static class VoiceDescriptionSuite
         }
 
         const string first = "WWWWWWWW";
-        const string suffix = "···";
         var exact = Width(first);
         AssertEqual(first, Show(first, exact), "An exactly fitting single line needs no suffix");
         AssertEqual(first, Show(" \r\n\t" + first + " \r\n \t", exact), "Outer blank lines alone do not cause truncation");
         foreach (var separator in new[] { "\r", "\n", "\r\n", "\v", "\f", "\u0085", "\u2028", "\u2029" })
-            AssertEqual(first + suffix, Show("  " + first + "  " + separator + "  " + separator + "tail", Width(first + suffix)),
+            AssertEqual(first + Ellipsis, Show("  " + first + "  " + separator + "  " + separator + "tail", Width(first + Ellipsis)),
                 "The fitting first line signals later nonblank content across every explicit break");
         foreach (var ending in new[] { "·", "···", "…", "… ··· " })
-            AssertEqual("A···", Show("A" + ending + "\nB", exact), "A truncated line never doubles an existing ellipsis");
-        AssertEqual(suffix, Show(first, Width(suffix)), "The full marker may occupy the last available space");
-        AssertEqual("", Show(first, Width(suffix) - 1), "A viewport narrower than the marker never shows a partial marker");
-        AssertEqual(first[..^1] + suffix, Show(first + "\ntail", exact), "A first line that fits alone makes room for the marker");
+            AssertEqual("A" + Ellipsis, Show("A" + ending + "\nB", exact), "A truncated line never doubles an existing ellipsis");
+        AssertEqual(Ellipsis, Show(first, Width(Ellipsis)), "The full marker may occupy the last available space");
+        AssertEqual("", Show(first, Width(Ellipsis) - 1), "A viewport narrower than the marker never shows a partial marker");
+        var fittingPrefix = Enumerable.Range(0, first.Length).Last(count => Width(first[..count] + Ellipsis) <= exact);
+        AssertEqual(first[..fittingPrefix] + Ellipsis, Show(first + "\ntail", exact), "A first line that fits alone makes room for the marker");
+        AssertEqual("A···B", Show("A···B", exact), "Literal middle dots in a fitting description remain provider text");
 
         const string cluster = "e\u0301👩‍💻";
         var mixed = string.Concat(Enumerable.Repeat(cluster, 10));
         foreach (var prefix in new[] { "e\u0301", cluster, cluster + "e\u0301" })
-            AssertEqual(prefix + suffix, Show(mixed, Width(prefix + suffix)), "A boundary retains whole accents and joined emoji");
+            AssertEqual(prefix + Ellipsis, Show(mixed, Width(prefix + Ellipsis)), "A boundary retains whole accents and joined emoji");
 
         foreach (var scale in new[] { 1d, 1.25, 1.5 })
         {
             VisualTreeHelper.SetRootDpi(line, new DpiScale(scale, scale));
             var width = Width(first);
             AssertEqual(first, Show(first, width), "Widening restores the full line at the current DPI");
-            AssertEqual("WW···", Show(first, Width("WW···")), "A narrower viewport recomputes the visible prefix");
+            AssertEqual("WW" + Ellipsis, Show(first, Width("WW" + Ellipsis)), "A narrower viewport recomputes the visible prefix");
             AssertEqual(first, Show(first, width), "Widening again reads the unmodified original");
             preview.FontSize = 24;
-            AssertEqual(true, Show(first, width).EndsWith(suffix, StringComparison.Ordinal), "Larger native glyphs force a shorter preview");
+            AssertEqual(true, Show(first, width).EndsWith(Ellipsis, StringComparison.Ordinal), "Larger native glyphs force a shorter preview");
             preview.FontSize = 12;
             AssertEqual(first, Show(first, width), "Restoring the font restores the fitting text");
         }
@@ -179,7 +183,7 @@ internal static class VoiceDescriptionSuite
                         var tagTop = tags.TranslatePoint(new Point(), description).Y + 7;
                         stage($"mode={mode}; sample={name}; selected={selected}; description observation completed; lines={lines.Length}; height={description.ActualHeight:R}");
                         if (directory is not null) Console.WriteLine($"[description] mode={mode} selected={selected} case={name} dark={dark} width={width} column={description.ActualWidth:R} desired={description.DesiredSize.Height:R} actual={description.ActualHeight:R} lines={string.Join(',', lines.Select(x => x.ToString("F3")))} inkBottom={bottom:R} tagTop={tagTop:R} gap={tagTop-bottom:R}");
-                        if (directory is not null && mode == VoiceBrowseMode.Search && name is "one" or "three")
+                        if (directory is not null && mode == VoiceBrowseMode.Search && name is "one" or "three" or "long")
                         {
                             Directory.CreateDirectory(directory);
                             var cardRoot = AvatarPreviewSuite.Card(description);
@@ -206,12 +210,12 @@ internal static class VoiceDescriptionSuite
                         AssertEqual(text, AutomationProperties.GetName(description), "Assistive technology receives the full original description");
                         AssertEqual(1, lines.Length, "Native glyphs occupy one line for short, multiline and long descriptions");
                         AssertEqual(description.Text, string.Concat(runs.Select(run => new string(run.GlyphRun.Characters.ToArray()))),
-                            "The actual glyph runs include the complete preview, including any three middle dots");
+                            "The actual glyph runs include the complete preview, including the ellipsis when present");
                         AssertEqual(true, runs.All(run => run.GlyphRun.BaselineOrigin.X + run.GlyphRun.AdvanceWidths.Sum() <= line.ActualWidth + 1),
                             "The final glyph fits the viewport even at fractional DPI");
                         AssertEqual(true, bottom > 0 && description.ActualHeight - bottom < 8, "The allocation ends after its last native line");
                         if (name == "one") AssertEqual(text, description.Text, "A fitting single line remains unchanged");
-                        if (name == "three") AssertEqual(new string('あ', 12) + "···", description.Text, "A fitting first line still signals hidden paragraphs");
+                        if (name == "three") AssertEqual(new string('あ', 12) + Ellipsis, description.Text, "A fitting first line still signals hidden paragraphs");
                         if (name == "long") AssertShortened(description, text);
 
                         AssertEqual(true, description.ToolTip is ToolTip, "Every description uses a native tooltip");
