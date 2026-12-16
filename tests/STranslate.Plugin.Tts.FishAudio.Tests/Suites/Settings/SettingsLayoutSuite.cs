@@ -663,6 +663,7 @@ internal static class SettingsLayoutSuite
                 $"{model} retains the original {setting} description");
             AssertEqual(visible ? Visibility.Visible : Visibility.Collapsed, limits.Visibility, $"{model}/{setting} footer visibility");
             if (!visible) continue;
+            AssertEqual(Visibility.Visible, text.Visibility, $"{model}/{setting} displays the notice text");
 
             var key = setting != "Latency" ? "Sampling" : savedLatency == "low" ? "LatencyFallback" : "NoLowLatency";
             var format = (string)view.FindResource(prefix + "Model_" + key);
@@ -730,7 +731,7 @@ internal static class SettingsLayoutSuite
             if (width == 640) AssertStandardCard(view, selector);
             var selectorLeft = selector.TranslatePoint(new Point(), modelCard).X;
             var modelLeft = modelCard.TranslatePoint(new Point(), view).X;
-            AssertEqual(true, selector.ActualWidth > 0 && selectorLeft >= 0
+            AssertEqual(true, selector.Visibility == Visibility.Visible && selector.ActualWidth > 0 && selectorLeft >= 0
                 && selectorLeft + selector.ActualWidth <= modelCard.ActualWidth + .01
                 && modelLeft >= 0 && modelLeft + modelCard.ActualWidth <= width + .01,
                 $"{context} the model selector stays inside its card and the viewport");
@@ -779,7 +780,8 @@ internal static class SettingsLayoutSuite
                 return;
             }
 
-            AssertEqual(true, limits.BorderBrush is not null && limits.BorderThickness.Top > 0 && icon.ActualWidth > 0,
+            AssertEqual(true, limits.BorderBrush is not null && limits.BorderThickness.Top > 0
+                && icon.Visibility == Visibility.Visible && icon.ActualWidth > 0,
                 $"{context} the notice has a visible divider and information icon");
             var row = Bounds(limits);
             var input = Bounds((FrameworkElement)card.Content);
