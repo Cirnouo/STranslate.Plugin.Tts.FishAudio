@@ -130,9 +130,9 @@
             <Border x:Name="PopupSurface" view:ActionCursor.IsScope="True" Width="324" Padding="12" CornerRadius="{DynamicResource OverlayCornerRadius}" BorderThickness="{DynamicResource FlyoutBorderThemeThickness}"
                     BorderBrush="{DynamicResource FlyoutBorderThemeBrush}" Background="{DynamicResource FlyoutPresenterBackground}"
                     TextElement.FontFamily="{DynamicResource ContentControlThemeFontFamily}"
-                    TextElement.Foreground="{DynamicResource TextFillColorPrimaryBrush}" KeyboardNavigation.TabNavigation="Cycle" PreviewKeyDown="Popup_PreviewKeyDown">
+                    TextElement.Foreground="{DynamicResource TextFillColorPrimaryBrush}" KeyboardNavigation.TabNavigation="Cycle">
                 <Grid>
-                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                     <DockPanel x:Name="PopupHeader" MinHeight="28" Margin="0,0,0,12">
                         <Button x:Name="CloseButton" DockPanel.Dock="Right" Width="28" Height="28" MinHeight="0" MinWidth="0" Padding="7" Margin="8,0,0,0"
                                 BorderThickness="0" Background="Transparent" Click="Close_Click"
@@ -155,26 +155,19 @@
                                        FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,12,0,6"/>
                             <Border Background="{DynamicResource SubtleFillColorSecondaryBrush}" Padding="2,3" CornerRadius="6">
                                 <UniformGrid x:Name="SortSegments" Rows="1" Columns="3" KeyboardNavigation.DirectionalNavigation="Cycle">
-                                    <RadioButton x:Name="RelevanceRadio" GroupName="SearchSort" IsChecked="True" Style="{StaticResource SortSegmentStyle}"
+                                    <RadioButton x:Name="RelevanceRadio" GroupName="SearchSort" Checked="Option_Changed" IsChecked="True" Style="{StaticResource SortSegmentStyle}"
                                                  Content="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_Relevance}"
                                                  AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_Relevance}"/>
-                                    <RadioButton x:Name="PopularityRadio" GroupName="SearchSort" Style="{StaticResource SortSegmentStyle}"
+                                    <RadioButton x:Name="PopularityRadio" GroupName="SearchSort" Checked="Option_Changed" Style="{StaticResource SortSegmentStyle}"
                                                  Content="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_Popularity}"
                                                  AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_Popularity}"/>
-                                    <RadioButton x:Name="CreationRadio" GroupName="SearchSort" Style="{StaticResource SortSegmentStyle}"
+                                    <RadioButton x:Name="CreationRadio" GroupName="SearchSort" Checked="Option_Changed" Style="{StaticResource SortSegmentStyle}"
                                                  Content="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_CreationTime}"
                                                  AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_CreationTime}"/>
                                 </UniformGrid>
                             </Border>
                         </StackPanel>
                     </ScrollViewer>
-                    <Border x:Name="PopupFooter" Grid.Row="2" Margin="0,12,0,0" Padding="0,12,0,0" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource FlyoutBorderThemeBrush}">
-                    <Grid>
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                        <Button x:Name="ResetButton" MinHeight="32" HorizontalAlignment="Left" Content="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_Reset}" Click="Reset_Click"/>
-                        <Button x:Name="ApplyButton" MinHeight="32" Style="{DynamicResource AccentButtonStyle}" Grid.Column="1" Margin="12,0,0,0" Content="{DynamicResource STranslate_Plugin_Tts_FishAudio_Apply}" Click="Apply_Click"/>
-                    </Grid>
-                    </Border>
                 </Grid>
             </Border>
         </Popup>

@@ -146,7 +146,6 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Relevance">相关优先</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Popularity">热门优先</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_CreationTime">最新优先</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Reset">重置</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Close">关闭</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Voice_CreatedAt">创建时间</sys:String>
 </ResourceDictionary>
