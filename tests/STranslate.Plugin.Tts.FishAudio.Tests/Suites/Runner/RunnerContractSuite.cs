@@ -549,7 +549,7 @@ internal static class RunnerContractSuite
             var registry = Registry([]);
             var expectedScope = RegressionImpact.Select(registry, await expected.ChangedPathsAsync("HEAD"));
             Environment.CurrentDirectory = fixture.DirectoryPath;
-            Require(string.Equals(expected.Root, RegressionSource.FindSourceRoot(), StringComparison.OrdinalIgnoreCase),
+            Require(string.Equals(Path.GetFullPath(expected.Root!), RegressionSource.FindSourceRoot(), StringComparison.OrdinalIgnoreCase),
                 "Default popup proofs and source capture share the executable's checkout.");
             var actual = await RegressionSource.CaptureAsync();
             Require(string.Equals(expected.Root, actual.Root, StringComparison.OrdinalIgnoreCase) && expected.Identity.Commit == actual.Identity.Commit,
