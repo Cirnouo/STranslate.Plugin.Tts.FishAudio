@@ -49,9 +49,9 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Engine_Description">s3-pro-free 무료 제공은 2026년 12월 말까지로 예정되어 있습니다.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Retired">현재 설정에 저장된 모델을 사용할 수 없습니다.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Pricing">공식 요금 및 한도</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Sampling">이 모델의 표현력과 다양성은 서버에서 자동으로 조절합니다. 기존 설정은 유지됩니다.</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_NoLowLatency">저지연은 지원하지 않습니다. ‘품질 우선’ 또는 ‘균형’을 선택할 수 있습니다.</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_LatencyFallback">이 모델은 저지연을 지원하지 않아 일시적으로 ‘품질 우선’을 사용합니다.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Sampling">{0} 모델의 {1}은 서버에서 자동으로 조절합니다. 기존 설정은 유지됩니다.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_NoLowLatency">{0} 모델은 저지연을 지원하지 않습니다. ‘품질 우선’ 또는 ‘균형’을 선택할 수 있습니다.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_LatencyFallback">{0} 모델은 저지연을 지원하지 않아 일시적으로 ‘품질 우선’을 사용합니다.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Unavailable">설정에서 지원되는 Fish Audio 모델을 선택하세요.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_SaveFailed">음성 합성 모델을 저장할 수 없습니다.</sys:String>
 
