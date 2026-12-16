@@ -113,3 +113,23 @@ run = "ci:job-attempts"
 description = "Verify complete coverage for the validation SHA"
 shell = "dotnet .scratch/ci-host/FishAudioBuild.dll"
 run = "ci:verify-reports"
+
+[tasks."ci:audit"]
+description = "Audit direct and transitive NuGet dependencies"
+shell = "{{ vars.build_host }}"
+run = "ci:audit"
+
+[tasks."ci:commits"]
+description = "Check the submitted range and pull request title"
+shell = "{{ vars.build_host }}"
+run = "ci:commits"
+
+[tasks."ci:codeql-build"]
+description = "Force a complete build for C# extraction"
+shell = "{{ vars.build_host }}"
+run = "ci:codeql-build"
+
+[tasks."ci:codeql-verify"]
+description = "Verify the extracted source archive"
+shell = "{{ vars.build_host }}"
+run = "ci:codeql-verify"

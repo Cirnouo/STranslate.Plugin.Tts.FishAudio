@@ -10,6 +10,13 @@ try
     {
         case ["ci:regression" or "ci:collect-evidence" or "ci:job-attempts" or "ci:verify-reports"]:
             return await RegressionCommands.RunAsync(args[0], repo, processes, cancellation.Token);
+        case ["ci:audit" or "ci:codeql-build"]:
+            return await ValidationCommands.ProjectsAsync(processes, audit: args[0] == "ci:audit");
+        case ["ci:commits"]:
+            return await ValidationCommands.CommitsAsync(processes, Environment.GetEnvironmentVariable);
+        case ["ci:codeql-verify"]:
+            ValidationCommands.VerifyExtraction(Environment.GetEnvironmentVariable("CODEQL_DATABASE_ROOT"));
+            return 0;
         case ["setup"]:
             return await SetupCommand.RunAsync(repo, processes);
         case ["clean" or "clean:all"]:
