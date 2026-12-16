@@ -47,6 +47,8 @@ internal static class RegressionCatalog
         AddSync("repository.contract/package-reference-uses-sdk1015", "core", () => RepositoryContractSuite.PackageReferenceUsesSdk1015());
         AddSync("repository.contract/release-output-is-isolated-from-debug-artifacts", "core", () => RepositoryContractSuite.ReleaseOutputIsIsolatedFromDebugArtifacts());
         AddSync("repository.contract/release-build-uses-single-release-switch", "core", () => RepositoryContractSuite.ReleaseBuildUsesSingleReleaseSwitch());
+        AddSync("repository.ci/validation-artifact", "core", ToolingContractSuite.ArtifactIdentity);
+        Add("repository.ci/managed-entrypoints", "core", ToolingContractSuite.EntrypointsAsync);
         Add("repository.ci/submitted-commit-range", "core", ValidationCommandSuite.SubmittedRangeAsync);
         Add("repository.ci/maintained-project-checks", "core", ValidationCommandSuite.MaintainedProjectsAsync);
         AddSync("repository.ci/extraction-coverage", "core", ValidationCommandSuite.Extraction);
