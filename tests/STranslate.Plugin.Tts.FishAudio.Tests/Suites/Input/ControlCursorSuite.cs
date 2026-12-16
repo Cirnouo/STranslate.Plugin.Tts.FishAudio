@@ -270,8 +270,8 @@ internal static class ControlCursorSuite
         AssertEqual(11, buttons.OfType<ToggleButton>().Count(button => button is not RadioButton), "All eleven generated language tiles are exercised");
         AssertEqual(3, buttons.OfType<RadioButton>().Count(), "All native sort radios are exercised");
         foreach (var button in buttons.Where(CanPoint)) AssertHand(button, $"Actual adjustment popup action {button.GetType().Name}/{button.Name} is Hand");
-        var apply = (Button)adjustment.FindName("ApplyButton");
-        AssertEqual(view.FindResource("AccentButtonStyle"), apply.Style, "Apply retains the original native accent Style");
+        AssertEnumerableEqual(new[] { "CloseButton" }, buttons.OfType<Button>().Select(button => button.Name),
+            "Close is the only push button in the popup");
         AssertNative((TextBlock)Visuals(surface).OfType<TextBlock>().First(block => !Ancestors(block).OfType<ButtonBase>().Any()), "Popup heading remains passive");
         ((Button)adjustment.FindName("CloseButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         SettingsLayoutSuite.Layout(view, width);

@@ -81,7 +81,7 @@ internal static class PopupDirectionSuite
             fixture.Close();
             stage(name);
         }
-        fixture.AssertAppliedDraft();
+        fixture.AssertSearchState(changed: false);
         stage("source/owner cleanup");
     }
 
@@ -189,19 +189,19 @@ internal static class PopupDirectionSuite
         AssertSide(fixture, false, "reopen reverses the constrained side");
         AssertEqual(true, Math.Abs(natural - fixture.Surface.ActualHeight) < 1, "A retired constrained DesiredSize cannot shrink the next complete open");
         var live = PresentationSource.FromVisual(fixture.Surface);
-        fixture.ChangeDraft();
+        fixture.ChangeFilters();
         var previousHeight = fixture.Root.Height;
         fixture.Configure(natural + 24, fixture.OppositeCapacity(natural + 24));
         AssertEqual(true, fixture.Root.Height != previousHeight, "The live reversal includes the original owner resize stimulus");
         AssertSide(fixture, true, "live owner resize and trigger movement reverse capacities");
         AssertEqual(true, ReferenceEquals(live, PresentationSource.FromVisual(fixture.Surface)), "Live geometry changes retain the current native source");
-        fixture.AssertDraft();
+        fixture.AssertFilters();
         fixture.AssertFixedChrome();
         previousHeight = fixture.Root.Height;
         fixture.Configure(fixture.OppositeCapacity(natural + 40), natural + 40);
         AssertEqual(true, fixture.Root.Height != previousHeight, "The second live reversal resizes the same owner again");
         AssertSide(fixture, false, "second live owner resize reverses capacities again");
-        fixture.AssertDraft();
+        fixture.AssertFilters();
         stage("constrained reopen and two live geometry reversals");
         fixture.Close();
 
@@ -220,7 +220,7 @@ internal static class PopupDirectionSuite
         AssertSide(fixture, true, "restored sufficient viewport reopens");
         fixture.AssertFixedChrome();
         fixture.Close();
-        fixture.AssertAppliedDraft();
+        fixture.AssertSearchState(changed: !language);
         stage("across-trigger fallback, height refusal, restored reopen and cleanup");
     }
 
@@ -278,14 +278,13 @@ internal static class PopupDirectionSuite
             var settings = new Settings();
             var (service, http) = TestHttpServiceProxy.Create();
             _http = http;
+            _http.GetResponseJson = """{"total":0,"items":[]}""";
             _viewModel = new SettingsViewModel(CreateContext(settings: settings, httpService: service), settings);
             Root.Resources.MergedDictionaries.Add(new ThemeResources { RequestedTheme = ApplicationTheme.Light });
             Root.Resources.MergedDictionaries.Add(new XamlControlsResources());
             Root.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri(FindRepoFile("STranslate.Plugin.Tts.FishAudio/Languages/en.xaml"), UriKind.Absolute) });
             ThemeManager.SetRequestedTheme(Root, ElementTheme.Light);
             // Explicit headless accent fixture, retaining native templates/metrics.
-            Root.Resources["AccentButtonBackground"] = Brushes.DodgerBlue;
-            Root.Resources["AccentButtonForeground"] = Brushes.White;
             Root.Resources["AccentFillColorDefaultBrush"] = Brushes.DodgerBlue;
             Root.Resources["AccentTextFillColorPrimaryBrush"] = Brushes.DodgerBlue;
             _control = language
@@ -320,7 +319,7 @@ internal static class PopupDirectionSuite
         {
             FrameworkElement[] chrome = _control is VoiceLanguageTags
                 ? [(FrameworkElement)_control.FindName("RemainingCount")]
-                : [(FrameworkElement)_control.FindName("PopupFooter"), (FrameworkElement)_control.FindName("CloseButton")];
+                : [(FrameworkElement)_control.FindName("PopupHeader")];
             return bounds is { } explicitBounds
                 ? PopupViewport.PrepareWithinBounds(Anchor, Surface, Body, chrome, AlignRight ? 324 : 290, MaximumBodyHeight, explicitBounds)
                 : PopupViewport.Prepare(Anchor, Root, [], Surface, Body, chrome, AlignRight ? 324 : 290, MaximumBodyHeight);
@@ -367,7 +366,7 @@ internal static class PopupDirectionSuite
         }
         internal void AssertFixedChrome()
         {
-            foreach (var name in _control is VoiceLanguageTags ? new[] { "RemainingCount" } : new[] { "CloseButton", "ResetButton", "ApplyButton" })
+            foreach (var name in _control is VoiceLanguageTags ? new[] { "RemainingCount" } : new[] { "PopupHeader", "CloseButton" })
             {
                 var part = (FrameworkElement)_control.FindName(name);
                 var bounds = part.TransformToAncestor(Surface).TransformBounds(new Rect(part.RenderSize));
@@ -375,7 +374,7 @@ internal static class PopupDirectionSuite
                     "Localized fixed chrome stays complete and reachable outside scrolling");
             }
         }
-        internal void ChangeDraft()
+        internal void ChangeFilters()
         {
             if (_control is SearchAdjustmentControl search)
             {
@@ -383,19 +382,19 @@ internal static class PopupDirectionSuite
                 ((RadioButton)search.FindName("CreationRadio")).IsChecked = true;
             }
         }
-        internal void AssertDraft()
+        internal void AssertFilters()
         {
             if (_control is SearchAdjustmentControl search)
             {
-                AssertEqual(true, ((Panel)search.FindName("LanguageTiles")).Children.OfType<ToggleButton>().Single(tile => (string)tile.Tag == "en").IsChecked, "Live geometry preserves language drafts");
-                AssertEqual(true, ((RadioButton)search.FindName("CreationRadio")).IsChecked, "Live geometry preserves sort drafts");
+                AssertEqual(true, ((Panel)search.FindName("LanguageTiles")).Children.OfType<ToggleButton>().Single(tile => (string)tile.Tag == "en").IsChecked, "Live geometry preserves language selections");
+                AssertEqual(true, ((RadioButton)search.FindName("CreationRadio")).IsChecked, "Live geometry preserves sort selections");
             }
         }
-        internal void AssertAppliedDraft()
+        internal void AssertSearchState(bool changed)
         {
-            AssertEqual(0, _viewModel.SearchLanguages.Count, "Geometry/dismissal never applies language drafts");
-            AssertEqual("score", _viewModel.SearchSort, "Geometry/dismissal never applies sort drafts");
-            AssertEqual(0, _http.GetCallCount, "Opening, geometry changes, refusal and dismissal issue no metadata GET");
+            AssertEqual(changed ? "en" : "", string.Join(",", _viewModel.SearchLanguages), "Layout and dismissal keep the latest languages");
+            AssertEqual(changed ? "created_at" : "score", _viewModel.SearchSort, "Layout and dismissal keep the latest sort");
+            AssertEqual(changed ? 2 : 0, _http.GetCallCount, "Only the language and sort changes issue metadata GETs");
         }
         internal void AssertCompleteNatural() => AssertEqual(true, Body.ExtentHeight <= Body.ViewportHeight + .1,
             "The independent initial natural-height oracle must expose its complete body without viewport scrolling");
