@@ -953,11 +953,16 @@ internal static class SettingsLayoutSuite
     internal static SettingsView CreateThemedView(SettingsViewModel viewModel)
     {
         var view = new SettingsView { DataContext = viewModel };
+        ApplyTheme(view);
+        return view;
+    }
+
+    internal static void ApplyTheme(FrameworkElement view)
+    {
         view.Resources.MergedDictionaries.Add(new ThemeResources { RequestedTheme = ApplicationTheme.Light });
         view.Resources.MergedDictionaries.Add(new XamlControlsResources());
         AddLanguageResources(view);
         ThemeManager.SetRequestedTheme(view, ElementTheme.Light);
-        return view;
     }
 
     internal static void Layout(FrameworkElement view, double width = 600)
