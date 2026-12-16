@@ -15,8 +15,9 @@ internal static class WorkflowTests
         SelfTest.Equal(true, release.Contains("name: ${{ needs.verify.outputs.package-artifact }}", StringComparison.Ordinal));
         SelfTest.Equal(false, release.Contains("github.run_attempt", StringComparison.Ordinal));
         SelfTest.Equal(true, validation.Contains("PR_TITLE: ${{ github.event.pull_request.title }}", StringComparison.Ordinal));
-        SelfTest.Equal(true, validation.Contains("$subjects += $env:PR_TITLE", StringComparison.Ordinal));
-        SelfTest.Equal(true, validation.Contains("PR commit identities must be exact SHA values", StringComparison.Ordinal));
+        SelfTest.Equal(true, validation.Contains("run: mise run ci:commits", StringComparison.Ordinal));
+        SelfTest.Equal(true, validation.Contains("PR_BASE: ${{ github.event.pull_request.base.sha }}", StringComparison.Ordinal));
+        SelfTest.Equal(true, validation.Contains("PR_HEAD: ${{ github.event.pull_request.head.sha }}", StringComparison.Ordinal));
 
         var gate = validation[Position(validation, "\n  build-test-package:")..];
         var canonical = Position(gate, "      - name: Canonicalize package container and verify unchanged payload identity");
@@ -32,6 +33,8 @@ internal static class WorkflowTests
         SelfTest.Equal(true, gate[upload..].Contains("uses: actions/upload-artifact@", StringComparison.Ordinal));
         SelfTest.Equal(true, Position(gate, "Require every validation prerequisite to succeed") < Position(gate, "Checkout exact validation commit"));
         SelfTest.Equal(true, Position(gate, "run: mise run ci:verify-reports") < Position(gate, "run: mise run build:release"));
+        foreach (var job in new[] { "supply-chain-security", "commit-messages", "regression" })
+            SelfTest.Equal(true, gate.Contains($"needs.{job}.result != 'success'", StringComparison.Ordinal));
         SelfTest.Equal(true, gate.Contains("needs: [supply-chain-security, commit-messages, regression]", StringComparison.Ordinal));
         SelfTest.Equal(true, gate.Contains("actions: read", StringComparison.Ordinal));
         SelfTest.Equal(true, gate.Contains("github-token: ${{ github.token }}", StringComparison.Ordinal) &&
