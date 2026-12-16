@@ -90,10 +90,11 @@ A: いいえ。削除するのはボイスのカバー画像だけです。ボ�
 
 環境準備、必読文書、ビルド・テスト、提出要件は[開発・貢献ガイド](CONTRIBUTING.md)をご覧ください。
 
-Windows と .NET 10 SDK で次を実行すると検証できます。
+Windows に mise をインストールし、リポジトリのルートで次のコマンドを実行します。
 
-```powershell
-.\build.ps1 -Release -Clean -Test
+```text
+mise run setup
+mise run test
 ```
 
 パッケージはリポジトリ直下の `STranslate.Plugin.Tts.FishAudio.spkg` に出力されます。

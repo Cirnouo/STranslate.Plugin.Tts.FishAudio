@@ -90,10 +90,11 @@ For accounts, the voice community, model capabilities, parameter guidance and bi
 
 Start with the [development and contribution guide](CONTRIBUTING.md) for setup, required reading, build verification and submission requirements.
 
-Quick verification: on Windows with the .NET 10 SDK, run:
+Install mise on Windows and run these commands at the repository root.
 
-```powershell
-.\build.ps1 -Release -Clean -Test
+```text
+mise run setup
+mise run test
 ```
 
 The package is written to `STranslate.Plugin.Tts.FishAudio.spkg` in the repository root.

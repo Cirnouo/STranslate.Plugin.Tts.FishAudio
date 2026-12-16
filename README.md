@@ -93,10 +93,11 @@ A: 不会。清理缓存只删除声音封面图片缓存；声音 ID 和已选�
 
 请先阅读[开发与贡献指南](.github/CONTRIBUTING.md)，了解环境准备、必读文档、构建测试和提交要求。
 
-快速验证：在 Windows 上使用 .NET 10 SDK 执行：
+在 Windows 上安装 mise 后，从仓库根目录运行以下命令。
 
-```powershell
-.\build.ps1 -Release -Clean -Test
+```text
+mise run setup
+mise run test
 ```
 
 安装包输出到仓库根目录 `STranslate.Plugin.Tts.FishAudio.spkg`。

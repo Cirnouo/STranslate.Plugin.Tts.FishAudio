@@ -93,10 +93,11 @@ A: 不會。清理僅刪除聲音封面圖片快取；聲音 ID 與已選聲音�
 
 請先閱讀[開發與貢獻指南](CONTRIBUTING.md)，了解環境準備、必讀文件、建置測試與提交要求。
 
-快速驗證：在 Windows 上使用 .NET 10 SDK 執行：
+在 Windows 上安裝 mise 後，從儲存庫根目錄執行以下命令。
 
-```powershell
-.\build.ps1 -Release -Clean -Test
+```text
+mise run setup
+mise run test
 ```
 
 安裝包輸出至儲存庫根目錄 `STranslate.Plugin.Tts.FishAudio.spkg`。
