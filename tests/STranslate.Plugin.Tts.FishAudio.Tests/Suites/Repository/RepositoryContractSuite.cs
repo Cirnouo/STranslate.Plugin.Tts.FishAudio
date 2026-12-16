@@ -40,6 +40,16 @@ internal static class RepositoryContractSuite
         foreach (var locale in UiLocales.All)
         {
             var resources = Load(locale);
+            foreach (var key in new[] { "Sampling", "NoLowLatency", "LatencyFallback" })
+            {
+                var format = resources[prefix + "Model_" + key];
+                var example = key == "Sampling"
+                    ? string.Format(format, "ModelName", "SettingTitle")
+                    : string.Format(format, "ModelName");
+                AssertEqual(1, Regex.Matches(example, "ModelName").Count, $"{locale}/{key} names the selected model once");
+                AssertEqual(key == "Sampling" ? 1 : 0, Regex.Matches(example, "SettingTitle").Count,
+                    $"{locale}/{key} uses the setting title only for sampling");
+            }
             AssertEqual(locale, resources[prefix + "Languages_UiLocale"].ToLowerInvariant(),
                 "Each UI dictionary must explicitly identify its language-name culture");
             AssertEqual(true, english.Keys.Order(StringComparer.Ordinal).SequenceEqual(resources.Keys.Order(StringComparer.Ordinal)),
