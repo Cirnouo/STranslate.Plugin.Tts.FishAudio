@@ -305,8 +305,13 @@ internal static class ControlCursorSuite
     {
         stage("peer source construction begin");
         var panel = new StackPanel();
-        var passive = new SettingsCard { Header = "Passive native card" };
-        var active = new SettingsCard { Header = "Clickable native card", IsClickEnabled = true };
+        using var passivePeer = new NativeSettingsCard();
+        using var activePeer = new NativeSettingsCard();
+        var passive = passivePeer.Card;
+        var active = activePeer.Card;
+        passive.Header = "Passive native card";
+        active.Header = "Clickable native card";
+        active.IsClickEnabled = true;
         var combo = new ComboBox { IsEditable = true, Width = 180, ItemsSource = Enumerable.Range(0, 100).ToArray(), SelectedIndex = 0 };
         var scroll = new ScrollViewer { Height = 80, Content = new Border { Height = 1000 }, VerticalScrollBarVisibility = ScrollBarVisibility.Visible };
         panel.Children.Add(passive); panel.Children.Add(active); panel.Children.Add(combo); panel.Children.Add(scroll);
