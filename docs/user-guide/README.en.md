@@ -104,7 +104,7 @@ Edits save automatically. These are new-configuration defaults; change one setti
 | Expressiveness (Temperature) | 0.7 | 0–1 | Higher is more varied, lower more consistent; zero is valid. |
 | Diversity (Top P) | 0.7 | 0.05–1 | Adjusts sampling diversity; this is the plugin's allowed range. |
 
-Fish Audio manages sampling for both S3 models. Temperature and Top P are disabled in the plugin for these models, and your saved values are retained.
+Fish Audio manages sampling for both S3 models. The Expressiveness and Diversity sliders are disabled, and your saved values are retained. Each card explains the selected model’s restriction. For `s3-pro-free`, the Latency Mode card also explains what happens when Low Latency is unavailable.
 
 Click the slider track or drag the thumb to adjust a value. For finer control, focus the slider and use the arrow keys to change the value by 0.01 at a time. The read-only number beside the slider shows two decimal places. The mouse wheel scrolls the page.
 
