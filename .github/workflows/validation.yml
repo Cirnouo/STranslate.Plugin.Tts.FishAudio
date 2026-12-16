@@ -34,7 +34,6 @@ jobs:
           cache: false
           install: true
       - name: Audit all maintained NuGet dependency graphs
-        shell: cmd
         run: mise run ci:audit
 
   commit-messages:
@@ -53,7 +52,6 @@ jobs:
           cache: false
           install: true
       - name: Validate actual submitted commit subjects
-        shell: cmd
         env:
           EVENT_NAME: ${{ github.event_name }}
           PR_TITLE: ${{ github.event.pull_request.title }}
@@ -88,14 +86,11 @@ jobs:
           cache: false
           install: true
       - name: Compile the CI host outside the regression output
-        shell: cmd
         run: mise run ci:prepare
       - name: Fresh-build and run complete regression partition
-        shell: cmd
         run: mise run ci:regression
       - name: Collect immutable regression evidence
         if: always()
-        shell: cmd
         run: mise run ci:collect-evidence
       - name: Preserve this regression attempt
         if: always()
@@ -120,8 +115,7 @@ jobs:
     steps:
       - name: Require every validation prerequisite to succeed
         if: always() && (needs.supply-chain-security.result != 'success' || needs.commit-messages.result != 'success' || needs.regression.result != 'success')
-        shell: cmd
-        run: exit /b 1
+        run: exit 1
       - name: Checkout exact validation commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -135,7 +129,6 @@ jobs:
           cache: false
           install: true
       - name: Compile the CI host outside the regression output
-        shell: cmd
         run: mise run ci:prepare
       - name: Download all regression attempts from this workflow run
         uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
@@ -146,21 +139,16 @@ jobs:
           github-token: ${{ github.token }}
           run-id: ${{ github.run_id }}
       - name: Capture complete job attempt history
-        shell: cmd
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: mise run ci:job-attempts
       - name: Fresh-build verifier and require complete partition coverage
-        shell: cmd
         run: mise run ci:verify-reports
       - name: Build and verify fresh Release package
-        shell: cmd
         run: mise run build:release
       - name: Verify API probe safety and evidence capture offline
-        shell: cmd
         run: mise run test:probe
       - name: Verify release protocol offline
-        shell: cmd
         run: mise run test:release
       - name: Canonicalize package container and verify unchanged payload identity
         shell: pwsh

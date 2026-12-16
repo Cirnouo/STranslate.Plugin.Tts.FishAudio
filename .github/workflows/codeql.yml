@@ -52,7 +52,6 @@ jobs:
           db-location: ${{ runner.temp }}/fish-codeql
       - name: Build maintained C# projects for extraction
         if: matrix.language == 'csharp'
-        shell: cmd
         run: mise run ci:codeql-build
       - name: Analyze maintained code
         uses: github/codeql-action/analyze@2892aa5e19bbd11bc0cff5427e3b750a04d9e3c2 # reviewed v4
@@ -60,7 +59,6 @@ jobs:
           category: /language:${{ matrix.language }}
       - name: Verify plugin and tool source extraction
         if: matrix.language == 'csharp'
-        shell: cmd
         env:
           CODEQL_DATABASE_ROOT: ${{ runner.temp }}/fish-codeql
         run: mise run ci:codeql-verify
