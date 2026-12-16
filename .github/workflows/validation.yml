@@ -181,14 +181,14 @@ jobs:
         shell: cmd
         run: mise run ci:verify-reports
       - name: Build and verify fresh Release package
-        shell: pwsh
-        run: .\build.ps1 -Release
+        shell: cmd
+        run: mise run build:release
       - name: Verify API probe safety and evidence capture offline
-        shell: pwsh
-        run: dotnet run --project tools/FishAudioProbe -c Release -- --self-test
+        shell: cmd
+        run: mise run test:probe
       - name: Verify release protocol offline
-        shell: pwsh
-        run: dotnet run --project tools/FishAudioRelease -c Release -- --self-test
+        shell: cmd
+        run: mise run test:release
       - name: Canonicalize package container and verify unchanged payload identity
         shell: pwsh
         run: dotnet run --project tools/FishAudioRelease -c Release -- --canonicalize-package

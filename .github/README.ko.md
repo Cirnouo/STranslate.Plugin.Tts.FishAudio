@@ -90,10 +90,11 @@ A: 아니요. 보이스 표지 이미지 캐시만 삭제합니다. 보이스 ID
 
 환경 준비, 필수 문서, 빌드·테스트와 제출 요건은 [개발 및 기여 가이드](CONTRIBUTING.md)를 먼저 읽어 주세요.
 
-Windows와 .NET 10 SDK에서 다음 명령으로 검증합니다.
+Windows에 mise를 설치한 후 저장소 루트에서 다음 명령을 실행하세요.
 
-```powershell
-.\build.ps1 -Release -Clean -Test
+```text
+mise run setup
+mise run test
 ```
 
 패키지는 저장소 루트의 `STranslate.Plugin.Tts.FishAudio.spkg`에 출력됩니다.

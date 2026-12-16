@@ -257,26 +257,20 @@ internal static class RepositoryContractSuite
 
     internal static void ReleaseBuildUsesSingleReleaseSwitch()
     {
-        var buildScript = File.ReadAllText(FindRepoFile("build.ps1"));
-        AssertEqual(
-            true,
-            buildScript.Contains("[switch]$Release", StringComparison.Ordinal),
-            "Build script should expose a -Release switch");
-        AssertEqual(
-            false,
-            buildScript.Contains("[string]$Configuration", StringComparison.Ordinal),
-            "Build script should not expose the removed -Configuration parameter");
-
+        var tasks = File.ReadAllText(FindRepoFile("mise.toml"));
+        foreach (var name in new[] { "setup", "build", "build:release", "check", "test", "clean", "clean:all", "verify:package" })
+            AssertEqual(true, tasks.Contains($"[tasks.\"{name}\"]", StringComparison.Ordinal), $"Documented task {name}");
+        AssertEqual(false, File.Exists(Path.Combine(RegressionSource.FindSourceRoot()!, "build.ps1")), "Script-free checkout");
         var workflow = File.ReadAllText(FindRepoFile(Path.Combine(".github", "workflows", "dotnet.yml")));
         var validationWorkflow = File.ReadAllText(FindRepoFile(Path.Combine(".github", "workflows", "validation.yml")));
-        const string recommendedCommand = @".\build.ps1 -Release -Clean -Test";
+        const string recommendedCommand = "mise run test";
         AssertEqual(
             true,
             workflow.Contains("uses: ./.github/workflows/validation.yml", StringComparison.Ordinal),
             "Release workflow should call the complete shared validation before publication");
         AssertEqual(
             true,
-            Regex.IsMatch(validationWorkflow, @"(?m)^\s+run: \.\\build\.ps1 -Release\r?$"),
+            Regex.IsMatch(validationWorkflow, @"(?m)^\s+run: mise run build:release\r?$"),
             "The shared gate should build the current Release package after partition evidence verification");
         AssertEqual(
             true,
@@ -287,7 +281,7 @@ internal static class RepositoryContractSuite
             "Shared CI validation executes complete partitions and verifies their attempt evidence");
         AssertEqual(
             false,
-            validationWorkflow.Contains($"run: {recommendedCommand}", StringComparison.Ordinal),
+            Regex.IsMatch(validationWorkflow, @"(?m)^\s+run: mise run test\r?$"),
             "The final gate must consume complete partition evidence without repeating the monolithic regression run");
         AssertEqual(
             false,
