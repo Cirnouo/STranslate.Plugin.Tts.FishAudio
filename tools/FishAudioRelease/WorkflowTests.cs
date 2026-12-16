@@ -10,7 +10,7 @@ internal static class WorkflowTests
         var release = File.ReadAllText(Path.Combine(root, ".github", "workflows", "dotnet.yml")).Replace("\r\n", "\n");
         SelfTest.Equal(true, validation.Contains("value: ${{ jobs.build-test-package.outputs.package-artifact }}", StringComparison.Ordinal));
         SelfTest.Equal(true, validation.Contains("package-artifact: ${{ steps.package-artifact.outputs.name }}", StringComparison.Ordinal));
-        SelfTest.Equal(true, validation.Contains("verified-package-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}", StringComparison.Ordinal));
+        SelfTest.Equal(true, validation.Contains("run: mise run ci:package-artifact", StringComparison.Ordinal));
         SelfTest.Equal(true, validation.Contains("name: ${{ steps.package-artifact.outputs.name }}", StringComparison.Ordinal));
         SelfTest.Equal(true, release.Contains("name: ${{ needs.verify.outputs.package-artifact }}", StringComparison.Ordinal));
         SelfTest.Equal(false, release.Contains("github.run_attempt", StringComparison.Ordinal));
@@ -29,7 +29,13 @@ internal static class WorkflowTests
         SelfTest.Equal(true, verifyStep.Contains(annotations, StringComparison.Ordinal));
         var publishStep = release[Position(release, "      - name: Validate draft, upload and verify package, then publish")..];
         SelfTest.Equal(true, publishStep.Contains(annotations, StringComparison.Ordinal));
-        SelfTest.Equal(true, Regex.IsMatch(verifyStep, @"(?m)^\s+run: dotnet run --project tools/FishAudioRelease -c Release -- --verify\s*$"));
+        SelfTest.Equal(true, gate[canonical..verify].Contains("run: mise run ci:canonicalize-package", StringComparison.Ordinal));
+        SelfTest.Equal(true, Position(release, "run: mise run ci:prepare-release") < Position(release, "run: mise run ci:publish"));
+        SelfTest.Equal(true, publishStep.Contains("run: mise run ci:publish", StringComparison.Ordinal));
+        SelfTest.Equal(true, publishStep.Contains("GITHUB_TOKEN: ${{ github.token }}", StringComparison.Ordinal));
+        SelfTest.Equal(true, release[Position(release, "\n  publish:")..].Contains("contents: write", StringComparison.Ordinal));
+        SelfTest.Equal(false, validation.Contains("run: mise run ci:publish", StringComparison.Ordinal));
+        SelfTest.Equal(true, Regex.IsMatch(verifyStep, @"(?m)^\s+run: mise run ci:verify-release\s*$"));
         SelfTest.Equal(true, gate[upload..].Contains("uses: actions/upload-artifact@", StringComparison.Ordinal));
         SelfTest.Equal(true, Position(gate, "Require every validation prerequisite to succeed") < Position(gate, "Checkout exact validation commit"));
         SelfTest.Equal(true, Position(gate, "run: mise run ci:verify-reports") < Position(gate, "run: mise run build:release"));
