@@ -46,6 +46,14 @@ internal static class Context
         return tagObject!;
     }
 
+    internal static void RequirePublisher(ReleaseInput input, Func<string, string?> read)
+    {
+        var expected = $"{input.Repository}/.github/workflows/dotnet.yml@refs/tags/{input.Tag}";
+        Protocol.Require(read("GITHUB_ACTIONS") == "true" && read("GITHUB_JOB") == "publish" &&
+            string.Equals(read("GITHUB_WORKFLOW_REF"), expected, StringComparison.Ordinal),
+            "Publication requires the authorized tag workflow and publish job.");
+    }
+
     internal static void Tests()
     {
         var env = new Dictionary<string, string>
@@ -65,7 +73,16 @@ internal static class Context
             ["ref"] = "refs/tags/v1.2.3",
             ["after"] = PublisherTests.TagObject
         };
-        SelfTest.Equal("v1.2.3", Parse(env, push).Tag);
+        var input = Parse(env, push);
+        SelfTest.Equal("v1.2.3", input.Tag);
+        env["GITHUB_ACTIONS"] = "true";
+        env["GITHUB_JOB"] = "publish";
+        env["GITHUB_WORKFLOW_REF"] = "owner/repo/.github/workflows/dotnet.yml@refs/tags/v1.2.3";
+        RequirePublisher(input, name => env.GetValueOrDefault(name));
+        foreach (var (key, value) in new[] { ("GITHUB_ACTIONS", ""), ("GITHUB_JOB", "build-test-package"),
+            ("GITHUB_WORKFLOW_REF", "owner/repo/.github/workflows/other.yml@refs/tags/v1.2.3"),
+            ("GITHUB_WORKFLOW_REF", "owner/repo/.github/workflows/dotnet.yml@refs/heads/main") })
+            SelfTest.Reject(() => RequirePublisher(input, name => name == key ? value : env.GetValueOrDefault(name)));
         foreach (var field in new[]
         {
             "created",

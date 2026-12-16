@@ -57,6 +57,8 @@ try
         var eventPath = Environment.GetEnvironmentVariable("GITHUB_EVENT_PATH");
         Protocol.Require(!string.IsNullOrWhiteSpace(eventPath), "GitHub push event file is required.");
         var input = Context.Parse(env, JsonNode.Parse(await File.ReadAllTextAsync(eventPath!)));
+        if (args[0] == "--publish")
+            Context.RequirePublisher(input, Environment.GetEnvironmentVariable);
         var root = Directory.GetCurrentDirectory();
         // Validate admission before constructing any network client. Never accept a token argument/PAT fallback.
         var token = args[0] == "--publish" ? Environment.GetEnvironmentVariable("GITHUB_TOKEN") : "offline-verification";
