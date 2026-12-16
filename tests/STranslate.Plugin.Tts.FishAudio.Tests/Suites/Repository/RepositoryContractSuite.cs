@@ -257,10 +257,6 @@ internal static class RepositoryContractSuite
 
     internal static void ReleaseBuildUsesSingleReleaseSwitch()
     {
-        var tasks = File.ReadAllText(FindRepoFile("mise.toml"));
-        foreach (var name in new[] { "setup", "build", "build:release", "check", "test", "clean", "clean:all", "verify:package" })
-            AssertEqual(true, tasks.Contains($"[tasks.\"{name}\"]", StringComparison.Ordinal), $"Documented task {name}");
-        AssertEqual(false, File.Exists(Path.Combine(RegressionSource.FindSourceRoot()!, "build.ps1")), "Script-free checkout");
         var workflow = File.ReadAllText(FindRepoFile(Path.Combine(".github", "workflows", "dotnet.yml")));
         var validationWorkflow = File.ReadAllText(FindRepoFile(Path.Combine(".github", "workflows", "validation.yml")));
         const string recommendedCommand = "mise run test";

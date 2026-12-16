@@ -151,17 +151,14 @@ jobs:
       - name: Verify release protocol offline
         run: mise run test:release
       - name: Canonicalize package container and verify unchanged payload identity
-        shell: pwsh
-        run: dotnet run --project tools/FishAudioRelease -c Release -- --canonicalize-package
+        run: mise run ci:canonicalize-package
       - name: Identify this validation attempt artifact
         id: package-artifact
         if: github.event_name == 'push' && github.ref_type == 'tag'
-        shell: pwsh
-        run: '"name=verified-package-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}" >> $env:GITHUB_OUTPUT'
+        run: mise run ci:package-artifact
       - name: Validate release event, annotated tag and packaged manifest offline
         if: github.event_name == 'push' && github.ref_type == 'tag'
-        shell: pwsh
-        run: dotnet run --project tools/FishAudioRelease -c Release -- --verify
+        run: mise run ci:verify-release
         env:
           FISH_AUDIO_RELEASE_TAG_OBJECTS: ${{ vars.FISH_AUDIO_RELEASE_TAG_OBJECTS }}
       - name: Preserve exact verified release package

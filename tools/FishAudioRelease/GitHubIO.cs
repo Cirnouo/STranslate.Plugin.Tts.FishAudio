@@ -32,6 +32,8 @@ internal sealed class GitHubIO(string repository, string token, string root, Htt
             RedirectStandardOutput = true,
             RedirectStandardError = true
         };
+        foreach (var key in new[] { "GITHUB_TOKEN", "GH_TOKEN", "FISH_API_KEY" })
+            start.Environment.Remove(key);
         foreach (var arg in args)
         {
             start.ArgumentList.Add(arg);

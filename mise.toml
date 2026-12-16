@@ -133,3 +133,28 @@ run = "ci:codeql-build"
 description = "Verify the extracted source archive"
 shell = "{{ vars.build_host }}"
 run = "ci:codeql-verify"
+
+[tasks."ci:canonicalize-package"]
+description = "Normalize only the verified package container"
+shell = "dotnet run --project tools/FishAudioRelease -c Release --"
+run = "--canonicalize-package"
+
+[tasks."ci:package-artifact"]
+description = "Identify the artifact of this validation attempt"
+shell = "dotnet .scratch/ci-host/FishAudioBuild.dll"
+run = "ci:package-artifact"
+
+[tasks."ci:verify-release"]
+description = "Check tag admission and package identity offline"
+shell = "dotnet run --project tools/FishAudioRelease -c Release --"
+run = "--verify"
+
+[tasks."ci:prepare-release"]
+description = "Compile the publisher before granting the publication token"
+shell = "dotnet build -c Release --output .scratch/release-host"
+run = "tools/FishAudioRelease"
+
+[tasks."ci:publish"]
+description = "Publish only from the authorized release job"
+shell = "dotnet .scratch/release-host/FishAudioRelease.dll"
+run = "--publish"
