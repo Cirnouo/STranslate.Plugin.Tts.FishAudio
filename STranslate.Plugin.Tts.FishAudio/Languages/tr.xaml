@@ -135,7 +135,6 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Relevance">Alaka düzeyine göre</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Popularity">En çok kullanılanlar</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_CreationTime">Önce en yeniler</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Reset">Sıfırla</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Close">Kapat</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Voice_CreatedAt">Oluşturulma tarihi</sys:String>
 </ResourceDictionary>

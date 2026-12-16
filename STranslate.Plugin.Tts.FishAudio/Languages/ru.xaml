@@ -135,7 +135,6 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Relevance">Сначала релевантные</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Popularity">Чаще используемые</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_CreationTime">Сначала новые</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Reset">Сбросить</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Close">Закрыть</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Voice_CreatedAt">Дата создания</sys:String>
 </ResourceDictionary>

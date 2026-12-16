@@ -14,7 +14,6 @@ internal sealed record SearchLanguageOption(string? Code, string Name, ImageSour
 
 public partial class SearchAdjustmentControl : UserControl
 {
-    private readonly HashSet<string> _draftLanguages = new(StringComparer.Ordinal);
     private readonly Dictionary<string, ToggleButton> _languageTiles = new(StringComparer.Ordinal);
     private static readonly DependencyProperty UiLocaleProperty = DependencyProperty.Register("UiLocale", typeof(string),
         typeof(SearchAdjustmentControl), new PropertyMetadata("en", LabelsChanged));
@@ -25,7 +24,7 @@ public partial class SearchAdjustmentControl : UserControl
     private FrameworkElement? _owner;
     private Window? _window;
     private bool _ownsInput;
-    private bool _updatingDraftTiles;
+    private bool _updatingTiles;
     private readonly PopupScrollbarLane _scrollbarLane;
     internal PopupMaterial Material { get; }
 
@@ -57,17 +56,14 @@ public partial class SearchAdjustmentControl : UserControl
             var label = VoiceLanguagePresentation.Describe(code, locale);
             options.Add(new(code, label.Name, label.Flag));
         }
-        for (var index = 0; index < options.Count; index++)
+        foreach (var option in options)
         {
-            var option = options[index];
             var code = option.Code ?? "";
             if (!_languageTiles.TryGetValue(code, out var tile))
             {
                 tile = new ToggleButton { Tag = code, Style = (Style)FindResource("LanguageTileStyle") };
-                tile.Checked += LanguageTile_CheckedChanged;
-                tile.Unchecked += LanguageTile_CheckedChanged;
-                Grid.SetRow(tile, index == 0 ? 0 : ((index + 1) / 2) * 2);
-                Grid.SetColumn(tile, index == 0 ? 2 : ((index - 1) % 2) * 2);
+                tile.Checked += Option_Changed;
+                tile.Unchecked += Option_Changed;
                 _languageTiles.Add(code, tile);
                 LanguageTiles.Children.Add(tile);
             }
@@ -75,31 +71,32 @@ public partial class SearchAdjustmentControl : UserControl
             tile.ToolTip = option.Name;
             AutomationProperties.SetName(tile, option.Name);
         }
-        UpdateDraftTiles();
         Reposition();
     }
 
-    private void LanguageTile_CheckedChanged(object sender, RoutedEventArgs args)
+    private async void Option_Changed(object sender, RoutedEventArgs args)
     {
-        if (_updatingDraftTiles) return;
-        var tile = (ToggleButton)sender;
-        var code = (string)tile.Tag;
-        if (code.Length == 0) _draftLanguages.Clear();
-        else if (tile.IsChecked == true) _draftLanguages.Add(code);
-        else _draftLanguages.Remove(code);
-        UpdateDraftTiles();
+        if (_updatingTiles || AdjustmentPopup?.IsOpen != true || DataContext is not SettingsViewModel vm) return;
         args.Handled = true;
+        // Only user changes in an open popup search. Updating All and the
+        // individual check marks must not submit intermediate selections.
+        string[] languages = sender == _languageTiles[""] ? [] : VoiceSearchCriteria.PresetLanguages
+            .Where(code => _languageTiles[code].IsChecked == true).ToArray();
+        var sort = PopularityRadio.IsChecked == true ? "task_count" : CreationRadio.IsChecked == true ? "created_at" : "score";
+        UpdateLanguageTiles(languages);
+        if (sort == vm.SearchSort && languages.SequenceEqual(vm.SearchLanguages)) return;
+        await vm.ApplySearchOptionsAsync(languages, sort);
     }
 
-    private void UpdateDraftTiles()
+    private void UpdateLanguageTiles(IReadOnlyList<string> languages)
     {
-        _updatingDraftTiles = true;
+        _updatingTiles = true;
         try
         {
             foreach (var (code, tile) in _languageTiles)
-                tile.IsChecked = code.Length == 0 ? _draftLanguages.Count == 0 : _draftLanguages.Contains(code);
+                tile.IsChecked = code.Length == 0 ? languages.Count == 0 : languages.Contains(code);
         }
-        finally { _updatingDraftTiles = false; }
+        finally { _updatingTiles = false; }
     }
 
     private void Adjustment_Click(object sender, RoutedEventArgs args)
@@ -112,9 +109,7 @@ public partial class SearchAdjustmentControl : UserControl
     private void OpenPopup()
     {
         if (AdjustmentPopup.IsOpen || !IsLoaded || !IsVisible || DataContext is not SettingsViewModel vm) return;
-        _draftLanguages.Clear();
-        _draftLanguages.UnionWith(vm.SearchLanguages);
-        UpdateDraftTiles();
+        UpdateLanguageTiles(vm.SearchLanguages);
         RelevanceRadio.IsChecked = vm.SearchSort == "score";
         PopularityRadio.IsChecked = vm.SearchSort == "task_count";
         CreationRadio.IsChecked = vm.SearchSort == "created_at";
@@ -207,29 +202,6 @@ public partial class SearchAdjustmentControl : UserControl
     }
 
     private void Close_Click(object sender, RoutedEventArgs args) { ClosePopup(true); args.Handled = true; }
-    private void Reset_Click(object sender, RoutedEventArgs args)
-    {
-        _draftLanguages.Clear();
-        UpdateDraftTiles();
-        RelevanceRadio.IsChecked = true;
-        args.Handled = true;
-    }
-    private async void Apply_Click(object sender, RoutedEventArgs args)
-    {
-        args.Handled = true;
-        if (!AdjustmentPopup.IsOpen || DataContext is not SettingsViewModel vm) return;
-        var languages = VoiceSearchCriteria.PresetLanguages.Where(_draftLanguages.Contains).ToArray();
-        var sort = PopularityRadio.IsChecked == true ? "task_count" : CreationRadio.IsChecked == true ? "created_at" : "score";
-        ClosePopup(true);
-        await vm.ApplySearchOptionsAsync(languages, sort);
-    }
-    private void Popup_PreviewKeyDown(object sender, KeyEventArgs args)
-    {
-        var source = args.OriginalSource as DependencyObject;
-        if (args.Key == Key.Enter && Keyboard.FocusedElement is not ButtonBase
-            && source is not ButtonBase && (source is null || !Ancestors(source).OfType<ButtonBase>().Any()))
-            Apply_Click(sender, args);
-    }
 
     protected override void OnDpiChanged(DpiScale oldDpi, DpiScale newDpi)
     {
@@ -246,7 +218,7 @@ public partial class SearchAdjustmentControl : UserControl
             && (args.VerticalChange != 0 || args.HorizontalChange != 0)) ClosePopup();
     }
     private bool PreparePopupBounds() => PopupViewport.Prepare(AdjustmentButton, _owner, _scrollOwners,
-        PopupSurface, PopupScroll, [PopupFooter, CloseButton], 324);
+        PopupSurface, PopupScroll, [PopupHeader], 324);
     private void Reposition()
     {
         if (AdjustmentPopup is null || !AdjustmentPopup.IsOpen || _owner is null) return;

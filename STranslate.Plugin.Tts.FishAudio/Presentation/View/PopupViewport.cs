@@ -68,7 +68,7 @@ internal static class PopupViewport
         surface.MaxHeight = double.PositiveInfinity;
         body.MaxHeight = maximumBodyHeight;
         // Measure localized fixed chrome independently: no estimated popup height
-        // may conceal a wrapped title or an unreachable Apply button.
+        // may conceal a wrapped title or an unreachable Close button.
         // A zero measure constraint preserves visibility/keyboard focus while
         // excluding the body. Never collapse a focused, already open body.
         body.MaxHeight = 0;
