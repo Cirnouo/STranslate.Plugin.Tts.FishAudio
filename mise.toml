@@ -1,44 +1,93 @@
 min_version = "2026.12.6"
 
 [settings]
-# Read the same SDK version that the .NET CLI enforces.
 idiomatic_version_file_enable_tools = ["dotnet"]
 
-[tasks.setup]
-description = "Check the Windows toolchain and restore all maintained projects"
-shell = "pwsh -NoProfile -NonInteractive -Command"
-run = [
-    '''
-$ErrorActionPreference = 'Stop'
-$null = Get-Command git.exe
-$sdk = dotnet --version
-if ($LASTEXITCODE -ne 0 -or $sdk -ne (Get-Content -Raw ./global.json | ConvertFrom-Json).sdk.version) {
-    throw "Unexpected .NET SDK $sdk. Check global.json and DOTNET_ROOT."
-}
-if (-not (dotnet --list-runtimes | Select-String '^Microsoft\.WindowsDesktop\.App 10\.')) {
-    throw 'The .NET 10 Windows Desktop Runtime is required.'
-}
-Write-Host ".NET SDK $sdk"
-''',
-    # Restoring the regression project also restores its plugin reference.
-    "dotnet restore tests/STranslate.Plugin.Tts.FishAudio.Tests",
-    "dotnet restore tools/FishAudioBuild",
-    "dotnet restore tools/FishAudioProbe",
-    "dotnet restore tools/FishAudioRelease",
-    "Write-Host 'Ready. Run mise run build, mise run check or mise run test.'",
-]
+[vars]
+# Keep the running host separate from each checkout's cleanable bin and obj.
+build_host = 'dotnet run --project tools/FishAudioBuild -c Release --artifacts-path "{{ env.TEMP | replace(from="\\", to="/") }}/fish-build-{{ config_root | hash(len=16) }}" --'
 
-[tasks.build]
-description = "Build and inspect the Debug plugin package"
-run = "pwsh -NoProfile -NonInteractive -File ./build.ps1"
+[tasks."setup"]
+description = "Validate Git and the Windows SDK and restore all maintained projects"
+shell = "{{ vars.build_host }}"
+raw_args = true
+run = "setup"
 
-[tasks.check]
-description = "Build Release and run affected regressions before pushing"
-run = "pwsh -NoProfile -NonInteractive -File ./build.ps1 -Release -Test -Affected"
+[tasks."build"]
+description = "Build and verify the Debug package by default"
+shell = "{{ vars.build_host }}"
+raw_args = true
+run = "build"
 
-[tasks.test]
-description = "Build Release, run all regressions and clean intermediates"
-run = "pwsh -NoProfile -NonInteractive -File ./build.ps1 -Release -Clean -Test"
+[tasks."build:release"]
+description = "Build and verify the Release package"
+shell = "{{ vars.build_host }}"
+raw_args = true
+run = "build:release"
+
+[tasks."clean"]
+description = "Clean plugin and regression intermediates"
+shell = "{{ vars.build_host }}"
+raw_args = true
+run = "clean"
+
+[tasks."clean:all"]
+description = "Also clean maintained .NET tool outputs"
+shell = "{{ vars.build_host }}"
+raw_args = true
+run = "clean:all"
+
+[tasks."check"]
+description = "Build Release and run affected regressions"
+shell = "{{ vars.build_host }}"
+raw_args = true
+run = "check"
+
+[tasks."test"]
+description = "Build Release, run regressions and clean after completion"
+shell = "{{ vars.build_host }}"
+raw_args = true
+run = "test"
+
+[tasks."test:list"]
+description = "List registered cases without running them"
+shell = "{{ vars.build_host }}"
+raw_args = true
+run = "test:list"
+
+[tasks."verify:package"]
+description = "Inspect an existing package, optionally against an output directory"
+shell = "{{ vars.build_host }}"
+raw_args = true
+run = "verify:package"
+
+[tasks."test:probe"]
+description = "Check the API probe offline"
+shell = "dotnet run --project tools/FishAudioProbe -c Release --"
+run = "--self-test"
+
+[tasks."test:release"]
+description = "Check the release protocol offline"
+shell = "dotnet run --project tools/FishAudioRelease -c Release --"
+run = "--self-test"
+
+[tasks."tools:flags"]
+description = "Generate bundled artwork from supplied SVGs with Node and sharp"
+shell = "node"
+raw_args = true
+run = "tools/generate-language-flags.cjs"
+
+[tasks."tools:analyze"]
+description = "Analyze existing evidence offline with Python and FFmpeg"
+shell = "python"
+raw_args = true
+run = "tools/FishAudioProbe/analyze-evidence.py"
+
+[tasks."tools:probe"]
+description = "Capture live evidence only with explicit output and group"
+shell = "dotnet run --project tools/FishAudioProbe -c Release --"
+raw_args = true
+run = "--collect"
 
 [tasks."ci:prepare"]
 description = "Build the isolated CI command host"
