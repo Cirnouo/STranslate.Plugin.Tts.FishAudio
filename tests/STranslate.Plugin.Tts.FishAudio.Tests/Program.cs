@@ -7,6 +7,11 @@ try
         return RunnerContractSuite.RunGitFixture();
     if (RegressionChildHost.IsChildInvocation(args))
         return await RegressionChildHost.RunAsync(args, physicalProtocolOutput);
+    if (args is ["--collect-evidence", var report, var destination])
+    {
+        RegressionEvidenceCollector.Collect(report, destination);
+        return 0;
+    }
     if (RegressionCiVerifier.IsInvocation(args))
         return await RegressionCiVerifier.RunAsync(args);
     using var processHost = new RegressionProcessHost(progressOutput: physicalProtocolOutput);
