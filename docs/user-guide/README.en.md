@@ -59,7 +59,7 @@ Search, By ID, Likes and the selected voice use the same language labels in a se
 
 The lower-right date uses your system time zone (`yyyy-MM-dd`); hover for the complete timestamp and UTC offset. Missing or invalid dates show `—`.
 
-The card shows the first nonblank line of the voice description. A trailing `···` means there is more. Hover over the description to read the full text. Empty descriptions take up no space.
+The card shows the first nonblank line of the voice description. A trailing `…` means there is more. Hover over the description to read the full text. Empty descriptions take up no space.
 
 Likes are saved on this computer, survive restart and are independent of your Fish Audio account. You can save up to 300. Remove one before adding another at the limit. Cached public voice cards can appear right after restart, and the plugin refreshes the current page when needed. To preview a voice, click Play to fetch its sample over the network. A failed lookup leaves the liked voice saved.
 
