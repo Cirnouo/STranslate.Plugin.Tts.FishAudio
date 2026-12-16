@@ -161,7 +161,8 @@ internal static class ApiKeySettingsCardSuite
         private readonly Grid _peerHost;
         private readonly string _draft;
         internal SettingsCard Card { get; }
-        internal SettingsCard Peer { get; }
+        private readonly NativeSettingsCard _nativePeer;
+        internal SettingsCard Peer => _nativePeer.Card;
         internal PasswordBox Password { get; }
         internal PasswordBox PeerPassword { get; }
         internal TextBlock Header => Visuals(Card).OfType<TextBlock>().First(t => t.Text == Card.Header?.ToString());
@@ -181,27 +182,34 @@ internal static class ApiKeySettingsCardSuite
             _draft = draft;
             var settings = new Settings();
             _vm = new SettingsViewModel(CreateContext(settings: settings), settings);
-            _view = SettingsLayoutSuite.CreateThemedView(_vm);
-            _view.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri(FindRepoFile($"STranslate.Plugin.Tts.FishAudio/Languages/{locale}.xaml"), UriKind.Absolute) });
-            Password = Logical(_view).OfType<PasswordBox>().Single(p => BindingOperations.GetBinding(p, PasswordBoxAssistant.PasswordProperty)?.Path.Path == "ApiKey");
-            Card = Ancestor<SettingsCard>(Password);
-            SettingsLayoutSuite.Layout(_view, initialWidth);
-            Password.Password = draft;
-            // Match the compiled card slots, leaving the peer's native
-            // template and visual states completely unmodified.
-            Peer = new SettingsCard
+            try
             {
-                Header = Card.Header,
-                Description = new HyperlinkButton { Content = "fish.audio", NavigateUri = new Uri("https://fish.audio/app/api-keys") },
-                HeaderIcon = new FontIcon { Glyph = ((FontIcon)Card.HeaderIcon).Glyph, FontFamily = ((FontIcon)Card.HeaderIcon).FontFamily, FontSize = ((FontIcon)Card.HeaderIcon).FontSize },
-                Content = NativeInput(Password),
-                Margin = Card.Margin,
-            };
-            _peerHost = new Grid { Resources = _view.Resources };
-            _peerHost.Children.Add(Peer);
-            PeerPassword = Logical(Peer).OfType<PasswordBox>().Single();
-            PeerPassword.Password = draft;
-            Layout(initialWidth);
+                _view = SettingsLayoutSuite.CreateThemedView(_vm);
+                _view.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri(FindRepoFile($"STranslate.Plugin.Tts.FishAudio/Languages/{locale}.xaml"), UriKind.Absolute) });
+                Password = Logical(_view).OfType<PasswordBox>().Single(p => BindingOperations.GetBinding(p, PasswordBoxAssistant.PasswordProperty)?.Path.Path == "ApiKey");
+                Card = Ancestor<SettingsCard>(Password);
+                SettingsLayoutSuite.Layout(_view, initialWidth);
+                Password.Password = draft;
+                // Match the compiled card slots, leaving the peer's native
+                // template and visual states completely unmodified.
+                _nativePeer = new NativeSettingsCard();
+                Peer.Header = Card.Header;
+                Peer.Description = new HyperlinkButton { Content = "fish.audio", NavigateUri = new Uri("https://fish.audio/app/api-keys") };
+                Peer.HeaderIcon = new FontIcon { Glyph = ((FontIcon)Card.HeaderIcon).Glyph, FontFamily = ((FontIcon)Card.HeaderIcon).FontFamily, FontSize = ((FontIcon)Card.HeaderIcon).FontSize };
+                Peer.Content = NativeInput(Password);
+                Peer.Margin = Card.Margin;
+                _peerHost = new Grid { Resources = _view.Resources };
+                _peerHost.Children.Add(Peer);
+                PeerPassword = Logical(Peer).OfType<PasswordBox>().Single();
+                PeerPassword.Password = draft;
+                Layout(initialWidth);
+            }
+            catch
+            {
+                try { Dispose(); }
+                catch { /* Preserve the original fixture failure. */ }
+                throw;
+            }
         }
 
         private static Grid NativeInput(PasswordBox source)
@@ -305,7 +313,11 @@ internal static class ApiKeySettingsCardSuite
             AssertEqual(_draft, _vm.ApiKey, $"{context}: immediate binding must retain the entire draft");
         }
 
-        public void Dispose() => _vm.Dispose();
+        public void Dispose()
+        {
+            try { _nativePeer?.Dispose(); }
+            finally { _vm.Dispose(); }
+        }
     }
 
     private static void Near(double expected, double actual, string message) => AssertEqual(true, Math.Abs(expected - actual) <= .1, $"{message} (expected {expected:F3}, actual {actual:F3})");
