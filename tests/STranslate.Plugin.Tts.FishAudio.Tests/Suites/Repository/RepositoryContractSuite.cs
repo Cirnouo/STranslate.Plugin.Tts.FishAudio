@@ -280,8 +280,10 @@ internal static class RepositoryContractSuite
             "The shared gate should build the current Release package after partition evidence verification");
         AssertEqual(
             true,
-            validationWorkflow.Contains("--all --partition $env:REGRESSION_PARTITION", StringComparison.Ordinal) &&
-            validationWorkflow.Contains("--verify-reports", StringComparison.Ordinal) && validationWorkflow.Contains("--job-attempts", StringComparison.Ordinal),
+            validationWorkflow.Contains("run: mise run ci:regression", StringComparison.Ordinal) &&
+            validationWorkflow.Contains("run: mise run ci:collect-evidence", StringComparison.Ordinal) &&
+            validationWorkflow.Contains("run: mise run ci:verify-reports", StringComparison.Ordinal) &&
+            validationWorkflow.Contains("run: mise run ci:job-attempts", StringComparison.Ordinal),
             "Shared CI validation executes complete partitions and verifies their attempt evidence");
         AssertEqual(
             false,

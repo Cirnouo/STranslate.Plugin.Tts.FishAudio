@@ -39,3 +39,28 @@ run = "pwsh -NoProfile -NonInteractive -File ./build.ps1 -Release -Test -Affecte
 [tasks.test]
 description = "Build Release, run all regressions and clean intermediates"
 run = "pwsh -NoProfile -NonInteractive -File ./build.ps1 -Release -Clean -Test"
+
+[tasks."ci:prepare"]
+description = "Build the isolated CI command host"
+shell = "dotnet build -c Release --output .scratch/ci-host"
+run = "tools/FishAudioBuild"
+
+[tasks."ci:regression"]
+description = "Build and execute one complete regression partition"
+shell = "dotnet .scratch/ci-host/FishAudioBuild.dll"
+run = "ci:regression"
+
+[tasks."ci:collect-evidence"]
+description = "Collect immutable partition evidence"
+shell = "dotnet .scratch/ci-host/FishAudioBuild.dll"
+run = "ci:collect-evidence"
+
+[tasks."ci:job-attempts"]
+description = "Read complete workflow job and attempt history"
+shell = "dotnet .scratch/ci-host/FishAudioBuild.dll"
+run = "ci:job-attempts"
+
+[tasks."ci:verify-reports"]
+description = "Verify complete coverage for the validation SHA"
+shell = "dotnet .scratch/ci-host/FishAudioBuild.dll"
+run = "ci:verify-reports"
