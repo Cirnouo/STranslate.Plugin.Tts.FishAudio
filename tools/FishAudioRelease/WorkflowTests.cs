@@ -31,7 +31,7 @@ internal static class WorkflowTests
         SelfTest.Equal(true, Regex.IsMatch(verifyStep, @"(?m)^\s+run: dotnet run --project tools/FishAudioRelease -c Release -- --verify\s*$"));
         SelfTest.Equal(true, gate[upload..].Contains("uses: actions/upload-artifact@", StringComparison.Ordinal));
         SelfTest.Equal(true, Position(gate, "Require every validation prerequisite to succeed") < Position(gate, "Checkout exact validation commit"));
-        SelfTest.Equal(true, Position(gate, "--verify-reports") < Position(gate, "run: .\\build.ps1 -Release"));
+        SelfTest.Equal(true, Position(gate, "run: mise run ci:verify-reports") < Position(gate, "run: .\\build.ps1 -Release"));
         SelfTest.Equal(true, gate.Contains("needs: [supply-chain-security, commit-messages, regression]", StringComparison.Ordinal));
         SelfTest.Equal(true, gate.Contains("actions: read", StringComparison.Ordinal));
         SelfTest.Equal(true, gate.Contains("github-token: ${{ github.token }}", StringComparison.Ordinal) &&

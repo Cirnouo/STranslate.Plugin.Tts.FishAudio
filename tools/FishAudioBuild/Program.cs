@@ -8,6 +8,8 @@ try
     var processes = new ProcessRunner(repo, cancellation.Token);
     switch (args)
     {
+        case ["ci:regression" or "ci:collect-evidence" or "ci:job-attempts" or "ci:verify-reports"]:
+            return await RegressionCommands.RunAsync(args[0], repo, processes, cancellation.Token);
         case ["setup"]:
             return await SetupCommand.RunAsync(repo, processes);
         case ["clean" or "clean:all"]:
