@@ -7,50 +7,73 @@
         <DataTemplate x:Key="LanguageOptionTemplate">
             <Grid>
                 <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                <view:LanguageFlagImage Source="{Binding Flag}" Width="18" Height="13.5" Stretch="Fill" VerticalAlignment="Center" Margin="0,0,6,0">
+                <view:LanguageFlagImage Source="{Binding Flag}" Width="16" Height="12" Stretch="Fill" VerticalAlignment="Center" Margin="0,0,3,0">
                     <view:LanguageFlagImage.Style>
                         <Style TargetType="view:LanguageFlagImage">
                             <Style.Triggers><DataTrigger Binding="{Binding Flag}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
                         </Style>
                     </view:LanguageFlagImage.Style>
                 </view:LanguageFlagImage>
-                <TextBlock Grid.Column="1" Text="{Binding Name}" VerticalAlignment="Center">
-                    <TextBlock.Style>
-                        <Style TargetType="TextBlock">
-                            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                <TextBlock Grid.Column="1" Text="{Binding Name}" VerticalAlignment="Center" FontSize="12"
+                           TextWrapping="Wrap" TextTrimming="None"
+                           Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}"/>
+                <Path Grid.Column="2" Data="M0,4 L3,7 L9,0" Width="7" Height="7" Stretch="Uniform" StrokeThickness="1.5"
+                      StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Margin="3,0,0,0"
+                      VerticalAlignment="Center" Stroke="{DynamicResource AccentTextFillColorPrimaryBrush}">
+                    <Path.Style>
+                        <Style TargetType="Path">
+                            <Setter Property="Visibility" Value="Hidden"/>
                             <Style.Triggers>
-                                <DataTrigger Binding="{Binding Code}" Value="{x:Null}">
-                                    <Setter Property="TextTrimming" Value="None"/>
-                                    <Setter Property="TextWrapping" Value="Wrap"/>
+                                <DataTrigger Binding="{Binding IsChecked, RelativeSource={RelativeSource AncestorType=ToggleButton}}" Value="True">
+                                    <Setter Property="Visibility" Value="Visible"/>
                                 </DataTrigger>
                             </Style.Triggers>
                         </Style>
-                    </TextBlock.Style>
-                </TextBlock>
-                <Path Grid.Column="2" Data="M0,4 L3,7 L9,0" Width="10" Height="9" Stretch="Uniform" StrokeThickness="1.5" Margin="6,0,0,0" VerticalAlignment="Center"
-                      Stroke="{DynamicResource AccentFillColorDefaultBrush}">
-                    <Path.Style><Style TargetType="Path"><Setter Property="Visibility" Value="Hidden"/><Style.Triggers>
-                        <DataTrigger Binding="{Binding IsChecked, RelativeSource={RelativeSource AncestorType=ToggleButton}}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
-                    </Style.Triggers></Style></Path.Style>
+                    </Path.Style>
                 </Path>
             </Grid>
         </DataTemplate>
         <Style x:Key="LanguageTileStyle" TargetType="ToggleButton">
-            <Setter Property="MinHeight" Value="32"/><Setter Property="MinWidth" Value="0"/>
-            <Setter Property="Padding" Value="8,0"/><Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="MinHeight" Value="28"/>
+            <Setter Property="MinWidth" Value="0"/>
+            <Setter Property="Padding" Value="5,2"/>
             <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
-            <Setter Property="Background" Value="Transparent"/><Setter Property="BorderBrush" Value="{DynamicResource ControlStrokeColorDefaultBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlStrokeColorDefaultBrush}"/>
             <Setter Property="ContentTemplate" Value="{StaticResource LanguageOptionTemplate}"/>
-            <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ToggleButton">
-                <Border x:Name="TileBorder" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="4" Padding="{TemplateBinding Padding}">
-                    <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/>
-                </Border>
-                <ControlTemplate.Triggers>
-                    <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}"/></Trigger>
-                    <Trigger Property="IsKeyboardFocused" Value="True"><Setter Property="BorderBrush" Value="{DynamicResource TextFillColorPrimaryBrush}"/></Trigger>
-                    <Trigger Property="IsChecked" Value="True"><Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}"/><Setter Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}"/></Trigger>
-                </ControlTemplate.Triggers>
-            </ControlTemplate></Setter.Value></Setter>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Grid>
+                            <Border x:Name="TileBorder" Background="{TemplateBinding Background}" CornerRadius="14"
+                                    BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1">
+                                <Grid>
+                                    <Border x:Name="SelectionFill" Background="{DynamicResource AccentFillColorDefaultBrush}"
+                                            CornerRadius="13" Opacity="0"/>
+                                    <ContentPresenter Margin="{TemplateBinding Padding}" VerticalAlignment="Center"/>
+                                </Grid>
+                            </Border>
+                            <Border x:Name="FocusRing" Margin="2" CornerRadius="12" BorderThickness="1" IsHitTestVisible="False"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter Property="Background" Value="{DynamicResource SubtleFillColorTertiaryBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="SelectionFill" Property="Opacity" Value="0.12"/>
+                                <Setter Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="FocusRing" Property="BorderBrush" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
         <Style x:Key="SortSegmentStyle" TargetType="RadioButton">
             <Setter Property="KeyboardNavigation.AcceptsReturn" Value="True"/>
@@ -120,21 +143,14 @@
                     </DockPanel>
                     <ScrollViewer x:Name="PopupScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
                         <StackPanel>
-                            <Grid x:Name="LanguageTiles">
-                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="6"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto" MinHeight="32"/><RowDefinition Height="6"/><RowDefinition Height="32"/><RowDefinition Height="6"/>
-                                    <RowDefinition Height="32"/><RowDefinition Height="6"/><RowDefinition Height="32"/><RowDefinition Height="6"/>
-                                    <RowDefinition Height="32"/><RowDefinition Height="6"/><RowDefinition Height="32"/>
-                                </Grid.RowDefinitions>
-                                <WrapPanel x:Name="LanguageHeading" VerticalAlignment="Center">
-                                    <TextBlock Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_Language}"
-                                               FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,6,0"/>
-                                    <TextBlock Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_Multiple}"
-                                               FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center"
-                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
-                                </WrapPanel>
-                            </Grid>
+                            <WrapPanel x:Name="LanguageHeading" Margin="0,0,0,6">
+                                <TextBlock Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_Language}"
+                                           FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,6,0"/>
+                                <TextBlock Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_Multiple}"
+                                           FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center"
+                                           Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
+                            </WrapPanel>
+                            <view:LanguageWrapPanel x:Name="LanguageTiles" HorizontalGap="4" VerticalGap="6"/>
                             <TextBlock Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_Sort}"
                                        FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,12,0,6"/>
                             <Border Background="{DynamicResource SubtleFillColorSecondaryBrush}" Padding="2,3" CornerRadius="6">

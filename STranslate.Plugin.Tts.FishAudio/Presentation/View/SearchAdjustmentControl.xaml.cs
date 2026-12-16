@@ -57,17 +57,14 @@ public partial class SearchAdjustmentControl : UserControl
             var label = VoiceLanguagePresentation.Describe(code, locale);
             options.Add(new(code, label.Name, label.Flag));
         }
-        for (var index = 0; index < options.Count; index++)
+        foreach (var option in options)
         {
-            var option = options[index];
             var code = option.Code ?? "";
             if (!_languageTiles.TryGetValue(code, out var tile))
             {
                 tile = new ToggleButton { Tag = code, Style = (Style)FindResource("LanguageTileStyle") };
                 tile.Checked += LanguageTile_CheckedChanged;
                 tile.Unchecked += LanguageTile_CheckedChanged;
-                Grid.SetRow(tile, index == 0 ? 0 : ((index + 1) / 2) * 2);
-                Grid.SetColumn(tile, index == 0 ? 2 : ((index - 1) % 2) * 2);
                 _languageTiles.Add(code, tile);
                 LanguageTiles.Children.Add(tile);
             }
