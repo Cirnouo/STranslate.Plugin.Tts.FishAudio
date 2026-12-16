@@ -19,6 +19,7 @@
             <_Parameter2>$(Configuration)</_Parameter2>
         </AssemblyAttribute>
         <ProjectReference Include="..\..\STranslate.Plugin.Tts.FishAudio\STranslate.Plugin.Tts.FishAudio.csproj" />
+        <ProjectReference Include="..\..\tools\FishAudioBuild\FishAudioBuild.csproj" />
         <Content Include="Fixtures\*.mp3" CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
 

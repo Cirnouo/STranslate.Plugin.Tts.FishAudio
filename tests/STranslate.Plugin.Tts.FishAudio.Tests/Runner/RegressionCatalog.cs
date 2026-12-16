@@ -47,6 +47,11 @@ internal static class RegressionCatalog
         AddSync("repository.contract/package-reference-uses-sdk1015", "core", () => RepositoryContractSuite.PackageReferenceUsesSdk1015());
         AddSync("repository.contract/release-output-is-isolated-from-debug-artifacts", "core", () => RepositoryContractSuite.ReleaseOutputIsIsolatedFromDebugArtifacts());
         AddSync("repository.contract/release-build-uses-single-release-switch", "core", () => RepositoryContractSuite.ReleaseBuildUsesSingleReleaseSwitch());
+        AddSync("repository.build/managed-options", "core", ManagedBuildSuite.Options);
+        Add("repository.build/fresh-package-identity", "core", ManagedBuildSuite.FreshPackageAsync);
+        Add("repository.build/standalone-package-cli", "core", ManagedBuildSuite.CommandLineAsync);
+        AddSync("repository.build/unsafe-package-entries", "core", ManagedBuildSuite.PackagePaths);
+        Add("repository.build/managed-cleanup", "core", ManagedBuildSuite.CleanupAsync);
         AddSync("repository.build/package-missing-russian-xaml-fails", "core", () => BuildScriptSuite.PackageMissingRussianXamlFails());
         AddSync("repository.build/package-missing-turkish-metadata-fails", "core", () => BuildScriptSuite.PackageMissingTurkishMetadataFails());
         AddSync("repository.build/configuration-parameter-is-rejected", "core", () => BuildScriptSuite.ConfigurationParameterIsRejected());

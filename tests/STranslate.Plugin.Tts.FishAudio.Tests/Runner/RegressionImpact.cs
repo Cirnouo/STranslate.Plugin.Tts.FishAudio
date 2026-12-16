@@ -78,7 +78,9 @@ internal static class RegressionImpact
         path.StartsWith("STranslate.Plugin.Tts.FishAudio/Lifecycle/", StringComparison.Ordinal) ||
         path.StartsWith("STranslate.Plugin.Tts.FishAudio/Languages/", StringComparison.Ordinal) ||
         path.EndsWith("SettingsView.xaml", StringComparison.Ordinal) || path.EndsWith("SettingsViewModel.cs", StringComparison.Ordinal) ||
-        path.EndsWith(".csproj", StringComparison.Ordinal) || path is "build.ps1" or "Directory.Build.props" or "Directory.Build.targets";
+        path.EndsWith(".csproj", StringComparison.Ordinal) || path.StartsWith("tools/FishAudioBuild/", StringComparison.Ordinal) ||
+        path.StartsWith(".github/workflows/", StringComparison.Ordinal) ||
+        path is "mise.toml" or "global.json" or "build.ps1" or "Directory.Build.props" or "Directory.Build.targets";
 
     private static RegressionImpactSelection All(IReadOnlyList<RegressionCase> registry, string reason) =>
         new(registry.Select(item => item.Id).ToHashSet(StringComparer.Ordinal), true, [reason], ["all"]);
