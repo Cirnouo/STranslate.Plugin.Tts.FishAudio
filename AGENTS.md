@@ -20,7 +20,7 @@ Use meaningful behavior/compatibility regressions at fake network, clock, storag
 | Designing or modifying tests, choosing verification or claiming completion | [Verification policy](docs/policies/verification.md). |
 | Changing streaming protocol, text preparation or playback | [Streaming validation policy](docs/policies/streaming-validation.md) and the affected streaming specs. |
 | Calling real Fish Audio APIs, handling keys or publishing response evidence | [API evidence policy](docs/policies/api-evidence.md). |
-| Editing README, guides, maintenance docs or moving their assets | [Documentation policy](docs/policies/documentation.md); README and guides have five languages, changelog prose is Chinese, other maintenance docs are English. |
+| Editing README, guides, maintenance docs or moving their assets | [Documentation policy](docs/policies/documentation.md) for README languages, punctuation, user guides and maintenance documentation. |
 | Editing AGENTS/Skill instructions, instruction references or loading/layout rules | [Instruction progressive disclosure](docs/policies/documentation.md#instruction-progressive-disclosure). |
 | Editing CHANGELOG, preparing a release, tagging or publishing | [Release policy](docs/policies/releases.md), including the published stable baseline and net-change workflow. |
 | Creating/editing a PR or preparing its squash message | [PR template](.github/PULL_REQUEST_TEMPLATE.md) and [repository governance](docs/policies/repository-governance.md). |
