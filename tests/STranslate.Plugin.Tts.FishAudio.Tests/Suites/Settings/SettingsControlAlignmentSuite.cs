@@ -40,6 +40,7 @@ internal static class SettingsControlAlignmentSuite
         view.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri(FindRepoFile($"STranslate.Plugin.Tts.FishAudio/Languages/{language}.xaml"), UriKind.Absolute) });
         var commands = new[] { vm.SwitchToSearchCommand, vm.SwitchToByIdCommand, vm.SwitchToFavoritesCommand };
         var tabs = commands.Select(command => Logical(view).OfType<Button>().Single(button => ReferenceEquals(button.Command, command))).ToArray();
+        SettingsLayoutSuite.ApplyBrowseTabStyle(view, tabs);
         var selectedBrush = view.TryFindResource("AccentFillColorTertiaryBrush") as Brush;
         AssertNotNull(selectedBrush, "Selected tabs must use the native theme accent brush");
         foreach (var width in new[] { 400d, 600d })

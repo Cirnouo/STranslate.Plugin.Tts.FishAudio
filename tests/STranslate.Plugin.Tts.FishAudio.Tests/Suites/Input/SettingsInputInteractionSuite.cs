@@ -361,16 +361,7 @@ internal static class SettingsInputInteractionSuite
         view.Resources["AccentFillColorTertiaryBrush"] = new SolidColorBrush(accent);
         var commands = new[] { vm.SwitchToSearchCommand, vm.SwitchToByIdCommand, vm.SwitchToFavoritesCommand };
         var tabs = commands.Select(command => Logical(view).OfType<Button>().Single(button => ReferenceEquals(button.Command, command))).ToArray();
-        foreach (var tab in tabs)
-        {
-            // The host installs its native resources before constructing the
-            // plugin view. Rebase the compiled inline style onto that installed
-            // style here, since this shared STA intentionally has no Application.
-            var installed = new Style(typeof(Button), (Style)view.FindResource(typeof(Button)));
-            foreach (var setter in tab.Style.Setters) installed.Setters.Add(setter);
-            foreach (var trigger in tab.Style.Triggers) installed.Triggers.Add(trigger);
-            tab.Style = installed;
-        }
+        SettingsLayoutSuite.ApplyBrowseTabStyle(view, tabs);
         foreach (var width in new[] { 400d, 600d })
         {
             Layout(view, width);
