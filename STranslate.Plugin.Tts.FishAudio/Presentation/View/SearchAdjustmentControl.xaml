@@ -33,7 +33,20 @@
                 </Path>
             </Grid>
         </DataTemplate>
+        <!-- WPF shows this cue for keyboard navigation without restyling the selection on click. -->
+        <Style x:Key="PopupKeyboardFocus" TargetType="Control">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Control">
+                        <Border Width="12" Height="2" CornerRadius="1" Margin="0,0,0,2"
+                                HorizontalAlignment="Center" VerticalAlignment="Bottom" IsHitTestVisible="False"
+                                Background="{DynamicResource AccentTextFillColorPrimaryBrush}"/>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
         <Style x:Key="LanguageTileStyle" TargetType="ToggleButton">
+            <Setter Property="FocusVisualStyle" Value="{StaticResource PopupKeyboardFocus}"/>
             <Setter Property="MinHeight" Value="28"/>
             <Setter Property="MinWidth" Value="0"/>
             <Setter Property="Padding" Value="5,2"/>
@@ -44,17 +57,14 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ToggleButton">
-                        <Grid>
-                            <Border x:Name="TileBorder" Background="{TemplateBinding Background}" CornerRadius="14"
-                                    BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1">
-                                <Grid>
-                                    <Border x:Name="SelectionFill" Background="{DynamicResource AccentFillColorDefaultBrush}"
-                                            CornerRadius="13" Opacity="0"/>
-                                    <ContentPresenter Margin="{TemplateBinding Padding}" VerticalAlignment="Center"/>
-                                </Grid>
-                            </Border>
-                            <Border x:Name="FocusRing" Margin="2" CornerRadius="12" BorderThickness="1" IsHitTestVisible="False"/>
-                        </Grid>
+                        <Border x:Name="TileBorder" Background="{TemplateBinding Background}" CornerRadius="14"
+                                BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1">
+                            <Grid>
+                                <Border x:Name="SelectionFill" Background="{DynamicResource AccentFillColorDefaultBrush}"
+                                        CornerRadius="13" Opacity="0"/>
+                                <ContentPresenter Margin="{TemplateBinding Padding}" VerticalAlignment="Center"/>
+                            </Grid>
+                        </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}"/>
@@ -67,15 +77,13 @@
                                 <Setter Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}"/>
                                 <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}"/>
                             </Trigger>
-                            <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="FocusRing" Property="BorderBrush" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
-                            </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
         </Style>
         <Style x:Key="SortSegmentStyle" TargetType="RadioButton">
+            <Setter Property="FocusVisualStyle" Value="{StaticResource PopupKeyboardFocus}"/>
             <Setter Property="KeyboardNavigation.AcceptsReturn" Value="True"/>
             <Setter Property="MinHeight" Value="32"/>
             <Setter Property="MinWidth" Value="0"/>
@@ -102,9 +110,6 @@
                                 <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}"/>
                                 <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}"/>
                                 <Setter Property="FontWeight" Value="SemiBold"/>
-                            </Trigger>
-                            <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter Property="BorderBrush" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -135,7 +140,7 @@
                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                     <DockPanel x:Name="PopupHeader" MinHeight="28" Margin="0,0,0,12">
                         <Button x:Name="CloseButton" DockPanel.Dock="Right" Width="28" Height="28" MinHeight="0" MinWidth="0" Padding="7" Margin="8,0,0,0"
-                                BorderThickness="0" Background="Transparent" Click="Close_Click"
+                                BorderThickness="0" Background="Transparent" FocusVisualStyle="{StaticResource PopupKeyboardFocus}" Click="Close_Click"
                                 ToolTip="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_Close}" AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_Close}">
                             <Path Data="M0,0 L10,10 M10,0 L0,10" Width="10" Height="10" Stretch="Uniform" StrokeThickness="1.5" Stroke="{DynamicResource TextFillColorSecondaryBrush}"/>
                         </Button>
