@@ -1648,9 +1648,12 @@ internal static class SearchAdjustmentControlSuite
         try
         {
             SettingsInputInteractionSuite.SetNativeState(target, "IsKeyboardFocusedPropertyKey", false, typeof(UIElement));
+            target.UpdateLayout();
             var idle = Pixels(RenderGlyph(target));
             SettingsInputInteractionSuite.SetNativeState(target, "IsKeyboardFocusedPropertyKey", true, typeof(UIElement));
-            AssertEqual(true, idle.SequenceEqual(Pixels(RenderGlyph(target))), $"Focus must not repaint the {target.Name} surface");
+            target.UpdateLayout();
+            AssertEqual(true, idle.SequenceEqual(Pixels(RenderGlyph(target))),
+                $"Focus must not repaint the surface of {AutomationProperties.GetName(target)}");
         }
         finally { SettingsInputInteractionSuite.SetNativeState(target, "IsKeyboardFocusedPropertyKey", previous, typeof(UIElement)); }
 
