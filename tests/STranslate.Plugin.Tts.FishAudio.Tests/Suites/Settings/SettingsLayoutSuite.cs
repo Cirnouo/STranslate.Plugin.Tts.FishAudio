@@ -965,6 +965,20 @@ internal static class SettingsLayoutSuite
         ThemeManager.SetRequestedTheme(view, ElementTheme.Light);
     }
 
+    internal static void ApplyBrowseTabStyle(SettingsView view, IEnumerable<Button> tabs)
+    {
+        // The test STA has no host Application. The inline styles resolved their
+        // StaticResource base before the view received the host theme resources.
+        var buttonStyle = (Style)view.FindResource(typeof(Button));
+        foreach (var tab in tabs)
+        {
+            var installed = new Style(typeof(Button), buttonStyle);
+            foreach (var setter in tab.Style.Setters) installed.Setters.Add(setter);
+            foreach (var trigger in tab.Style.Triggers) installed.Triggers.Add(trigger);
+            tab.Style = installed;
+        }
+    }
+
     internal static void Layout(FrameworkElement view, double width = 600)
     {
         view.Measure(new Size(width, double.PositiveInfinity));
