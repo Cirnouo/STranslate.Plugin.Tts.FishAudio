@@ -30,7 +30,7 @@ jobs:
       - name: Prepare the pinned mise and project SDK
         uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5
         with:
-          version: '2026.12.9'
+          version: '2026.12.10'
           cache: false
           install: true
       - name: Audit all maintained NuGet dependency graphs
@@ -48,7 +48,7 @@ jobs:
       - name: Prepare the pinned mise and project SDK
         uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5
         with:
-          version: '2026.12.9'
+          version: '2026.12.10'
           cache: false
           install: true
       - name: Validate actual submitted commit subjects
@@ -82,7 +82,7 @@ jobs:
       - name: Prepare the pinned mise and project SDK
         uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5
         with:
-          version: '2026.12.9'
+          version: '2026.12.10'
           cache: false
           install: true
       - name: Compile the CI host outside the regression output
@@ -125,7 +125,7 @@ jobs:
       - name: Prepare the pinned mise and project SDK
         uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5
         with:
-          version: '2026.12.9'
+          version: '2026.12.10'
           cache: false
           install: true
       - name: Compile the CI host outside the regression output

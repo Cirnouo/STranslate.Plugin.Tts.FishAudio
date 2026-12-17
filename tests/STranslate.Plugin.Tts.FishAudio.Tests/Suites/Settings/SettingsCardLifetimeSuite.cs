@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Interop;
+using System.Windows.Threading;
 using iNKORE.UI.WPF.Modern.Controls;
 using STranslate.Plugin.Tts.FishAudio.Configuration;
 using STranslate.Plugin.Tts.FishAudio.View;
@@ -15,6 +16,13 @@ internal static class SettingsCardLifetimeSuite
     internal static Task ReleasesViewsAsync(bool hosted) => RunOnStaThreadAsync(async () =>
     {
         var old = CreateAndRelease(hosted);
+        if (!hosted)
+        {
+            // Without a layout pass, WPF can hold an ancestor binding target
+            // until its queued DataBind and Loaded passes finish.
+            await Dispatcher.Yield(DispatcherPriority.Input);
+        }
+
         // Only this reachability test forces a collection. Keep the STA available
         // to WPF while finalizers and dispatcher-owned cleanup finish.
         await Task.Run(() =>
