@@ -21,6 +21,93 @@ internal static class SearchAdjustmentSuite
         await CoverFailureCannotSplitSuccessfulSnapshotAsync();
     }
 
+    internal static async Task LanguageDebounceOwnsSearchAsync()
+    {
+        var clock = new ManualStreamingTimeProvider();
+        var settings = new Settings();
+        var (service, http) = TestHttpServiceProxy.Create();
+        http.GetResponseJson = Response;
+        using var vm = new SettingsViewModel(CreateContext(settings: settings, httpService: service), settings,
+            null, null, discoveryTimeProvider: clock) { SearchQuery = "initial" };
+        await vm.SearchVoicesCommand.ExecuteAsync(null);
+        await vm.NextPageCommand.ExecuteAsync(null);
+        var cards = vm.SearchResults;
+        var held = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        CancellationToken oldToken = default;
+        http.GetAsyncHandler = (_, _, token) => { oldToken = token; return held.Task; };
+        var old = vm.SearchVoicesCommand.ExecuteAsync(null);
+        try
+        {
+            var first = vm.ApplySearchOptionsAsync(["ja"], "score", debounceLanguageChange: true);
+            AssertEqual(true, oldToken.IsCancellationRequested, "The first click immediately retires the running GET");
+            held.SetResult(Response.Replace("Voice", "Stale"));
+            await old.WaitAsync(RegressionExecution.Timeout);
+            AssertEqual(true, ReferenceEquals(cards, vm.SearchResults) && vm.SearchPage == 2,
+                "A response ignoring cancellation cannot publish while the next request waits");
+            http.GetAsyncHandler = null;
+            clock.Advance(TimeSpan.FromMilliseconds(249));
+            vm.SearchQuery = "captured";
+            var selection = new[] { "ja", "en" };
+            var latest = vm.ApplySearchOptionsAsync(selection, "score", debounceLanguageChange: true);
+            selection[0] = "ko";
+            vm.SearchQuery = "draft";
+            await first.WaitAsync(RegressionExecution.Timeout);
+            clock.Advance(TimeSpan.FromMilliseconds(249));
+            AssertEqual(3, http.GetCallCount, "Each language change gets the full quiet period");
+            AssertEqual(true, vm.IsSearching && vm.HasSearchAdjustments, "Pending filters own the indicator and busy state");
+            AssertEqual("en,ja", string.Join(",", vm.SearchLanguages), "Selection is detached and visible before dispatch");
+            clock.Advance(TimeSpan.FromMilliseconds(1));
+            await latest.WaitAsync(RegressionExecution.Timeout);
+            AssertEqual(4, http.GetCallCount, "The burst emits only one GET");
+            AssertEqual("https://api.fish.audio/model?page_size=6&page_number=1&sort_by=score&title=captured&language=en&language=ja",
+                http.LastGetUrl, "The final click snapshots the visible query and complete options");
+            AssertEqual(1, vm.SearchPage, "The settled search starts at page one");
+            AssertEqual(false, vm.IsSearching, "The settled search retires its busy state");
+        }
+        finally { held.TrySetResult(Response); }
+    }
+
+    internal static async Task PendingLanguageSearchRetiresAsync()
+    {
+        foreach (var action in new[] { "search", "page", "credentials", "dispose" })
+        {
+            var clock = new ManualStreamingTimeProvider();
+            var settings = new Settings { ApiKey = "original-key" };
+            var (service, http) = TestHttpServiceProxy.Create();
+            http.GetResponseJson = Response;
+            using var vm = new SettingsViewModel(CreateContext(settings: settings, httpService: service), settings,
+                null, null, discoveryTimeProvider: clock) { SearchQuery = "previous" };
+            await vm.SearchVoicesCommand.ExecuteAsync(null);
+            var pending = vm.ApplySearchOptionsAsync(["de"], "score", debounceLanguageChange: true);
+            clock.Advance(TimeSpan.FromMilliseconds(249));
+            switch (action)
+            {
+                case "search":
+                    vm.SearchQuery = "current";
+                    await vm.SearchVoicesCommand.ExecuteAsync(null);
+                    AssertEqual(true, http.LastGetUrl!.EndsWith("&title=current&language=de", StringComparison.Ordinal),
+                        "Explicit Search immediately combines current text and pending filters");
+                    break;
+                case "page":
+                    await vm.NextPageCommand.ExecuteAsync(null);
+                    AssertEqual("https://api.fish.audio/model?page_size=6&page_number=2&sort_by=score&title=previous",
+                        http.LastGetUrl, "Paging immediately uses the last successful criteria");
+                    break;
+                case "credentials":
+                    vm.ApiKey = "new-key";
+                    vm.ApiKey = "original-key";
+                    break;
+                case "dispose":
+                    vm.Dispose();
+                    break;
+            }
+            clock.Advance(TimeSpan.FromSeconds(1));
+            await pending.WaitAsync(RegressionExecution.Timeout);
+            AssertEqual(action is "search" or "page" ? 2 : 1, http.GetCallCount, $"{action} prevents a delayed extra GET");
+            AssertEqual(false, vm.HasPendingLanguageSearch, $"{action} retires the quiet period");
+        }
+    }
+
     private static async Task PendingIntentIsIndependentOfSuccessfulCriteriaAsync()
     {
         var settings = new Settings();

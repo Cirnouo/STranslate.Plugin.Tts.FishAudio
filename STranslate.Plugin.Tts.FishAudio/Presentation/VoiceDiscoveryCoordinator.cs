@@ -11,6 +11,7 @@ internal sealed class VoiceDiscoveryCoordinator : IDisposable
 {
     private readonly Func<string> _getApiKey;
     private const int SearchPageSize = 6;
+    private static readonly TimeSpan LanguageDebounce = TimeSpan.FromMilliseconds(250);
 
     private readonly IPluginContext _context;
     private readonly VoiceMetadataCache _metadataCache;
@@ -35,6 +36,7 @@ internal sealed class VoiceDiscoveryCoordinator : IDisposable
     private readonly Action<bool> _setSubmittingVoiceId;
     private readonly Func<bool> _isFacadeDisposed;
     private long _searchOperationId;
+    private Task _languageDelay = Task.CompletedTask;
     private long _voiceIdOperationId;
     private bool _isDisposed;
     private CancellationTokenSource? _searchCancellationTokenSource;
@@ -97,16 +99,21 @@ internal sealed class VoiceDiscoveryCoordinator : IDisposable
 
     internal Task SearchVoicesAsync() => ExecuteSearchAsync(1, new VoiceSearchCriteria(_getSearchQuery(), _appliedSearchOptions), resetOnEmptyResponse: true);
 
-    internal Task ApplySearchOptionsAsync(IEnumerable<string>? languages, string sort)
+    internal bool HasPendingLanguageSearch => !_languageDelay.IsCompleted;
+
+    internal Task ApplySearchOptionsAsync(IEnumerable<string>? languages, string sort, bool debounceLanguageChange = false)
     {
         if (_isDisposed || _isFacadeDisposed()) return Task.CompletedTask;
         // The owning UI action accepts a fully validated, detached menu snapshot
         // before the request starts. Responses never own this session intent.
         var options = new VoiceSearchOptions(languages, VoiceSearchCriteria.ParseSort(sort));
         var criteria = new VoiceSearchCriteria(_getSearchQuery(), options);
+        var previousOperation = Volatile.Read(ref _searchOperationId);
         _appliedSearchOptions = options;
         _setAppliedSearchOptions(options);
-        return ExecuteSearchAsync(1, criteria, resetOnEmptyResponse: true);
+        // A synchronous property notification can start a newer search or retire credentials.
+        if (!IsCurrentSearchOperation(previousOperation)) return Task.CompletedTask;
+        return ExecuteSearchAsync(1, criteria, resetOnEmptyResponse: true, debounceLanguageChange: debounceLanguageChange);
     }
 
     internal int PageInputMaximum => _pagination.InputMaximum(_highestVisitedPage);
@@ -305,15 +312,23 @@ internal sealed class VoiceDiscoveryCoordinator : IDisposable
         SampleAudioUrl = model.Samples.FirstOrDefault()?.Audio,
     };
 
-    private async Task ExecuteSearchAsync(int requestedPage, VoiceSearchCriteria criteria, bool resetOnEmptyResponse = false)
+    private async Task ExecuteSearchAsync(int requestedPage, VoiceSearchCriteria criteria, bool resetOnEmptyResponse = false,
+        bool debounceLanguageChange = false)
     {
         if (_isDisposed || _isFacadeDisposed()) return;
         var apiKey = _getApiKey();
         var credentialScope = VoiceMetadataCache.CredentialScope(apiKey);
         var operationId = BeginSearchOperation(out var cts);
-        _setSearching(true);
         try
         {
+            if (!IsCurrentSearchOperation(operationId)) return;
+            // Claim ownership now so an older response cannot publish during the quiet period.
+            var delay = debounceLanguageChange ? Task.Delay(LanguageDebounce, _timeProvider, cts.Token) : Task.CompletedTask;
+            _languageDelay = delay;
+            _setSearching(true);
+            await delay;
+            if (!IsCurrentSearchOperation(operationId)) return;
+
             var response = await FishAudioApi.SearchModelsAsync(
                 _context, FishAudioApi.MetadataApiKey(apiKey), criteria, SearchPageSize, requestedPage, cts.Token);
 

@@ -37,7 +37,7 @@ internal static class SearchAdjustmentControlSuite
         }
         if (group is "drafts")
         {
-            await RunOnStaThreadAsync(LanguageChangesRefreshImmediatelyAsync);
+            await RunOnStaThreadAsync(LanguageChangesCoalesceAsync);
             return;
         }
         if (group is "proof")
@@ -93,7 +93,7 @@ internal static class SearchAdjustmentControlSuite
             cases.Add(($"popup.search-adjustment/native/radio/{(dark ? "dark" : "light")}", () => RunOnStaThreadAsync(() => SortSegmentsReflectSelection(dark))));
         cases.AddRange(new (string Id, Func<Task> Run)[]
         {
-            ("popup.search-adjustment/native/drafts-apply-tile-input", () => RunOnStaThreadAsync(LanguageChangesRefreshImmediatelyAsync)),
+            ("popup.search-adjustment/native/drafts-apply-tile-input", () => RunOnStaThreadAsync(LanguageChangesCoalesceAsync)),
             ("popup.search-adjustment/native/held-apply-reopens-intent", () => RunOnStaThreadAsync(PendingRefreshKeepsLatestSelectionAsync)),
             ("popup.search-adjustment/native/overlay-ownership", () => RunOnStaThreadAsync(OverlayOwnershipAndLifetime)),
             ("popup.search-adjustment/native/window-scroll-lifetime", () => RunOnStaThreadAsync(WindowAndScrollLifetime)),
@@ -712,7 +712,9 @@ internal static class SearchAdjustmentControlSuite
         var settings = new Settings();
         var (service, http) = TestHttpServiceProxy.Create();
         http.GetResponseJson = """{"total":0,"items":[]}""";
-        using var vm = new SettingsViewModel(CreateContext(settings: settings, httpService: service), settings);
+        var clock = new ManualStreamingTimeProvider();
+        using var vm = new SettingsViewModel(CreateContext(settings: settings, httpService: service), settings,
+            null, null, discoveryTimeProvider: clock);
         var view = SettingsLayoutSuite.CreateThemedView(vm);
         using var source = Attach(view);
         var control = Control(view);
@@ -737,7 +739,9 @@ internal static class SearchAdjustmentControlSuite
             try { AssertEqual(previous != true, tile.IsChecked, "Enter and Space keep native local toggle behavior"); }
             catch { foreach (var phase in phases) Console.WriteLine($"[search-keyboard] {phase}"); throw; }
             AssertEqual(true, IsOpen(control), "Tile keyboard activation preserves the popup");
-            AssertEqual(++requests, http.GetCallCount, "Each keyboard toggle starts exactly one search");
+            AssertEqual(requests, http.GetCallCount, "A keyboard language toggle waits just like a click");
+            AdvanceLanguageClock(clock, 250);
+            AssertEqual(++requests, http.GetCallCount, "Each isolated keyboard toggle starts exactly one search");
         }
         foreach (var (name, key) in new[] { ("CreationRadio", Key.Space), ("PopularityRadio", Key.Enter) })
         {
@@ -802,12 +806,21 @@ internal static class SearchAdjustmentControlSuite
     }
     private static string[] Selected(FrameworkElement control) => Tiles(control).Where(tile => tile.IsChecked == true).Select(tile => (string)tile.Tag).ToArray();
 
-    private static async Task LanguageChangesRefreshImmediatelyAsync()
+    private static void AdvanceLanguageClock(ManualStreamingTimeProvider clock, int milliseconds)
+    {
+        clock.Advance(TimeSpan.FromMilliseconds(milliseconds));
+        // Let a posted delay continuation run at normal priority before observing the GET.
+        Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.DataBind);
+    }
+
+    private static async Task LanguageChangesCoalesceAsync()
     {
         var settings = new Settings();
         var (service, http) = TestHttpServiceProxy.Create();
         http.GetResponseJson = """{"total":24,"items":[]}""";
-        using var vm = new SettingsViewModel(CreateContext(settings: settings, httpService: service), settings);
+        var clock = new ManualStreamingTimeProvider();
+        using var vm = new SettingsViewModel(CreateContext(settings: settings, httpService: service), settings,
+            null, null, discoveryTimeProvider: clock);
         var view = SettingsLayoutSuite.CreateThemedView(vm);
         using var source = Attach(view);
         var control = Control(view);
@@ -821,25 +834,42 @@ internal static class SearchAdjustmentControlSuite
         void ChangeLanguage(string language)
         {
             Toggle(control, language);
-            AssertEqual(++requests, http.GetCallCount, "One changed language produces one request, including All transitions");
+            if (language.Length == 0) requests++;
+            AssertEqual(requests, http.GetCallCount, "Only an explicit All selection submits immediately");
             AssertEqual(true, IsOpen(control), "Multi-selection keeps the popup open");
             AssertEnumerableEqual(Selected(control).Where(code => code.Length > 0), vm.SearchLanguages, "Visible filters are active immediately");
         }
 
         Toggle(control, "");
         AssertEqual(0, http.GetCallCount, "Reselecting All without changing the filter does not search");
-        ChangeLanguage("ja"); ChangeLanguage("en");
+        ChangeLanguage("ja");
+        AdvanceLanguageClock(clock, 249);
+        ChangeLanguage("en");
+        AdvanceLanguageClock(clock, 249);
+        AssertEqual(0, http.GetCallCount, "Changing a second language restarts the full quiet period");
+        AdvanceLanguageClock(clock, 1);
+        AssertEqual(++requests, http.GetCallCount, "The final language set submits once after 250 ms");
+        AssertEqual(true, http.LastGetUrl!.EndsWith("&language=en&language=ja", StringComparison.Ordinal),
+            "The combined request uses canonical language order");
         AssertEnumerableEqual(new[] { "en", "ja" }, Selected(control), "Specific languages toggle independently and exclude All");
         ChangeLanguage("en"); ChangeLanguage("ja");
         AssertEnumerableEqual(new[] { "" }, Selected(control), "Clearing the final specific restores All");
         AssertEqual(false, vm.HasSearchAdjustments, "The default language and sort clear the indicator");
+        var input = (TextBox)view.FindName("VoiceSearchInput");
+        input.Text = "all";
+        ChangeLanguage("");
+        AssertEqual(true, http.LastGetUrl!.EndsWith("&title=all", StringComparison.Ordinal),
+            "An explicit All click captures current text even while the last deselection waits");
+        AdvanceLanguageClock(clock, 250);
+        AssertEqual(requests, http.GetCallCount, "Clicking automatic All flushes its pending search only once");
         foreach (var code in new[] { "en", "zh", "de", "ja", "fr", "es", "ko", "ar", "ru", "pt" }) ChangeLanguage(code);
         AssertEqual(10, Selected(control).Length, "Selecting all ten specifics remains filtered");
         AssertEqual(false, Tiles(control)[0].IsChecked, "All ten does not select All");
         ChangeLanguage("");
         AssertEnumerableEqual(new[] { "" }, Selected(control), "All clears every specific");
+        AdvanceLanguageClock(clock, 250);
+        AssertEqual(requests, http.GetCallCount, "All cancels the delayed multi-selection");
         ChangeLanguage("ja");
-        var input = (TextBox)view.FindName("VoiceSearchInput");
         input.Text = "visible & query";
         Drain();
         ChangeLanguage("en");
@@ -853,7 +883,8 @@ internal static class SearchAdjustmentControlSuite
         var surface = Part<Border>(control, "PopupSurface");
         Part<ScrollViewer>(control, "PopupScroll").ScrollToVerticalOffset(50); Drain();
         AssertEqual(true, IsOpen(control), "Internal scrolling preserves the popup");
-        AssertEqual(requests, http.GetCallCount, "Close, reopen and scrolling issue no searches");
+        AdvanceLanguageClock(clock, 250);
+        AssertEqual(requests, http.GetCallCount, "The new sort supersedes the pending language request across reopening");
         ChangeLanguage("ru");
         AssertEqual(true, Escape(surface).Handled, "Escape is consumed by the adjustment overlay");
         AssertEqual(false, IsOpen(control), "Escape closes adjustments directly");
@@ -862,7 +893,11 @@ internal static class SearchAdjustmentControlSuite
         AssertEnumerableEqual(new[] { "en", "ja", "ru" }, Selected(control), "Escape keeps the last selection");
         Click(control, "AdjustmentButton");
         input.RaiseEvent(new RoutedEventArgs(UIElement.LostFocusEvent)); Drain();
-        AssertEqual(requests, http.GetCallCount, "Escape, trigger dismissal and blur never submit twice");
+        AssertEqual(requests, http.GetCallCount, "Escape, trigger dismissal and blur do not flush a pending request");
+        AdvanceLanguageClock(clock, 250);
+        AssertEqual(++requests, http.GetCallCount, "The accepted language change still runs once after dismissal");
+        AssertEqual(true, http.LastGetUrl!.EndsWith("&language=en&language=ja&language=ru", StringComparison.Ordinal),
+            "Dismissal keeps the captured language set");
         await vm.SearchVoicesCommand.ExecuteAsync(null);
         AssertEqual(requests + 1, http.GetCallCount, "The public Search command remains usable with applied options");
     }
@@ -873,7 +908,9 @@ internal static class SearchAdjustmentControlSuite
         var settings = new Settings();
         var (service, http) = TestHttpServiceProxy.Create();
         http.GetResponseJson = response;
-        using var vm = new SettingsViewModel(CreateContext(settings: settings, httpService: service), settings);
+        var clock = new ManualStreamingTimeProvider();
+        using var vm = new SettingsViewModel(CreateContext(settings: settings, httpService: service), settings,
+            null, null, discoveryTimeProvider: clock);
         var view = SettingsLayoutSuite.CreateThemedView(vm);
         using var source = Attach(view);
         var control = Control(view);
@@ -891,7 +928,9 @@ internal static class SearchAdjustmentControlSuite
         try
         {
             Open(control); Toggle(control, "en");
-            AssertEqual(3, http.GetCallCount, "Changing a filter immediately starts a page-one search");
+            AssertEqual(2, http.GetCallCount, "The old page stays usable throughout the quiet period");
+            AdvanceLanguageClock(clock, 250);
+            AssertEqual(3, http.GetCallCount, "The settled filter starts a page-one search");
             AssertEqual(true, IsOpen(control), "The popup stays open while results are pending");
             AssertEqual(true, vm.HasSearchAdjustments, "The indicator reflects pending intent");
             AssertEqual(true, ReferenceEquals(cards, vm.SearchResults), "Pending refresh retains successful result identities");
@@ -912,6 +951,7 @@ internal static class SearchAdjustmentControlSuite
             AssertEqual(true, IsOpen(control), "Publishing results keeps the popup open");
             http.GetAsyncHandler = (_, _, _) => Task.FromException<string>(new TimeoutException());
             Toggle(control, "de");
+            AdvanceLanguageClock(clock, 250);
             AssertEqual(5, http.GetCallCount, "A failed refresh is never retried");
             AssertEqual("Latest", vm.SearchResults.Single().Title, "A failed refresh retains the previous successful results");
             Click(control, "CloseButton"); Open(control);
@@ -1370,7 +1410,9 @@ internal static class SearchAdjustmentControlSuite
         var settings = new Settings();
         var (service, http) = TestHttpServiceProxy.Create();
         http.GetResponseJson = """{"total":0,"items":[]}""";
-        using var vm = new SettingsViewModel(CreateContext(settings: settings, httpService: service), settings);
+        var clock = new ManualStreamingTimeProvider();
+        using var vm = new SettingsViewModel(CreateContext(settings: settings, httpService: service), settings,
+            null, null, discoveryTimeProvider: clock);
         stage("ViewModel ready; compiled view construction begin");
         var view = SettingsLayoutSuite.CreateThemedView(vm);
         stage("compiled view ready; locale/theme setup begin");
@@ -1531,11 +1573,13 @@ internal static class SearchAdjustmentControlSuite
                 ThemeManager.SetRequestedTheme(view, dark ? ElementTheme.Dark : ElementTheme.Light); Drain();
                 var relevance = Part<RadioButton>(control, "RelevanceRadio").Content as string;
                 AssertEqual(locale == "zh-cn" ? "相关优先" : locale == "en" ? "Relevance first" : (string)view.FindResource("STranslate_Plugin_Tts_FishAudio_Search_Relevance"), relevance, "Score uses the approved localized relevance-first label");
-                AssertEqual(requests + 2, http.GetCallCount, "Only the two selections search during theme and locale changes");
+                AssertEqual(requests, http.GetCallCount, "Theme and locale changes never flush a pending selection");
+                AdvanceLanguageClock(clock, 250);
+                AssertEqual(requests + 1, http.GetCallCount, "Both selections refresh together");
                 Toggle(control, "");
                 stage($"width={width}: popup cleanup begin");
                 Click(control, "CloseButton");
-                AssertEqual(requests + 3, http.GetCallCount, "Clearing the filters issues exactly one search before the next width");
+                AssertEqual(requests + 2, http.GetCallCount, "Clearing the filters issues exactly one search before the next width");
                 stage($"width={width}: popup cleanup ready open={IsOpen(control)} inputOwned={control.GetType().GetField("_ownsInput", BindingFlags.Instance | BindingFlags.NonPublic)?.GetValue(control)}");
             }
         }
@@ -1683,7 +1727,9 @@ internal static class SearchAdjustmentControlSuite
         var settings = new Settings();
         var (service, http) = TestHttpServiceProxy.Create();
         http.GetResponseJson = """{"total":0,"items":[]}""";
-        using var vm = new SettingsViewModel(CreateContext(settings: settings, httpService: service), settings);
+        var clock = new ManualStreamingTimeProvider();
+        using var vm = new SettingsViewModel(CreateContext(settings: settings, httpService: service), settings,
+            null, null, discoveryTimeProvider: clock);
         var view = SettingsLayoutSuite.CreateThemedView(vm);
         view.Resources.MergedDictionaries.OfType<ThemeResources>().Single().RequestedTheme = dark ? ApplicationTheme.Dark : ApplicationTheme.Light;
         ThemeManager.SetRequestedTheme(view, dark ? ElementTheme.Dark : ElementTheme.Light);
@@ -1704,7 +1750,8 @@ internal static class SearchAdjustmentControlSuite
             foreach (var option in new ButtonBase[] { tiles[0], tiles[1], choices[0], choices[1], Part<Button>(control, "CloseButton") })
                 AssertPopupFocus(view, option);
             Toggle(control, "en");
-            var requests = 1;
+            var requests = 0;
+            AssertEqual(requests, http.GetCallCount, "The language request waits for further changes");
             foreach (var selected in new[] { 1, 2, 0 })
             {
                 var target = choices[selected];

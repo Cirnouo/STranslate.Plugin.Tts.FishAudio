@@ -200,8 +200,10 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     public string SearchSort { get; private set; } = "score";
     public bool HasSearchAdjustments => SearchLanguages.Count != 0 || SearchSort != "score";
 
-    internal Task ApplySearchOptionsAsync(IEnumerable<string>? languages, string sort) =>
-        _voiceDiscoveryCoordinator.ApplySearchOptionsAsync(languages, sort);
+    internal bool HasPendingLanguageSearch => _voiceDiscoveryCoordinator.HasPendingLanguageSearch;
+
+    internal Task ApplySearchOptionsAsync(IEnumerable<string>? languages, string sort, bool debounceLanguageChange = false) =>
+        _voiceDiscoveryCoordinator.ApplySearchOptionsAsync(languages, sort, debounceLanguageChange);
 
     private void ApplySearchOptions(VoiceSearchOptions options)
     {
@@ -345,7 +347,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         VoiceMetadataCache? voiceMetadataCache = null,
         FavoriteVoiceStore? favoriteVoiceStore = null,
         Action<string>? copyVoiceIdToClipboard = null,
-        TimeProvider? voiceIdErrorTimeProvider = null)
+        TimeProvider? discoveryTimeProvider = null)
     {
         _context = context;
         _settings = settings;
@@ -402,7 +404,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
             isFacadeDisposed: () => _isDisposed,
             setByIdResult: item => ByIdResults = item is null ? [] : [item],
             metadataCache: _voiceMetadataCache, getApiKey: () => _settings.ApiKey,
-            timeProvider: voiceIdErrorTimeProvider, runOnUiThread: RunOnUiThread,
+            timeProvider: discoveryTimeProvider, runOnUiThread: RunOnUiThread,
             setAppliedSearchOptions: ApplySearchOptions);
         _previewRefreshCoordinator = new PreviewRefreshCoordinator(
             context: context,

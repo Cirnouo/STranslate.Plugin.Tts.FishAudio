@@ -279,7 +279,8 @@ internal static class PopupDirectionSuite
             var (service, http) = TestHttpServiceProxy.Create();
             _http = http;
             _http.GetResponseJson = """{"total":0,"items":[]}""";
-            _viewModel = new SettingsViewModel(CreateContext(settings: settings, httpService: service), settings);
+            _viewModel = new SettingsViewModel(CreateContext(settings: settings, httpService: service), settings,
+                null, null, discoveryTimeProvider: new ManualStreamingTimeProvider());
             Root.Resources.MergedDictionaries.Add(new ThemeResources { RequestedTheme = ApplicationTheme.Light });
             Root.Resources.MergedDictionaries.Add(new XamlControlsResources());
             Root.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri(FindRepoFile("STranslate.Plugin.Tts.FishAudio/Languages/en.xaml"), UriKind.Absolute) });
@@ -394,7 +395,7 @@ internal static class PopupDirectionSuite
         {
             AssertEqual(changed ? "en" : "", string.Join(",", _viewModel.SearchLanguages), "Layout and dismissal keep the latest languages");
             AssertEqual(changed ? "created_at" : "score", _viewModel.SearchSort, "Layout and dismissal keep the latest sort");
-            AssertEqual(changed ? 2 : 0, _http.GetCallCount, "Only the language and sort changes issue metadata GETs");
+            AssertEqual(changed ? 1 : 0, _http.GetCallCount, "The immediate sort change includes the pending language");
         }
         internal void AssertCompleteNatural() => AssertEqual(true, Body.ExtentHeight <= Body.ViewportHeight + .1,
             "The independent initial natural-height oracle must expose its complete body without viewport scrolling");
