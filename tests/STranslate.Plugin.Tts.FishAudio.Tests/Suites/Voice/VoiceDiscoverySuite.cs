@@ -287,7 +287,7 @@ internal static class VoiceDiscoverySuite
     }
 
     private static SettingsViewModel CreateTimedDiscoveryView(IPluginContext context, Settings settings, TimeProvider clock) =>
-        new(context, settings, null, null, voiceIdErrorTimeProvider: clock);
+        new(context, settings, null, null, discoveryTimeProvider: clock);
 
     internal static async Task SearchAndByIdUseConfiguredTokenOrDummyAsync()
     {

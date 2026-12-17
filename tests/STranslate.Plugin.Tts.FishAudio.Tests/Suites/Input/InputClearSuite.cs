@@ -141,7 +141,7 @@ internal static class InputClearSuite
             var settings = new Settings { VoiceId = Id };
             var (service, http) = TestHttpServiceProxy.Create();
             var context = CreateContext(settings: settings, httpService: service);
-            using var vm = new SettingsViewModel(context, settings, null, null, voiceIdErrorTimeProvider: clock) { VoiceIdInput = "bad" };
+            using var vm = new SettingsViewModel(context, settings, null, null, discoveryTimeProvider: clock) { VoiceIdInput = "bad" };
             var clear = Command(vm, "ClearVoiceIdInputCommand");
             await vm.SubmitVoiceIdCommand.ExecuteAsync(null);
             clock.Advance(TimeSpan.FromMilliseconds(4999));

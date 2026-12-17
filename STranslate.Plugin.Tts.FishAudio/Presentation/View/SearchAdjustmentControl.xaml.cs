@@ -80,12 +80,18 @@ public partial class SearchAdjustmentControl : UserControl
         args.Handled = true;
         // Only user changes in an open popup search. Updating All and the
         // individual check marks must not submit intermediate selections.
-        string[] languages = sender == _languageTiles[""] ? [] : VoiceSearchCriteria.PresetLanguages
+        var allLanguages = sender == _languageTiles[""];
+        string[] languages = allLanguages ? [] : VoiceSearchCriteria.PresetLanguages
             .Where(code => _languageTiles[code].IsChecked == true).ToArray();
         var sort = PopularityRadio.IsChecked == true ? "task_count" : CreationRadio.IsChecked == true ? "created_at" : "score";
         UpdateLanguageTiles(languages);
-        if (sort == vm.SearchSort && languages.SequenceEqual(vm.SearchLanguages)) return;
-        await vm.ApplySearchOptionsAsync(languages, sort);
+        if (sort == vm.SearchSort && languages.SequenceEqual(vm.SearchLanguages))
+        {
+            // Clearing the last specific language already checked All, but its request may still be waiting.
+            if (allLanguages && vm.HasPendingLanguageSearch) await vm.SearchVoicesCommand.ExecuteAsync(null);
+            return;
+        }
+        await vm.ApplySearchOptionsAsync(languages, sort, debounceLanguageChange: !allLanguages && sender is not RadioButton);
     }
 
     private void UpdateLanguageTiles(IReadOnlyList<string> languages)
