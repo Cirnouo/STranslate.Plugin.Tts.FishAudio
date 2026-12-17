@@ -1,6 +1,6 @@
 # Fish Audio TTS user guide
 
-[Back to overview](../../.github/README.en.md) · [简体中文](README.md) · [繁體中文](README.zh-TW.md) · **English** · [日本語](README.ja.md) · [한국어](README.ko.md)
+[Back to overview](../README.en.md) · [简体中文](README.md) · [繁體中文](README.zh-TW.md) · **English** · [日本語](README.ja.md) · [한국어](README.ko.md)
 
 [Get started](#installation) · [Choose and manage voices](#voices) · [Models and costs](#playback-and-cost) · [Adjust speech](#configuration) · [Formats and networking](#audio-formats) · [Troubleshoot](#troubleshooting)
 

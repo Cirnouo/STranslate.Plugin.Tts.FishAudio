@@ -1,0 +1,139 @@
+<div align="center">
+  <a href="https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio"><img src="assets/icon.svg" alt="Fish Audio TTS" width="88" height="88" /></a>
+  <h1>Fish Audio TTS</h1>
+  <p><b>在 <a href="https://github.com/ZGGSONG/STranslate">STranslate</a> 裡，用喜歡的聲音朗讀原文或譯文</b></p>
+  <p><a href="../README.md">简体中文</a> · <b>繁體中文</b> · <a href="README.en.md">English</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.ru.md">Русский</a> · <a href="README.tr.md">Türkçe</a></p>
+  <p>
+    <a href="https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio/releases"><img alt="Release" src="https://img.shields.io/github/v/release/Cirnouo/STranslate.Plugin.Tts.FishAudio?style=flat-square" /></a>
+    <a href="https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/Cirnouo/STranslate.Plugin.Tts.FishAudio/total?style=flat-square" /></a>
+    <a href="../LICENSE"><img alt="License" src="https://img.shields.io/github/license/Cirnouo/STranslate.Plugin.Tts.FishAudio?style=flat-square" /></a>
+  </p>
+  <a href="assets/zh-TW/voices.png">
+    <picture>
+      <source media="(max-width: 640px)" srcset="assets/zh-TW/discover-narrow.png" />
+      <img src="assets/zh-TW/discover.png" width="100%" alt="深淺色介面中的已選聲音、搜尋結果、多語言標籤與試聽進度" />
+    </picture>
+  </a>
+  <p><a href="#安裝">安裝外掛</a> · <a href="#使用說明">使用說明</a> · <a href="user-guide/README.zh-TW.md">使用指南</a> · <a href="https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio/releases">下載更新</a></p>
+</div>
+
+## 功能概覽
+
+<img align="right" width="41%" src="assets/zh-TW/voices.svg" alt="社群聲音精選" />
+
+- **聲音探索**　在 Fish Audio 社群聲音市集依名稱搜尋、依語言篩選，翻頁試聽不同風格的旁白和虛擬角色聲音<br>遇到同名聲音時，可透過 ID 精確查詢並套用，常用聲音可以儲存到本機的「喜歡」清單
+- **串流朗讀**　外掛分段傳送文字，持續接收並播放音訊，不必等整篇文章合成完就能聽到開頭<br>開啟上下文關聯後，後續片段會參考這次朗讀的前文
+- **合成控制**　選擇模型，調整語速、音量和延遲模式，部分模型也支援響度歸一化、表現力和多樣性
+- **介面語言**　跟隨 STranslate，支援简体中文、繁體中文、English、日本語、한국어、Русский 和 Türkçe
+
+<br clear="both" />
+
+> [!TIP]
+> 使用 `.edu` 電子郵件註冊 Fish Audio 並完成學生驗證，即可申請免費學生額度　[申請入口](https://fish.audio/students/)
+
+> [!IMPORTANT]
+> 預設模型 `s3-pro-free` 的免費活動預計至 **2026 年 12 月底**，適用公平使用限制，期限以官方為準　[官方價格與限制](https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits)
+
+> [!IMPORTANT]
+> S1 將於 **2026-12-31** 退役，之後指定 `s1` 的請求將由 S3 Pro 以相同價格處理，請提前切換至 `s3-pro`　[官方說明](https://docs.fish.audio/developer-guide/models-pricing/migrate-from-s1)
+
+## 安裝
+
+### 外掛市集（建議）
+
+在 Windows 版 STranslate 開啟 **設定 → 外掛 → 市集**，搜尋 **Fish Audio TTS** 並安裝
+
+### 手動安裝
+
+從 [Releases](https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio/releases) 下載 `STranslate.Plugin.Tts.FishAudio.spkg`，在 **設定 → 外掛 → 安裝** 中匯入
+
+
+<a name="開始使用"></a>
+
+## 使用說明
+
+<table>
+  <thead>
+    <tr><th width="33%">搜尋與篩選</th><th width="33%">試聽樣本</th><th width="33%">收藏與套用</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td valign="top">輸入名稱並按 Enter 搜尋，可依語言篩選，依熱門程度或時間排序</td>
+      <td valign="top">點選頭像試聽，按方形按鈕停止，換一個樣本試聽時會自動停止上一段</td>
+      <td valign="top">點愛心加入「喜歡」，點勾號套用，頂端卡片會顯示新聲音</td>
+    </tr>
+    <tr>
+      <td><a href="assets/zh-TW/voices.png"><img src="assets/zh-TW/by-name.png" alt="搜尋與篩選" width="100%" /></a></td>
+      <td><a href="assets/zh-TW/voices-dark.png"><img src="assets/zh-TW/sample.png" alt="試聽樣本 · 芙宁娜" width="100%" /></a></td>
+      <td><a href="assets/zh-TW/voices.png"><img src="assets/zh-TW/actions.png" alt="收藏與套用" width="100%" /></a></td>
+    </tr>
+  </tbody>
+</table>
+
+<table>
+  <thead>
+    <tr><th width="44%">透過 ID 查詢</th><th width="56%">生成參數</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td valign="top">貼上聲音 ID，按 Enter 查詢，確認後點勾號套用<br><br><img src="assets/zh-TW/by-id.png" alt="透過 ID 查詢 · 牧濑红莉栖" width="100%" /></td>
+      <td valign="top" rowspan="3">以 <code>s2.1-pro</code> 為例，調整表現力、多樣性和延遲模式，視需要開啟文字規範化與上下文關聯<br><br><img src="assets/zh-TW/generation.png" alt="生成參數" width="100%" /></td>
+    </tr>
+    <tr><th>語速與音量</th></tr>
+    <tr><td valign="top">拖曳滑桿或用方向鍵微調，0 dB 保留原音量<br><br><img src="assets/zh-TW/pace.png" alt="語速與音量" width="100%" /></td></tr>
+  </tbody>
+</table>
+
+<details>
+<summary>查看圖中角色的聲音 ID</summary>
+
+圖中卡片選自 Fish Audio 社群，語言標籤來自各聲音項目，排列順序僅供示意<br>複製下表的 ID 以查詢聲音，使用前請確認可用性與使用範圍
+
+| 公開聲音 | 聲音 ID |
+| --- | --- |
+| [神尾观铃](https://fish.audio/m/20967b3d497045b78e992924f2f05488/) | `20967b3d497045b78e992924f2f05488` |
+| [白子](https://fish.audio/m/fbe3801050654edfa0ac10aae49fc2dc/) | `fbe3801050654edfa0ac10aae49fc2dc` |
+| [芙宁娜](https://fish.audio/m/1929ea04f2c141e0bd5625610f95a150/) | `1929ea04f2c141e0bd5625610f95a150` |
+| [初音ミク](https://fish.audio/m/c382e8ca42b147c0937332d6072e1510/) | `c382e8ca42b147c0937332d6072e1510` |
+| [星野爱](https://fish.audio/m/688dcd7980914225a9e68e5779f6137c/) | `688dcd7980914225a9e68e5779f6137c` |
+| [牧濑红莉栖](https://fish.audio/m/bca27d0c73514e7187f5e98f016c0233/) | `bca27d0c73514e7187f5e98f016c0233` |
+
+</details>
+
+### 用選取的聲音朗讀
+
+1. 在外掛的 **帳戶** 中填入 [Fish Audio API Key](https://fish.audio/app/api-keys)，需要查看 API 餘額時按重新整理
+2. 核對 **合成模型**，確認[模型權限與費用](user-guide/README.zh-TW.md#playback-and-cost)，使用付費模型需要足夠的 API 餘額
+3. 回到 STranslate，選用 **Fish Audio TTS** 朗讀原文或譯文，設定會自動儲存，於下次朗讀時生效
+
+**停止朗讀後仍可能產生費用**，開始新的朗讀會取消舊的播放，連線中斷時外掛不會自動重試或切換模型
+
+## 使用指南
+
+[完整使用指南](user-guide/README.zh-TW.md)
+
+## Fish Audio 官方資源
+
+[聲音社群](https://fish.audio/app/discovery) · [API Key](https://fish.audio/app/api-keys) · [API 文件](https://docs.fish.audio) · [計費與限制](https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits)
+
+<a name="開發"></a>
+
+## 自行建置
+
+<p>
+  <img alt=".NET" src="https://img.shields.io/badge/.NET-10.0-512bd4?style=flat-square" />
+  <img alt="WPF" src="https://img.shields.io/badge/WPF-Plugin-blue?style=flat-square" />
+</p>
+
+在 Windows 上複製儲存庫，依照[建置指南](../.github/CONTRIBUTING.md#prepare-and-build)安裝 mise，然後在儲存庫根目錄執行下列命令
+
+```text
+mise run setup
+mise run test
+```
+
+`mise run test` 會建置 Release 版外掛並執行迴歸測試，驗證通過後，可在儲存庫根目錄找到 `STranslate.Plugin.Tts.FishAudio.spkg`
+
+## 授權條款
+
+[MIT License](../LICENSE)

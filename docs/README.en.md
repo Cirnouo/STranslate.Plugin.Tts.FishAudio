@@ -1,0 +1,139 @@
+<div align="center">
+  <a href="https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio"><img src="assets/icon.svg" alt="Fish Audio TTS" width="88" height="88" /></a>
+  <h1>Fish Audio TTS</h1>
+  <p><b>Listen to the original or the translation in <a href="https://github.com/ZGGSONG/STranslate">STranslate</a> with a voice you choose.</b></p>
+  <p><a href="../README.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <b>English</b> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.ru.md">Русский</a> · <a href="README.tr.md">Türkçe</a></p>
+  <p>
+    <a href="https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio/releases"><img alt="Release" src="https://img.shields.io/github/v/release/Cirnouo/STranslate.Plugin.Tts.FishAudio?style=flat-square" /></a>
+    <a href="https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/Cirnouo/STranslate.Plugin.Tts.FishAudio/total?style=flat-square" /></a>
+    <a href="../LICENSE"><img alt="License" src="https://img.shields.io/github/license/Cirnouo/STranslate.Plugin.Tts.FishAudio?style=flat-square" /></a>
+  </p>
+  <a href="assets/en/voices.png">
+    <picture>
+      <source media="(max-width: 640px)" srcset="assets/en/discover-narrow.png" />
+      <img src="assets/en/discover.png" width="100%" alt="Selected voice, search results, language tags and sample playback in light and dark themes." />
+    </picture>
+  </a>
+  <p><a href="#installation">Install</a> · <a href="#how-to-use">How to use</a> · <a href="user-guide/README.en.md">User guide</a> · <a href="https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio/releases">Releases</a></p>
+</div>
+
+## Features
+
+<img align="right" width="41%" src="assets/en/voices.svg" alt="Community voices" />
+
+- **Voice discovery**  Search the Fish Audio community library by name and filter by language. Browse pages of samples, from narration to character voices. Use an ID to select the right voice when names match, and save favorites on this device.
+- **Streaming speech**  The plugin sends text in chunks and plays audio as it arrives. You can listen before the entire text is ready. Context conditioning uses earlier chunks from the current reading.
+- **Synthesis controls**  Choose a model and adjust speed, volume and latency. Some models also support loudness normalization, expressiveness and diversity.
+- **Interface languages**  Follows STranslate and supports 简体中文, 繁體中文, English, 日本語, 한국어, Русский and Türkçe.
+
+<br clear="both" />
+
+> [!TIP]
+> Register with a `.edu` address and verify your student status to apply for free student credits. [Apply](https://fish.audio/students/)
+
+> [!IMPORTANT]
+> New configurations use `s3-pro-free` by default. The offer is expected to run through **December 2026**, subject to fair-use limits. Check the official terms for updates. [Pricing and limits](https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits)
+
+> [!IMPORTANT]
+> S1 retires on **December 31, 2026**. After that, S3 Pro will handle `s1` requests at the same price. Switch to `s3-pro` before then. [Migration guide](https://docs.fish.audio/developer-guide/models-pricing/migrate-from-s1)
+
+## Installation
+
+### Plugin marketplace (recommended)
+
+In STranslate for Windows, open **Settings → Plugins → Marketplace**. Search for **Fish Audio TTS** and install it.
+
+### Manual installation
+
+Download `STranslate.Plugin.Tts.FishAudio.spkg` from [Releases](https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio/releases) and import it under **Settings → Plugins → Install**.
+
+
+<a name="quick-start"></a>
+
+## How to use
+
+<table>
+  <thead>
+    <tr><th width="33%">Search and filter</th><th width="33%">Preview a sample</th><th width="33%">Like and apply</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td valign="top">Enter a name and press Enter. Filter by language and sort by popularity or date.</td>
+      <td valign="top">Click a portrait to listen or the square to stop. Playing a new sample stops the previous one.</td>
+      <td valign="top">Click the heart to save a voice. Click the check mark to apply it and update the top card.</td>
+    </tr>
+    <tr>
+      <td><a href="assets/en/voices.png"><img src="assets/en/by-name.png" alt="Search and filter" width="100%" /></a></td>
+      <td><a href="assets/en/voices-dark.png"><img src="assets/en/sample.png" alt="Preview a sample · Furina" width="100%" /></a></td>
+      <td><a href="assets/en/voices.png"><img src="assets/en/actions.png" alt="Like and apply" width="100%" /></a></td>
+    </tr>
+  </tbody>
+</table>
+
+<table>
+  <thead>
+    <tr><th width="44%">Look up an ID</th><th width="56%">Generation</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td valign="top">Paste a voice ID and press Enter. Check the name and author, then click the check mark.<br><br><img src="assets/en/by-id.png" alt="Look up an ID · 神尾观铃" width="100%" /></td>
+      <td valign="top" rowspan="3">With <code>s2.1-pro</code> selected, adjust expressiveness, diversity and latency mode. Turn text normalization and context conditioning on or off as needed.<br><br><img src="assets/en/generation.png" alt="Generation" width="100%" /></td>
+    </tr>
+    <tr><th>Speed and volume</th></tr>
+    <tr><td valign="top">Drag a slider or focus it and use the arrow keys. Set volume to 0 dB to keep the original level.<br><br><img src="assets/en/pace.png" alt="Speed and volume" width="100%" /></td></tr>
+  </tbody>
+</table>
+
+<details>
+<summary>Voice IDs for the characters shown</summary>
+
+The examples combine Fish Audio community listings in a custom order. Language tags come from each listing. Paste an ID below into the ID tab to find that voice. Check availability and terms on the listing before use.
+
+| Public voice | Voice ID |
+| --- | --- |
+| [Itoshi Rin](https://fish.audio/m/70f4bab034954cc186cab3a69fe3fd2a/) | `70f4bab034954cc186cab3a69fe3fd2a` |
+| [Jinx (Arcane)](https://fish.audio/m/57e78bcdc2c74b1a92ae73ebb9ef4e34/) | `57e78bcdc2c74b1a92ae73ebb9ef4e34` |
+| [Furina](https://fish.audio/m/25d0790c4c7a4064b67cff578d05c872/) | `25d0790c4c7a4064b67cff578d05c872` |
+| [初音ミク](https://fish.audio/m/c382e8ca42b147c0937332d6072e1510/) | `c382e8ca42b147c0937332d6072e1510` |
+| [GOJO](https://fish.audio/m/1f77c768ee8b4606b5bd35fd041c63a6/) | `1f77c768ee8b4606b5bd35fd041c63a6` |
+| [神尾观铃](https://fish.audio/m/20967b3d497045b78e992924f2f05488/) | `20967b3d497045b78e992924f2f05488` |
+
+</details>
+
+### Read aloud with the selected voice
+
+1. Enter your [Fish Audio API Key](https://fish.audio/app/api-keys) under **Account**. Refresh to see your API balance.
+2. Review the selected model and check [model access and costs](user-guide/README.en.md#playback-and-cost). Paid models require sufficient API credits.
+3. Choose **Fish Audio TTS** in STranslate to read the original or the translation. Settings are saved automatically and apply to the next reading.
+
+**Stopping playback may still incur charges.** A new reading cancels the previous one. The plugin does not retry or switch models automatically after a disconnection.
+
+## User guide
+
+[Full user guide](user-guide/README.en.md)
+
+## Official Fish Audio resources
+
+[Voice community](https://fish.audio/app/discovery) · [API Key](https://fish.audio/app/api-keys) · [API documentation](https://docs.fish.audio) · [Pricing and limits](https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits)
+
+<a name="development"></a>
+
+## Build from source
+
+<p>
+  <img alt=".NET" src="https://img.shields.io/badge/.NET-10.0-512bd4?style=flat-square" />
+  <img alt="WPF" src="https://img.shields.io/badge/WPF-Plugin-blue?style=flat-square" />
+</p>
+
+On Windows, clone the repository and follow the [build guide](../.github/CONTRIBUTING.md#prepare-and-build) to install mise. Run these commands from the repository root.
+
+```text
+mise run setup
+mise run test
+```
+
+`mise run test` builds the Release package and runs the regression tests. After the checks pass, you’ll find `STranslate.Plugin.Tts.FishAudio.spkg` in the repository root.
+
+## License
+
+[MIT License](../LICENSE)
