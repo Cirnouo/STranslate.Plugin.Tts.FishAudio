@@ -28,11 +28,13 @@ public partial class SearchAdjustmentControl : UserControl
     private readonly PopupScrollbarLane _scrollbarLane;
     internal PopupMaterial Material { get; }
 
-    public SearchAdjustmentControl()
+    public SearchAdjustmentControl() : this(null) { }
+
+    internal SearchAdjustmentControl(IPopupBackdropApi? backdropApi)
     {
         InitializeComponent();
         _scrollbarLane = new PopupScrollbarLane(PopupScroll);
-        Material = new PopupMaterial(AdjustmentPopup, PopupSurface, headingResourceKey: "STranslate_Plugin_Tts_FishAudio_Search_Adjustments");
+        Material = new PopupMaterial(AdjustmentPopup, PopupSurface, backdropApi, "STranslate_Plugin_Tts_FishAudio_Search_Adjustments");
         SetResourceReference(UiLocaleProperty, "STranslate_Plugin_Tts_FishAudio_Languages_UiLocale");
         SetResourceReference(AllCaptionProperty, "STranslate_Plugin_Tts_FishAudio_Search_AllLanguages");
         AdjustmentPopup.CustomPopupPlacementCallback = PlacePopup;

@@ -678,6 +678,60 @@ internal static class SearchAdjustmentControlSuite
         finally { popup.IsOpen = false; material.End(); Drain(); }
     }
 
+    internal static Task FallbackBrushLifetimeAsync(bool language) => RunOnStaThreadAsync(() =>
+    {
+        const string brushKey = "FlyoutPresenterBackground";
+        var api = new TestPopupBackdropApi
+        {
+            IsSupported = true,
+            Result = new PopupBackdropResult(unchecked((int)0x80263001), 0, 2), // DWM_E_COMPOSITIONDISABLED
+        };
+        var settings = new Settings();
+        using var vm = new SettingsViewModel(CreateContext(settings: settings), settings);
+        var owner = new Canvas { Width = 480, Height = 580, DataContext = vm };
+        SettingsLayoutSuite.ApplyTheme(owner);
+        FrameworkElement control = language
+            ? new VoiceLanguageTags(api) { Width = 160, Languages = ["en", "zh", "de", "ja", "fr", "es", "ko", "ru"] }
+            : new SearchAdjustmentControl(api);
+        Canvas.SetLeft(control, language ? 120 : 400);
+        Canvas.SetTop(control, 12);
+        owner.Children.Add(control);
+        using var ownerSource = Attach(owner);
+        var surface = Part<Border>(control, "PopupSurface");
+        var popup = Part<Popup>(control, language ? "LanguagePopup" : "AdjustmentPopup");
+        var trigger = language ? "MoreButton" : "AdjustmentButton";
+        var brush = new SolidColorBrush(Colors.Black);
+        surface.Resources[brushKey] = brush;
+        try
+        {
+            AssertEqual(false, brush.IsFrozen, "First use must not inherit a previously frozen theme brush");
+            Click(control, trigger);
+            Drain();
+            AssertEqual(true, popup.IsOpen, "Failed frame extension must leave the compiled popup open");
+            var source = (HwndSource)PresentationSource.FromVisual(surface);
+            AssertEqual(source.Handle, api.Applied.Single(), "The fallback belongs to the popup HWND");
+            AssertEqual(brush, surface.Background, "Opaque fallback must retain the theme brush");
+
+            // The language pill template freezes the resource during creation.
+            // Search can receive the same notification while the popup is open.
+            if (!brush.IsFrozen) brush.Freeze();
+            AssertEqual(brush.Color, source.CompositionTarget.BackgroundColor, "Freezing preserves the opaque composition background");
+            var replacement = new SolidColorBrush(Colors.White);
+            surface.Resources[brushKey] = replacement;
+            AssertEqual(replacement, surface.Background, "A live theme replacement must reach the fallback surface");
+            AssertEqual(replacement.Color, source.CompositionTarget.BackgroundColor, "The native source tracks the replacement brush");
+            AssertEqual((source.Handle, false), api.Chrome[^1], "The new light palette updates the live chrome");
+            Click(control, trigger);
+            Drain();
+            AssertEqual(false, popup.IsOpen, "The same trigger closes the popup after a brush change");
+            var calls = api.Chrome.Count;
+            surface.Resources[brushKey] = Brushes.Red;
+            AssertEqual(Brushes.Red, surface.Background, "Closing restores the shell's dynamic background");
+            AssertEqual(calls, api.Chrome.Count, "A retired source receives no theme changes");
+        }
+        finally { popup.IsOpen = false; Drain(); }
+    });
+
     private sealed class TestPopupBackdropApi : IPopupBackdropApi
     {
         public bool IsSupported { get; init; }
@@ -693,7 +747,7 @@ internal static class SearchAdjustmentControlSuite
     private static void Open(FrameworkElement control) { Click(control, "AdjustmentButton"); Drain(); }
     private static bool IsOpen(FrameworkElement control) => Part<Popup>(control, "AdjustmentPopup").IsOpen;
     private static void Drain() => Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);
-    private static HwndSource Attach(SettingsView view, int width = 480)
+    private static HwndSource Attach(FrameworkElement view, int width = 480)
     {
         var screenDpi = VisualTreeHelper.GetDpi(new DrawingVisual());
         var source = new HwndSource(new HwndSourceParameters("Fish Audio search adjustment fixture")

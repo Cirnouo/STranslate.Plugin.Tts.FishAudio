@@ -320,6 +320,8 @@ internal static class RegressionCatalog
         Add("popup.keyboard-state/run", "native-popups", () => NativeKeyboardStateSuite.RunAsync());
         Add("popup.heading/run", "native-popups", () => PopupHeadingSuite.RunAsync());
         Add("popup.direction/run", "native-popups", () => PopupDirectionSuite.RunAsync());
+        Add("popup.material/search-brush-lifetime", "native-popups", () => SearchAdjustmentControlSuite.FallbackBrushLifetimeAsync(language: false));
+        Add("popup.material/language-brush-lifetime", "native-popups", () => SearchAdjustmentControlSuite.FallbackBrushLifetimeAsync(language: true));
         foreach (var testCase in VoiceCardLayoutSuite.CreateCases())
             cases.Add(new RegressionCase(testCase.Id, "native-cards", testCase.Run));
         AddCases(VoiceDescriptionSuite.CreateCases(), "native-cards");
