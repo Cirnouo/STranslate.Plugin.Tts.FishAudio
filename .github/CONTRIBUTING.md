@@ -39,7 +39,7 @@ Clone the repository with Git for Windows. Review changes in the checkout before
 
 ### Set up with mise
 
-Install [mise](https://mise.jdx.dev/installing-mise.html) 2026.12.6 or later, for example with `winget install jdx.mise`. Open a fresh terminal and check `mise --version`. Review [mise.toml](../mise.toml) and [global.json](../global.json). Use `mise trust` if needed.
+Install [mise](https://mise.jdx.dev/installing-mise.html) 2026.12.10 or later, for example with `winget install jdx.mise`. Open a fresh terminal and check `mise --version`. Review [mise.toml](../mise.toml) and [global.json](../global.json). Use `mise trust` if needed.
 
 ```text
 mise run setup
