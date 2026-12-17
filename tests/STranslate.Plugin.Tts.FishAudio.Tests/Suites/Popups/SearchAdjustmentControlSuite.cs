@@ -746,7 +746,7 @@ internal static class SearchAdjustmentControlSuite
             LocalKey(choice, key, _ =>
             {
                 var surface = (Border)choice.Template.FindName("SegmentSurface", choice);
-                AssertEqual(view.FindResource("TextFillColorPrimaryBrush"), surface.BorderBrush, "Keyboard focus outlines the segment");
+                AssertEqual(true, surface.BorderBrush is SolidColorBrush { Color.A: 0 }, "Keyboard activation keeps the sort border transparent");
             });
             Drain();
             AssertEqual(true, choice.IsChecked, "Native keyboard activation selects the focused segment");
@@ -1640,6 +1640,41 @@ internal static class SearchAdjustmentControlSuite
             $"The native caption fits its cell with all wrapped lines visible ({expected})");
     }
 
+    private static void AssertPopupFocus(SettingsView view, ButtonBase target)
+    {
+        // Opening the popup and clicking a control can both set IsKeyboardFocused.
+        // The template must keep the same pixels, including the selected pill's single outline.
+        var previous = target.IsKeyboardFocused;
+        try
+        {
+            SettingsInputInteractionSuite.SetNativeState(target, "IsKeyboardFocusedPropertyKey", false, typeof(UIElement));
+            var idle = Pixels(RenderGlyph(target));
+            SettingsInputInteractionSuite.SetNativeState(target, "IsKeyboardFocusedPropertyKey", true, typeof(UIElement));
+            AssertEqual(true, idle.SequenceEqual(Pixels(RenderGlyph(target))), $"Focus must not repaint the {target.Name} surface");
+        }
+        finally { SettingsInputInteractionSuite.SetNativeState(target, "IsKeyboardFocusedPropertyKey", previous, typeof(UIElement)); }
+
+        // Render the keyboard-only adorner independently of the hidden HWND's OS focus.
+        AssertNotNull(target.FocusVisualStyle, "The popup retains a keyboard navigation cue");
+        var cue = new Control { Style = target.FocusVisualStyle, Resources = view.Resources };
+        cue.Measure(target.RenderSize);
+        cue.Arrange(new Rect(target.RenderSize));
+        var bitmap = RenderGlyph(cue);
+        var pixels = Pixels(bitmap);
+        var ink = Enumerable.Range(0, pixels.Length).Where(i => (pixels[i] >> 24) != 0).ToArray();
+        AssertEqual(true, ink.Length > 0, "The keyboard cue must be visible");
+        AssertEqual(true, ink.All(i => Math.Abs(i % bitmap.PixelWidth - bitmap.PixelWidth / 2) < bitmap.PixelWidth / 3 &&
+            i / bitmap.PixelWidth >= bitmap.PixelHeight * .75 && i / bitmap.PixelWidth < bitmap.PixelHeight - 1),
+            "Keyboard ink stays below the label and clear of the selection outline");
+
+        static int[] Pixels(BitmapSource image)
+        {
+            var pixels = new int[image.PixelWidth * image.PixelHeight];
+            image.CopyPixels(pixels, image.PixelWidth * 4, 0);
+            return pixels;
+        }
+    }
+
     private static void SortSegmentsReflectSelection(bool dark)
     {
         var settings = new Settings();
@@ -1650,7 +1685,9 @@ internal static class SearchAdjustmentControlSuite
         view.Resources.MergedDictionaries.OfType<ThemeResources>().Single().RequestedTheme = dark ? ApplicationTheme.Dark : ApplicationTheme.Light;
         ThemeManager.SetRequestedTheme(view, dark ? ElementTheme.Dark : ElementTheme.Light);
         // The headless STA has no OS accent palette. All other brushes come from the active SDK theme.
-        view.Resources["AccentTextFillColorPrimaryBrush"] = new SolidColorBrush(dark ? Color.FromRgb(0x4C, 0xC2, 0xFF) : Color.FromRgb(0x00, 0x5F, 0xB8));
+        var accent = new SolidColorBrush(dark ? Color.FromRgb(0x4C, 0xC2, 0xFF) : Color.FromRgb(0x00, 0x5F, 0xB8));
+        view.Resources["AccentTextFillColorPrimaryBrush"] = accent;
+        view.Resources["AccentFillColorDefaultBrush"] = accent;
         using var source = Attach(view);
         var control = Control(view);
         Open(control);
@@ -1660,6 +1697,9 @@ internal static class SearchAdjustmentControlSuite
             var choices = segments.Children.OfType<RadioButton>().ToArray();
             AssertEqual(true, PresentationSource.FromVisual(segments) is HwndSource popup && popup != source,
                 "The segment template is rendered in the native popup source");
+            var tiles = Tiles(control);
+            foreach (var option in new ButtonBase[] { tiles[0], tiles[1], choices[0], choices[1], Part<Button>(control, "CloseButton") })
+                AssertPopupFocus(view, option);
             Toggle(control, "en");
             var requests = 1;
             foreach (var selected in new[] { 1, 2, 0 })
