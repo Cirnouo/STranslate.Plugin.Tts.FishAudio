@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -357,32 +358,50 @@ internal static class NativeKeyboardStateSuite
                     {
                         target.Focus();
                         AssertEqual(true, target.IsKeyboardFocused, "Native peer receives focus naturally");
-                        AssertEqual(false, target.IsPressed || target.IsMouseCaptured, "Peer starts unpressed and uncaptured");
+                        AssertEqual(false, target.IsPressed, "Peer starts unpressed");
+                        AssertCapture(source, target, window: false, element: false);
                         var api = new NativeKeyboardStateFixture.Win32Api(source);
                         var original = new byte[256];
                         AssertEqual(true, api.Read(original), "Independent pre-transaction capture succeeds");
                         var positive = condition == NativeKeyboardCondition.Neutral;
-                        NativeKeyboardStateFixture.Run(source, () =>
+                        var nativeOnly = false;
+                        RunPeerTransaction(source, () =>
                         {
                             var down = new KeyEventArgs(Keyboard.PrimaryDevice, source, Environment.TickCount, Key.Space)
                             { RoutedEvent = Keyboard.KeyDownEvent };
                             target.RaiseEvent(down);
                             AssertEqual(positive, down.Handled, "Alt-only rejects native SpaceDown; neutral arms it");
                             AssertEqual(positive, target.IsPressed, "Native SpaceDown controls pressed state");
-                            AssertEqual(positive, target.IsMouseCaptured, "Native SpaceDown controls capture");
+                            // WPF can acquire the HWND and then fail to activate its mouse
+                            // provider when the window station cannot supply a cursor position.
+                            nativeOnly = positive && !target.IsMouseCaptured && CursorRequiresInteractiveStation();
+                            AssertCapture(source, target, window: positive, element: positive && !nativeOnly);
                             AssertEqual(true, ReferenceEquals(target, down.OriginalSource), "Native event originates at its target");
+                            AssertEqual(0, clicks, "SpaceDown never clicks a release-mode peer");
+                            AssertEqual(0, commands, "SpaceDown never executes a release-mode command");
+                            if (target == toggle) AssertEqual(false, toggle.IsChecked, "SpaceDown does not toggle the peer");
                             var up = new KeyEventArgs(Keyboard.PrimaryDevice, source, Environment.TickCount, Key.Space)
                             { RoutedEvent = Keyboard.KeyUpEvent };
                             target.RaiseEvent(up);
                             AssertEqual(positive, up.Handled, "Native SpaceUp preserves modifier gates");
-                            AssertEqual(false, target.IsPressed || target.IsMouseCaptured, "SpaceUp retires pressed/capture state");
+                            // ButtonBase clears IsPressed on LostMouseCapture. Without
+                            // managed capture, SpaceUp still clicks but leaves the HWND captured.
+                            AssertCapture(source, target, window: nativeOnly, element: false);
+                            AssertEqual(nativeOnly, target.IsPressed, "SpaceUp clears pressed state through WPF capture loss");
                             AssertEqual(positive ? 1 : 0, clicks, "Native class handler raises exactly the expected Click");
                             AssertEqual(positive ? 1 : 0, commands, "Native Click executes exactly the expected command");
                             if (target == toggle) AssertEqual(positive, toggle.IsChecked, "Native ToggleButton toggles only on neutral Space");
                         }, condition);
                         var restored = new byte[256];
                         AssertEqual(true, api.Read(restored) && original.SequenceEqual(restored), "All 256 bytes restore before any dispatcher drain");
-                        stage($"{target.GetType().Name}/{condition}: native gates and exact restoration passed before drain");
+                        if (nativeOnly)
+                        {
+                            ButtonBase other = target == button ? toggle : button;
+                            AssertEqual(true, other.Focus(), "The other peer takes focus after native-only capture");
+                            AssertEqual(false, target.IsPressed, "Losing focus clears the residual pressed state");
+                        }
+                        AssertCapture(source, target, window: false, element: false);
+                        stage($"{target.GetType().Name}/{condition}: HWND-only={nativeOnly}, native gates and exact restoration passed before drain");
                         Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);
                     }
                 }
@@ -391,6 +410,48 @@ internal static class NativeKeyboardStateSuite
         }
         finally { source.RootVisual = null; }
     }
+
+    private static void RunPeerTransaction(HwndSource source, Action action, NativeKeyboardCondition condition)
+    {
+        var completed = false;
+        try
+        {
+            NativeKeyboardStateFixture.Run(source, action, condition);
+            completed = true;
+        }
+        finally
+        {
+            // A failed assertion can also leave the HWND captured before SpaceUp.
+            try
+            {
+                var handle = source.Handle;
+                if (handle != IntPtr.Zero && GetCapture() == handle)
+                    AssertEqual(true, ReleaseCapture(), "The peer HWND releases its residual capture");
+            }
+            catch when (!completed) { /* Preserve the original transaction failure. */ }
+        }
+    }
+
+    private static void AssertCapture(HwndSource source, ButtonBase target, bool window, bool element)
+    {
+        AssertEqual(true, GetCapture() == (window ? source.Handle : IntPtr.Zero), "Expected native capture owner");
+        AssertEqual(element, target.IsMouseCaptured, "Expected peer capture state");
+        AssertEqual(true, ReferenceEquals(Mouse.Captured, element ? target : null), "Expected WPF capture owner");
+    }
+
+    private static bool CursorRequiresInteractiveStation()
+    {
+        const int ErrorRequiresInteractiveWindowStation = 1459;
+        return !Environment.UserInteractive && !GetCursorPos(out _) &&
+            Marshal.GetLastPInvokeError() == ErrorRequiresInteractiveWindowStation;
+    }
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern bool GetCursorPos(out System.Drawing.Point point);
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetCapture();
+    [DllImport("user32.dll")]
+    private static extern bool ReleaseCapture();
 
     private sealed class CountingCommand(Action execute) : ICommand
     {
