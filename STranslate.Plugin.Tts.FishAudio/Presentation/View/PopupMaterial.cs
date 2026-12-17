@@ -88,6 +88,9 @@ internal sealed class PopupMaterial(Popup popup, Border surface, IPopupBackdropA
         CleanupFailure = null;
         // WPF consumes this when creating the native source, before Opened.
         popup.AllowsTransparency = !_api.IsSupported;
+        // Only NativeBrush should listen to the resource while open. Replacing a
+        // second expression during Freeze can detach its still-pending callback.
+        surface.ClearValue(Border.BackgroundProperty);
         surface.SetValue(OwnerProperty, this);
         surface.SetResourceReference(NativeBrushProperty, "FlyoutPresenterBackground");
         _heading?.Begin();
@@ -191,8 +194,9 @@ internal sealed class PopupMaterial(Popup popup, Border surface, IPopupBackdropA
             }
             if (AttributeAccepted) { surface.Background = Brushes.Transparent; return; }
         }
-        surface.SetResourceReference(Border.BackgroundProperty, "FlyoutPresenterBackground");
-        if (_source is { IsDisposed: false, UsesPerPixelOpacity: false } source && surface.Background is SolidColorBrush brush)
+        var background = (Brush?)surface.GetValue(NativeBrushProperty);
+        if (!ReferenceEquals(surface.Background, background)) surface.Background = background;
+        if (_source is { IsDisposed: false, UsesPerPixelOpacity: false } source && background is SolidColorBrush brush)
         {
             source.CompositionTarget.BackgroundColor = brush.Color;
             if (!chromeFailed)
