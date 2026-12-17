@@ -1,12 +1,15 @@
 # Documentation policy
 
-README and user-guide content is maintained in the five existing languages: Simplified Chinese, Traditional Chinese, English, Japanese and Korean. The Simplified Chinese user guidance supplies the common structure. CHANGELOG is written in Chinese. All other documentation is written in English so that terminology, provenance and constraints are consistent across maintainers; quoted raw requests, responses and source text retain their original language. Persistent UI resources cover all seven host languages: Simplified Chinese, Traditional Chinese, English, Japanese, Korean, Russian and Turkish. README and user-guide translations remain limited to the five documentation languages above.
+The project overview is available in all seven plugin UI languages. The Simplified Chinese overview is `README.md` at the repository root. Translations live in `docs/` as `README.zh-TW.md`, `README.en.md`, `README.ja.md`, `README.ko.md`, `README.ru.md` and `README.tr.md`. Keep the project icon, badges and language switcher on each page. Match screenshots to the reader’s interface language. Choose clear character portraits for voice examples and keep their published names intact. Only the Simplified and Traditional Chinese overviews require voice titles consisting solely of the character name. The other five overviews may show titles with language, series or other descriptive text. Store localized images directly in `docs/assets/<tag>/` using the BCP 47 tags `zh-CN`, `zh-TW`, `en`, `ja`, `ko`, `ru` and `tr`. Keep shared assets such as `docs/assets/icon.svg` at the top level of `docs/assets/`.
 
-The project overview and the detailed user guide each have five language versions. The Simplified Chinese (`zh-CN`) overview is at the repository root in `README.md`. Its four translations live in `.github/` and use the filenames `README.en.md`, `README.zh-TW.md`, `README.ja.md` and `README.ko.md`. The five guides keep their filenames under `docs/user-guide/`. Use `README.md` for Simplified Chinese in both locations. The four translated filenames use BCP 47 tags. Keep the same-language links between each overview and its guide, the project icon and badges. Other documentation media belongs under `docs/assets/`. These filenames are independent of the host UI locale identifiers.
+The five guides under `docs/user-guide/` cover Simplified Chinese, Traditional Chinese, English, Japanese and Korean using the same README filenames. Link to the matching guide when available. Label links to the English guide in the Russian and Turkish overviews. Simplified Chinese supplies the common structure. CHANGELOG prose is Chinese. Write other maintenance documentation in English, preserving quoted requests, responses and source material in the original language.
+
+For visual consistency, omit sentence-final full stops (`。` or `.`) in the two Chinese project overviews, `README.md` and `docs/README.zh-TW.md`. This applies to paragraphs, list items, table cells, callouts, captions and image descriptions. Split long passages into shorter lines where needed. Preserve dots within URLs, filenames, code, versions and numbers. This rule does not extend to the user guides.
 
 | Location | Purpose |
 |---|---|
-| Root `README.md`, `.github/README.<tag>.md` and the matching files under `docs/user-guide/` | User entry and detailed setup/configuration guidance in five languages. |
+| Root `README.md` and `docs/README.<tag>.md` | Plugin overviews in seven languages. |
+| `docs/user-guide/README*.md` | Setup and configuration guides in five languages. |
 | `.github/CONTRIBUTING.md` | The designated English unified developer and contribution entry; links to canonical policies/specs rather than duplicating them. |
 | `.github/CODE_OF_CONDUCT.md`, `.github/SECURITY.md`, `.github/SUPPORT.md` and `.github/ISSUE_TEMPLATE/` | Community conduct, human vulnerability reporting, support routing and public issue intake. Keep report routes consistent with actual repository settings; do not invent contact details, support windows or response deadlines. |
 | `CHANGELOG.md` | Chinese user-visible net changes under Unreleased and immutable historical release sections. |
@@ -18,7 +21,7 @@ The project overview and the detailed user guide each have five language version
 | `docs/adr/README.md` | Complete numbered ADR register and replacement relationships. |
 | `docs/references/` | English provider API/SDK contracts, source versions and representation limits, separate from implemented product behavior. |
 | `docs/evidences/` | Dated, sanitized reproducible observations and raw evidence; original request/response language is preserved. |
-| `docs/assets/` | Documentation icons and future media assets, with stable relative references when files move. |
+| `docs/assets/` | Shared media and language directories for localized images. |
 
 Keep facts in their appropriate home. A provider may support a format or endpoint that the plugin does not implement. A successful metadata GET does not establish synthesis, decoder, playback or billing behavior. A proposed design, experiment, unmerged branch or test fixture must not be described as a shipped feature.
 
@@ -36,7 +39,7 @@ Published changelog sections describe the version that shipped. Follow the [rele
 
 ## User guidance boundaries
 
-Organize guides around user tasks: first reading, choosing a voice, understanding model/cost choices, adjusting speech, selecting a format and recovering from failure. Lead with the next useful action, keep optional setup after the first successful path, and use short steps or compact comparison tables where they reduce reading effort. Keep the five versions aligned in tasks and consequences rather than forcing a line-for-line translation.
+Organize guides around user tasks: first reading, choosing a voice, understanding model/cost choices, adjusting speech, selecting a format and recovering from failure. Lead with the next useful action, keep optional setup after the first successful path, and use short steps or compact comparison tables where they reduce reading effort. Keep the five guide versions aligned in tasks and consequences rather than forcing a line-for-line translation.
 
 Explain information the reader needs to act or decide: prerequisites, cost and cancellation limits, local-only favorites, meaningful defaults/ranges, non-obvious interactions and concrete recovery steps. A short instruction can explain how to use the arrow keys for fine adjustments on a focused slider. Intuitive icons do not need an inventory of glyph shapes, button borders or accessibility labels. Keys and Voice IDs normally come from copy/paste, so direct readers to the official source and explain recovery rather than teaching their character grammar.
 

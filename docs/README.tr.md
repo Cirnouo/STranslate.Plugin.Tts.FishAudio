@@ -1,0 +1,139 @@
+<div align="center">
+  <a href="https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio"><img src="assets/icon.svg" alt="Fish Audio TTS" width="88" height="88" /></a>
+  <h1>Fish Audio TTS</h1>
+  <p><b><a href="https://github.com/ZGGSONG/STranslate">STranslate</a> ile kaynak metni veya çeviriyi sevdiğiniz sesle dinleyin.</b></p>
+  <p><a href="../README.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.en.md">English</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.ru.md">Русский</a> · <b>Türkçe</b></p>
+  <p>
+    <a href="https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio/releases"><img alt="Release" src="https://img.shields.io/github/v/release/Cirnouo/STranslate.Plugin.Tts.FishAudio?style=flat-square" /></a>
+    <a href="https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/Cirnouo/STranslate.Plugin.Tts.FishAudio/total?style=flat-square" /></a>
+    <a href="../LICENSE"><img alt="License" src="https://img.shields.io/github/license/Cirnouo/STranslate.Plugin.Tts.FishAudio?style=flat-square" /></a>
+  </p>
+  <a href="assets/tr/voices.png">
+    <picture>
+      <source media="(max-width: 640px)" srcset="assets/tr/discover-narrow.png" />
+      <img src="assets/tr/discover.png" width="100%" alt="Açık ve koyu temada seçili ses, arama sonuçları, dil etiketleri ve ön dinleme ilerlemesi." />
+    </picture>
+  </a>
+  <p><a href="#kurulum">Kurulum</a> · <a href="#kullanım">Kullanım</a> · <a href="user-guide/README.en.md">Kılavuz (EN)</a> · <a href="https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio/releases">Sürümler</a></p>
+</div>
+
+## Özellikler
+
+<img align="right" width="41%" src="assets/tr/voices.svg" alt="Topluluk sesleri" />
+
+- **Ses keşfi**  Fish Audio topluluğunun ses kataloğunda ada göre arayın ve dile göre filtreleyin. Sayfalar arasında gezinerek farklı anlatıcı ve karakter seslerini dinleyin. Aynı adlı sesleri ID ile ayırt edebilir, beğendiklerinizi cihazınıza kaydedebilirsiniz.
+- **Akışla seslendirme**  Eklenti metni parçalar hâlinde gönderir ve gelen sesi oynatır. Tüm metnin hazır olmasını beklemeden dinlemeye başlayabilirsiniz. Bağlam kullanımı açıkken aynı okumanın önceki parçaları dikkate alınır.
+- **Sentez ayarları**  Modeli seçin, hızı, ses düzeyini ve gecikme modunu ayarlayın. Bazı modellerde ses yüksekliğini normalleştirebilir, ifade gücünü ve çeşitliliği değiştirebilirsiniz.
+- **Arayüz dili**  STranslate dilini izler. Desteklenen diller 简体中文, 繁體中文, English, 日本語, 한국어, Русский ve Türkçe.
+
+<br clear="both" />
+
+> [!TIP]
+> `.edu` uzantılı e-posta adresinizle kaydolup öğrenci durumunuzu doğrulayarak ücretsiz öğrenci kredisi için başvurabilirsiniz. [Başvur](https://fish.audio/students/)
+
+> [!IMPORTANT]
+> Yeni yapılandırmalarda varsayılan model `s3-pro-free` olur. Ücretsiz erişimin **Aralık 2026 sonuna** kadar sürmesi bekleniyor. Adil kullanım sınırları geçerlidir. Güncel koşulları kontrol edin. [Fiyatlar ve sınırlar](https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits)
+
+> [!IMPORTANT]
+> S1 desteği **31 Aralık 2026** tarihinde sona erecek. Sonrasında `s1` isteklerini S3 Pro aynı fiyatla işleyecek. Bu tarihten önce `s3-pro` modeline geçin. [Geçiş kılavuzu](https://docs.fish.audio/developer-guide/models-pricing/migrate-from-s1)
+
+## Kurulum
+
+### Eklenti mağazası (önerilen)
+
+Windows için STranslate ayarlarından eklenti mağazasını açın. **Fish Audio TTS** eklentisini arayıp yükleyin.
+
+### Elle kurulum
+
+[Releases](https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio/releases) sayfasından `STranslate.Plugin.Tts.FishAudio.spkg` dosyasını indirin ve STranslate ayarlarındaki eklenti yükleme seçeneğiyle içe aktarın.
+
+
+<a name="hızlı-başlangıç"></a>
+
+## Kullanım
+
+<table>
+  <thead>
+    <tr><th width="33%">Arama ve filtreleme</th><th width="33%">Örneği dinleme</th><th width="33%">Beğenme ve seçme</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td valign="top">Bir ad yazıp Enter tuşuna basın. Dile göre filtreleyin, popülerliğe veya tarihe göre sıralayın.</td>
+      <td valign="top">Dinlemek için portreye, durdurmak için kareye tıklayın. Yeni bir örnek önceki oynatmayı durdurur.</td>
+      <td valign="top">Kalp simgesi sesi Beğeniler listesine ekler. Onay işareti sesi seçer ve üstteki kartı günceller.</td>
+    </tr>
+    <tr>
+      <td><a href="assets/tr/voices.png"><img src="assets/tr/by-name.png" alt="Arama ve filtreleme" width="100%" /></a></td>
+      <td><a href="assets/tr/voices-dark.png"><img src="assets/tr/sample.png" alt="Örneği dinleme · Furina" width="100%" /></a></td>
+      <td><a href="assets/tr/voices.png"><img src="assets/tr/actions.png" alt="Beğenme ve seçme" width="100%" /></a></td>
+    </tr>
+  </tbody>
+</table>
+
+<table>
+  <thead>
+    <tr><th width="44%">ID ile arama</th><th width="56%">Üretim</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td valign="top">Ses ID’sini yapıştırıp Enter tuşuna basın. Adı ve yükleyeni kontrol edip onay işaretine tıklayın.<br><br><img src="assets/tr/by-id.png" alt="ID ile arama · 神尾观铃" width="100%" /></td>
+      <td valign="top" rowspan="3">Örnekte <code>s2.1-pro</code> seçilidir. İfade gücünü, çeşitliliği ve gecikme modunu ayarlayın. Metin normalleştirme ile bağlam kullanımını açıp kapatabilirsiniz.<br><br><img src="assets/tr/generation.png" alt="Üretim" width="100%" /></td>
+    </tr>
+    <tr><th>Hız ve ses düzeyi</th></tr>
+    <tr><td valign="top">Kaydırıcıyı sürükleyin veya seçip ok tuşlarıyla ince ayar yapın. 0 dB özgün ses düzeyini korur.<br><br><img src="assets/tr/pace.png" alt="Hız ve ses düzeyi" width="100%" /></td></tr>
+  </tbody>
+</table>
+
+<details>
+<summary>Görseldeki karakterlerin ses ID’leri</summary>
+
+Görseller için Fish Audio topluluğundan seçilen ses kartları örnek bir sırayla gösterilmiştir. Dil etiketleri her sesin kendi sayfasından alınmıştır. Aşağıdaki ID’yi “ID ile” sekmesine yapıştırın. Sesin erişilebilirliğini ve kullanım koşullarını kontrol edin.
+
+| Ses | Ses ID’si |
+| --- | --- |
+| [Itoshi Rin](https://fish.audio/m/70f4bab034954cc186cab3a69fe3fd2a/) | `70f4bab034954cc186cab3a69fe3fd2a` |
+| [Jinx (Arcane)](https://fish.audio/m/57e78bcdc2c74b1a92ae73ebb9ef4e34/) | `57e78bcdc2c74b1a92ae73ebb9ef4e34` |
+| [Furina](https://fish.audio/m/25d0790c4c7a4064b67cff578d05c872/) | `25d0790c4c7a4064b67cff578d05c872` |
+| [初音ミク](https://fish.audio/m/c382e8ca42b147c0937332d6072e1510/) | `c382e8ca42b147c0937332d6072e1510` |
+| [GOJO](https://fish.audio/m/1f77c768ee8b4606b5bd35fd041c63a6/) | `1f77c768ee8b4606b5bd35fd041c63a6` |
+| [神尾观铃](https://fish.audio/m/20967b3d497045b78e992924f2f05488/) | `20967b3d497045b78e992924f2f05488` |
+
+</details>
+
+### Seçtiğiniz sesle okuma
+
+1. **Hesap** bölümüne [Fish Audio API Key](https://fish.audio/app/api-keys) girin. API bakiyenizi görmek için yenileyin.
+2. Seçilen modeli ve [erişim koşullarıyla maliyeti (EN)](user-guide/README.en.md#playback-and-cost) kontrol edin. Ücretli modeller için yeterli API bakiyesi gerekir.
+3. STranslate’te **Fish Audio TTS** seçeneğiyle kaynak metni veya çeviriyi dinleyin. Ayarlar otomatik kaydedilir ve bir sonraki okumada uygulanır.
+
+**Oynatmayı durdursanız bile ücret alınabilir.** Yeni okuma öncekini iptal eder. Bağlantı kesildiğinde eklenti otomatik olarak yeniden denemez veya model değiştirmez.
+
+## Kılavuz
+
+[Kullanım kılavuzu (İngilizce)](user-guide/README.en.md)
+
+## Resmî Fish Audio kaynakları
+
+[Ses topluluğu](https://fish.audio/app/discovery) · [API Key](https://fish.audio/app/api-keys) · [API belgeleri](https://docs.fish.audio) · [Fiyatlar ve sınırlar](https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits)
+
+<a name="geliştirme"></a>
+
+## Kaynak koddan derleme
+
+<p>
+  <img alt=".NET" src="https://img.shields.io/badge/.NET-10.0-512bd4?style=flat-square" />
+  <img alt="WPF" src="https://img.shields.io/badge/WPF-Plugin-blue?style=flat-square" />
+</p>
+
+Windows’ta depoyu klonlayın ve [derleme kılavuzundaki](../.github/CONTRIBUTING.md#prepare-and-build) adımları izleyerek mise aracını yükleyin. Depo kökünde şu komutları çalıştırın.
+
+```text
+mise run setup
+mise run test
+```
+
+`mise run test` komutu Release paketini derler ve regresyon testlerini çalıştırır. Denetimler başarıyla tamamlandığında `STranslate.Plugin.Tts.FishAudio.spkg` dosyasını depo kökünde bulabilirsiniz.
+
+## Lisans
+
+[MIT License](../LICENSE)

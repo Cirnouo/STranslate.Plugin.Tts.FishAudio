@@ -1,0 +1,139 @@
+<div align="center">
+  <a href="https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio"><img src="assets/icon.svg" alt="Fish Audio TTS" width="88" height="88" /></a>
+  <h1>Fish Audio TTS</h1>
+  <p><b><a href="https://github.com/ZGGSONG/STranslate">STranslate</a> で好きな声を選んで、原文や訳文を読み上げます。</b></p>
+  <p><a href="../README.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.en.md">English</a> · <b>日本語</b> · <a href="README.ko.md">한국어</a> · <a href="README.ru.md">Русский</a> · <a href="README.tr.md">Türkçe</a></p>
+  <p>
+    <a href="https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio/releases"><img alt="Release" src="https://img.shields.io/github/v/release/Cirnouo/STranslate.Plugin.Tts.FishAudio?style=flat-square" /></a>
+    <a href="https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/Cirnouo/STranslate.Plugin.Tts.FishAudio/total?style=flat-square" /></a>
+    <a href="../LICENSE"><img alt="License" src="https://img.shields.io/github/license/Cirnouo/STranslate.Plugin.Tts.FishAudio?style=flat-square" /></a>
+  </p>
+  <a href="assets/ja/voices.png">
+    <picture>
+      <source media="(max-width: 640px)" srcset="assets/ja/discover-narrow.png" />
+      <img src="assets/ja/discover.png" width="100%" alt="ライトとダークの両テーマで見る選択中の音声、検索結果、言語タグ、試聴の進み具合" />
+    </picture>
+  </a>
+  <p><a href="#インストール">インストール</a> · <a href="#使い方">使い方</a> · <a href="user-guide/README.ja.md">ユーザーガイド</a> · <a href="https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio/releases">リリース</a></p>
+</div>
+
+## 機能概要
+
+<img align="right" width="41%" src="assets/ja/voices.svg" alt="コミュニティの声" />
+
+- **声を探す**　Fish Audio のコミュニティで名前を検索し、言語で絞り込めます。ページをめくりながら、ナレーションやキャラクターの声を試聴できます。同名の声は ID で指定し、お気に入りは端末の「いいね」に保存できます。
+- **ストリーミング再生**　テキストを分割して送信し、届いた音声から再生します。長文でも全文の合成を待つ必要はありません。コンテキスト連携を有効にすると、同じ読み上げの前の部分を参照します。
+- **合成の調整**　モデルを選び、速度、音量、レイテンシを調整できます。モデルによってはラウドネス正規化、表現力、多様性にも対応します。
+- **表示言語**　STranslate の設定に従い、简体中文、繁體中文、English、日本語、한국어、Русский、Türkçe に対応します。
+
+<br clear="both" />
+
+> [!TIP]
+> `.edu` のメールアドレスで登録し、学生認証を済ませると、無料の学生向けクレジットを申請できます。 [申請する](https://fish.audio/students/)
+
+> [!IMPORTANT]
+> 新規設定の既定モデルは `s3-pro-free` です。無料提供は **2026 年 12 月末** までの予定で、フェアユース制限があります。最新の条件をご確認ください。 [料金と制限](https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits)
+
+> [!IMPORTANT]
+> S1 は **2026 年 12 月 31 日** に提供を終了します。以降は `s1` を指定すると S3 Pro が同じ料金で処理します。事前に `s3-pro` に切り替えてください。 [移行ガイド](https://docs.fish.audio/developer-guide/models-pricing/migrate-from-s1)
+
+## インストール
+
+### プラグインマーケット（推奨）
+
+Windows 版 STranslate の **設定 → プラグイン → マーケット** で **Fish Audio TTS** を検索し、インストールします。
+
+### 手動インストール
+
+[Releases](https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio/releases) から `STranslate.Plugin.Tts.FishAudio.spkg` をダウンロードし、**設定 → プラグイン → インストール** から読み込みます。
+
+
+<a name="使い始める"></a>
+
+## 使い方
+
+<table>
+  <thead>
+    <tr><th width="33%">検索と絞り込み</th><th width="33%">サンプルの試聴</th><th width="33%">いいねと適用</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td valign="top">名前を入力して Enter キーを押します。言語で絞り込み、人気順や新着順に並べ替えられます。</td>
+      <td valign="top">アイコンで再生、四角いボタンで停止します。別のサンプルを再生すると前の音声は止まります。</td>
+      <td valign="top">ハートで「いいね」に保存します。チェックを押すと適用され、上部のカードが更新されます。</td>
+    </tr>
+    <tr>
+      <td><a href="assets/ja/voices.png"><img src="assets/ja/by-name.png" alt="検索と絞り込み" width="100%" /></a></td>
+      <td><a href="assets/ja/voices-dark.png"><img src="assets/ja/sample.png" alt="サンプルの試聴 · Furina" width="100%" /></a></td>
+      <td><a href="assets/ja/voices.png"><img src="assets/ja/actions.png" alt="いいねと適用" width="100%" /></a></td>
+    </tr>
+  </tbody>
+</table>
+
+<table>
+  <thead>
+    <tr><th width="44%">ID で指定</th><th width="56%">生成パラメータ</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td valign="top">音声 ID を貼り付けて Enter キーを押し、名前と作者を確認してチェックを押します。<br><br><img src="assets/ja/by-id.png" alt="ID で指定 · 神尾观铃" width="100%" /></td>
+      <td valign="top" rowspan="3">図は <code>s2.1-pro</code> の例です。表現力、多様性、レイテンシモードを調整し、必要に応じてテキスト正規化とコンテキスト連携を切り替えます。<br><br><img src="assets/ja/generation.png" alt="生成パラメータ" width="100%" /></td>
+    </tr>
+    <tr><th>速度と音量</th></tr>
+    <tr><td valign="top">スライダーをドラッグするか、選択して矢印キーで微調整します。0 dB で元の音量を維持します。<br><br><img src="assets/ja/pace.png" alt="速度と音量" width="100%" /></td></tr>
+  </tbody>
+</table>
+
+<details>
+<summary>画像に登場するキャラクターの音声 ID</summary>
+
+画面例には Fish Audio コミュニティの公開音声を選んで並べています。言語タグは各音声の登録情報に基づいています。下の ID を「ID で指定」に貼り付けて検索できます。利用前に公開状況と利用条件をご確認ください。
+
+| 公開音声 | 音声 ID |
+| --- | --- |
+| [初音ミク](https://fish.audio/m/c382e8ca42b147c0937332d6072e1510/) | `c382e8ca42b147c0937332d6072e1510` |
+| [Itoshi Rin](https://fish.audio/m/70f4bab034954cc186cab3a69fe3fd2a/) | `70f4bab034954cc186cab3a69fe3fd2a` |
+| [Furina](https://fish.audio/m/3fd70bbcdb6342df8c0c4143b958944b/) | `3fd70bbcdb6342df8c0c4143b958944b` |
+| [Jinx (Arcane)](https://fish.audio/m/57e78bcdc2c74b1a92ae73ebb9ef4e34/) | `57e78bcdc2c74b1a92ae73ebb9ef4e34` |
+| [GOJO](https://fish.audio/m/1f77c768ee8b4606b5bd35fd041c63a6/) | `1f77c768ee8b4606b5bd35fd041c63a6` |
+| [神尾观铃](https://fish.audio/m/20967b3d497045b78e992924f2f05488/) | `20967b3d497045b78e992924f2f05488` |
+
+</details>
+
+### 選んだ声で読み上げる
+
+1. **アカウント** に [Fish Audio API Key](https://fish.audio/app/api-keys) を入力します。更新ボタンで API 残高を確認できます。
+2. 合成モデルと [利用条件と料金](user-guide/README.ja.md#playback-and-cost) を確認します。有料モデルには十分な API 残高が必要です。
+3. STranslate で **Fish Audio TTS** を選び、原文や訳文を読み上げます。設定は自動保存され、次の読み上げから反映されます。
+
+**再生を停止しても料金が発生する場合があります。** 新しい読み上げを開始すると前の再生は止まります。切断時に自動再試行やモデルの切り替えは行いません。
+
+## ユーザーガイド
+
+[ユーザーガイドを開く](user-guide/README.ja.md)
+
+## Fish Audio 公式リソース
+
+[音声コミュニティ](https://fish.audio/app/discovery) · [API Key](https://fish.audio/app/api-keys) · [API ドキュメント](https://docs.fish.audio) · [料金と制限](https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits)
+
+<a name="開発"></a>
+
+## ソースからビルド
+
+<p>
+  <img alt=".NET" src="https://img.shields.io/badge/.NET-10.0-512bd4?style=flat-square" />
+  <img alt="WPF" src="https://img.shields.io/badge/WPF-Plugin-blue?style=flat-square" />
+</p>
+
+Windows でリポジトリをクローンし、[ビルドガイド](../.github/CONTRIBUTING.md#prepare-and-build) に従って mise をインストールします。リポジトリのルートで次のコマンドを実行します。
+
+```text
+mise run setup
+mise run test
+```
+
+`mise run test` で Release 版のプラグインをビルドし、回帰テストを実行します。検証に成功すると、リポジトリのルートに `STranslate.Plugin.Tts.FishAudio.spkg` が生成されます。
+
+## ライセンス
+
+[MIT License](../LICENSE)

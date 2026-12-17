@@ -255,6 +255,13 @@ internal static class RepositoryContractSuite
             "Release output should use its own directory so automatic packaging cannot include stale Debug artifacts");
     }
 
+    internal static IEnumerable<string> ProjectReadmePaths => UiLocales.All.Select(locale => locale switch
+    {
+        "zh-cn" => "README.md",
+        "zh-tw" => "docs/README.zh-TW.md",
+        _ => $"docs/README.{locale}.md",
+    });
+
     internal static void ReleaseBuildUsesSingleReleaseSwitch()
     {
         var workflow = File.ReadAllText(FindRepoFile(Path.Combine(".github", "workflows", "dotnet.yml")));
@@ -284,14 +291,7 @@ internal static class RepositoryContractSuite
             (workflow + validationWorkflow).Contains("-Configuration", StringComparison.Ordinal),
             "Release workflow should not use the removed -Configuration parameter");
 
-        foreach (var relativePath in new[]
-                 {
-                     "README.md",
-                     ".github/README.en.md",
-                     ".github/README.zh-TW.md",
-                     ".github/README.ja.md",
-                     ".github/README.ko.md",
-                 })
+        foreach (var relativePath in ProjectReadmePaths)
         {
             var readme = File.ReadAllText(FindRepoFile(relativePath));
             AssertEqual(
@@ -311,7 +311,7 @@ internal static class RepositoryContractSuite
         foreach (var relativePath in new[]
                  {
                      "README.md",
-                     ".github/README.zh-TW.md",
+                     "docs/README.zh-TW.md",
                  })
         {
             var readme = File.ReadAllText(FindRepoFile(relativePath));

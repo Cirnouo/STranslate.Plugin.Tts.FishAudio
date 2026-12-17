@@ -136,21 +136,25 @@ internal static class PresentationContractSuite
 
     internal static void TranslatedReadmesMatchCurrentSourceAndControlNames()
     {
-        var documentationLocales = new Dictionary<string, string>
+        foreach (var relativePath in RepositoryContractSuite.ProjectReadmePaths)
         {
+            var readme = File.ReadAllText(FindRepoFile(relativePath));
+            AssertEqual(false, readme.Contains("s2-pro-free-promo.webp", StringComparison.Ordinal), $"{relativePath} should not reference the removed README promo image");
+            AssertEqual(true, readme.Contains("> [!TIP]", StringComparison.Ordinal), $"{relativePath} should use the student credit tip callout");
+            AssertEqual(false, readme.Contains("[!NOTE]", StringComparison.Ordinal), $"{relativePath} should not include the obsolete random voice note");
+        }
+
+        var guideLocales = new Dictionary<string, string>
+        {
+            ["README.md"] = "zh-cn",
             ["README.en.md"] = "en",
             ["README.zh-TW.md"] = "zh-tw",
             ["README.ja.md"] = "ja",
             ["README.ko.md"] = "ko",
         };
 
-        foreach (var (fileName, locale) in documentationLocales)
+        foreach (var (fileName, locale) in guideLocales)
         {
-            var readme = File.ReadAllText(FindRepoFile(Path.Combine(".github", fileName)));
-
-            AssertEqual(false, readme.Contains("s2-pro-free-promo.webp", StringComparison.Ordinal), $"{fileName} should not reference the removed README promo image");
-            AssertEqual(true, readme.Contains("> [!TIP]", StringComparison.Ordinal), $"{fileName} should use the source README tip callout");
-            AssertEqual(false, readme.Contains("[!NOTE]", StringComparison.Ordinal), $"{fileName} should remove the random voice note from section 2.5");
             var guide = File.ReadAllText(FindRepoFile(Path.Combine("docs", "user-guide", fileName)));
             var resources = System.Xml.Linq.XDocument.Load(FindRepoFile(Path.Combine(
                 "STranslate.Plugin.Tts.FishAudio", "Languages", $"{locale}.xaml")));
