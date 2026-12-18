@@ -46,7 +46,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_RandomVoice">Rastgele ses</sys:String>
 
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Engine">Sentez modeli</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Engine_Description">s3-pro-free modelinin Aralık 2026 sonuna kadar ücretsiz olması bekleniyor.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Engine_Description">s3-pro-free modeline ücretsiz erişim 31 Aralık 2026 tarihinde sona erecek.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Retired">Geçerli yapılandırmada kayıtlı model kullanılamıyor.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Pricing">Resmî fiyatlandırma ve sınırlar</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Sampling">{0} modelinde sunucu “{1}” ayarını otomatik olarak yapar. Kayıtlı değeriniz korunur.</sys:String>

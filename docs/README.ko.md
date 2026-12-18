@@ -29,7 +29,7 @@
 <br clear="both" />
 
 > [!IMPORTANT]
-> 기본 모델은 `s3-pro-free`입니다. 무료 제공은 **2026년 12월 말**까지로 예정되어 있으며 공정 사용 한도가 적용됩니다. 최신 조건은 공식 안내를 확인하세요. [요금 및 한도](https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits)
+> 기본 모델은 `s3-pro-free`입니다. 무료 제공은 **2026년 12월 31일**에 종료되며 공정 사용 한도가 적용됩니다. 최신 조건은 공식 안내를 확인하세요. [요금 및 한도](https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits)
 
 ## 설치
 

@@ -50,7 +50,7 @@
 
     <!-- 模型 (原引擎) -->
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Engine">合成模型</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Engine_Description">s3-pro-free 的免费活动预计持续至 2026 年 12 月底。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Engine_Description">s3-pro-free 的免费活动截止日期为 2026 年 12 月 31 日。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Retired">当前配置中保存的模型不可用。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Pricing">官方价格与限额</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Sampling">{0} 模型的{1}由服务端自动调节，原有设置会保留。</sys:String>
