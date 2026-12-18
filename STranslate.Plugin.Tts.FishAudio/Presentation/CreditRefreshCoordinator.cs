@@ -38,6 +38,8 @@ internal sealed class CreditRefreshCoordinator : IDisposable
     private CancellationTokenSource? _credentialLifetime = new();
     private ITimer? _hideTimer;
     private long _feedbackVersion;
+    private long _requestSequence;
+    private long _lastBalanceSequence = -1;
 
     internal CreditRefreshCoordinator(
         IPluginContext context,
@@ -164,11 +166,12 @@ internal sealed class CreditRefreshCoordinator : IDisposable
                 return;
             }
 
+            var sequence = Interlocked.Increment(ref _requestSequence);
             var (result, ms) = await FishAudioApi.GetCreditAsync(_context, apiKey, token, _clock);
             _runOnUiThread(() =>
             {
                 if (!IsCurrent()) return;
-                _setUserCredit(result.Credit);
+                PublishBalance(sequence, result.Credit);
                 if (!manual || !IsCurrent()) return;
                 _setVerified(true);
                 if (IsCurrent()) ShowFeedback(ms);
@@ -196,6 +199,15 @@ internal sealed class CreditRefreshCoordinator : IDisposable
             EndCreditOperation();
             EndApiKeyOperation();
         }
+    }
+
+    private void PublishBalance(long sequence, string credit)
+    {
+        // UI publications are ordered by request start. A later failure leaves
+        // the last successful balance intact. Startup always precedes the UI.
+        if (sequence <= _lastBalanceSequence) return;
+        _lastBalanceSequence = sequence;
+        _setUserCredit(credit);
     }
 
     private void BeginCreditOperation()
@@ -270,7 +282,7 @@ internal sealed class CreditRefreshCoordinator : IDisposable
         }
 
         if (result is null) return;
-        _setUserCredit(result.Credit);
+        PublishBalance(0, result.Credit);
         if (ReferenceEquals(_startupCreditRefreshCycle, startupCreditRefreshCycle))
             _setVerified(true);
     }

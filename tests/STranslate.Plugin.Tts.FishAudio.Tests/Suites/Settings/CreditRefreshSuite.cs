@@ -214,4 +214,34 @@ internal static class CreditRefreshSuite
         AssertEqual(false, vm.IsApiKeyVerified, "Clear revokes verification");
         AssertEqual("", vm.LatencyText, "Clear removes feedback immediately");
     }
+
+    internal static async Task OverlappingChecksPreserveLatestSuccessfulBalanceAsync()
+    {
+        using var network = OverrideNetworkAvailability(true);
+        foreach (var silentSucceeds in new[] { true, false })
+        {
+            var settings = new Settings { ApiKey = AppliedKey };
+            var (service, http) = TestHttpServiceProxy.Create();
+            var clock = new ManualStreamingTimeProvider();
+            using var vm = new SettingsViewModel(CreateContext(settings: settings, httpService: service),
+                settings, null, null, creditTimeProvider: clock);
+            var manual = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var silent = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+            http.GetAsyncHandler = (_, _, _) => http.GetCallCount == 1 ? manual.Task : silent.Task;
+            var first = vm.RefreshCreditCommand.ExecuteAsync(null);
+            var second = vm.RefreshCreditSilentlyAsync();
+            if (silentSucceeds) silent.SetResult("{\"credit\":\"2\"}");
+            else silent.SetException(new TimeoutException());
+            await second.WaitAsync(RegressionExecution.Timeout);
+            AssertEqual(true, vm.IsApiKeyInputLocked, "The pending manual request owns a lock");
+            AssertEqual(false, vm.IsApiKeyVerified, "Only a successful validation can open the gate");
+            AssertEqual("", vm.LatencyText, "A silent result does not display feedback");
+            manual.SetResult("{\"credit\":\"3\"}");
+            await first.WaitAsync(RegressionExecution.Timeout);
+            AssertEqual(silentSucceeds ? "2" : "3", vm.UserCredit, "Keep the newest successful balance");
+            AssertEqual(true, vm.IsApiKeyVerified, "The manual result still verifies the key");
+            AssertEqual("0 ms", vm.LatencyText, "The manual request owns its latency");
+            AssertEqual(false, vm.IsApiKeyInputLocked, "The final response releases the lock");
+        }
+    }
 }

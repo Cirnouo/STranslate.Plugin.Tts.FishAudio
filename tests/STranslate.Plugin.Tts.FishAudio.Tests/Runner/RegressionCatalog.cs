@@ -149,6 +149,7 @@ internal static class RegressionCatalog
         Add("streaming.tts/legacy-free-model-requires-successful-migration-before-playback", "core", () => TtsSuite.LegacyFreeModelRequiresSuccessfulMigrationBeforePlaybackAsync());
         Add("streaming.tts/play-audio-with-formatted-key-streams-without-credit-validation", "core", () => TtsSuite.PlayAudioWithFormattedKeyStreamsWithoutCreditValidationAsync());
         Add("streaming.tts/play-audio-timeout-shows-localized-error-and-logs", "core", () => TtsSuite.PlayAudioTimeoutShowsLocalizedErrorAndLogsAsync());
+        Add("settings.credit/overlapping-responses", "core", () => CreditRefreshSuite.OverlappingChecksPreserveLatestSuccessfulBalanceAsync());
         Add("settings.credit/validation-feedback", "core", () => CreditRefreshSuite.ValidationFeedbackTracksCurrentRequestAsync());
         Add("settings.credit/credential-replacement", "core", () => CreditRefreshSuite.ChangedCredentialRejectsLateValidationAsync());
         Add("settings.credit/manual-credit-refresh-uses-preflight-and-locks-api-key-input", "core", () => CreditRefreshSuite.ManualCreditRefreshUsesPreflightAndLocksApiKeyInputAsync());
