@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
+using System.Windows.Interop;
 using System.Windows.Media;
 using iNKORE.UI.WPF.Modern;
 using STranslate.Plugin.Tts.FishAudio.Configuration;
@@ -18,6 +19,12 @@ internal static class AccountValidationLayoutSuite
         foreach (var dark in new[] { false, true })
             foreach (var locale in UiLocales.All)
                 await RunOnStaThreadAsync(() => CheckFeedbackAsync(dark, locale));
+    }
+
+    internal static async Task NarrowHostAsync()
+    {
+        foreach (var nested in new[] { false, true })
+            await RunOnStaThreadAsync(() => CheckNarrowHostAsync(nested));
     }
 
     private static string DisplayText(TextBlock block) => new TextRange(block.ContentStart, block.ContentEnd).Text;
@@ -95,9 +102,82 @@ internal static class AccountValidationLayoutSuite
         }
         else
         {
+            var title = AvatarPreviewSuite.Visuals(card).OfType<TextBlock>()
+                .Single(block => !validate.IsAncestorOf(block) && block.Text == card.Header?.ToString());
+            AssertEqual(true, Math.Abs(button.Left - Bounds(title, card).Left) <= 1, $"Align the button with the title. {context}");
             AssertEqual(true, button.Top >= description.Bottom && Math.Abs(button.Left - description.Left) <= 1 &&
                 button.Right < message.Left, $"Place the button under the description with the result on its right. {context}");
         }
+    }
+
+    private static async Task CheckNarrowHostAsync(bool nested)
+    {
+        using var network = OverrideNetworkAvailability(true);
+        var clock = new ManualStreamingTimeProvider();
+        var settings = new Settings { ApiKey = AppliedKey };
+        var (service, http) = TestHttpServiceProxy.Create();
+        http.GetResponseJson = "{\"credit\":\"0.00\"}";
+        using var vm = new SettingsViewModel(CreateContext(new TestSnackbar(), settings, service), settings,
+            null, null, creditTimeProvider: clock);
+        var slot = new ContentControl { Margin = new Thickness(0, 0, 20, 0) };
+        var scroll = new iNKORE.UI.WPF.Modern.Controls.ScrollViewerEx
+        {
+            Content = slot, Margin = new Thickness(0, 0, -20, 0),
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+        };
+        var host = new Grid { Width = 400, Height = 480, Children = { scroll } };
+        SettingsLayoutSuite.ApplyTheme(host);
+        host.Resources.MergedDictionaries.Add(new ResourceDictionary
+        {
+            Source = new Uri(FindRepoFile("STranslate.Plugin.Tts.FishAudio/Languages/zh-cn.xaml"), UriKind.Absolute),
+        });
+        using var source = new HwndSource(new HwndSourceParameters("Narrow account settings")
+        {
+            Width = 800, Height = 600, WindowStyle = unchecked((int)0x80000000),
+        });
+        try
+        {
+            // The host opens the narrow settings column before the selected service supplies its view.
+            source.RootVisual = host;
+            VisualTreeHelper.SetRootDpi(host, new DpiScale(1.25, 1.25));
+            SettingsLayoutSuite.Layout(host, host.Width);
+            var view = new STranslate.Plugin.Tts.FishAudio.View.SettingsView { DataContext = vm };
+            var card = (SettingsCard)view.FindName("ValidationCard");
+            var button = (Button)view.FindName("ValidateButton");
+            var feedback = (Border)view.FindName("ValidationSuccess");
+            if (nested)
+            {
+                // An extra content presenter has no knowledge of the outer card's wrapped row.
+                var actions = card.Content;
+                card.Content = null;
+                card.Content = new ContentPresenter { Content = actions };
+            }
+            slot.Content = view;
+
+            Rect Layout(double width, Visibility expected)
+            {
+                host.Width = width;
+                SettingsLayoutSuite.Layout(host, width);
+                AssertEqual(true, card.IsLoaded && button.IsLoaded, "Use the host's real Loaded event");
+                AssertEqual(1.25, VisualTreeHelper.GetDpi(button).DpiScaleX, "Exercise the injected 125% scale");
+                AssertEqual(expected, feedback.Visibility, "Verify both empty and occupied feedback space");
+                AssertEqual(width >= 476, card.ActualWidth >= 476, "Exercise both native layout states");
+                CheckPlacement(card, button, feedback, "zh-cn", card.ActualWidth);
+                return Bounds(button, card);
+            }
+
+            var initial = Layout(400, Visibility.Hidden);
+            AssertEqual(true, card.ActualWidth >= 286, "The initial narrow layout retains the header icon");
+            await vm.RefreshCreditCommand.ExecuteAsync(null);
+            AssertEqual(initial, Layout(400, Visibility.Visible), "Showing feedback must not push the button right");
+            clock.Advance(TimeSpan.FromSeconds(4));
+            AssertEqual(initial, Layout(400, Visibility.Hidden), "The timer must leave the button aligned");
+            Layout(600, Visibility.Hidden);
+            Layout(280, Visibility.Hidden);
+            AssertEqual(true, card.ActualWidth < 286, "Also exercise the narrow layout without the icon");
+            AssertEqual(initial, Layout(400, Visibility.Hidden), "Resizing must restore the original button bounds");
+        }
+        finally { source.RootVisual = null; }
     }
 
     private static async Task CheckFeedbackAsync(bool dark, string locale)

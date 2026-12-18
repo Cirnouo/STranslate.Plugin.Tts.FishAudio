@@ -118,6 +118,7 @@
         <conv:StringToVisibilityConverter x:Key="StringToVisibilityConverter" />
         <conv:BoolToVisibilityConverter x:Key="BoolToVisibilityConverter" />
         <conv:BoolToVisibilityConverter x:Key="ValidationVisibility" FalseVisibility="Hidden" />
+        <conv:WideSettingsCardConverter x:Key="WideSettingsCardConverter" />
         <conv:VoiceCreationDateConverter x:Key="VoiceCreationDateConverter" />
         <conv:CoverImageSourceConverter x:Key="CoverImageSourceConverter" />
         <conv:VoiceDescriptionVisibilityConverter x:Key="VoiceDescriptionVisibilityConverter" />
@@ -666,13 +667,13 @@
                         <Grid>
                             <Grid.Style>
                                 <Style TargetType="Grid">
-                                    <Setter Property="DockPanel.Dock" Value="Right" />
-                                    <Setter Property="Margin" Value="8,0,0,0" />
+                                    <Setter Property="DockPanel.Dock" Value="Left" />
+                                    <Setter Property="Margin" Value="0,0,8,0" />
                                     <Style.Triggers>
-                                        <!-- Both wrapped card states move the native content presenter to row 1. -->
-                                        <DataTrigger Binding="{Binding (Grid.Row), RelativeSource={RelativeSource AncestorType=ContentPresenter}}" Value="1">
-                                            <Setter Property="DockPanel.Dock" Value="Left" />
-                                            <Setter Property="Margin" Value="0,0,8,0" />
+                                        <!-- Keep the hidden feedback space after the button until the card is wide. -->
+                                        <DataTrigger Binding="{Binding ActualWidth, ElementName=ValidationCard, Converter={StaticResource WideSettingsCardConverter}}" Value="True">
+                                            <Setter Property="DockPanel.Dock" Value="Right" />
+                                            <Setter Property="Margin" Value="8,0,0,0" />
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
