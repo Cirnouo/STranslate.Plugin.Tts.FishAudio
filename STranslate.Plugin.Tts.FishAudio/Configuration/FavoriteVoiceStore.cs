@@ -6,7 +6,6 @@ namespace STranslate.Plugin.Tts.FishAudio.Configuration;
 
 internal sealed partial class FavoriteVoiceStore : IDisposable
 {
-    internal const string FileName = "favorite-voices.json";
     internal const int MaximumCount = 300;
     internal const int MaximumFileBytes = 32 * 1024;
     private static readonly object RegistryGate = new();
@@ -18,12 +17,12 @@ internal sealed partial class FavoriteVoiceStore : IDisposable
     private readonly Dictionary<string, object> _memberships;
     private readonly Settings _settings;
     private readonly Func<string[], bool>? _saveIds;
-    private readonly string? _filePath;
+    private readonly string? _metadataPath;
     private readonly PathGate _pathGate;
     private readonly Action<string, string> _commitFile;
     private bool _disposed;
 
-    internal FavoriteVoiceStore(string? pluginSettingsDirectoryPath, Settings settings,
+    internal FavoriteVoiceStore(string? pluginCacheDirectoryPath, Settings settings,
         Func<string[], bool>? saveIds = null, Action<string, string>? commitFile = null)
     {
         _settings = settings;
@@ -35,21 +34,21 @@ internal sealed partial class FavoriteVoiceStore : IDisposable
         _pathGate = new PathGate();
         try
         {
-            if (string.IsNullOrWhiteSpace(pluginSettingsDirectoryPath) || !Path.IsPathFullyQualified(pluginSettingsDirectoryPath))
+            if (string.IsNullOrWhiteSpace(pluginCacheDirectoryPath) || !Path.IsPathFullyQualified(pluginCacheDirectoryPath))
                 return;
-            _filePath = Path.Combine(Path.GetFullPath(pluginSettingsDirectoryPath), FileName);
+            _metadataPath = Path.Combine(Path.GetFullPath(pluginCacheDirectoryPath), MetadataFileName);
             lock (RegistryGate)
             {
-                if (PathGates.TryGetValue(_filePath, out var shared))
+                if (PathGates.TryGetValue(_metadataPath, out var shared))
                     _pathGate = shared;
                 else
-                    PathGates.Add(_filePath, _pathGate);
+                    PathGates.Add(_metadataPath, _pathGate);
                 _pathGate.Owners++;
             }
         }
         catch (Exception exception) when (exception is ArgumentException or NotSupportedException or PathTooLongException)
         {
-            _filePath = null;
+            _metadataPath = null;
         }
     }
 
@@ -178,12 +177,12 @@ internal sealed partial class FavoriteVoiceStore : IDisposable
             if (_disposed)
                 return;
             _disposed = true;
-            if (_filePath is not null)
+            if (_metadataPath is not null)
             {
                 lock (RegistryGate)
                 {
                     if (--_pathGate.Owners == 0)
-                        PathGates.Remove(_filePath);
+                        PathGates.Remove(_metadataPath);
                 }
             }
         }

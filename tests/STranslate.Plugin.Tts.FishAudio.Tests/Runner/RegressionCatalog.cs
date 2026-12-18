@@ -193,6 +193,8 @@ internal static class RegressionCatalog
         AddSync("voice.favorite-cache/metadata-cache-is-bounded-detached-and-uses-an-independent-client-ttl", "core", () => FavoriteStorageCacheSuite.MetadataCacheIsBoundedDetachedAndUsesAnIndependentClientTtl());
         AddSync("voice.favorite-cache/bookmark-mutations-cannot-refresh-or-replace-remote-metadata", "core", () => FavoriteStorageCacheSuite.BookmarkMutationsCannotRefreshOrReplaceRemoteMetadata());
         Add("voice.favorite-cache/fresh-public-favorite-displays-after-restart-without-detail-request", "core", () => FavoriteStorageCacheSuite.FreshPublicFavoriteDisplaysAfterRestartWithoutDetailRequestAsync());
+        Add("voice.favorite-cache/cleared-cache-rebuilds-only-visible-public-favorites", "core", () => FavoriteStorageCacheSuite.ClearedCacheRebuildsOnlyVisiblePublicFavoritesAsync());
+        AddSync("voice.favorite-cache/unavailable-cache-keeps-likes-without-settings-fallback", "core", () => FavoriteStorageCacheSuite.UnavailableCacheKeepsLikesWithoutSettingsFallback());
         Add("voice.favorite-cache/favorite-snapshots-persist-only-public-display-metadata", "core", () => FavoriteStorageCacheSuite.FavoriteSnapshotsPersistOnlyPublicDisplayMetadataAsync());
         Add("voice.favorite-cache/public-favorite-snapshot-refreshes-at-observation-expiry", "core", () => FavoriteStorageCacheSuite.PublicFavoriteSnapshotRefreshesAtObservationExpiryAsync());
         Add("voice.favorite-cache/private-detail-revokes-public-snapshot-before-page-finishes", "core", () => FavoriteStorageCacheSuite.PrivateDetailRevokesPublicSnapshotBeforePageFinishesAsync());
