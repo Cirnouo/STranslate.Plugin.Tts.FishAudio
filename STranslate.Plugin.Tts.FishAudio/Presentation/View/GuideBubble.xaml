@@ -83,8 +83,20 @@
                             </TextBlock.Style>
                         </TextBlock>
                     </DockPanel>
-                    <ScrollViewer x:Name="Instructions" Grid.Row="1" Margin="0,5,0,4" Focusable="False"
+                    <ScrollViewer x:Name="Instructions" Grid.Row="1" Margin="0,5,0,4"
                                   HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                        <ScrollViewer.Style>
+                            <Style TargetType="ScrollViewer" BasedOn="{StaticResource {x:Type ScrollViewer}}">
+                                <Setter Property="Focusable" Value="False" />
+                                <Setter Property="IsTabStop" Value="False" />
+                                <Style.Triggers>
+                                    <Trigger Property="ComputedVerticalScrollBarVisibility" Value="Visible">
+                                        <Setter Property="Focusable" Value="True" />
+                                        <Setter Property="IsTabStop" Value="True" />
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </ScrollViewer.Style>
                         <StackPanel TextBlock.LineHeight="21">
                             <TextBlock Visibility="{Binding IsAccountStep, Converter={StaticResource VisibleWhen}}" TextWrapping="Wrap">
                                 <InlineUIContainer BaselineAlignment="Center"><ui:HyperlinkButton Padding="0" MinHeight="0" FontSize="13"

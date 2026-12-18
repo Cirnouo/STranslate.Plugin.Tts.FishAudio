@@ -35,6 +35,7 @@ internal static class FirstRunLayoutSuite
         var scroll = new ScrollViewer
         {
             Height = 240, Width = width, Content = view, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            Padding = dark ? new Thickness(0, 7, 0, 7) : default,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
         };
         SettingsLayoutSuite.ApplyTheme(scroll);
@@ -99,7 +100,10 @@ internal static class FirstRunLayoutSuite
             var mask = (System.Windows.Shapes.Path)Part("GuideShade");
             var middle = new Point(outline.Left + outline.Width / 2, outline.Top + outline.Height / 2);
             AssertEqual(false, mask.Data.FillContains(scroll.TranslatePoint(middle, mask)), "The highlighted area passes input to real controls");
-            AssertEqual(true, mask.Data.FillContains(scroll.TranslatePoint(new Point(1, 1), mask)), "The shade covers the background");
+            AssertEqual(true, mask.Data.FillContains(scroll.TranslatePoint(new Point(1, middle.Y), mask)), "The shade covers the background");
+            var instructions = (ScrollViewer)Part("Instructions");
+            if (instructions.IsVisible && instructions.ScrollableHeight > 0)
+                AssertEqual(true, instructions.Focusable && instructions.IsTabStop, "Keyboard users can scroll long instructions");
 
             var nav = Bounds(Part("GuideNavigation"));
             var skip = Bounds(Part("SkipGuide"));
@@ -200,6 +204,10 @@ internal static class FirstRunLayoutSuite
                 "S3 explains automatic sampling");
             scroll.Height = 604;
             CheckStep(6);
+            scroll.Content = null;
+            Layout();
+            scroll.Content = view;
+            CheckStep(6);
             scroll.ScrollToEnd();
             CheckStep(6);
             AssertEqual(true, Bounds(Part("GenerationSection")).Bottom <= scroll.ActualHeight, "Even the last control can be reached");
@@ -245,5 +253,4 @@ internal static class FirstRunLayoutSuite
         }
         finally { source.RootVisual = null; }
     }
-
 }

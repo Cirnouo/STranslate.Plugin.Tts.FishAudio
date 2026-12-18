@@ -11,6 +11,7 @@ namespace STranslate.Plugin.Tts.FishAudio.View;
 public partial class SettingsView
 {
     private ScrollViewer? _guideHost;
+    private FrameworkElement? _viewport;
     private FrameworkElement? _activeSection;
     private DispatcherOperation? _placement;
     private bool _resetScroll;
@@ -108,6 +109,7 @@ public partial class SettingsView
         {
             if (parent is not ScrollViewer host) continue;
             _guideHost = host;
+            _viewport = host.Template?.FindName("PART_ScrollContentPresenter", host) as FrameworkElement ?? host;
             host.ScrollChanged += HostScrolled;
             break;
         }
@@ -119,6 +121,7 @@ public partial class SettingsView
     {
         if (_guideHost is not null) _guideHost.ScrollChanged -= HostScrolled;
         _guideHost = null;
+        _viewport = null;
         _activeSection = null;
         _placement?.Abort();
         _placement = null;
@@ -144,11 +147,11 @@ public partial class SettingsView
         _placement = null;
         if (!IsLoaded || _activeSection is not { } section || DataContext is not SettingsViewModel vm) return;
         var width = GuideLayer.ActualWidth;
-        var height = Math.Min(GuideLayer.ActualHeight, _guideHost?.ViewportHeight ?? GuideLayer.ActualHeight);
+        var height = Math.Min(GuideLayer.ActualHeight, _viewport?.ActualHeight ?? GuideLayer.ActualHeight);
         if (width <= 0 || height <= 12) return;
 
         // Work in the plugin's coordinates. The host may own content before this view.
-        var viewport = _guideHost?.TranslatePoint(default, GuideLayer).Y ?? 0;
+        var viewport = _viewport?.TranslatePoint(default, GuideLayer).Y ?? 0;
         var above = vm.IsVoiceStep || vm.IsGenerationStep;
         Guide.Fit(width, height, above, vm.IsConfirmingSkip);
         Guide.Measure(new Size(width, height));
@@ -188,7 +191,13 @@ public partial class SettingsView
         _reveal = null;
         var offset = _guideHost is null ? 0 : Math.Clamp(requested, first, last);
         if (_guideHost is { } host && Math.Abs(offset - viewport) > .75)
-            host.ScrollToVerticalOffset(host.VerticalOffset + offset - viewport);
+        {
+            // A logical host may measure offsets in items rather than DIPs.
+            if (host.CanContentScroll && Math.Abs(host.ViewportHeight - height) > 1)
+                GuideLayer.BringIntoView(new Rect(0, offset, width, height));
+            else
+                host.ScrollToVerticalOffset(host.VerticalOffset + offset - viewport);
+        }
 
         var start = Math.Max(sectionY, offset + top);
         var end = Math.Max(start, Math.Min(sectionY + section.ActualHeight, offset + bottom));
