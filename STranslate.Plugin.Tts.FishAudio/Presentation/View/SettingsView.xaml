@@ -592,9 +592,13 @@
                         </StackPanel>
                     </WrapPanel>
                 </DockPanel>
-                <StackPanel x:Name="GuideActions" Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right">
-                    <Button Width="104" Margin="0,0,8,0" Content="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_Back}" Visibility="{Binding ShowGuideBack, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}" Command="{Binding GuideBackCommand}" />
-                    <Button x:Name="GuideNext" Width="104" Command="{Binding GuideNextCommand}" Style="{DynamicResource AccentButtonStyle}">
+                <UniformGrid x:Name="GuideActions" Grid.Column="1" Rows="1">
+                    <Button x:Name="GuideBack" MinWidth="104" Margin="4,0" HorizontalAlignment="Stretch"
+                            Content="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_Back}"
+                            Visibility="{Binding ShowGuideBack, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}"
+                            Command="{Binding GuideBackCommand}" />
+                    <Button x:Name="GuideNext" MinWidth="104" Margin="4,0" HorizontalAlignment="Stretch"
+                            Command="{Binding GuideNextCommand}" Style="{DynamicResource AccentButtonStyle}">
                         <TextBlock>
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock">
@@ -608,7 +612,7 @@
                             </TextBlock.Style>
                         </TextBlock>
                     </Button>
-                </StackPanel>
+                </UniformGrid>
             </Grid>
             <Border x:Name="SkipConfirmation" Visibility="{Binding IsConfirmingSkip, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}" Margin="0,8,0,0" Padding="12"
                     Background="{DynamicResource SettingsCardBackground}" BorderThickness="1" CornerRadius="8"

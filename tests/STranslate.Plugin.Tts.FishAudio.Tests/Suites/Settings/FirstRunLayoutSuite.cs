@@ -62,7 +62,7 @@ internal static class FirstRunLayoutSuite
             var y = nav.TranslatePoint(new Point(), scroll).Y;
             AssertEqual(step, vm.GuideStep, "The host view uses the expected step");
             AssertEqual(true, y >= -1 && y + nav.ActualHeight <= scroll.ActualHeight + 1, "The entire navigation must return to view");
-            AssertEqual(width == 320 ? 1 : 0, Grid.GetRow(Part("GuideActions")), "Use a second row only in narrow layouts");
+            CheckButtonBounds(view, step, width == 320);
             AssertEqual(Visibility.Collapsed, Part("FullSettings").Visibility, "Hide advanced settings throughout setup");
         }
         try
@@ -131,5 +131,38 @@ internal static class FirstRunLayoutSuite
             }
         }
         finally { source.RootVisual = null; }
+    }
+
+    private static void CheckButtonBounds(SettingsView view, int step, bool narrow)
+    {
+        var nav = (Grid)view.FindName("GuideNavigation");
+        Rect Bounds(string name)
+        {
+            var element = (FrameworkElement)view.FindName(name);
+            return new Rect(element.TranslatePoint(new Point(), nav), element.RenderSize);
+        }
+
+        var card = Bounds(step == 1 ? "AccountInfoCard" : "SelectedVoiceCard");
+        var skip = Bounds("SkipGuide");
+        var next = Bounds("GuideNext");
+        var first = step == 1 ? next : Bounds("GuideBack");
+        AssertEqual(step > 1, ((Button)view.FindName("GuideBack")).IsVisible, "The first step has a single primary action");
+        AssertEqual(true, Math.Abs(next.Right - card.Right) <= 1, "The primary action aligns with the card's right edge");
+        if (step > 1)
+        {
+            AssertEqual(true, Math.Abs(first.Width - next.Width) <= 1, "Back and the primary action have equal widths");
+            AssertEqual(true, Math.Abs(first.Top - next.Top) <= 1 && Math.Abs(next.Left - first.Right - 8) <= 1,
+                "Both actions share a row with an eight-DIP gap");
+        }
+        if (narrow)
+        {
+            AssertEqual(true, first.Top >= skip.Bottom && Math.Abs(first.Left - card.Left) <= 1,
+                "Narrow actions span the full card width in a second row");
+        }
+        else
+        {
+            AssertEqual(true, skip.Right <= first.Left + 1 && first.Top < skip.Bottom && skip.Top < first.Bottom,
+                "Wide navigation keeps Skip and the actions side by side");
+        }
     }
 }

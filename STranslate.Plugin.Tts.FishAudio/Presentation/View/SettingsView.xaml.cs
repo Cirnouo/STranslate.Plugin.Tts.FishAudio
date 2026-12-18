@@ -61,7 +61,8 @@ public partial class SettingsView : UserControl
         Grid.SetRow(GuideActions, narrow ? 1 : 0);
         Grid.SetColumn(GuideActions, narrow ? 0 : 1);
         Grid.SetColumnSpan(GuideActions, narrow ? 2 : 1);
-        GuideActions.Margin = new Thickness(0, narrow ? 8 : 0, 0, 0);
+        // Leave eight DIPs between buttons and align their outside edges with the cards.
+        GuideActions.Margin = new Thickness(-4, narrow ? 8 : 0, -4, 0);
     }
 
     private void GuideStateChanged(object? sender, PropertyChangedEventArgs e)
