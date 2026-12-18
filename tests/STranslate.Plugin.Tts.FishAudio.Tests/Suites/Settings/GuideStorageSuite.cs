@@ -10,14 +10,21 @@ internal static class GuideStorageSuite
         var fresh = new Settings();
         AssertEqual(GuideProgress.Account, fresh.Guide, "Each new service starts its own guide");
         AssertEqual("pcm", fresh.AudioFormat, "New services retain the PCM default");
-        foreach (var progress in Enum.GetValues<GuideProgress>())
+        foreach (var (stored, progress) in new[]
         {
-            fresh.Guide = progress;
-            var snapshot = SettingsStore.CaptureSnapshot(fresh);
+            (0, GuideProgress.Completed), (1, GuideProgress.Account), (2, GuideProgress.Voice),
+            (3, GuideProgress.Model), (4, GuideProgress.Skipped), (5, GuideProgress.Audio),
+            (6, GuideProgress.Prosody), (7, GuideProgress.Generation),
+        })
+        {
+            var original = Read($$"""{"SchemaVersion":3,"Guide":{{stored}},"FavoriteVoiceIds":[]}""");
+            AssertEqual(progress, original.Guide, $"Schema 3 retains the meaning of Guide={stored}");
+            AssertEqual(false, original.NeedsCanonicalSave, "Known guide values need no migration");
+            var snapshot = SettingsStore.CaptureSnapshot(original);
             var copy = Read(JsonSerializer.Serialize(snapshot));
             AssertEqual(progress, copy.Guide, "Service copies must preserve progress through snapshots and JSON");
             copy.Guide = GuideProgress.Skipped;
-            AssertEqual(progress, fresh.Guide, "A copied service owns a separate settings instance");
+            AssertEqual(progress, original.Guide, "A copied service owns a separate settings instance");
         }
 
         foreach (var schema in new[] { 0, 1, 2 })
@@ -34,6 +41,7 @@ internal static class GuideStorageSuite
             "{}", "{\"SchemaVersion\":1}", "{\"SchemaVersion\":2}", "{\"SchemaVersion\":2,\"Guide\":null}",
             "{\"SchemaVersion\":2,\"Guide\":1,\"Guide\":2}", "{\"SchemaVersion\":2,\"Guide\":99}",
             "{\"SchemaVersion\":3}", "{\"SchemaVersion\":3,\"Guide\":1,\"Guide\":2}", "{\"SchemaVersion\":3,\"Guide\":99}",
+            "{\"SchemaVersion\":3,\"Guide\":8}", "{\"SchemaVersion\":3,\"Guide\":\"5\"}", "{\"SchemaVersion\":3,\"Guide\":4,\"Guide\":5}",
         })
             AssertEqual(GuideProgress.Completed, Read(json).Guide, "Existing and unrecognized settings open the full editor");
 

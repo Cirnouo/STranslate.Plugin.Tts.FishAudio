@@ -23,6 +23,66 @@ internal static class FirstRunLayoutSuite
                 await RunOnStaThreadAsync(() => NavigateAsync(width, dark));
     }
 
+    internal static Task NarrowHostAsync() => RunOnStaThreadAsync(() =>
+    {
+        // Match the minimum TTS column and the space reserved for the host scrollbar.
+        const int width = 300;
+        using var plugin = new Main();
+        plugin.Init(CreateContext(settings: new Settings { Guide = GuideProgress.Generation }));
+        var view = (SettingsView)plugin.GetSettingUI();
+        var vm = (SettingsViewModel)view.DataContext;
+        var host = new iNKORE.UI.WPF.Modern.Controls.ScrollViewerEx
+        {
+            Width = width, Height = 460,
+            Content = new ContentControl { Content = view, Margin = new Thickness(0, 0, 20, 0) },
+        };
+        SettingsLayoutSuite.ApplyTheme(host);
+        using var source = new HwndSource(new HwndSourceParameters("Narrow TTS settings")
+        {
+            Width = width, Height = 460, WindowStyle = unchecked((int)0x80000000),
+        });
+        source.RootVisual = host;
+        void Layout() => SettingsLayoutSuite.Layout(host, width);
+        void CheckHit(FrameworkElement element)
+        {
+            var point = element.TranslatePoint(new Point(element.ActualWidth / 2, element.ActualHeight / 2), host);
+            var hit = host.InputHitTest(point) as System.Windows.Media.Visual;
+            AssertEqual(true, hit == element || hit is not null && element.IsAncestorOf(hit),
+                $"The host routes pointer input to {element.GetType().Name} at {point} after scrolling");
+        }
+        try
+        {
+            Layout();
+            var bubble = (GuideBubble)view.FindName("Guide");
+            var skip = (Button)bubble.FindName("SkipGuide");
+            AssertEqual(6, vm.GuideStep, "Resume at the last section without a credential");
+            CheckHit(skip);
+            host.ScrollToEnd();
+            Layout();
+            var section = (Panel)view.FindName("GenerationSection");
+            var last = (iNKORE.UI.WPF.Modern.Controls.SettingsCard)section.Children[^1];
+            CheckHit((FrameworkElement)last.Content);
+            CheckHit((Button)bubble.FindName("GuideNext"));
+            skip.Focus();
+            vm.RequestSkipCommand.Execute(null);
+            Layout();
+            var stay = (Button)bubble.FindName("ContinueGuide");
+            AssertEqual(true, stay.IsKeyboardFocused, "Keyboard confirmation defaults to keeping the guide");
+            CheckHit(stay);
+            vm.CancelSkipCommand.Execute(null);
+            Layout();
+            AssertEqual(true, skip.IsKeyboardFocused, "Cancel restores the skip action");
+            vm.RequestSkipCommand.Execute(null);
+            Layout();
+            vm.ConfirmSkipCommand.Execute(null);
+            Layout();
+            AssertEqual(true, vm.IsFullEditor && !bubble.IsVisible && ((FrameworkElement)view.FindName("ApiKeyCard")).IsEnabled,
+                "Confirming skip removes the overlay and restores input");
+            return Task.CompletedTask;
+        }
+        finally { source.RootVisual = null; }
+    });
+
     private static async Task NavigateAsync(int width, bool dark)
     {
         using var network = OverrideNetworkAvailability(true);
@@ -35,6 +95,7 @@ internal static class FirstRunLayoutSuite
         var scroll = new ScrollViewer
         {
             Height = 240, Width = width, Content = view, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            Padding = dark ? new Thickness(0, 7, 0, 7) : default,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
         };
         SettingsLayoutSuite.ApplyTheme(scroll);
@@ -53,7 +114,10 @@ internal static class FirstRunLayoutSuite
             Width = width, Height = 240, WindowStyle = unchecked((int)0x80000000),
         });
         source.RootVisual = scroll;
-        FrameworkElement Part(string name) => (FrameworkElement)view.FindName(name);
+        var bubble = (GuideBubble)view.FindName("Guide");
+        FrameworkElement Part(string name) => (FrameworkElement)(view.FindName(name) ?? bubble.FindName(name));
+        string[] sections = ["Account", "Voice", "Model", "Audio", "Prosody", "Generation", "Misc"];
+        string Label(string name) => (string)scroll.FindResource("STranslate_Plugin_Tts_FishAudio_Guide_" + name);
         void InvokeButton(string name)
         {
             var button = (Button)Part(name);
@@ -67,98 +131,166 @@ internal static class FirstRunLayoutSuite
             Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);
             scroll.UpdateLayout();
         }
-        void CheckTop(int step)
+        Rect Bounds(FrameworkElement element) => new(element.TranslatePoint(default, scroll), element.RenderSize);
+        void CheckStep(int step)
         {
             Layout();
-            var nav = Part("GuideNavigation");
-            var y = nav.TranslatePoint(new Point(), scroll).Y;
-            AssertEqual(step, vm.GuideStep, "The host view uses the expected step");
-            AssertEqual(true, y >= -1 && y + nav.ActualHeight <= scroll.ActualHeight + 1, "The entire navigation must return to view");
-            AssertEqual(Visibility.Collapsed, Part("FullSettings").Visibility, "Hide advanced settings throughout setup");
-            AssertEqual(step == 1, Part("AccountSection").IsVisible, "Only the first step shows the account cards");
-            AssertEqual(step == 2, Part("SearchTabButton").IsVisible, "Only the second step shows the voice browser");
-            AssertEqual(step != 1, Part("SelectedVoiceCard").IsVisible, "Both voice and model steps show the selected voice");
-            AssertEqual(step == 3, Part("SynthesisModelCard").IsVisible, "Only the last step shows the model card");
-            AssertEqual(step == 3, Part("GuideVoiceAction").IsVisible, "Only the model step links to the voice browser");
-            CheckButtonBounds(view, step, width == 320);
+            var context = $"step {step}, {width}, {dark}, {Label("VoiceTitle")}";
+            AssertEqual(step, vm.GuideStep, context);
+            AssertEqual($"{step} / 6", ((TextBlock)Part("StepNumber")).Text, context);
+            AssertEqual(Label(sections[step - 1] + "Title"), ((TextBlock)Part("StepTitle")).Text, context);
+            AssertEqual(Label(step == 6 ? "Finish" : "Next"), ((TextBlock)((Button)Part("GuideNext")).Content).Text, context);
+            for (var i = 0; i < sections.Length; i++)
+            {
+                var section = Part(sections[i] + "Section");
+                AssertEqual(true, section.IsVisible, $"The editor retains {sections[i]} in {context}");
+                AssertEqual(step == i + 1, section.IsEnabled, $"Only the current section accepts input in {context}");
+            }
+
+            var outline = Bounds(Part("GuideOutline"));
+            var group = Bounds(Part(sections[step - 1] + "Section"));
+            var help = Bounds(bubble);
+            AssertEqual(true, help.Top >= -1 && help.Bottom <= scroll.ActualHeight + 1 && help.Left >= 0 && help.Right <= width,
+                $"The bubble stays in the host viewport in {context}: {help}");
+            AssertEqual(true, outline.Height > 14 && outline.Top >= -1 && outline.Bottom <= scroll.ActualHeight + 1
+                && group.Top <= outline.Top + 8 && group.Bottom >= outline.Bottom - 8,
+                $"The spotlight covers a visible slice of its section in {context}: {outline} / {group}");
+            AssertEqual(true, step is 2 or 6 ? help.Bottom < outline.Top : help.Top > outline.Bottom,
+                $"The bubble points at the section without hiding it in {context}");
+            var mask = (System.Windows.Shapes.Path)Part("GuideShade");
+            var middle = new Point(outline.Left + outline.Width / 2, outline.Top + outline.Height / 2);
+            AssertEqual(false, mask.Data.FillContains(scroll.TranslatePoint(middle, mask)), "The highlighted area passes input to real controls");
+            AssertEqual(true, mask.Data.FillContains(scroll.TranslatePoint(new Point(1, middle.Y), mask)), "The shade covers the background");
+            var instructions = (ScrollViewer)Part("Instructions");
+            if (instructions.IsVisible && instructions.ScrollableHeight > 0)
+                AssertEqual(true, instructions.Focusable && instructions.IsTabStop, "Keyboard users can scroll long instructions");
+
+            var nav = Bounds(Part("GuideNavigation"));
+            var skip = Bounds(Part("SkipGuide"));
+            var next = Bounds(Part("GuideNext"));
+            var first = step == 1 ? next : Bounds(Part("GuideBack"));
+            AssertEqual(step > 1, Part("GuideBack").IsVisible, "The first step has one action");
+            AssertEqual(true, first.Top >= skip.Bottom && Math.Abs(next.Right - nav.Right) <= 1 && next.Bottom <= help.Bottom + 1,
+                $"Actions align with the inner edge of the bubble in {context}: {nav} / {next}");
+            AssertEqual(true, width == 320 ? Math.Abs(first.Left - nav.Left) <= 1 : first.Left > nav.Left + 20,
+                $"Narrow actions span the row, wide actions align right in {context}");
+            if (step > 1)
+                AssertEqual(true, Math.Abs(first.Width - next.Width) <= 1 && Math.Abs(first.Top - next.Top) <= 1
+                    && Math.Abs(next.Left - first.Right - 8) <= 1, "Equal button widths with one eight-DIP gap");
+            if (step == 2)
+            {
+                var hints = (WrapPanel)Part("GuideVoiceHint");
+                AssertEqual(2, hints.Children.OfType<StackPanel>().Count(), "Each action icon stays in its phrase");
+                foreach (var phrase in hints.Children.OfType<StackPanel>())
+                    AssertEqual(true, phrase.ActualWidth > 0 && phrase.ActualWidth <= hints.ActualWidth + 1,
+                        $"A complete action phrase fits in {context}");
+            }
         }
         void CheckLanguages(int step)
         {
             foreach (var language in languages)
             {
                 scroll.Resources.MergedDictionaries[languageIndex] = language;
-                CheckTop(step);
-                string Label(string name) => (string)language["STranslate_Plugin_Tts_FishAudio_Guide_" + name];
-                var steps = (StackPanel)Part("GuideSteps");
-                var indicator = steps.Children.OfType<TextBlock>().Single(text => text.IsVisible);
-                AssertEqual(Label($"Step{step}"), indicator.Text, "The step indicator must follow the active locale");
-                AssertEqual(Label(step == 3 ? "Finish" : "Next"), ((TextBlock)((Button)Part("GuideNext")).Content).Text,
-                    "The primary action must follow the current step and locale");
-                if (step == 3)
-                {
-                    AssertEqual(Label("NoVoice"), ((TextBlock)Part("SelectedTitleText")).Text, "An empty guide selection must be explicit");
-                    AssertEqual(Label("SelectVoice"), ((TextBlock)((Button)Part("GuideVoiceAction")).Content).Text,
-                        "An empty model step offers voice selection");
-                }
+                CheckStep(step);
             }
         }
         try
         {
             CheckLanguages(1);
-            vm.RequestSkipCommand.Execute(null);
+            InvokeButton("SkipGuide");
             Layout();
-            AssertEqual(Visibility.Visible, Part("SkipConfirmation").Visibility, "Skipping requires confirmation");
-            vm.CancelSkipCommand.Execute(null);
-            Layout();
+            AssertEqual(true, Part("SkipConfirmation").IsVisible && !Part("GuideNavigation").IsVisible,
+                "Skipping requires confirmation in place of the normal navigation");
+            AssertEqual(false, Part("ApiKeyInput").IsEnabled, "The modal also prevents keyboard edits to the active card");
+            InvokeButton("ContinueGuide");
+            CheckStep(1);
+            InvokeButton("Fold");
+            CheckStep(1);
+            AssertEqual(false, Part("Instructions").IsVisible, "Folding hides only the hints");
             InvokeButton("GuideNext");
             CheckLanguages(2);
+            AssertEqual(true, Part("Instructions").IsVisible, "A new step opens expanded");
             InvokeButton("GuideNext");
             CheckLanguages(3);
+            AssertEqual(false, Part("PickedVoice").IsVisible, "The model bubble omits an empty voice");
             AssertEqual(0, http.GetCallCount, "Unconfigured navigation must not fetch credit or voices");
-            InvokeButton("GuideVoiceAction");
-            CheckTop(2);
             InvokeButton("GuideBack");
-            CheckTop(1);
+            CheckStep(2);
+            InvokeButton("GuideBack");
+            CheckStep(1);
             vm.ApiKey = AppliedKey;
             await vm.RefreshCreditCommand.ExecuteAsync(null);
             vm.GuideNextCommand.Execute(null);
-            CheckTop(2);
-            var hints = (WrapPanel)Part("GuideVoiceHint");
-            AssertEqual(2, hints.Children.OfType<StackPanel>().Count(), "Each action icon stays in its phrase");
-            foreach (var phrase in hints.Children.OfType<StackPanel>())
-                AssertEqual(true, phrase.ActualWidth > 0 && phrase.ActualWidth <= hints.ActualWidth, "A complete phrase fits the viewport");
+            CheckStep(2);
             var voice = new VoiceSearchItem { Id = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", Title = "Voice" };
             vm.SearchResults = [voice];
             vm.HasSearched = true;
             Layout();
+            var startOffset = scroll.VerticalOffset;
             scroll.ScrollToEnd();
-            Layout();
-            AssertEqual(true, scroll.VerticalOffset > 0, "The fixture scrolls the host, not an inner plugin viewport");
+            CheckStep(2);
+            AssertEqual(true, scroll.VerticalOffset > startOffset, "Long results scroll in the host");
             vm.SelectVoiceCommand.Execute(voice);
-            CheckTop(2);
-            vm.GuideNextCommand.Execute(null);
-            CheckTop(3);
-            AssertEqual(voice.Title, ((TextBlock)Part("SelectedTitleText")).Text, "The model step retains the applied voice");
-            AssertEqual((string)languages[^1]["STranslate_Plugin_Tts_FishAudio_Guide_Change"],
-                ((TextBlock)((Button)Part("GuideVoiceAction")).Content).Text, "The applied voice can be changed");
+            CheckStep(2);
+            AssertEqual(true, Bounds(Part("VoiceSection")).Top >= Bounds(bubble).Bottom, "Applying a voice reveals the start of the group");
+            InvokeButton("GuideNext");
+            CheckStep(3);
+            AssertEqual(voice.Title, ((TextBlock)Part("SelectedTitleText")).Text, "The editor retains the applied voice");
+            AssertEqual(Label("Change"), ((Button)Part("GuideVoiceAction")).Content, "The bubble can return to voice selection");
             vm.SelectedModel = FishAudioModelPolicy.S3ProModel;
             Layout();
             AssertEqual(true, ((TextBlock)Part("FreeModelNotice")).Text.Contains("2026", StringComparison.Ordinal),
                 "The promotion date remains present for a paid model");
-            scroll.ScrollToEnd();
-            Layout();
             InvokeButton("GuideVoiceAction");
-            CheckTop(2);
-            vm.GuideNextCommand.Execute(null);
-            CheckTop(3);
+            CheckStep(2);
             vm.ClearVoiceCommand.Execute(null);
-            CheckTop(3);
-            AssertEqual((string)languages[^1]["STranslate_Plugin_Tts_FishAudio_Guide_NoVoice"],
-                ((TextBlock)Part("SelectedTitleText")).Text, "Clearing the selected voice restores the guide prompt");
+            InvokeButton("GuideNext");
+            CheckStep(3);
+            AssertEqual(false, Part("GuideVoiceAction").IsVisible, "Removing a voice also removes the change action");
+            InvokeButton("GuideNext");
+            CheckLanguages(4);
+            AssertEqual(Label("PcmHint"), ((TextBlock)Part("AudioHint")).Text, "The default format has a PCM hint");
+            vm.AudioFormat = "mp3";
+            CheckStep(4);
+            AssertEqual(Label("Mp3Hint"), ((TextBlock)Part("AudioHint")).Text, "Changing format explains the bitrate");
+            AssertEqual(true, Part("Mp3BitrateSelector").IsVisible, "The real bitrate control expands inside the spotlight");
+            vm.AudioFormat = "pcm";
+            InvokeButton("GuideNext");
+            CheckLanguages(5);
+            AssertEqual(string.Empty, ((System.Windows.Documents.Run)bubble.FindName("LoudnessHint")).Text, "S3 has no loudness switch");
+            InvokeButton("GuideNext");
+            CheckLanguages(6);
+            AssertEqual(Label("AutoSamplingHint"), ((System.Windows.Documents.Run)bubble.FindName("SamplingHint")).Text,
+                "S3 explains automatic sampling");
+            scroll.Height = 604;
+            CheckStep(6);
+            scroll.Content = null;
+            Layout();
+            scroll.Content = view;
+            CheckStep(6);
+            scroll.ScrollToEnd();
+            CheckStep(6);
+            AssertEqual(true, Bounds(Part("GenerationSection")).Bottom <= scroll.ActualHeight, "Even the last control can be reached");
+            for (var step = 5; step >= 3; --step)
+            {
+                InvokeButton("GuideBack");
+                CheckStep(step);
+            }
+            vm.SelectedAvailableModel = FishAudioModelPolicy.S2ProModel;
+            for (var step = 4; step <= 6; ++step)
+            {
+                InvokeButton("GuideNext");
+                CheckStep(step);
+                if (step == 5)
+                    AssertEqual(Label("LoudnessHint"), ((System.Windows.Documents.Run)bubble.FindName("LoudnessHint")).Text,
+                        "S2 explains loudness normalization");
+            }
+            AssertEqual(Label("SamplingHint"), ((System.Windows.Documents.Run)bubble.FindName("SamplingHint")).Text,
+                "S2 explains editable sampling");
             InvokeButton("GuideNext");
             Layout();
-            AssertEqual(Visibility.Collapsed, Part("GuideHeader").Visibility, "Completion closes the guide");
-            AssertEqual(Visibility.Visible, Part("FullSettings").Visibility, "Completion opens the formal editor");
+            AssertEqual(Visibility.Collapsed, Part("GuideLayer").Visibility, "Completion closes the guide");
+            AssertEqual(true, sections.All(key => Part(key + "Section").IsEnabled), "Completion re-enables all editor groups");
             AssertEqual((string)languages[^1]["STranslate_Plugin_Tts_FishAudio_RandomVoice"],
                 ((TextBlock)Part("SelectedTitleText")).Text, "The full editor retains the random voice label");
             if (width == 320 && !dark)
@@ -180,38 +312,5 @@ internal static class FirstRunLayoutSuite
             }
         }
         finally { source.RootVisual = null; }
-    }
-
-    private static void CheckButtonBounds(SettingsView view, int step, bool narrow)
-    {
-        var nav = (Grid)view.FindName("GuideNavigation");
-        Rect Bounds(string name)
-        {
-            var element = (FrameworkElement)view.FindName(name);
-            return new Rect(element.TranslatePoint(new Point(), nav), element.RenderSize);
-        }
-
-        var card = Bounds(step == 1 ? "AccountInfoCard" : "SelectedVoiceCard");
-        var skip = Bounds("SkipGuide");
-        var next = Bounds("GuideNext");
-        var first = step == 1 ? next : Bounds("GuideBack");
-        AssertEqual(step > 1, ((Button)view.FindName("GuideBack")).IsVisible, "The first step has a single primary action");
-        AssertEqual(true, Math.Abs(next.Right - card.Right) <= 1, "The primary action aligns with the card's right edge");
-        if (step > 1)
-        {
-            AssertEqual(true, Math.Abs(first.Width - next.Width) <= 1, "Back and the primary action have equal widths");
-            AssertEqual(true, Math.Abs(first.Top - next.Top) <= 1 && Math.Abs(next.Left - first.Right - 8) <= 1,
-                "Both actions share a row with an eight-DIP gap");
-        }
-        if (narrow)
-        {
-            AssertEqual(true, first.Top >= skip.Bottom && Math.Abs(first.Left - card.Left) <= 1,
-                "Narrow actions span the full card width in a second row");
-        }
-        else
-        {
-            AssertEqual(true, skip.Right <= first.Left + 1 && first.Top < skip.Bottom && skip.Top < first.Bottom,
-                "Wide navigation keeps Skip and the actions side by side");
-        }
     }
 }

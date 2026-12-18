@@ -16,7 +16,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_NotLoaded">Баланс не запрошен</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_GetApiKey">Получить API Key</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validate">Проверить</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Description">Проверить подключение к API и настройки</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Description">Проверяет ключ API и обновляет баланс, если ключ действителен</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Success">Успешно</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Failed">Ошибка проверки. Проверьте API Key и подключение.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Error">Ошибка</sys:String>
@@ -142,23 +142,33 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Close">Закрыть</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Voice_CreatedAt">Дата создания</sys:String>
     <!-- First setup -->
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Title">Настройка</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Step1">Шаг 1 из 3</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Step2">Шаг 2 из 3</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Step3">Шаг 3 из 3</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountTitle">Подключение аккаунта</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceTitle">Выбор голоса</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_ModelTitle">Выбор модели синтеза</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AudioTitle">Вывод звука</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_ProsodyTitle">Настройка просодии</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_GenerationTitle">Параметры генерации</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Skip">Пропустить</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Back">Назад</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Next">Далее</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Finish">Готово</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountHint">Зарегистрируйтесь и получите API Key. Вставьте ключ и нажмите «Проверить». Это можно сделать позже.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Expand">Показать подсказку</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Collapse">Скрыть подсказку</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Site">Сайт Fish Audio</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceApply">Примените голос.</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceListen">Нажмите на аватар для пробы.</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceLike">Добавьте в избранное.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountHint">Зарегистрируйтесь и получите ключ API. Вставьте его и нажмите «Проверить». Если ключ действителен, вы увидите баланс.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceListen">Найдите голос. Нажмите на аватар, чтобы послушать.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceApply">Применить голос.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceLike">Отметить «Нравится».</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Change">Сменить</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_SelectVoice">Выбрать голос</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_NoVoice">Голос не выбран</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Recommend">Для начала рекомендуем бесплатную модель s3-pro-free.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Recommend">Для начала рекомендуем бесплатную модель s3-pro-free. Прежде чем выбрать другую модель, проверьте официальные цены и лимиты.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_ModelHint">Прежде чем выбрать модель синтеза, проверьте официальные цены и лимиты.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_PcmHint">По умолчанию используется PCM без сжатия. При медленном соединении выберите MP3, чтобы сократить объём трафика.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Mp3Hint">MP3 экономит трафик. Чем выше битрейт, тем больше деталей обычно сохраняется. При медленном соединении попробуйте снизить битрейт.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_ProsodyHint">1,00 — обычная скорость, 0,80 — медленнее. При 0,00 громкость не меняется. Сдвиньте ползунок вправо, чтобы увеличить её.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_LoudnessHint" xml:space="preserve"> Включите нормализацию громкости, чтобы сгладить перепады.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AutoSamplingHint">Эта модель сама регулирует выразительность и разнообразие.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_SamplingHint">Выразительность и разнообразие влияют на изменчивость интонации.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_GenerationHint" xml:space="preserve"> Режим задержки позволяет выбрать баланс скорости и качества звука. Нормализация текста помогает читать числа и единицы измерения, а учёт контекста сглаживает переходы в длинном тексте.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_SkipTitle">Пропустить настройку?</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_SkipMessage">Введённые параметры сохранятся. В следующий раз вы сразу увидите все настройки.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Stay">Продолжить</sys:String>

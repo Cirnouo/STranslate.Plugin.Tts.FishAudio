@@ -11,6 +11,11 @@ internal static class FirstRunGuideSuite
 {
     private const string Voice = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
     private const string SaveFailed = "STranslate_Plugin_Tts_FishAudio_Guide_SaveFailed";
+    private static readonly GuideProgress[] Pages =
+    [
+        GuideProgress.Account, GuideProgress.Voice, GuideProgress.Model,
+        GuideProgress.Audio, GuideProgress.Prosody, GuideProgress.Generation,
+    ];
 
     internal static async Task StepConditionsAsync()
     {
@@ -26,6 +31,8 @@ internal static class FirstRunGuideSuite
         await plugin.PendingStartupTask.WaitAsync(RegressionExecution.Timeout);
         var vm = plugin.GetOrCreateSettingsViewModel();
         AssertEqual(1, vm.GuideStep, "A new service starts at account setup");
+        AssertEqual(6, vm.GuideStepCount, "The guide covers all six settings sections");
+        AssertEqual(false, vm.GuideBackCommand.CanExecute(null), "The first step has no predecessor");
         vm.ApiKey = AppliedKey;
         await vm.RefreshCreditCommand.ExecuteAsync(null);
         AssertEqual(true, vm.IsApiKeyVerified, "The optional check accepts zero balance");
@@ -42,12 +49,12 @@ internal static class FirstRunGuideSuite
         vm.SelectVoiceCommand.Execute(voice);
         AssertEqual(2, vm.GuideStep, "Applying a voice stays on the voice step");
         vm.GuideNextCommand.Execute(null);
-        AssertEqual(true, vm.IsModelStep && vm.RecommendFreeModel, "The last step recommends the available free model");
+        AssertEqual(true, vm.IsModelStep && vm.RecommendFreeModel, "The model step recommends the available free model");
         vm.SelectedAvailableModel = FishAudioModelPolicy.S3ProModel;
         vm.ClearVoiceCommand.Execute(null);
         AssertEqual("", settings.VoiceId, "Clearing removes the saved selection");
         AssertEqual(3, vm.GuideStep, "Clearing a voice never redirects to the browser");
-        AssertEqual(true, vm.GuideNextCommand.CanExecute(null), "Finish remains available after clearing");
+        AssertEqual(true, vm.GuideNextCommand.CanExecute(null), "Next remains available after clearing");
         vm.GuideBackCommand.Execute(null);
         AssertEqual(2, vm.GuideStep, "Back returns to voice selection");
         vm.SelectVoiceCommand.Execute(voice);
@@ -56,8 +63,21 @@ internal static class FirstRunGuideSuite
         var proxy = (ContextProxy)context;
         proxy.OnSave = () => throw new IOException("simulated write failure");
         vm.GuideNextCommand.Execute(null);
-        AssertEqual(3, vm.GuideStep, "Failed completion keeps the guide open");
-        AssertEqual(GuideProgress.Model, settings.Guide, "Failed completion leaves the stored step intact");
+        AssertEqual(3, vm.GuideStep, "Failed navigation keeps the model step open");
+        AssertEqual(GuideProgress.Model, settings.Guide, "Failed navigation leaves the stored step intact");
+        AssertEqual(SaveFailed, snackbar.LastError, "A rejected move explains the save failure");
+        proxy.OnSave = null;
+        snackbar.Clear();
+        vm.GuideNextCommand.Execute(null);
+        AssertEqual(true, vm.IsAudioStep && !vm.RecommendFreeModel, "Retry opens output without the model hint");
+        vm.GuideNextCommand.Execute(null);
+        AssertEqual(true, vm.IsProsodyStep, "Prosody follows output");
+        vm.GuideNextCommand.Execute(null);
+        AssertEqual(true, vm.IsGenerationStep && vm.IsLastStep, "Only generation offers Finish");
+        proxy.OnSave = () => throw new IOException("simulated write failure");
+        vm.GuideNextCommand.Execute(null);
+        AssertEqual(6, vm.GuideStep, "Failed completion keeps the guide open");
+        AssertEqual(GuideProgress.Generation, settings.Guide, "Failed completion leaves the stored step intact");
         AssertEqual(SaveFailed, snackbar.LastError, "A rejected finish explains the save failure");
         proxy.OnSave = null;
         vm.GuideNextCommand.Execute(null);
@@ -83,16 +103,30 @@ internal static class FirstRunGuideSuite
         using var plugin = new Main(null, streamingSessionFactory: () => session);
         plugin.Init(CreateContext(snackbar, settings, service));
         var vm = plugin.GetOrCreateSettingsViewModel();
-        foreach (var target in new[] { 2, 3, 2, 1, 2, 3 })
+        foreach (var target in new[] { 2, 3, 4, 5, 6, 5, 4, 3, 2, 1, 2, 3 })
         {
             var command = target > vm.GuideStep ? vm.GuideNextCommand : vm.GuideBackCommand;
             AssertEqual(true, command.CanExecute(null), "Empty credentials and selection allow navigation");
             command.Execute(null);
             AssertEqual(target, vm.GuideStep, "Each click moves exactly one page");
-            AssertEqual((GuideProgress)target, settings.Guide, "The service saves each destination");
+            AssertEqual(Pages[target - 1], settings.Guide, "The service saves each destination");
+            AssertEqual(target == 6, vm.IsLastStep, "The primary action finishes only on the sixth step");
+            AssertEqual(target > 1, vm.ShowGuideBack, "Back is visible after the first step");
         }
 
         vm.SelectedAvailableModel = FishAudioModelPolicy.S2ProModel;
+        vm.GuideNextCommand.Execute(null);
+        vm.AudioFormat = "mp3";
+        vm.Mp3Bitrate = 128;
+        AssertEqual(GuideProgress.Audio, settings.Guide, "Choosing MP3 stays on output");
+        vm.GuideNextCommand.Execute(null);
+        vm.Speed = 1.37;
+        vm.Volume = -2.75;
+        AssertEqual(GuideProgress.Prosody, settings.Guide, "Editing prosody preserves progress");
+        vm.GuideNextCommand.Execute(null);
+        vm.Temperature = 0.43;
+        vm.TopP = 0.82;
+        AssertEqual(GuideProgress.Generation, settings.Guide, "Sampling changes do not complete setup");
         AssertEqual(true, vm.GuideNextCommand.CanExecute(null), "An incomplete service can finish");
         vm.GuideNextCommand.Execute(null);
         AssertEqual(true, vm.IsFullEditor && !vm.IsConfirmingSkip, "One click opens the editor without confirmation");
@@ -106,7 +140,14 @@ internal static class FirstRunGuideSuite
         var reopened = JsonSerializer.Deserialize<Settings>(JsonSerializer.Serialize(settings))!;
         plugin.Init(CreateContext(snackbar, reopened, service));
         await plugin.PendingStartupTask.WaitAsync(RegressionExecution.Timeout);
-        AssertEqual(true, plugin.GetOrCreateSettingsViewModel().IsFullEditor, "Incomplete setup stays completed after reopening");
+        var editor = plugin.GetOrCreateSettingsViewModel();
+        AssertEqual(true, editor.IsFullEditor, "Incomplete setup stays completed after reopening");
+        AssertEqual("mp3", editor.AudioFormat, "Output edited during setup reopens in the editor");
+        AssertEqual(128, editor.Mp3Bitrate, "Keep the selected MP3 bitrate");
+        AssertEqual(1.37, editor.Speed, "Keep the edited speed");
+        AssertEqual(-2.75, editor.Volume, "Keep the edited gain");
+        AssertEqual(0.43, editor.Temperature, "Keep the edited temperature");
+        AssertEqual(0.82, editor.TopP, "Keep the edited top_p");
         await plugin.PlayAudioAsync("formal preflight");
         AssertEqual("STranslate_Plugin_Tts_FishAudio_ApiKey_Empty", snackbar.LastError, "Formal reading still requires an API Key");
         AssertEqual(0, session.Calls, "A missing key stops formal synthesis before session creation");
@@ -122,15 +163,19 @@ internal static class FirstRunGuideSuite
         var session = new StreamingSessionDouble();
         using var plugin = new Main(null, streamingSessionFactory: () => session);
         plugin.Init(CreateContext(settings: settings));
-        foreach (var target in new[] { GuideProgress.Voice, GuideProgress.Model })
+        for (var target = 2; target <= Pages.Length; target++)
         {
-            plugin.GetOrCreateSettingsViewModel().GuideNextCommand.Execute(null);
-            AssertEqual(target, settings.Guide, "Navigation saves the last step before closing");
+            var previous = plugin.GetOrCreateSettingsViewModel();
+            previous.GuideNextCommand.Execute(null);
+            AssertEqual(Pages[target - 1], settings.Guide, "Navigation saves the last step before closing");
             settings = JsonSerializer.Deserialize<Settings>(JsonSerializer.Serialize(settings))!;
             plugin.Init(CreateContext(settings: settings));
             await plugin.PendingStartupTask.WaitAsync(RegressionExecution.Timeout);
             var vm = plugin.GetOrCreateSettingsViewModel();
-            AssertEqual((int)target, vm.GuideStep, "Reopen the exact saved page without a key or voice");
+            previous.GuideBackCommand.Execute(null);
+            AssertEqual(target, previous.GuideStep, "A retired view cannot move its old service");
+            AssertEqual(target, vm.GuideStep, "Reopen the exact saved page without a key or voice");
+            AssertEqual(Pages[target - 1], settings.Guide, "Reopening does not rewrite progress");
             AssertEqual("mp3", settings.AudioFormat, "Keep the existing format");
             AssertEqual(128, settings.Mp3Bitrate, "Keep the existing bitrate");
             AssertEqual(1.25, settings.Speed, "Keep the existing speed");
@@ -232,30 +277,43 @@ internal static class FirstRunGuideSuite
         await plugin.PendingStartupTask.WaitAsync(RegressionExecution.Timeout);
         var vm = plugin.GetOrCreateSettingsViewModel();
         vm.ApiKey = AppliedKey;
+        for (var step = 1; step < 4; step++)
+            vm.GuideNextCommand.Execute(null);
+        vm.AudioFormat = "mp3";
         vm.ConfirmSkipCommand.Execute(null);
         AssertEqual(true, vm.IsGuiding, "Skipping needs a second action");
         vm.RequestSkipCommand.Execute(null);
         AssertEqual(true, vm.IsConfirmingSkip, "Skip opens confirmation");
         AssertEqual(false, vm.GuideNextCommand.CanExecute(null), "Pending confirmation suspends ordinary navigation");
+        AssertEqual(false, vm.GuideBackCommand.CanExecute(null), "Pending confirmation suspends Back");
         vm.GuideNextCommand.Execute(null);
-        AssertEqual(GuideProgress.Account, settings.Guide, "Requesting Skip cannot save or advance");
+        vm.GuideBackCommand.Execute(null);
+        AssertEqual(GuideProgress.Audio, settings.Guide, "Requesting Skip cannot save or navigate");
         vm.CancelSkipCommand.Execute(null);
-        AssertEqual(false, vm.IsConfirmingSkip, "Cancel stays in setup");
+        AssertEqual(true, !vm.IsConfirmingSkip && vm.IsAudioStep && vm.GuideBackCommand.CanExecute(null),
+            "Cancel restores navigation at the same step");
         var proxy = (ContextProxy)(object)context;
         proxy.OnSave = () => throw new IOException("simulated save failure");
         vm.RequestSkipCommand.Execute(null);
         vm.ConfirmSkipCommand.Execute(null);
-        AssertEqual(GuideProgress.Account, settings.Guide, "Failed storage keeps the old progress");
+        AssertEqual(GuideProgress.Audio, settings.Guide, "Failed storage keeps the old progress");
         AssertEqual(true, vm.IsConfirmingSkip, "A failed skip still offers confirmation and retry");
-        AssertEqual(1, vm.GuideStep, "A failed write must not hide setup");
+        AssertEqual(4, vm.GuideStep, "A failed write must not hide setup");
         AssertEqual(SaveFailed, snackbar.LastError, "Explain the failed save");
         proxy.OnSave = null;
         vm.ConfirmSkipCommand.Execute(null);
         AssertEqual(GuideProgress.Skipped, settings.Guide, "Confirmed skip persists");
         AssertEqual(AppliedKey, settings.ApiKey, "Skip keeps edits");
+        AssertEqual("mp3", settings.AudioFormat, "Skipping from output keeps the chosen format");
         AssertEqual(true, vm.IsFullEditor, "Skip opens settings");
 
-        foreach (var existing in new[] { settings, JsonSerializer.Deserialize<Settings>("{}")!, new Settings { Guide = GuideProgress.Completed } })
+        foreach (var existing in new[]
+        {
+            JsonSerializer.Deserialize<Settings>(JsonSerializer.Serialize(settings))!,
+            JsonSerializer.Deserialize<Settings>("{}")!,
+            JsonSerializer.Deserialize<Settings>("""{"SchemaVersion":3,"Guide":4,"FavoriteVoiceIds":[]}""")!,
+            new Settings { Guide = GuideProgress.Completed },
+        })
         {
             using var other = new Main();
             other.Init(CreateContext(settings: existing));
@@ -331,7 +389,12 @@ internal static class FirstRunGuideSuite
             Id = Voice, Title = "Preview", SampleAudioUrl = "https://platform.r2.fish.audio/audio/pending.mp3",
         };
         vm.SearchResults = [voice];
-        foreach (var unload in new[] { true, false })
+        foreach (var leave in new Action[]
+        {
+            vm.LeaveGuidePage,
+            () => vm.RequestSkipCommand.Execute(null),
+            () => vm.GuideBackCommand.Execute(null),
+        })
         {
             var response = new TaskCompletionSource<Stream>(TaskCreationOptions.RunContinuationsAsynchronously);
             CancellationToken captured = default;
@@ -345,8 +408,7 @@ internal static class FirstRunGuideSuite
             {
                 AssertEqual(Voice, vm.PreparingPreviewVoiceId, "Preparing the preview on the voice step");
                 using var callback = captured.Register(static () => throw new InvalidOperationException("Preview cancellation"));
-                if (unload) vm.LeaveGuidePage();
-                else vm.GuideBackCommand.Execute(null);
+                leave();
                 AssertEqual(true, captured.IsCancellationRequested, "Leaving retires pending voice requests");
                 AssertEqual(null, vm.PreparingPreviewVoiceId, "Leaving removes pending preview state");
             }
@@ -356,6 +418,8 @@ internal static class FirstRunGuideSuite
                 await preview.WaitAsync(RegressionExecution.Timeout);
             }
             AssertEqual(0, player.PlayCallCount, "A late sample cannot start local playback");
+            if (vm.IsConfirmingSkip)
+                vm.CancelSkipCommand.Execute(null);
         }
 
         vm.GuideNextCommand.Execute(null);
@@ -369,6 +433,16 @@ internal static class FirstRunGuideSuite
         AssertEqual(1, player.StopCallCount, "Leaving Voice stops accepted audio");
         AssertEqual(1, player.DisposeCallCount, "Leaving releases the player once");
         AssertEqual(false, player.LastOpenedStream!.CanRead, "Leaving releases the sample buffer");
+
+        vm.GuideBackCommand.Execute(null);
+        player = new TestPreviewAudioPlayer();
+        await vm.ToggleSearchItemPreviewCommand.ExecuteAsync(voice);
+        AssertEqual(Voice, vm.PreviewingVoiceId, "Returning to Voice can play another sample");
+        vm.RequestSkipCommand.Execute(null);
+        AssertEqual(true, vm.IsConfirmingSkip && vm.PreviewingVoiceId is null, "Skip silences playback before confirmation");
+        AssertEqual(1, player.StopCallCount, "Opening confirmation stops the active sample once");
+        vm.CancelSkipCommand.Execute(null);
+        AssertEqual(1, player.PlayCallCount, "Canceling Skip does not restart playback");
         AssertEqual(0, session.Calls, "Avatar samples never synthesize");
     }
 
@@ -390,6 +464,8 @@ internal static class FirstRunGuideSuite
         plugin.Init(CreateContext(settings: settings, httpService: service));
         await plugin.PendingStartupTask.WaitAsync(RegressionExecution.Timeout);
         var vm = plugin.GetOrCreateSettingsViewModel();
+        AssertEqual(true, vm.IsVoiceStep && vm.IsSearchMode, "Restoring Voice opens Search, even with saved Likes");
+        AssertEqual(0, http.GetCallCount, "Restoring Voice does not auto-fetch other tabs");
         vm.SwitchToFavoritesCommand.Execute(null);
         var pending = vm.PendingFavoriteMetadataTask;
         try
@@ -420,6 +496,32 @@ internal static class FirstRunGuideSuite
             await vm.PendingFavoriteMetadataTask.WaitAsync(RegressionExecution.Timeout);
             AssertEqual("Current", vm.FavoriteResults.Single().Title, "Fresh metadata reaches the resumed card");
             AssertEqual(false, vm.FavoriteResults.Single().IsLoadingMetadata, "The accepted result clears the spinner");
+
+            // A different account must resolve the same liked ID in its own scope.
+            vm.GuideBackCommand.Execute(null);
+            vm.ApiKey = AppliedKey;
+            var interrupted = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+            http.GetAsyncHandler = (_, _, _) => interrupted.Task;
+            vm.GuideNextCommand.Execute(null);
+            var interruptedLoad = vm.PendingFavoriteMetadataTask;
+            try
+            {
+                for (var step = 2; step < 6; step++)
+                    vm.GuideNextCommand.Execute(null);
+                AssertEqual(true, vm.IsGenerationStep && !vm.ShowVoiceBrowser, "Likes remain inactive through generation");
+                AssertEqual(3, http.GetCallCount, "Only revisiting Voice starts a lookup with the new key");
+            }
+            finally
+            {
+                interrupted.SetResult(JsonSerializer.Serialize(new { _id = Voice, title = "Interrupted" }));
+                await interruptedLoad.WaitAsync(RegressionExecution.Timeout);
+            }
+            http.GetAsyncHandler = (_, _, _) => Task.FromResult(JsonSerializer.Serialize(new { _id = Voice, title = "Editor" }));
+            vm.GuideNextCommand.Execute(null);
+            await vm.PendingFavoriteMetadataTask.WaitAsync(RegressionExecution.Timeout);
+            AssertEqual(true, vm.IsFullEditor && vm.IsFavoritesMode, "Finish restores the active Likes tab");
+            AssertEqual(4, http.GetCallCount, "The editor resumes the interrupted Likes lookup exactly once");
+            AssertEqual("Editor", vm.FavoriteResults.Single().Title, "Only the current editor lookup can update the card");
             AssertEqual("", settings.VoiceId, "Loading likes never applies a voice");
             AssertEqual(0, session.Calls, "Loading likes and switching steps never synthesize");
         }
@@ -462,8 +564,8 @@ internal static class FirstRunGuideSuite
             vm.GuideBackCommand.Execute(null);
             AssertEqual(2, vm.GuideStep, "Host playback does not lock navigation");
             vm.LeaveGuidePage();
-            vm.GuideNextCommand.Execute(null);
-            vm.GuideNextCommand.Execute(null);
+            for (var step = 2; step <= 6; step++)
+                vm.GuideNextCommand.Execute(null);
             AssertEqual(true, vm.IsFullEditor, "The guide can finish during host playback");
             AssertEqual(false, reading.IsCompleted, "Navigation leaves the host session running");
         }

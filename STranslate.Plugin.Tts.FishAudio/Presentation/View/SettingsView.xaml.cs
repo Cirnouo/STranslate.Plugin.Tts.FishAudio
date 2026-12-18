@@ -1,5 +1,3 @@
-using System.ComponentModel;
-using System.Windows.Threading;
 using System.Diagnostics;
 using System.Windows.Documents;
 using System.Windows.Navigation;
@@ -22,65 +20,7 @@ public partial class SettingsView : UserControl
     {
         InitializeComponent();
         PreviewMouseDown += OnPreviewMouseDown;
-        DataContextChanged += (_, e) =>
-        {
-            if (e.OldValue is ViewModel.SettingsViewModel old)
-            {
-                PropertyChangedEventManager.RemoveHandler(old, GuideStateChanged, string.Empty);
-                old.LeaveGuidePage();
-            }
-            if (e.NewValue is ViewModel.SettingsViewModel current)
-                PropertyChangedEventManager.AddHandler(current, GuideStateChanged, string.Empty);
-        };
-        Unloaded += (_, _) =>
-        {
-            if (DataContext is ViewModel.SettingsViewModel { IsGuiding: true } vm)
-                vm.LeaveGuidePage();
-        };
-        PreviewKeyDown += (_, e) =>
-        {
-            if (e.Key == Key.Escape && DataContext is ViewModel.SettingsViewModel { IsConfirmingSkip: true } vm)
-            {
-                vm.CancelSkipCommand.Execute(null);
-                e.Handled = true;
-            }
-        };
-    }
-
-    private void GuideNavigation_SizeChanged(object sender, SizeChangedEventArgs e)
-    {
-        var narrow = e.NewSize.Width < 520;
-        Grid.SetColumnSpan(GuideHeading, narrow ? 2 : 1);
-        Grid.SetRow(GuideActions, narrow ? 1 : 0);
-        Grid.SetColumn(GuideActions, narrow ? 0 : 1);
-        Grid.SetColumnSpan(GuideActions, narrow ? 2 : 1);
-        // Leave eight DIPs between buttons and align their outside edges with the cards.
-        GuideActions.Margin = new Thickness(-4, narrow ? 8 : 0, -4, 0);
-    }
-
-    private void GuideStateChanged(object? sender, PropertyChangedEventArgs e)
-    {
-        if (sender is not ViewModel.SettingsViewModel vm) return;
-        var changedStep = e.PropertyName == nameof(vm.GuideStep);
-        var applied = e.PropertyName == nameof(vm.VoiceId) && vm.IsVoiceStep && vm.VoiceId.Length > 0;
-        var confirming = e.PropertyName == nameof(vm.IsConfirmingSkip);
-        if (!changedStep && !applied && !confirming) return;
-
-        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
-        {
-            if (!IsLoaded || !ReferenceEquals(DataContext, vm)) return;
-            if (vm.IsFullEditor)
-            {
-                AccountSection.BringIntoView();
-                return;
-            }
-            if (confirming)
-            {
-                if (vm.IsConfirmingSkip) ContinueGuide.Focus();
-                else SkipGuide.Focus();
-            }
-            GuideHeader.BringIntoView();
-        }));
+        InitializeGuideLayer();
     }
 
     private void SettingsCard_Initialized(object sender, EventArgs e) =>

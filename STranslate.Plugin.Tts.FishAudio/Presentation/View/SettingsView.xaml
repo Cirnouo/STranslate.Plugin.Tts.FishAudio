@@ -568,305 +568,163 @@
         </DataTemplate>
     </UserControl.Resources>
 
-    <ikw:SimpleStackPanel Spacing="12">
+    <Grid>
+        <ikw:SimpleStackPanel x:Name="SettingsContent" Spacing="12">
+            <!-- ════════ 账户 ════════ -->
 
-        <StackPanel x:Name="GuideHeader" Visibility="{Binding IsGuiding, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}">
-            <Grid x:Name="GuideNavigation" SizeChanged="GuideNavigation_SizeChanged">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                </Grid.RowDefinitions>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <DockPanel x:Name="GuideHeading">
-                    <Button x:Name="SkipGuide" DockPanel.Dock="Right" VerticalAlignment="Center"
-                            BorderThickness="0" Background="Transparent" Command="{Binding RequestSkipCommand}" Content="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_Skip}" />
-                    <WrapPanel VerticalAlignment="Center">
-                        <TextBlock FontSize="16" FontWeight="SemiBold" Margin="0,0,12,0" Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_Title}" />
-                        <StackPanel x:Name="GuideSteps" VerticalAlignment="Center" TextElement.Foreground="{DynamicResource TextFillColorSecondaryBrush}">
-                            <TextBlock Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_Step1}" Visibility="{Binding IsAccountStep, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}" />
-                            <TextBlock Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_Step2}" Visibility="{Binding IsVoiceStep, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}" />
-                            <TextBlock Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_Step3}" Visibility="{Binding IsModelStep, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}" />
+            <ikw:SimpleStackPanel x:Name="AccountSection" Spacing="12">
+                <TextBlock
+                    Margin="0,4,0,0"
+                    FontSize="14"
+                    FontWeight="SemiBold"
+                    Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Group_Account}" />
+
+                <ui:SettingsCard x:Name="AccountInfoCard" Initialized="SettingsCard_Initialized" Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_AccountInfo}">
+                    <ui:SettingsCard.Description>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit_NotLoaded}" VerticalAlignment="Center">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding UserCredit}" Value="">
+                                                <Setter Property="Visibility" Value="Visible" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                            <TextBlock Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit}" VerticalAlignment="Center"
+                                       Visibility="{Binding UserCredit, Converter={StaticResource StringToVisibilityConverter}, FallbackValue=Collapsed}" />
+                            <TextBlock Margin="4,0,0,0" Text="{Binding UserCredit}" VerticalAlignment="Center"
+                                       Visibility="{Binding UserCredit, Converter={StaticResource StringToVisibilityConverter}, FallbackValue=Collapsed}" />
+                            <TextBlock Text=" $" VerticalAlignment="Center"
+                                       Visibility="{Binding UserCredit, Converter={StaticResource StringToVisibilityConverter}, FallbackValue=Collapsed}" />
                         </StackPanel>
-                    </WrapPanel>
-                </DockPanel>
-                <UniformGrid x:Name="GuideActions" Grid.Column="1" Rows="1">
-                    <Button x:Name="GuideBack" MinWidth="104" Margin="4,0" HorizontalAlignment="Stretch"
-                            Content="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_Back}"
-                            Visibility="{Binding ShowGuideBack, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}"
-                            Command="{Binding GuideBackCommand}" />
-                    <Button x:Name="GuideNext" MinWidth="104" Margin="4,0" HorizontalAlignment="Stretch"
-                            Command="{Binding GuideNextCommand}" Style="{DynamicResource AccentButtonStyle}">
-                        <TextBlock>
-                            <TextBlock.Style>
-                                <Style TargetType="TextBlock">
-                                    <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_Next}" />
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding IsModelStep}" Value="True">
-                                            <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_Finish}" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </TextBlock.Style>
-                        </TextBlock>
-                    </Button>
-                </UniformGrid>
-            </Grid>
-            <Border x:Name="SkipConfirmation" Visibility="{Binding IsConfirmingSkip, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}" Margin="0,8,0,0" Padding="12"
-                    Background="{DynamicResource SettingsCardBackground}" BorderThickness="1" CornerRadius="8"
-                    BorderBrush="{DynamicResource SettingsCardBorderBrush}">
-                <StackPanel KeyboardNavigation.TabNavigation="Cycle">
-                    <TextBlock FontWeight="SemiBold" Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_SkipTitle}" />
-                    <TextBlock TextWrapping="Wrap" Margin="0,4,0,8" Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_SkipMessage}" />
-                    <WrapPanel HorizontalAlignment="Right">
-                        <Button x:Name="ContinueGuide" Margin="0,0,8,0" Command="{Binding CancelSkipCommand}"
-                                Style="{DynamicResource AccentButtonStyle}" Content="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_Stay}" />
-                        <Button Command="{Binding ConfirmSkipCommand}" Content="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_Confirm}" />
-                    </WrapPanel>
-                </StackPanel>
-            </Border>
-            <WrapPanel Margin="0,8,0,0" Visibility="{Binding IsAccountStep, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}">
-                <ui:HyperlinkButton Content="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_Site}" NavigateUri="https://fish.audio/" Margin="0,0,6,0" />
-                <TextBlock TextWrapping="Wrap" VerticalAlignment="Center" Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_AccountHint}" />
-            </WrapPanel>
-            <WrapPanel x:Name="GuideVoiceHint" Margin="0,8,0,0" Visibility="{Binding IsVoiceStep, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}">
-                <StackPanel Orientation="Horizontal" Margin="0,0,6,0">
-                    <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Checkmark_16_Regular}" FontSize="16" Margin="0,0,4,0" />
-                    <TextBlock Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_VoiceApply}" />
-                </StackPanel>
-                <TextBlock Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_VoiceListen}" Margin="0,0,6,0" />
-                <StackPanel Orientation="Horizontal">
-                    <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Heart_16_Regular}" FontSize="16" Margin="0,0,4,0" />
-                    <TextBlock Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_VoiceLike}" />
-                </StackPanel>
-            </WrapPanel>
-        </StackPanel>
+                    </ui:SettingsCard.Description>
+                    <ui:SettingsCard.HeaderIcon>
+                        <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Person_24_Regular}" />
+                    </ui:SettingsCard.HeaderIcon>
+                </ui:SettingsCard>
 
-        <!-- ════════ 账户 ════════ -->
+                <view:ApiKeySettingsCard x:Name="ApiKeyCard" Initialized="SettingsCard_Initialized" Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_ApiKey}">
+                    <view:ApiKeySettingsCard.Description>
+                        <ui:HyperlinkButton
+                            Content="{DynamicResource STranslate_Plugin_Tts_FishAudio_GetApiKey}"
+                            NavigateUri="https://fish.audio/app/api-keys" />
+                    </view:ApiKeySettingsCard.Description>
+                    <view:ApiKeySettingsCard.HeaderIcon>
+                        <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Key_24_Regular}" />
+                    </view:ApiKeySettingsCard.HeaderIcon>
+                    <Grid>
+                        <PasswordBox x:Name="ApiKeyInput" helpers:TextBoxHelper.IsDeleteButtonVisible="False" helpers:PasswordBoxHelper.PasswordRevealMode="Hidden"
+                            IsEnabled="{Binding IsApiKeyInputEnabled}"
+                            MinWidth="230" Padding="10,4,68,4"
+                            plugin:PasswordBoxAssistant.Attach="True"
+                            plugin:PasswordBoxAssistant.Password="{Binding ApiKey, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                            ui:ControlHelper.PlaceholderText="{DynamicResource STranslate_Plugin_Tts_FishAudio_ApiKey_Placeholder}" />
+                        <Button x:Name="ApiKeyClearButton" Style="{StaticResource InputClearButtonStyle}"
+                                Visibility="{Binding ApiKey, Converter={StaticResource StringToVisibilityConverter}}"
+                                Command="{Binding ClearApiKeyCommand}" Click="InputClearButton_Click" Tag="{Binding ElementName=ApiKeyInput}">
+                            <TextBlock Text="&#xE711;" FontFamily="Segoe MDL2 Assets" FontSize="14" />
+                        </Button>
+                        <Button x:Name="ApiKeyPasteButton" HorizontalAlignment="Right" VerticalAlignment="Center" Width="28" Height="28" Margin="0,0,4,0" Padding="6"
+                                Background="Transparent" BorderThickness="0"
+                                Command="{Binding PasteApiKeyCommand}"
+                                ToolTip="{DynamicResource STranslate_Plugin_Tts_FishAudio_Paste}"
+                                AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Paste}">
+                            <TextBlock Text="&#xE77F;" FontFamily="Segoe MDL2 Assets" FontSize="14" />
+                        </Button>
+                    </Grid>
+                </view:ApiKeySettingsCard>
 
-        <ikw:SimpleStackPanel x:Name="AccountSection" Spacing="12" Visibility="{Binding ShowAccount, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}">
-            <TextBlock
-                Margin="0,4,0,0"
-                FontSize="14"
-                FontWeight="SemiBold"
-                Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Group_Account}" />
+                <ui:SettingsCard x:Name="ValidationCard" Initialized="SettingsCard_Initialized"
+                                 Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_Validate}">
+                    <ui:SettingsCard.HeaderIcon>
+                        <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.CheckmarkCircle_24_Regular}" />
+                    </ui:SettingsCard.HeaderIcon>
+                    <ui:SettingsCard.Description>
+                        <StackPanel>
+                            <TextBlock TextWrapping="Wrap" Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Validation_Description}" />
+                            <WrapPanel Margin="0,2,0,0">
+                                <Button x:Name="ValidateButton" Style="{DynamicResource AccentButtonStyle}"
+                                        Command="{Binding RefreshCreditCommand}" Margin="0,6,8,0" MinWidth="68" Padding="8,4"
+                                        AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Validate}">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Play_16_Regular}" FontSize="16" />
+                                        <TextBlock Margin="6,0,0,0" FontSize="14" Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Validate}" />
+                                    </StackPanel>
+                                </Button>
+                                <Border x:Name="ValidationSuccess" Margin="0,6,0,0" Padding="6,4" MinHeight="32" CornerRadius="4"
+                                        Background="{DynamicResource ControlFillColorSecondaryBrush}"
+                                        Visibility="{Binding ShowValidationSuccess, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}">
+                                    <TextBlock VerticalAlignment="Center" FontSize="12" AutomationProperties.LiveSetting="Polite"
+                                               Foreground="{DynamicResource SystemFillColorSuccessBrush}"
+                                               Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Validation_Success}" />
+                                </Border>
+                                <Border Margin="0,6,0,0" Padding="6,4" MinHeight="32" CornerRadius="4"
+                                        Background="{DynamicResource ControlFillColorSecondaryBrush}"
+                                        Visibility="{Binding HasValidationError, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}">
+                                    <TextBlock VerticalAlignment="Center" Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                                               Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Validation_Error}" />
+                                </Border>
+                            </WrapPanel>
+                        </StackPanel>
+                    </ui:SettingsCard.Description>
+                </ui:SettingsCard>
+            </ikw:SimpleStackPanel>
 
-            <ui:SettingsCard x:Name="AccountInfoCard" Initialized="SettingsCard_Initialized" Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_AccountInfo}">
-                <ui:SettingsCard.Description>
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <TextBlock Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit_NotLoaded}" VerticalAlignment="Center">
-                            <TextBlock.Style>
-                                <Style TargetType="TextBlock">
+            <!-- ════════ 声音 ════════ -->
+
+            <ikw:SimpleStackPanel x:Name="VoiceSection" Spacing="12">
+                <TextBlock Margin="0,8,0,0" FontSize="14" FontWeight="SemiBold"
+                           Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Group_Voice}" />
+
+                <!-- 展示区：已选声音 -->
+                <Border x:Name="SelectedVoiceCard" Style="{StaticResource VoiceCardSurfaceStyle}"
+                    BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                    BorderThickness="1"
+                    CornerRadius="8"
+                    Padding="12">
+                    <DockPanel>
+                        <Grid DockPanel.Dock="Left" Width="56" Height="56" Margin="0,4,12,0" VerticalAlignment="Top">
+                            <Grid.Style>
+                                <Style TargetType="Grid">
                                     <Setter Property="Visibility" Value="Collapsed" />
                                     <Style.Triggers>
-                                        <DataTrigger Binding="{Binding UserCredit}" Value="">
-                                            <Setter Property="Visibility" Value="Visible" />
-                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding CachedVoiceCoverUrl, Converter={StaticResource StringToVisibilityConverter}}" Value="Visible"><Setter Property="Visibility" Value="Visible" /></DataTrigger>
+                                        <DataTrigger Binding="{Binding CachedVoiceHasPreviewSample}" Value="True"><Setter Property="Visibility" Value="Visible" /></DataTrigger>
+                                        <DataTrigger Binding="{Binding IsDisplayVoicePreviewActive}" Value="True"><Setter Property="Visibility" Value="Visible" /></DataTrigger>
                                     </Style.Triggers>
                                 </Style>
-                            </TextBlock.Style>
-                        </TextBlock>
-                        <TextBlock Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit}" VerticalAlignment="Center"
-                                   Visibility="{Binding UserCredit, Converter={StaticResource StringToVisibilityConverter}, FallbackValue=Collapsed}" />
-                        <TextBlock Margin="4,0,0,0" Text="{Binding UserCredit}" VerticalAlignment="Center"
-                                   Visibility="{Binding UserCredit, Converter={StaticResource StringToVisibilityConverter}, FallbackValue=Collapsed}" />
-                        <TextBlock Text=" $" VerticalAlignment="Center"
-                                   Visibility="{Binding UserCredit, Converter={StaticResource StringToVisibilityConverter}, FallbackValue=Collapsed}" />
-                    </StackPanel>
-                </ui:SettingsCard.Description>
-                <ui:SettingsCard.HeaderIcon>
-                    <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Person_24_Regular}" />
-                </ui:SettingsCard.HeaderIcon>
-            </ui:SettingsCard>
-
-            <view:ApiKeySettingsCard x:Name="ApiKeyCard" Initialized="SettingsCard_Initialized" Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_ApiKey}">
-                <view:ApiKeySettingsCard.Description>
-                    <ui:HyperlinkButton
-                        Content="{DynamicResource STranslate_Plugin_Tts_FishAudio_GetApiKey}"
-                        NavigateUri="https://fish.audio/app/api-keys" />
-                </view:ApiKeySettingsCard.Description>
-                <view:ApiKeySettingsCard.HeaderIcon>
-                    <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Key_24_Regular}" />
-                </view:ApiKeySettingsCard.HeaderIcon>
-                <Grid>
-                    <PasswordBox x:Name="ApiKeyInput" helpers:TextBoxHelper.IsDeleteButtonVisible="False" helpers:PasswordBoxHelper.PasswordRevealMode="Hidden"
-                        IsEnabled="{Binding IsApiKeyInputEnabled}"
-                        MinWidth="230" Padding="10,4,68,4"
-                        plugin:PasswordBoxAssistant.Attach="True"
-                        plugin:PasswordBoxAssistant.Password="{Binding ApiKey, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                        ui:ControlHelper.PlaceholderText="{DynamicResource STranslate_Plugin_Tts_FishAudio_ApiKey_Placeholder}" />
-                    <Button x:Name="ApiKeyClearButton" Style="{StaticResource InputClearButtonStyle}"
-                            Visibility="{Binding ApiKey, Converter={StaticResource StringToVisibilityConverter}}"
-                            Command="{Binding ClearApiKeyCommand}" Click="InputClearButton_Click" Tag="{Binding ElementName=ApiKeyInput}">
-                        <TextBlock Text="&#xE711;" FontFamily="Segoe MDL2 Assets" FontSize="14" />
-                    </Button>
-                    <Button x:Name="ApiKeyPasteButton" HorizontalAlignment="Right" VerticalAlignment="Center" Width="28" Height="28" Margin="0,0,4,0" Padding="6"
-                            Background="Transparent" BorderThickness="0"
-                            Command="{Binding PasteApiKeyCommand}"
-                            ToolTip="{DynamicResource STranslate_Plugin_Tts_FishAudio_Paste}"
-                            AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Paste}">
-                        <TextBlock Text="&#xE77F;" FontFamily="Segoe MDL2 Assets" FontSize="14" />
-                    </Button>
-                </Grid>
-            </view:ApiKeySettingsCard>
-
-            <ui:SettingsCard x:Name="ValidationCard" Initialized="SettingsCard_Initialized"
-                             Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_Validate}">
-                <ui:SettingsCard.HeaderIcon>
-                    <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.CheckmarkCircle_24_Regular}" />
-                </ui:SettingsCard.HeaderIcon>
-                <ui:SettingsCard.Description>
-                    <StackPanel>
-                        <TextBlock TextWrapping="Wrap" Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Validation_Description}" />
-                        <WrapPanel Margin="0,2,0,0">
-                            <Button x:Name="ValidateButton" Style="{DynamicResource AccentButtonStyle}"
-                                    Command="{Binding RefreshCreditCommand}" Margin="0,6,8,0" MinWidth="68" Padding="8,4"
-                                    AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Validate}">
-                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Play_16_Regular}" FontSize="16" />
-                                    <TextBlock Margin="6,0,0,0" FontSize="14" Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Validate}" />
-                                </StackPanel>
-                            </Button>
-                            <Border x:Name="ValidationSuccess" Margin="0,6,0,0" Padding="6,4" MinHeight="32" CornerRadius="4"
-                                    Background="{DynamicResource ControlFillColorSecondaryBrush}"
-                                    Visibility="{Binding ShowValidationSuccess, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}">
-                                <TextBlock VerticalAlignment="Center" FontSize="12" AutomationProperties.LiveSetting="Polite"
-                                           Foreground="{DynamicResource SystemFillColorSuccessBrush}"
-                                           Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Validation_Success}" />
-                            </Border>
-                            <Border Margin="0,6,0,0" Padding="6,4" MinHeight="32" CornerRadius="4"
-                                    Background="{DynamicResource ControlFillColorSecondaryBrush}"
-                                    Visibility="{Binding HasValidationError, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}">
-                                <TextBlock VerticalAlignment="Center" Foreground="{DynamicResource SystemFillColorCriticalBrush}"
-                                           Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Validation_Error}" />
-                            </Border>
-                        </WrapPanel>
-                    </StackPanel>
-                </ui:SettingsCard.Description>
-            </ui:SettingsCard>
-        </ikw:SimpleStackPanel>
-
-        <!-- ════════ 声音 ════════ -->
-
-        <DockPanel Margin="0,8,0,0" Visibility="{Binding ShowVoice, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}">
-            <Button x:Name="GuideVoiceAction" DockPanel.Dock="Right" Background="Transparent" BorderThickness="0" Padding="6,2"
-                    Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" Command="{Binding GuideBackCommand}"
-                    Visibility="{Binding IsModelStep, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}">
-                <TextBlock>
-                    <TextBlock.Style>
-                        <Style TargetType="TextBlock">
-                            <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_Change}" />
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding CachedVoiceId}" Value="{x:Null}">
-                                    <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_SelectVoice}" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </TextBlock.Style>
-                </TextBlock>
-            </Button>
-            <TextBlock FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"
-                       Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Group_Voice}" />
-        </DockPanel>
-
-        <!-- 展示区：已选声音 -->
-        <Border x:Name="SelectedVoiceCard" Visibility="{Binding ShowVoice, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}" Style="{StaticResource VoiceCardSurfaceStyle}"
-            BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
-            BorderThickness="1"
-            CornerRadius="8"
-            Padding="12">
-            <DockPanel>
-                <Grid DockPanel.Dock="Left" Width="56" Height="56" Margin="0,4,12,0" VerticalAlignment="Top">
-                    <Grid.Style>
-                        <Style TargetType="Grid">
-                            <Setter Property="Visibility" Value="Collapsed" />
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding CachedVoiceCoverUrl, Converter={StaticResource StringToVisibilityConverter}}" Value="Visible"><Setter Property="Visibility" Value="Visible" /></DataTrigger>
-                                <DataTrigger Binding="{Binding CachedVoiceHasPreviewSample}" Value="True"><Setter Property="Visibility" Value="Visible" /></DataTrigger>
-                                <DataTrigger Binding="{Binding IsDisplayVoicePreviewActive}" Value="True"><Setter Property="Visibility" Value="Visible" /></DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </Grid.Style>
-                    <Ellipse Width="56" Height="56"
-                             Visibility="{Binding CachedVoiceCoverUrl, Converter={StaticResource StringToVisibilityConverter}}">
-                        <Ellipse.Fill>
-                            <ImageBrush ImageSource="{Binding CachedVoiceCoverUrl, Converter={StaticResource CoverImageSourceConverter}}" Stretch="UniformToFill" />
-                        </Ellipse.Fill>
-                    </Ellipse>
-                    <Grid Width="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=Grid}}"
-                          Height="{Binding ActualHeight, RelativeSource={RelativeSource AncestorType=Grid}}" UseLayoutRounding="False"
-                          Tag="{Binding IsMouseOver, ElementName=SelectedVoiceCard}">
-                        <Grid.Style>
-                            <Style TargetType="Grid">
-                                <Setter Property="Opacity" Value="0" />
-                                <Setter Property="Visibility" Value="{Binding CachedVoiceHasPreviewSample, Converter={StaticResource BtvConverter}}" />
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="True"><Setter Property="Opacity" Value="1" /></DataTrigger>
-                                    <DataTrigger Binding="{Binding IsDisplayVoicePreviewActive}" Value="True">
-                                        <Setter Property="Opacity" Value="1" />
-                                        <Setter Property="Visibility" Value="Visible" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Grid.Style>
-                        <Ellipse Fill="{StaticResource AvatarPreviewBackplateBrush}" Opacity="0.4" IsHitTestVisible="False" />
-                        <Ellipse x:Name="DisplayRestBorder" StrokeThickness="1"
-                                 Stroke="{DynamicResource ControlStrokeColorDefaultBrush}" Fill="Transparent">
-                            <Ellipse.Style>
-                                <Style TargetType="Ellipse">
-                                    <Setter Property="Visibility" Value="Visible" />
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding IsDisplayVoicePreviewActive}" Value="True">
-                                            <Setter Property="Visibility" Value="Collapsed" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </Ellipse.Style>
-                        </Ellipse>
-                        <Ellipse x:Name="DisplayTrack" StrokeThickness="1.5"
-                                 Stroke="{DynamicResource ControlStrokeColorDefaultBrush}" Fill="Transparent"
-                                 Visibility="{Binding IsDisplayVoicePreviewing, Converter={StaticResource BtvConverter}}" />
-                        <Ellipse Style="{StaticResource AvatarProgressRingStyle}"
-                                 StrokeThickness="1.5" Stroke="{StaticResource AvatarPreviewForegroundBrush}" Fill="Transparent"
-                                 StrokeDashCap="Round"
-                                 RenderTransformOrigin="0.5,0.5"
-                                 Visibility="{Binding IsDisplayVoicePreviewing, Converter={StaticResource BtvConverter}}">
-                            <Ellipse.RenderTransform>
-                                <RotateTransform Angle="-90"/>
-                            </Ellipse.RenderTransform>
-                        </Ellipse>
-                        <Grid Style="{StaticResource PreviewPreparingSpinner}" Tag="{Binding IsDisplayVoicePreparing}"
-                              IsHitTestVisible="False" RenderTransformOrigin="0.5,0.5">
-                            <Grid.RenderTransform><RotateTransform /></Grid.RenderTransform>
-                            <Ellipse Style="{StaticResource AvatarPreparingRingStyle}"
-                                     Stroke="{StaticResource AvatarPreviewForegroundBrush}" StrokeThickness="1.5" Fill="Transparent" StrokeDashCap="Round" />
-                        </Grid>
-                        <Button Background="Transparent" BorderThickness="0" Padding="0"
-                                Width="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=Grid}}"
-                                Height="{Binding ActualHeight, RelativeSource={RelativeSource AncestorType=Grid}}"
-                                Command="{Binding ToggleDisplayPreviewCommand}">
-                            <Button.Style>
-                                <Style TargetType="Button" BasedOn="{StaticResource AvatarPreviewButtonStyle}">
-                                    <Setter Property="ToolTip" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_PlaySample}" />
-                                    <Setter Property="AutomationProperties.Name" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_PlaySample}" />
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding IsDisplayVoicePreviewing}" Value="True">
-                                            <Setter Property="ToolTip" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Preview_Stop}" />
-                                            <Setter Property="AutomationProperties.Name" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Preview_Stop}" />
-                                        </DataTrigger>
-                                        <DataTrigger Binding="{Binding IsDisplayVoicePreparing}" Value="True">
-                                            <Setter Property="ToolTip" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Preview_CancelLoading}" />
-                                            <Setter Property="AutomationProperties.Name" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Preview_CancelLoading}" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </Button.Style>
-                            <Grid>
-                                <Path>
-                                    <Path.Style>
-                                        <Style TargetType="Path" BasedOn="{StaticResource AvatarPreviewPlayStyle}">
+                            </Grid.Style>
+                            <Ellipse Width="56" Height="56"
+                                     Visibility="{Binding CachedVoiceCoverUrl, Converter={StaticResource StringToVisibilityConverter}}">
+                                <Ellipse.Fill>
+                                    <ImageBrush ImageSource="{Binding CachedVoiceCoverUrl, Converter={StaticResource CoverImageSourceConverter}}" Stretch="UniformToFill" />
+                                </Ellipse.Fill>
+                            </Ellipse>
+                            <Grid Width="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=Grid}}"
+                                  Height="{Binding ActualHeight, RelativeSource={RelativeSource AncestorType=Grid}}" UseLayoutRounding="False"
+                                  Tag="{Binding IsMouseOver, ElementName=SelectedVoiceCard}">
+                                <Grid.Style>
+                                    <Style TargetType="Grid">
+                                        <Setter Property="Opacity" Value="0" />
+                                        <Setter Property="Visibility" Value="{Binding CachedVoiceHasPreviewSample, Converter={StaticResource BtvConverter}}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="True"><Setter Property="Opacity" Value="1" /></DataTrigger>
+                                            <DataTrigger Binding="{Binding IsDisplayVoicePreviewActive}" Value="True">
+                                                <Setter Property="Opacity" Value="1" />
+                                                <Setter Property="Visibility" Value="Visible" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Grid.Style>
+                                <Ellipse Fill="{StaticResource AvatarPreviewBackplateBrush}" Opacity="0.4" IsHitTestVisible="False" />
+                                <Ellipse x:Name="DisplayRestBorder" StrokeThickness="1"
+                                         Stroke="{DynamicResource ControlStrokeColorDefaultBrush}" Fill="Transparent">
+                                    <Ellipse.Style>
+                                        <Style TargetType="Ellipse">
                                             <Setter Property="Visibility" Value="Visible" />
                                             <Style.Triggers>
                                                 <DataTrigger Binding="{Binding IsDisplayVoicePreviewActive}" Value="True">
@@ -874,42 +732,327 @@
                                                 </DataTrigger>
                                             </Style.Triggers>
                                         </Style>
-                                    </Path.Style>
-                                </Path>
-                                <Border Width="10" Height="10" CornerRadius="1" Background="{StaticResource AvatarPreviewForegroundBrush}"
-                                        HorizontalAlignment="Center" VerticalAlignment="Center"
-                                        Visibility="{Binding IsDisplayVoicePreviewActive, Converter={StaticResource BtvConverter}}" />
+                                    </Ellipse.Style>
+                                </Ellipse>
+                                <Ellipse x:Name="DisplayTrack" StrokeThickness="1.5"
+                                         Stroke="{DynamicResource ControlStrokeColorDefaultBrush}" Fill="Transparent"
+                                         Visibility="{Binding IsDisplayVoicePreviewing, Converter={StaticResource BtvConverter}}" />
+                                <Ellipse Style="{StaticResource AvatarProgressRingStyle}"
+                                         StrokeThickness="1.5" Stroke="{StaticResource AvatarPreviewForegroundBrush}" Fill="Transparent"
+                                         StrokeDashCap="Round"
+                                         RenderTransformOrigin="0.5,0.5"
+                                         Visibility="{Binding IsDisplayVoicePreviewing, Converter={StaticResource BtvConverter}}">
+                                    <Ellipse.RenderTransform>
+                                        <RotateTransform Angle="-90"/>
+                                    </Ellipse.RenderTransform>
+                                </Ellipse>
+                                <Grid Style="{StaticResource PreviewPreparingSpinner}" Tag="{Binding IsDisplayVoicePreparing}"
+                                      IsHitTestVisible="False" RenderTransformOrigin="0.5,0.5">
+                                    <Grid.RenderTransform><RotateTransform /></Grid.RenderTransform>
+                                    <Ellipse Style="{StaticResource AvatarPreparingRingStyle}"
+                                             Stroke="{StaticResource AvatarPreviewForegroundBrush}" StrokeThickness="1.5" Fill="Transparent" StrokeDashCap="Round" />
+                                </Grid>
+                                <Button Background="Transparent" BorderThickness="0" Padding="0"
+                                        Width="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=Grid}}"
+                                        Height="{Binding ActualHeight, RelativeSource={RelativeSource AncestorType=Grid}}"
+                                        Command="{Binding ToggleDisplayPreviewCommand}">
+                                    <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource AvatarPreviewButtonStyle}">
+                                            <Setter Property="ToolTip" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_PlaySample}" />
+                                            <Setter Property="AutomationProperties.Name" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_PlaySample}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsDisplayVoicePreviewing}" Value="True">
+                                                    <Setter Property="ToolTip" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Preview_Stop}" />
+                                                    <Setter Property="AutomationProperties.Name" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Preview_Stop}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding IsDisplayVoicePreparing}" Value="True">
+                                                    <Setter Property="ToolTip" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Preview_CancelLoading}" />
+                                                    <Setter Property="AutomationProperties.Name" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Preview_CancelLoading}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                    <Grid>
+                                        <Path>
+                                            <Path.Style>
+                                                <Style TargetType="Path" BasedOn="{StaticResource AvatarPreviewPlayStyle}">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsDisplayVoicePreviewActive}" Value="True">
+                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Path.Style>
+                                        </Path>
+                                        <Border Width="10" Height="10" CornerRadius="1" Background="{StaticResource AvatarPreviewForegroundBrush}"
+                                                HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                Visibility="{Binding IsDisplayVoicePreviewActive, Converter={StaticResource BtvConverter}}" />
+                                    </Grid>
+                                </Button>
                             </Grid>
+                        </Grid>
+                        <StackPanel VerticalAlignment="Center">
+                            <DockPanel>
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0" UseLayoutRounding="False">
+                                    <Button Width="32" Height="32" Margin="0,0,4,0" Padding="6"
+                                            Background="Transparent" BorderThickness="0"
+                                            Command="{Binding ToggleSelectedVoiceFavoriteCommand}"
+                                            Visibility="{Binding CachedVoiceId, Converter={StaticResource StringToVisibilityConverter}}">
+                                        <Button.Style>
+                                            <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                                <Setter Property="ToolTip" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Favorite_Add}" />
+                                                <Setter Property="AutomationProperties.Name" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Favorite_Add}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsSelectedVoiceFavorite}" Value="True">
+                                                        <Setter Property="ToolTip" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Favorite_Remove}" />
+                                                        <Setter Property="AutomationProperties.Name" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Favorite_Remove}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Button.Style>
+                                        <Path Width="18" Stretch="Uniform" StrokeThickness="1.5" StrokeLineJoin="Round"
+                                              Data="{StaticResource VoiceLikeHeartGeometry}">
+                                            <Path.Style>
+                                                <Style TargetType="Path">
+                                                    <Setter Property="Fill" Value="Transparent" />
+                                                    <Setter Property="Stroke" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsSelectedVoiceFavorite}" Value="True">
+                                                            <Setter Property="Fill" Value="{StaticResource VoiceLikeFilledBrush}" />
+                                                            <Setter Property="Stroke" Value="{StaticResource VoiceLikeFilledBrush}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Path.Style>
+                                        </Path>
+                                    </Button>
+                                    <Button
+                                        Style="{StaticResource BareIconButtonStyle}"
+                                        Command="{Binding ClearVoiceCommand}"
+                                        Content="&#xE711;"
+                                        ToolTip="{DynamicResource STranslate_Plugin_Tts_FishAudio_ClearVoice}"
+                                        AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_ClearVoice}"
+                                        Visibility="{Binding CachedVoiceId, Converter={StaticResource StringToVisibilityConverter}}" />
+                                </StackPanel>
+                                <view:VoiceHeaderPanel MinHeight="32" UseLayoutRounding="False" ClipToBounds="True"
+                                                      TitleText="{Binding Text, ElementName=SelectedTitleText}" AuthorText="{Binding CachedVoiceAuthor}">
+                                    <Button HorizontalAlignment="Stretch" Style="{StaticResource VoiceTitleButtonStyle}" Command="{Binding CopyVoiceIdCommand}"
+                                            CommandParameter="{Binding CachedVoiceId}">
+                                        <Button.ToolTip>
+                                            <ToolTip Content="{Binding PlacementTarget.Content.Text, RelativeSource={RelativeSource Self}}"
+                                                     ContentTemplate="{StaticResource VoiceTitleCopyToolTipTemplate}" />
+                                        </Button.ToolTip>
+                                        <TextBlock x:Name="SelectedTitleText" FontWeight="Medium" FontSize="14" TextTrimming="CharacterEllipsis"
+                                                   AutomationProperties.HelpText="{Binding Text, RelativeSource={RelativeSource Self}}">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Text" Value="{Binding CachedVoiceTitle}" />
+                                                    <Setter Property="Visibility" Value="{Binding CachedVoiceTitle, Converter={StaticResource StringToVisibilityConverter}}" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding CachedVoiceId}" Value="{x:Null}">
+                                                            <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_RandomVoice}" />
+                                                            <Setter Property="Visibility" Value="Visible" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                    </Button>
+                                    <TextBlock Text="·" Margin="6,0,6,0" FontSize="11" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                    <TextBlock Text="{Binding CachedVoiceAuthor}" FontSize="11" FontWeight="Normal" TextTrimming="CharacterEllipsis"
+                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                               ToolTip="{Binding CachedVoiceAuthor}" AutomationProperties.Name="{Binding CachedVoiceAuthor}" />
+                                </view:VoiceHeaderPanel>
+                            </DockPanel>
+                            <view:VoiceDescriptionLine Description="{Binding CachedVoiceDescription}" UseLayoutRounding="False" ClipToBounds="True">
+                                <TextBlock Style="{StaticResource VoiceDescriptionStyle}" FontSize="12"
+                                           Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                           Visibility="{Binding CachedVoiceDescription, Converter={StaticResource VoiceDescriptionVisibilityConverter}}"
+                                           AutomationProperties.Name="{Binding CachedVoiceDescription}">
+                                    <TextBlock.ToolTip>
+                                        <ToolTip Content="{Binding CachedVoiceDescription}" ContentTemplate="{StaticResource VoiceDescriptionToolTipTemplate}" />
+                                    </TextBlock.ToolTip>
+                                </TextBlock>
+                            </view:VoiceDescriptionLine>
+                            <view:VoiceLanguageTags Languages="{Binding CachedVoiceLanguages}" />
+                            <Grid Margin="0,4,0,0" Visibility="{Binding CachedVoiceId, Converter={StaticResource StringToVisibilityConverter}}">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                <TextBlock Foreground="{DynamicResource TextFillColorTertiaryBrush}" FontSize="11" TextTrimming="CharacterEllipsis" Margin="0,0,8,0">
+                                    <Run Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Popularity}" />
+                                    <Run Text="{Binding CachedVoiceTaskCount, Converter={StaticResource TaskCountConverter}, Mode=OneWay}" />
+                                </TextBlock>
+                                <TextBlock Grid.Column="1" FontSize="11" Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+                                           Text="{Binding CachedVoiceCreatedAt, Converter={StaticResource VoiceCreationDateConverter}}"
+                                           AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Voice_CreatedAt}">
+                                    <TextBlock.ToolTip>
+                                        <ToolTip DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+                                            <StackPanel>
+                                                <TextBlock Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Voice_CreatedAt}" />
+                                                <TextBlock Text="{Binding CachedVoiceCreatedAt, Converter={StaticResource VoiceCreationDateConverter}, ConverterParameter=Full}" />
+                                            </StackPanel>
+                                        </ToolTip>
+                                    </TextBlock.ToolTip>
+                                </TextBlock>
+                            </Grid>
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+
+                <!-- 选项卡栏 -->
+                <Border BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="0,0,0,1" Margin="0,4,0,0">
+                    <StackPanel Orientation="Horizontal">
+                        <Button x:Name="SearchTabButton" BorderThickness="0" Padding="8,6" Margin="0,0,2,0"
+                                Command="{Binding SwitchToSearchCommand}">
+                            <Button.Resources>
+                                <DrawingBrush x:Key="ButtonBackgroundPressed" Viewbox="0,0,1,1" ViewboxUnits="Absolute">
+                                    <DrawingBrush.Drawing>
+                                        <DrawingGroup>
+                                            <GeometryDrawing Brush="{Binding Background, ElementName=SearchTabButton}" Geometry="M0,0 H1 V1 H0 Z" />
+                                            <DrawingGroup Opacity=".16">
+                                                <GeometryDrawing Brush="{DynamicResource TextFillColorPrimaryBrush}" Geometry="M0,0 H1 V1 H0 Z" />
+                                            </DrawingGroup>
+                                        </DrawingGroup>
+                                    </DrawingBrush.Drawing>
+                                </DrawingBrush>
+                                <DrawingBrush x:Key="ButtonBackgroundPointerOver" Viewbox="0,0,1,1" ViewboxUnits="Absolute">
+                                    <DrawingBrush.Drawing>
+                                        <DrawingGroup>
+                                            <GeometryDrawing Brush="{Binding Background, ElementName=SearchTabButton}" Geometry="M0,0 H1 V1 H0 Z" />
+                                            <DrawingGroup Opacity=".08">
+                                                <GeometryDrawing Brush="{DynamicResource TextFillColorPrimaryBrush}" Geometry="M0,0 H1 V1 H0 Z" />
+                                            </DrawingGroup>
+                                        </DrawingGroup>
+                                    </DrawingBrush.Drawing>
+                                </DrawingBrush>
+                            </Button.Resources>
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                    <Setter Property="Background" Value="Transparent" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsSearchMode}" Value="True">
+                                            <Setter Property="Background" Value="{DynamicResource AccentFillColorTertiaryBrush}" />
+                                            <Setter Property="Foreground" Value="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE721;" FontFamily="Segoe MDL2 Assets" FontSize="12" Foreground="{Binding Foreground, ElementName=SearchTabLabel}"
+                                           VerticalAlignment="Center" Margin="0,0,4,0" />
+                                <TextBlock x:Name="SearchTabLabel" Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Tab_Search}"
+                                           VerticalAlignment="Center" FontSize="13">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsSearchMode}" Value="True">
+                                                    <Setter Property="Foreground" Value="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </StackPanel>
                         </Button>
-                    </Grid>
-                </Grid>
-                <StackPanel VerticalAlignment="Center">
-                    <DockPanel>
-                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0" UseLayoutRounding="False">
-                            <Button Width="32" Height="32" Margin="0,0,4,0" Padding="6"
-                                    Background="Transparent" BorderThickness="0"
-                                    Command="{Binding ToggleSelectedVoiceFavoriteCommand}"
-                                    Visibility="{Binding CachedVoiceId, Converter={StaticResource StringToVisibilityConverter}}">
-                                <Button.Style>
-                                    <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                                        <Setter Property="ToolTip" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Favorite_Add}" />
-                                        <Setter Property="AutomationProperties.Name" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Favorite_Add}" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding IsSelectedVoiceFavorite}" Value="True">
-                                                <Setter Property="ToolTip" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Favorite_Remove}" />
-                                                <Setter Property="AutomationProperties.Name" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Favorite_Remove}" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Button.Style>
-                                <Path Width="18" Stretch="Uniform" StrokeThickness="1.5" StrokeLineJoin="Round"
-                                      Data="{StaticResource VoiceLikeHeartGeometry}">
+                        <Button x:Name="ByIdTabButton" BorderThickness="0" Padding="8,6" Margin="0,0,2,0"
+                                Command="{Binding SwitchToByIdCommand}">
+                            <Button.Resources>
+                                <DrawingBrush x:Key="ButtonBackgroundPressed" Viewbox="0,0,1,1" ViewboxUnits="Absolute">
+                                    <DrawingBrush.Drawing>
+                                        <DrawingGroup>
+                                            <GeometryDrawing Brush="{Binding Background, ElementName=ByIdTabButton}" Geometry="M0,0 H1 V1 H0 Z" />
+                                            <DrawingGroup Opacity=".16">
+                                                <GeometryDrawing Brush="{DynamicResource TextFillColorPrimaryBrush}" Geometry="M0,0 H1 V1 H0 Z" />
+                                            </DrawingGroup>
+                                        </DrawingGroup>
+                                    </DrawingBrush.Drawing>
+                                </DrawingBrush>
+                                <DrawingBrush x:Key="ButtonBackgroundPointerOver" Viewbox="0,0,1,1" ViewboxUnits="Absolute">
+                                    <DrawingBrush.Drawing>
+                                        <DrawingGroup>
+                                            <GeometryDrawing Brush="{Binding Background, ElementName=ByIdTabButton}" Geometry="M0,0 H1 V1 H0 Z" />
+                                            <DrawingGroup Opacity=".08">
+                                                <GeometryDrawing Brush="{DynamicResource TextFillColorPrimaryBrush}" Geometry="M0,0 H1 V1 H0 Z" />
+                                            </DrawingGroup>
+                                        </DrawingGroup>
+                                    </DrawingBrush.Drawing>
+                                </DrawingBrush>
+                            </Button.Resources>
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                    <Setter Property="Background" Value="Transparent" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsByIdMode}" Value="True">
+                                            <Setter Property="Background" Value="{DynamicResource AccentFillColorTertiaryBrush}" />
+                                            <Setter Property="Foreground" Value="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE71B;" FontFamily="Segoe MDL2 Assets" FontSize="12" Foreground="{Binding Foreground, ElementName=ByIdTabLabel}"
+                                           VerticalAlignment="Center" Margin="0,0,4,0" />
+                                <TextBlock x:Name="ByIdTabLabel" Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Tab_ById}"
+                                           VerticalAlignment="Center" FontSize="13">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsByIdMode}" Value="True">
+                                                    <Setter Property="Foreground" Value="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="FavoritesTabButton" BorderThickness="0" Padding="8,6" Margin="0,0,2,0"
+                                Command="{Binding SwitchToFavoritesCommand}">
+                            <Button.Resources>
+                                <DrawingBrush x:Key="ButtonBackgroundPressed" Viewbox="0,0,1,1" ViewboxUnits="Absolute">
+                                    <DrawingBrush.Drawing>
+                                        <DrawingGroup>
+                                            <GeometryDrawing Brush="{Binding Background, ElementName=FavoritesTabButton}" Geometry="M0,0 H1 V1 H0 Z" />
+                                            <DrawingGroup Opacity=".16">
+                                                <GeometryDrawing Brush="{DynamicResource TextFillColorPrimaryBrush}" Geometry="M0,0 H1 V1 H0 Z" />
+                                            </DrawingGroup>
+                                        </DrawingGroup>
+                                    </DrawingBrush.Drawing>
+                                </DrawingBrush>
+                                <DrawingBrush x:Key="ButtonBackgroundPointerOver" Viewbox="0,0,1,1" ViewboxUnits="Absolute">
+                                    <DrawingBrush.Drawing>
+                                        <DrawingGroup>
+                                            <GeometryDrawing Brush="{Binding Background, ElementName=FavoritesTabButton}" Geometry="M0,0 H1 V1 H0 Z" />
+                                            <DrawingGroup Opacity=".08">
+                                                <GeometryDrawing Brush="{DynamicResource TextFillColorPrimaryBrush}" Geometry="M0,0 H1 V1 H0 Z" />
+                                            </DrawingGroup>
+                                        </DrawingGroup>
+                                    </DrawingBrush.Drawing>
+                                </DrawingBrush>
+                            </Button.Resources>
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                    <Setter Property="Background" Value="Transparent" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsFavoritesMode}" Value="True">
+                                            <Setter Property="Background" Value="{DynamicResource AccentFillColorTertiaryBrush}" />
+                                            <Setter Property="Foreground" Value="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                            <StackPanel Orientation="Horizontal">
+                                <Path Width="12" Stretch="Uniform" StrokeThickness="1" StrokeLineJoin="Round"
+                                      Data="{StaticResource VoiceLikeHeartGeometry}"
+                                      VerticalAlignment="Center" Margin="0,0,4,0">
                                     <Path.Style>
                                         <Style TargetType="Path">
                                             <Setter Property="Fill" Value="Transparent" />
-                                            <Setter Property="Stroke" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+                                            <Setter Property="Stroke" Value="{Binding Foreground, ElementName=FavoritesTabLabel}" />
                                             <Style.Triggers>
-                                                <DataTrigger Binding="{Binding IsSelectedVoiceFavorite}" Value="True">
+                                                <DataTrigger Binding="{Binding IsFavoritesMode}" Value="True">
                                                     <Setter Property="Fill" Value="{StaticResource VoiceLikeFilledBrush}" />
                                                     <Setter Property="Stroke" Value="{StaticResource VoiceLikeFilledBrush}" />
                                                 </DataTrigger>
@@ -917,839 +1060,612 @@
                                         </Style>
                                     </Path.Style>
                                 </Path>
-                            </Button>
-                            <Button
-                                Style="{StaticResource BareIconButtonStyle}"
-                                Command="{Binding ClearVoiceCommand}"
-                                Content="&#xE711;"
-                                ToolTip="{DynamicResource STranslate_Plugin_Tts_FishAudio_ClearVoice}"
-                                AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_ClearVoice}"
-                                Visibility="{Binding CachedVoiceId, Converter={StaticResource StringToVisibilityConverter}}" />
-                        </StackPanel>
-                        <view:VoiceHeaderPanel MinHeight="32" UseLayoutRounding="False" ClipToBounds="True"
-                                              TitleText="{Binding Text, ElementName=SelectedTitleText}" AuthorText="{Binding CachedVoiceAuthor}">
-                            <Button HorizontalAlignment="Stretch" Style="{StaticResource VoiceTitleButtonStyle}" Command="{Binding CopyVoiceIdCommand}"
-                                    CommandParameter="{Binding CachedVoiceId}">
-                                <Button.ToolTip>
-                                    <ToolTip Content="{Binding PlacementTarget.Content.Text, RelativeSource={RelativeSource Self}}"
-                                             ContentTemplate="{StaticResource VoiceTitleCopyToolTipTemplate}" />
-                                </Button.ToolTip>
-                                <TextBlock x:Name="SelectedTitleText" FontWeight="Medium" FontSize="14" TextTrimming="CharacterEllipsis"
-                                           AutomationProperties.HelpText="{Binding Text, RelativeSource={RelativeSource Self}}">
+                                <TextBlock x:Name="FavoritesTabLabel" Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Tab_Favorites}" VerticalAlignment="Center" FontSize="13">
                                     <TextBlock.Style>
                                         <Style TargetType="TextBlock">
-                                            <Setter Property="Text" Value="{Binding CachedVoiceTitle}" />
-                                            <Setter Property="Visibility" Value="{Binding CachedVoiceTitle, Converter={StaticResource StringToVisibilityConverter}}" />
+                                            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
                                             <Style.Triggers>
-                                                <DataTrigger Binding="{Binding CachedVoiceId}" Value="{x:Null}">
-                                                    <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_RandomVoice}" />
-                                                    <Setter Property="Visibility" Value="Visible" />
+                                                <DataTrigger Binding="{Binding IsFavoritesMode}" Value="True">
+                                                    <Setter Property="Foreground" Value="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
                                                 </DataTrigger>
-                                                <MultiDataTrigger>
-                                                    <MultiDataTrigger.Conditions>
-                                                        <Condition Binding="{Binding IsModelStep}" Value="True" />
-                                                        <Condition Binding="{Binding CachedVoiceId}" Value="{x:Null}" />
-                                                    </MultiDataTrigger.Conditions>
-                                                    <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_NoVoice}" />
-                                                </MultiDataTrigger>
                                             </Style.Triggers>
                                         </Style>
                                     </TextBlock.Style>
                                 </TextBlock>
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Border>
+
+                <Grid MinHeight="36">
+                    <!-- 搜索面板 -->
+                    <ikw:SimpleStackPanel Spacing="8"
+                        Visibility="{Binding IsSearchMode, Converter={StaticResource BtvConverter}}">
+                        <DockPanel x:Name="VoiceSearchInputRow" Height="36">
+                            <Button DockPanel.Dock="Right" Margin="8,0,0,0" Padding="6"
+                                    Background="Transparent" BorderThickness="0"
+                                    Command="{Binding SearchVoicesCommand}"
+                                    ToolTip="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search}">
+                                <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Search_24_Regular}" FontSize="16" />
                             </Button>
-                            <TextBlock Text="·" Margin="6,0,6,0" FontSize="11" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                            <TextBlock Text="{Binding CachedVoiceAuthor}" FontSize="11" FontWeight="Normal" TextTrimming="CharacterEllipsis"
-                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                       ToolTip="{Binding CachedVoiceAuthor}" AutomationProperties.Name="{Binding CachedVoiceAuthor}" />
-                        </view:VoiceHeaderPanel>
-                    </DockPanel>
-                    <view:VoiceDescriptionLine Description="{Binding CachedVoiceDescription}" UseLayoutRounding="False" ClipToBounds="True">
-                        <TextBlock Style="{StaticResource VoiceDescriptionStyle}" FontSize="12"
-                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                   Visibility="{Binding CachedVoiceDescription, Converter={StaticResource VoiceDescriptionVisibilityConverter}}"
-                                   AutomationProperties.Name="{Binding CachedVoiceDescription}">
-                            <TextBlock.ToolTip>
-                                <ToolTip Content="{Binding CachedVoiceDescription}" ContentTemplate="{StaticResource VoiceDescriptionToolTipTemplate}" />
-                            </TextBlock.ToolTip>
-                        </TextBlock>
-                    </view:VoiceDescriptionLine>
-                    <view:VoiceLanguageTags Languages="{Binding CachedVoiceLanguages}" />
-                    <Grid Margin="0,4,0,0" Visibility="{Binding CachedVoiceId, Converter={StaticResource StringToVisibilityConverter}}">
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                        <TextBlock Foreground="{DynamicResource TextFillColorTertiaryBrush}" FontSize="11" TextTrimming="CharacterEllipsis" Margin="0,0,8,0">
-                            <Run Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Popularity}" />
-                            <Run Text="{Binding CachedVoiceTaskCount, Converter={StaticResource TaskCountConverter}, Mode=OneWay}" />
-                        </TextBlock>
-                        <TextBlock Grid.Column="1" FontSize="11" Foreground="{DynamicResource TextFillColorTertiaryBrush}"
-                                   Text="{Binding CachedVoiceCreatedAt, Converter={StaticResource VoiceCreationDateConverter}}"
-                                   AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Voice_CreatedAt}">
-                            <TextBlock.ToolTip>
-                                <ToolTip DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
-                                    <StackPanel>
-                                        <TextBlock Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Voice_CreatedAt}" />
-                                        <TextBlock Text="{Binding CachedVoiceCreatedAt, Converter={StaticResource VoiceCreationDateConverter}, ConverterParameter=Full}" />
-                                    </StackPanel>
-                                </ToolTip>
-                            </TextBlock.ToolTip>
-                        </TextBlock>
-                    </Grid>
-                </StackPanel>
-            </DockPanel>
-        </Border>
-
-        <!-- 选项卡栏 -->
-        <Border Visibility="{Binding ShowVoiceBrowser, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="0,0,0,1" Margin="0,4,0,0">
-            <StackPanel Orientation="Horizontal">
-                <Button x:Name="SearchTabButton" BorderThickness="0" Padding="8,6" Margin="0,0,2,0"
-                        Command="{Binding SwitchToSearchCommand}">
-                    <Button.Resources>
-                        <DrawingBrush x:Key="ButtonBackgroundPressed" Viewbox="0,0,1,1" ViewboxUnits="Absolute">
-                            <DrawingBrush.Drawing>
-                                <DrawingGroup>
-                                    <GeometryDrawing Brush="{Binding Background, ElementName=SearchTabButton}" Geometry="M0,0 H1 V1 H0 Z" />
-                                    <DrawingGroup Opacity=".16">
-                                        <GeometryDrawing Brush="{DynamicResource TextFillColorPrimaryBrush}" Geometry="M0,0 H1 V1 H0 Z" />
-                                    </DrawingGroup>
-                                </DrawingGroup>
-                            </DrawingBrush.Drawing>
-                        </DrawingBrush>
-                        <DrawingBrush x:Key="ButtonBackgroundPointerOver" Viewbox="0,0,1,1" ViewboxUnits="Absolute">
-                            <DrawingBrush.Drawing>
-                                <DrawingGroup>
-                                    <GeometryDrawing Brush="{Binding Background, ElementName=SearchTabButton}" Geometry="M0,0 H1 V1 H0 Z" />
-                                    <DrawingGroup Opacity=".08">
-                                        <GeometryDrawing Brush="{DynamicResource TextFillColorPrimaryBrush}" Geometry="M0,0 H1 V1 H0 Z" />
-                                    </DrawingGroup>
-                                </DrawingGroup>
-                            </DrawingBrush.Drawing>
-                        </DrawingBrush>
-                    </Button.Resources>
-                    <Button.Style>
-                        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                            <Setter Property="Background" Value="Transparent" />
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding IsSearchMode}" Value="True">
-                                    <Setter Property="Background" Value="{DynamicResource AccentFillColorTertiaryBrush}" />
-                                    <Setter Property="Foreground" Value="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </Button.Style>
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="&#xE721;" FontFamily="Segoe MDL2 Assets" FontSize="12" Foreground="{Binding Foreground, ElementName=SearchTabLabel}"
-                                   VerticalAlignment="Center" Margin="0,0,4,0" />
-                        <TextBlock x:Name="SearchTabLabel" Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Tab_Search}"
-                                   VerticalAlignment="Center" FontSize="13">
-                            <TextBlock.Style>
-                                <Style TargetType="TextBlock">
-                                    <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding IsSearchMode}" Value="True">
-                                            <Setter Property="Foreground" Value="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </TextBlock.Style>
-                        </TextBlock>
-                    </StackPanel>
-                </Button>
-                <Button x:Name="ByIdTabButton" BorderThickness="0" Padding="8,6" Margin="0,0,2,0"
-                        Command="{Binding SwitchToByIdCommand}">
-                    <Button.Resources>
-                        <DrawingBrush x:Key="ButtonBackgroundPressed" Viewbox="0,0,1,1" ViewboxUnits="Absolute">
-                            <DrawingBrush.Drawing>
-                                <DrawingGroup>
-                                    <GeometryDrawing Brush="{Binding Background, ElementName=ByIdTabButton}" Geometry="M0,0 H1 V1 H0 Z" />
-                                    <DrawingGroup Opacity=".16">
-                                        <GeometryDrawing Brush="{DynamicResource TextFillColorPrimaryBrush}" Geometry="M0,0 H1 V1 H0 Z" />
-                                    </DrawingGroup>
-                                </DrawingGroup>
-                            </DrawingBrush.Drawing>
-                        </DrawingBrush>
-                        <DrawingBrush x:Key="ButtonBackgroundPointerOver" Viewbox="0,0,1,1" ViewboxUnits="Absolute">
-                            <DrawingBrush.Drawing>
-                                <DrawingGroup>
-                                    <GeometryDrawing Brush="{Binding Background, ElementName=ByIdTabButton}" Geometry="M0,0 H1 V1 H0 Z" />
-                                    <DrawingGroup Opacity=".08">
-                                        <GeometryDrawing Brush="{DynamicResource TextFillColorPrimaryBrush}" Geometry="M0,0 H1 V1 H0 Z" />
-                                    </DrawingGroup>
-                                </DrawingGroup>
-                            </DrawingBrush.Drawing>
-                        </DrawingBrush>
-                    </Button.Resources>
-                    <Button.Style>
-                        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                            <Setter Property="Background" Value="Transparent" />
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding IsByIdMode}" Value="True">
-                                    <Setter Property="Background" Value="{DynamicResource AccentFillColorTertiaryBrush}" />
-                                    <Setter Property="Foreground" Value="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </Button.Style>
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="&#xE71B;" FontFamily="Segoe MDL2 Assets" FontSize="12" Foreground="{Binding Foreground, ElementName=ByIdTabLabel}"
-                                   VerticalAlignment="Center" Margin="0,0,4,0" />
-                        <TextBlock x:Name="ByIdTabLabel" Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Tab_ById}"
-                                   VerticalAlignment="Center" FontSize="13">
-                            <TextBlock.Style>
-                                <Style TargetType="TextBlock">
-                                    <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding IsByIdMode}" Value="True">
-                                            <Setter Property="Foreground" Value="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </TextBlock.Style>
-                        </TextBlock>
-                    </StackPanel>
-                </Button>
-                <Button x:Name="FavoritesTabButton" BorderThickness="0" Padding="8,6" Margin="0,0,2,0"
-                        Command="{Binding SwitchToFavoritesCommand}">
-                    <Button.Resources>
-                        <DrawingBrush x:Key="ButtonBackgroundPressed" Viewbox="0,0,1,1" ViewboxUnits="Absolute">
-                            <DrawingBrush.Drawing>
-                                <DrawingGroup>
-                                    <GeometryDrawing Brush="{Binding Background, ElementName=FavoritesTabButton}" Geometry="M0,0 H1 V1 H0 Z" />
-                                    <DrawingGroup Opacity=".16">
-                                        <GeometryDrawing Brush="{DynamicResource TextFillColorPrimaryBrush}" Geometry="M0,0 H1 V1 H0 Z" />
-                                    </DrawingGroup>
-                                </DrawingGroup>
-                            </DrawingBrush.Drawing>
-                        </DrawingBrush>
-                        <DrawingBrush x:Key="ButtonBackgroundPointerOver" Viewbox="0,0,1,1" ViewboxUnits="Absolute">
-                            <DrawingBrush.Drawing>
-                                <DrawingGroup>
-                                    <GeometryDrawing Brush="{Binding Background, ElementName=FavoritesTabButton}" Geometry="M0,0 H1 V1 H0 Z" />
-                                    <DrawingGroup Opacity=".08">
-                                        <GeometryDrawing Brush="{DynamicResource TextFillColorPrimaryBrush}" Geometry="M0,0 H1 V1 H0 Z" />
-                                    </DrawingGroup>
-                                </DrawingGroup>
-                            </DrawingBrush.Drawing>
-                        </DrawingBrush>
-                    </Button.Resources>
-                    <Button.Style>
-                        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                            <Setter Property="Background" Value="Transparent" />
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding IsFavoritesMode}" Value="True">
-                                    <Setter Property="Background" Value="{DynamicResource AccentFillColorTertiaryBrush}" />
-                                    <Setter Property="Foreground" Value="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </Button.Style>
-                    <StackPanel Orientation="Horizontal">
-                        <Path Width="12" Stretch="Uniform" StrokeThickness="1" StrokeLineJoin="Round"
-                              Data="{StaticResource VoiceLikeHeartGeometry}"
-                              VerticalAlignment="Center" Margin="0,0,4,0">
-                            <Path.Style>
-                                <Style TargetType="Path">
-                                    <Setter Property="Fill" Value="Transparent" />
-                                    <Setter Property="Stroke" Value="{Binding Foreground, ElementName=FavoritesTabLabel}" />
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding IsFavoritesMode}" Value="True">
-                                            <Setter Property="Fill" Value="{StaticResource VoiceLikeFilledBrush}" />
-                                            <Setter Property="Stroke" Value="{StaticResource VoiceLikeFilledBrush}" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </Path.Style>
-                        </Path>
-                        <TextBlock x:Name="FavoritesTabLabel" Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Tab_Favorites}" VerticalAlignment="Center" FontSize="13">
-                            <TextBlock.Style>
-                                <Style TargetType="TextBlock">
-                                    <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding IsFavoritesMode}" Value="True">
-                                            <Setter Property="Foreground" Value="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </TextBlock.Style>
-                        </TextBlock>
-                    </StackPanel>
-                </Button>
-            </StackPanel>
-        </Border>
-
-        <Grid MinHeight="36" Visibility="{Binding ShowVoiceBrowser, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}">
-            <!-- 搜索面板 -->
-            <ikw:SimpleStackPanel Spacing="8"
-                Visibility="{Binding IsSearchMode, Converter={StaticResource BtvConverter}}">
-                <DockPanel x:Name="VoiceSearchInputRow" Height="36">
-                    <Button DockPanel.Dock="Right" Margin="8,0,0,0" Padding="6"
-                            Background="Transparent" BorderThickness="0"
-                            Command="{Binding SearchVoicesCommand}"
-                            ToolTip="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search}">
-                        <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Search_24_Regular}" FontSize="16" />
-                    </Button>
-                    <Grid>
-                        <TextBox x:Name="VoiceSearchInput" helpers:TextBoxHelper.IsDeleteButtonVisible="False" Padding="10,5,68,6"
-                            ui:ControlHelper.PlaceholderText="{DynamicResource STranslate_Plugin_Tts_FishAudio_SearchPlaceholder}"
-                            Text="{Binding SearchQuery, UpdateSourceTrigger=PropertyChanged}">
-                            <TextBox.InputBindings>
-                                <KeyBinding Key="Enter" Command="{Binding SearchVoicesCommand}" />
-                            </TextBox.InputBindings>
-                        </TextBox>
-                        <Button x:Name="SearchQueryClearButton" Style="{StaticResource InputClearButtonStyle}"
-                                Visibility="{Binding SearchQuery, Converter={StaticResource StringToVisibilityConverter}}"
-                                Command="{Binding ClearSearchQueryCommand}" Click="InputClearButton_Click" Tag="{Binding ElementName=VoiceSearchInput}">
-                            <TextBlock Text="&#xE711;" FontFamily="Segoe MDL2 Assets" FontSize="14" />
-                        </Button>
-                        <view:SearchAdjustmentControl x:Name="SearchAdjustments" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,0"/>
-                    </Grid>
-                </DockPanel>
-                <ikw:SimpleStackPanel Spacing="8" Visibility="{Binding HasSearched, Converter={StaticResource BtvConverter}}">
-                    <DockPanel LastChildFill="True">
-                        <ToggleButton x:Name="VoiceSearchResultsToggle" DockPanel.Dock="Right" IsChecked="True" IsThreeState="False">
-                            <ToggleButton.Style>
-                                <Style TargetType="ToggleButton" BasedOn="{StaticResource ResultToggleStyle}">
-                                    <Setter Property="ToolTip" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_ExpandSearchResults}" />
-                                    <Setter Property="AutomationProperties.Name" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_ExpandSearchResults}" />
-                                    <Style.Triggers>
-                                        <Trigger Property="IsChecked" Value="True">
-                                            <Setter Property="ToolTip" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_CollapseSearchResults}" />
-                                            <Setter Property="AutomationProperties.Name" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_CollapseSearchResults}" />
-                                        </Trigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </ToggleButton.Style>
-                            <Path Style="{StaticResource ResultToggleChevronStyle}" />
-                        </ToggleButton>
-                        <TextBlock VerticalAlignment="Center" FontSize="11" Foreground="{DynamicResource TextFillColorTertiaryBrush}" FontFamily="Consolas">
-                            <Run Text="{Binding SearchResultCountText, Mode=OneWay}" />
-                            <Run Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_ResultCount}" />
-                        </TextBlock>
-                    </DockPanel>
-                    <ikw:SimpleStackPanel x:Name="VoiceSearchResultsBody" Spacing="8"
-                                          Visibility="{Binding IsChecked, ElementName=VoiceSearchResultsToggle, Converter={StaticResource BtvConverter}}">
-                <TextBlock FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorTertiaryBrush}"
-                           Visibility="{Binding SearchHasUncertainExtent, Converter={StaticResource BtvConverter}}"
-                           Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_SearchWindowHint}" />
-                <ItemsControl ItemsSource="{Binding SearchResults}" ItemTemplate="{StaticResource VoiceCardTemplate}" />
-                <Grid Visibility="{Binding ShowPagination, Converter={StaticResource BtvConverter}}">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-                    <Button Grid.Column="0" HorizontalAlignment="Left" Command="{Binding PrevPageCommand}"
-                            Style="{StaticResource BareIconButtonStyle}" Content="&#xE76B;"
-                            ToolTip="{DynamicResource STranslate_Plugin_Tts_FishAudio_Prev}"
-                            AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Prev}"
-                            Visibility="{Binding ShowPrevPage, Converter={StaticResource BtvConverter}}" />
-                    <StackPanel Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center" Orientation="Horizontal">
-                        <TextBox helpers:TextBoxHelper.IsDeleteButtonVisible="False" x:Name="PageInputBox" Width="40" TextAlignment="Center" FontFamily="Consolas"
-                                 FontSize="12" Padding="4,2" VerticalContentAlignment="Center"
-                                 view:PageInputBehavior.Maximum="{Binding SearchPageInputMaximum}"
-                                 Text="{Binding PageInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                 LostFocus="PageInputBox_LostFocus">
-                            <TextBox.InputBindings>
-                                <KeyBinding Key="Enter" Command="{Binding CommitPageInputCommand}" />
-                            </TextBox.InputBindings>
-                        </TextBox>
-                        <TextBlock VerticalAlignment="Center" Margin="4,0,0,0" FontSize="12"
-                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}">
-                            <Run Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_PageOf}" />
-                            <Run Text="{Binding SearchPageLimitText, Mode=OneWay}" />
-                        </TextBlock>
-                    </StackPanel>
-                    <Button Grid.Column="2" HorizontalAlignment="Right" Command="{Binding NextPageCommand}"
-                            Style="{StaticResource BareIconButtonStyle}" Content="&#xE76C;"
-                            ToolTip="{DynamicResource STranslate_Plugin_Tts_FishAudio_Next}"
-                            AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Next}"
-                            Visibility="{Binding ShowNextPage, Converter={StaticResource BtvConverter}}" />
-                </Grid>
+                            <Grid>
+                                <TextBox x:Name="VoiceSearchInput" helpers:TextBoxHelper.IsDeleteButtonVisible="False" Padding="10,5,68,6"
+                                    ui:ControlHelper.PlaceholderText="{DynamicResource STranslate_Plugin_Tts_FishAudio_SearchPlaceholder}"
+                                    Text="{Binding SearchQuery, UpdateSourceTrigger=PropertyChanged}">
+                                    <TextBox.InputBindings>
+                                        <KeyBinding Key="Enter" Command="{Binding SearchVoicesCommand}" />
+                                    </TextBox.InputBindings>
+                                </TextBox>
+                                <Button x:Name="SearchQueryClearButton" Style="{StaticResource InputClearButtonStyle}"
+                                        Visibility="{Binding SearchQuery, Converter={StaticResource StringToVisibilityConverter}}"
+                                        Command="{Binding ClearSearchQueryCommand}" Click="InputClearButton_Click" Tag="{Binding ElementName=VoiceSearchInput}">
+                                    <TextBlock Text="&#xE711;" FontFamily="Segoe MDL2 Assets" FontSize="14" />
+                                </Button>
+                                <view:SearchAdjustmentControl x:Name="SearchAdjustments" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                            </Grid>
+                        </DockPanel>
+                        <ikw:SimpleStackPanel Spacing="8" Visibility="{Binding HasSearched, Converter={StaticResource BtvConverter}}">
+                            <DockPanel LastChildFill="True">
+                                <ToggleButton x:Name="VoiceSearchResultsToggle" DockPanel.Dock="Right" IsChecked="True" IsThreeState="False">
+                                    <ToggleButton.Style>
+                                        <Style TargetType="ToggleButton" BasedOn="{StaticResource ResultToggleStyle}">
+                                            <Setter Property="ToolTip" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_ExpandSearchResults}" />
+                                            <Setter Property="AutomationProperties.Name" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_ExpandSearchResults}" />
+                                            <Style.Triggers>
+                                                <Trigger Property="IsChecked" Value="True">
+                                                    <Setter Property="ToolTip" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_CollapseSearchResults}" />
+                                                    <Setter Property="AutomationProperties.Name" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_CollapseSearchResults}" />
+                                                </Trigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </ToggleButton.Style>
+                                    <Path Style="{StaticResource ResultToggleChevronStyle}" />
+                                </ToggleButton>
+                                <TextBlock VerticalAlignment="Center" FontSize="11" Foreground="{DynamicResource TextFillColorTertiaryBrush}" FontFamily="Consolas">
+                                    <Run Text="{Binding SearchResultCountText, Mode=OneWay}" />
+                                    <Run Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_ResultCount}" />
+                                </TextBlock>
+                            </DockPanel>
+                            <ikw:SimpleStackPanel x:Name="VoiceSearchResultsBody" Spacing="8"
+                                                  Visibility="{Binding IsChecked, ElementName=VoiceSearchResultsToggle, Converter={StaticResource BtvConverter}}">
+                        <TextBlock FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+                                   Visibility="{Binding SearchHasUncertainExtent, Converter={StaticResource BtvConverter}}"
+                                   Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_SearchWindowHint}" />
+                        <ItemsControl ItemsSource="{Binding SearchResults}" ItemTemplate="{StaticResource VoiceCardTemplate}" />
+                        <Grid Visibility="{Binding ShowPagination, Converter={StaticResource BtvConverter}}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Button Grid.Column="0" HorizontalAlignment="Left" Command="{Binding PrevPageCommand}"
+                                    Style="{StaticResource BareIconButtonStyle}" Content="&#xE76B;"
+                                    ToolTip="{DynamicResource STranslate_Plugin_Tts_FishAudio_Prev}"
+                                    AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Prev}"
+                                    Visibility="{Binding ShowPrevPage, Converter={StaticResource BtvConverter}}" />
+                            <StackPanel Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center" Orientation="Horizontal">
+                                <TextBox helpers:TextBoxHelper.IsDeleteButtonVisible="False" x:Name="PageInputBox" Width="40" TextAlignment="Center" FontFamily="Consolas"
+                                         FontSize="12" Padding="4,2" VerticalContentAlignment="Center"
+                                         view:PageInputBehavior.Maximum="{Binding SearchPageInputMaximum}"
+                                         Text="{Binding PageInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                         LostFocus="PageInputBox_LostFocus">
+                                    <TextBox.InputBindings>
+                                        <KeyBinding Key="Enter" Command="{Binding CommitPageInputCommand}" />
+                                    </TextBox.InputBindings>
+                                </TextBox>
+                                <TextBlock VerticalAlignment="Center" Margin="4,0,0,0" FontSize="12"
+                                           Foreground="{DynamicResource TextFillColorSecondaryBrush}">
+                                    <Run Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_PageOf}" />
+                                    <Run Text="{Binding SearchPageLimitText, Mode=OneWay}" />
+                                </TextBlock>
+                            </StackPanel>
+                            <Button Grid.Column="2" HorizontalAlignment="Right" Command="{Binding NextPageCommand}"
+                                    Style="{StaticResource BareIconButtonStyle}" Content="&#xE76C;"
+                                    ToolTip="{DynamicResource STranslate_Plugin_Tts_FishAudio_Next}"
+                                    AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Next}"
+                                    Visibility="{Binding ShowNextPage, Converter={StaticResource BtvConverter}}" />
+                        </Grid>
+                            </ikw:SimpleStackPanel>
+                        </ikw:SimpleStackPanel>
                     </ikw:SimpleStackPanel>
-                </ikw:SimpleStackPanel>
-            </ikw:SimpleStackPanel>
 
-            <!-- 通过 ID 面板 -->
-            <ikw:SimpleStackPanel Spacing="8">
-                <ikw:SimpleStackPanel.Style>
-                    <Style TargetType="ikw:SimpleStackPanel">
-                        <Setter Property="Visibility" Value="Collapsed" />
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding IsByIdMode}" Value="True">
-                                <Setter Property="Visibility" Value="Visible" />
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </ikw:SimpleStackPanel.Style>
-                <Grid x:Name="VoiceIdInputRow" Height="36">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <Grid>
-                        <TextBox x:Name="VoiceIdInputBox" helpers:TextBoxHelper.IsDeleteButtonVisible="False" Padding="10,5,68,6" MaxLength="32"
-                                 PreviewTextInput="VoiceIdInput_PreviewTextInput" DataObject.Pasting="VoiceIdInput_Pasting"
-                                 ui:ControlHelper.PlaceholderText="{DynamicResource STranslate_Plugin_Tts_FishAudio_VoiceId_Placeholder}"
-                                 Text="{Binding VoiceIdInput, UpdateSourceTrigger=PropertyChanged}">
-                            <TextBox.InputBindings>
-                                <KeyBinding Key="Enter" Command="{Binding SubmitVoiceIdCommand}" />
-                            </TextBox.InputBindings>
-                        </TextBox>
-                        <Button x:Name="VoiceIdClearButton" Style="{StaticResource InputClearButtonStyle}"
-                                Visibility="{Binding VoiceIdInput, Converter={StaticResource StringToVisibilityConverter}}"
-                                Command="{Binding ClearVoiceIdInputCommand}" Click="InputClearButton_Click" Tag="{Binding ElementName=VoiceIdInputBox}">
-                            <TextBlock Text="&#xE711;" FontFamily="Segoe MDL2 Assets" FontSize="14" />
-                        </Button>
-                        <Button x:Name="VoiceIdPasteButton" HorizontalAlignment="Right" VerticalAlignment="Center" Width="28" Height="28" Margin="0,0,4,0" Padding="6"
-                                Background="Transparent" BorderThickness="0"
-                                Command="{Binding PasteVoiceIdCommand}"
-                                ToolTip="{DynamicResource STranslate_Plugin_Tts_FishAudio_Paste}"
-                                AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Paste}">
-                            <TextBlock Text="&#xE77F;" FontFamily="Segoe MDL2 Assets" FontSize="14" />
-                        </Button>
-                    </Grid>
-                    <Button Grid.Column="1" Margin="8,0,0,0" Padding="6"
-                            Background="Transparent" BorderThickness="0"
-                            Command="{Binding SubmitVoiceIdCommand}"
-                            ToolTip="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search}"
-                            AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search}">
-                        <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Search_24_Regular}" FontSize="16" />
-                    </Button>
-                </Grid>
-                <TextBlock FontSize="12" Foreground="{DynamicResource SystemFillColorCriticalBrush}" Text="{Binding VoiceIdError}" TextWrapping="Wrap"
-                           Visibility="{Binding VoiceIdError, Converter={StaticResource StringToVisibilityConverter}}" />
-                <ItemsControl ItemsSource="{Binding ByIdResults}" ItemTemplate="{StaticResource VoiceCardTemplate}"
-                              Visibility="{Binding HasItems, RelativeSource={RelativeSource Self}, Converter={StaticResource BtvConverter}}" />
-            </ikw:SimpleStackPanel>
-            <ikw:SimpleStackPanel Spacing="8" Visibility="{Binding IsFavoritesMode, Converter={StaticResource BtvConverter}}">
-                <DockPanel LastChildFill="True">
-                    <DockPanel.Style>
-                        <Style TargetType="DockPanel">
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding FavoriteCount}" Value="0">
-                                    <Setter Property="Visibility" Value="Collapsed" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </DockPanel.Style>
-                    <ToggleButton x:Name="FavoriteVoicesToggle" DockPanel.Dock="Right" IsChecked="True" IsThreeState="False">
-                        <ToggleButton.Style>
-                            <Style TargetType="ToggleButton" BasedOn="{StaticResource ResultToggleStyle}">
-                                <Setter Property="ToolTip" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Favorites_Expand}" />
-                                <Setter Property="AutomationProperties.Name" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Favorites_Expand}" />
-                                <Style.Triggers>
-                                    <Trigger Property="IsChecked" Value="True">
-                                        <Setter Property="ToolTip" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Favorites_Collapse}" />
-                                        <Setter Property="AutomationProperties.Name" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Favorites_Collapse}" />
-                                    </Trigger>
-                                </Style.Triggers>
-                            </Style>
-                        </ToggleButton.Style>
-                        <Path Style="{StaticResource ResultToggleChevronStyle}" />
-                    </ToggleButton>
-                    <TextBlock VerticalAlignment="Center" FontSize="11" Foreground="{DynamicResource TextFillColorTertiaryBrush}" FontFamily="Consolas">
-                        <Run Text="{Binding FavoriteCount, Mode=OneWay}" />
-                        <Run Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_ResultCount}" />
-                    </TextBlock>
-                </DockPanel>
-                    <TextBlock Text="{Binding FavoritesError}" FontSize="12" TextWrapping="Wrap"
-                               Foreground="{DynamicResource SystemFillColorCriticalBrush}"
-                               Visibility="{Binding FavoritesError, Converter={StaticResource StringToVisibilityConverter}}" />
-                    <TextBlock Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Favorites_Empty}" FontSize="12"
-                               Foreground="{DynamicResource TextFillColorSecondaryBrush}">
-                        <TextBlock.Style>
-                            <Style TargetType="TextBlock">
+                    <!-- 通过 ID 面板 -->
+                    <ikw:SimpleStackPanel Spacing="8">
+                        <ikw:SimpleStackPanel.Style>
+                            <Style TargetType="ikw:SimpleStackPanel">
                                 <Setter Property="Visibility" Value="Collapsed" />
                                 <Style.Triggers>
-                                    <MultiDataTrigger>
-                                        <MultiDataTrigger.Conditions>
-                                            <Condition Binding="{Binding FavoriteCount}" Value="0" />
-                                            <Condition Binding="{Binding FavoritesError}" Value="{x:Null}" />
-                                        </MultiDataTrigger.Conditions>
+                                    <DataTrigger Binding="{Binding IsByIdMode}" Value="True">
                                         <Setter Property="Visibility" Value="Visible" />
-                                    </MultiDataTrigger>
+                                    </DataTrigger>
                                 </Style.Triggers>
                             </Style>
-                        </TextBlock.Style>
-                    </TextBlock>
-                <ikw:SimpleStackPanel x:Name="FavoriteVoicesBody" Spacing="8"
-                                      Visibility="{Binding IsChecked, ElementName=FavoriteVoicesToggle, Converter={StaticResource BtvConverter}}">
-                    <ItemsControl ItemsSource="{Binding FavoriteResults}" ItemTemplate="{StaticResource VoiceCardTemplate}" />
-                <Grid Visibility="{Binding ShowFavoritePagination, Converter={StaticResource BtvConverter}}">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-                    <Button Grid.Column="0" HorizontalAlignment="Left" Command="{Binding FavoritePrevPageCommand}"
-                            Style="{StaticResource BareIconButtonStyle}" Content="&#xE76B;"
-                            ToolTip="{DynamicResource STranslate_Plugin_Tts_FishAudio_Prev}"
-                            AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Prev}"
-                            Visibility="{Binding ShowFavoritePrevPage, Converter={StaticResource BtvConverter}}" />
-                    <StackPanel Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center" Orientation="Horizontal">
-                        <TextBox helpers:TextBoxHelper.IsDeleteButtonVisible="False" x:Name="FavoritePageInputBox" Width="40" TextAlignment="Center" FontFamily="Consolas"
-                                 FontSize="12" Padding="4,2" VerticalContentAlignment="Center"
-                                 view:PageInputBehavior.Maximum="{Binding FavoriteTotalPages}"
-                                 Text="{Binding FavoritePageInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                 LostFocus="FavoritePageInputBox_LostFocus">
-                            <TextBox.InputBindings>
-                                <KeyBinding Key="Enter" Command="{Binding CommitFavoritePageInputCommand}" />
-                            </TextBox.InputBindings>
-                        </TextBox>
-                        <TextBlock VerticalAlignment="Center" Margin="4,0,0,0" FontSize="12"
-                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}">
-                            <Run Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_PageOf}" />
-                            <Run Text="{Binding FavoriteTotalPages, Mode=OneWay}" />
-                        </TextBlock>
-                    </StackPanel>
-                    <Button Grid.Column="2" HorizontalAlignment="Right" Command="{Binding FavoriteNextPageCommand}"
-                            Style="{StaticResource BareIconButtonStyle}" Content="&#xE76C;"
-                            ToolTip="{DynamicResource STranslate_Plugin_Tts_FishAudio_Next}"
-                            AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Next}"
-                            Visibility="{Binding ShowFavoriteNextPage, Converter={StaticResource BtvConverter}}" />
-                </Grid>
-                </ikw:SimpleStackPanel>
-            </ikw:SimpleStackPanel>
-        </Grid>
-
-        <!-- ════════ 模型 ════════ -->
-
-        <TextBlock Margin="0,8,0,0" FontSize="14" FontWeight="SemiBold" Visibility="{Binding ShowModel, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}"
-                   Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Group_Model}" />
-
-        <ui:SettingsCard Initialized="SettingsCard_Initialized" x:Name="SynthesisModelCard" Visibility="{Binding ShowModel, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}" Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_Engine}">
-            <ui:SettingsCard.Description>
-                <StackPanel>
-                    <TextBlock TextWrapping="Wrap" Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_Recommend}" Visibility="{Binding RecommendFreeModel, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}" />
-                    <TextBlock x:Name="FreeModelNotice" TextWrapping="Wrap" FontSize="{DynamicResource SettingsCardDescriptionFontSize}"
-                               Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Engine_Description}" />
-                    <TextBlock TextWrapping="Wrap"
-                               Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Model_Retired}"
-                               Visibility="{Binding IsSelectedModelRetired, Converter={StaticResource BtvConverter}}" />
-                    <ui:HyperlinkButton
-                        Content="{DynamicResource STranslate_Plugin_Tts_FishAudio_Model_Pricing}"
-                        NavigateUri="https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits" />
-                </StackPanel>
-            </ui:SettingsCard.Description>
-            <ui:SettingsCard.HeaderIcon>
-                <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.BrainCircuit_24_Regular}" />
-            </ui:SettingsCard.HeaderIcon>
-            <ComboBox MinWidth="120" ItemsSource="{Binding Models}" SelectedItem="{Binding SelectedAvailableModel, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-        </ui:SettingsCard>
-
-        <ikw:SimpleStackPanel x:Name="FullSettings" Spacing="12"
-                              Visibility="{Binding IsFullEditor, Converter={StaticResource BtvConverter}, FallbackValue=Visible}">
-            <!-- ════════ 音频输出 ════════ -->
-
-            <TextBlock Margin="0,8,0,0" FontSize="14" FontWeight="SemiBold"
-                       Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Group_AudioOutput}" />
-
-            <ui:SettingsCard Initialized="SettingsCard_Initialized" Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_Format}">
-                <ui:SettingsCard.HeaderIcon>
-                    <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.MusicNote2_24_Regular}" />
-                </ui:SettingsCard.HeaderIcon>
-                <ui:SettingsCard.Description>
-                    <TextBlock Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Format_Description}" />
-                </ui:SettingsCard.Description>
-                <ComboBox MinWidth="100" ItemsSource="{Binding AudioFormats}" SelectedItem="{Binding AudioFormat}">
-                    <ComboBox.ItemTemplate>
-                        <DataTemplate>
-                            <TextBlock>
+                        </ikw:SimpleStackPanel.Style>
+                        <Grid x:Name="VoiceIdInputRow" Height="36">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Grid>
+                                <TextBox x:Name="VoiceIdInputBox" helpers:TextBoxHelper.IsDeleteButtonVisible="False" Padding="10,5,68,6" MaxLength="32"
+                                         PreviewTextInput="VoiceIdInput_PreviewTextInput" DataObject.Pasting="VoiceIdInput_Pasting"
+                                         ui:ControlHelper.PlaceholderText="{DynamicResource STranslate_Plugin_Tts_FishAudio_VoiceId_Placeholder}"
+                                         Text="{Binding VoiceIdInput, UpdateSourceTrigger=PropertyChanged}">
+                                    <TextBox.InputBindings>
+                                        <KeyBinding Key="Enter" Command="{Binding SubmitVoiceIdCommand}" />
+                                    </TextBox.InputBindings>
+                                </TextBox>
+                                <Button x:Name="VoiceIdClearButton" Style="{StaticResource InputClearButtonStyle}"
+                                        Visibility="{Binding VoiceIdInput, Converter={StaticResource StringToVisibilityConverter}}"
+                                        Command="{Binding ClearVoiceIdInputCommand}" Click="InputClearButton_Click" Tag="{Binding ElementName=VoiceIdInputBox}">
+                                    <TextBlock Text="&#xE711;" FontFamily="Segoe MDL2 Assets" FontSize="14" />
+                                </Button>
+                                <Button x:Name="VoiceIdPasteButton" HorizontalAlignment="Right" VerticalAlignment="Center" Width="28" Height="28" Margin="0,0,4,0" Padding="6"
+                                        Background="Transparent" BorderThickness="0"
+                                        Command="{Binding PasteVoiceIdCommand}"
+                                        ToolTip="{DynamicResource STranslate_Plugin_Tts_FishAudio_Paste}"
+                                        AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Paste}">
+                                    <TextBlock Text="&#xE77F;" FontFamily="Segoe MDL2 Assets" FontSize="14" />
+                                </Button>
+                            </Grid>
+                            <Button Grid.Column="1" Margin="8,0,0,0" Padding="6"
+                                    Background="Transparent" BorderThickness="0"
+                                    Command="{Binding SubmitVoiceIdCommand}"
+                                    ToolTip="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search}"
+                                    AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search}">
+                                <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Search_24_Regular}" FontSize="16" />
+                            </Button>
+                        </Grid>
+                        <TextBlock FontSize="12" Foreground="{DynamicResource SystemFillColorCriticalBrush}" Text="{Binding VoiceIdError}" TextWrapping="Wrap"
+                                   Visibility="{Binding VoiceIdError, Converter={StaticResource StringToVisibilityConverter}}" />
+                        <ItemsControl ItemsSource="{Binding ByIdResults}" ItemTemplate="{StaticResource VoiceCardTemplate}"
+                                      Visibility="{Binding HasItems, RelativeSource={RelativeSource Self}, Converter={StaticResource BtvConverter}}" />
+                    </ikw:SimpleStackPanel>
+                    <ikw:SimpleStackPanel Spacing="8" Visibility="{Binding IsFavoritesMode, Converter={StaticResource BtvConverter}}">
+                        <DockPanel LastChildFill="True">
+                            <DockPanel.Style>
+                                <Style TargetType="DockPanel">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding FavoriteCount}" Value="0">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </DockPanel.Style>
+                            <ToggleButton x:Name="FavoriteVoicesToggle" DockPanel.Dock="Right" IsChecked="True" IsThreeState="False">
+                                <ToggleButton.Style>
+                                    <Style TargetType="ToggleButton" BasedOn="{StaticResource ResultToggleStyle}">
+                                        <Setter Property="ToolTip" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Favorites_Expand}" />
+                                        <Setter Property="AutomationProperties.Name" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Favorites_Expand}" />
+                                        <Style.Triggers>
+                                            <Trigger Property="IsChecked" Value="True">
+                                                <Setter Property="ToolTip" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Favorites_Collapse}" />
+                                                <Setter Property="AutomationProperties.Name" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Favorites_Collapse}" />
+                                            </Trigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </ToggleButton.Style>
+                                <Path Style="{StaticResource ResultToggleChevronStyle}" />
+                            </ToggleButton>
+                            <TextBlock VerticalAlignment="Center" FontSize="11" Foreground="{DynamicResource TextFillColorTertiaryBrush}" FontFamily="Consolas">
+                                <Run Text="{Binding FavoriteCount, Mode=OneWay}" />
+                                <Run Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_ResultCount}" />
+                            </TextBlock>
+                        </DockPanel>
+                            <TextBlock Text="{Binding FavoritesError}" FontSize="12" TextWrapping="Wrap"
+                                       Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                                       Visibility="{Binding FavoritesError, Converter={StaticResource StringToVisibilityConverter}}" />
+                            <TextBlock Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Favorites_Empty}" FontSize="12"
+                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}">
                                 <TextBlock.Style>
                                     <Style TargetType="TextBlock">
-                                        <Setter Property="Text" Value="{Binding}" />
+                                        <Setter Property="Visibility" Value="Collapsed" />
                                         <Style.Triggers>
-                                            <DataTrigger Binding="{Binding}" Value="pcm">
-                                                <Setter Property="Text" Value="PCM" />
-                                            </DataTrigger>
-                                            <DataTrigger Binding="{Binding}" Value="mp3">
-                                                <Setter Property="Text" Value="MP3" />
-                                            </DataTrigger>
+                                            <MultiDataTrigger>
+                                                <MultiDataTrigger.Conditions>
+                                                    <Condition Binding="{Binding FavoriteCount}" Value="0" />
+                                                    <Condition Binding="{Binding FavoritesError}" Value="{x:Null}" />
+                                                </MultiDataTrigger.Conditions>
+                                                <Setter Property="Visibility" Value="Visible" />
+                                            </MultiDataTrigger>
                                         </Style.Triggers>
                                     </Style>
                                 </TextBlock.Style>
                             </TextBlock>
-                        </DataTemplate>
-                    </ComboBox.ItemTemplate>
-                </ComboBox>
-            </ui:SettingsCard>
+                        <ikw:SimpleStackPanel x:Name="FavoriteVoicesBody" Spacing="8"
+                                              Visibility="{Binding IsChecked, ElementName=FavoriteVoicesToggle, Converter={StaticResource BtvConverter}}">
+                            <ItemsControl ItemsSource="{Binding FavoriteResults}" ItemTemplate="{StaticResource VoiceCardTemplate}" />
+                        <Grid Visibility="{Binding ShowFavoritePagination, Converter={StaticResource BtvConverter}}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Button Grid.Column="0" HorizontalAlignment="Left" Command="{Binding FavoritePrevPageCommand}"
+                                    Style="{StaticResource BareIconButtonStyle}" Content="&#xE76B;"
+                                    ToolTip="{DynamicResource STranslate_Plugin_Tts_FishAudio_Prev}"
+                                    AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Prev}"
+                                    Visibility="{Binding ShowFavoritePrevPage, Converter={StaticResource BtvConverter}}" />
+                            <StackPanel Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center" Orientation="Horizontal">
+                                <TextBox helpers:TextBoxHelper.IsDeleteButtonVisible="False" x:Name="FavoritePageInputBox" Width="40" TextAlignment="Center" FontFamily="Consolas"
+                                         FontSize="12" Padding="4,2" VerticalContentAlignment="Center"
+                                         view:PageInputBehavior.Maximum="{Binding FavoriteTotalPages}"
+                                         Text="{Binding FavoritePageInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                         LostFocus="FavoritePageInputBox_LostFocus">
+                                    <TextBox.InputBindings>
+                                        <KeyBinding Key="Enter" Command="{Binding CommitFavoritePageInputCommand}" />
+                                    </TextBox.InputBindings>
+                                </TextBox>
+                                <TextBlock VerticalAlignment="Center" Margin="4,0,0,0" FontSize="12"
+                                           Foreground="{DynamicResource TextFillColorSecondaryBrush}">
+                                    <Run Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_PageOf}" />
+                                    <Run Text="{Binding FavoriteTotalPages, Mode=OneWay}" />
+                                </TextBlock>
+                            </StackPanel>
+                            <Button Grid.Column="2" HorizontalAlignment="Right" Command="{Binding FavoriteNextPageCommand}"
+                                    Style="{StaticResource BareIconButtonStyle}" Content="&#xE76C;"
+                                    ToolTip="{DynamicResource STranslate_Plugin_Tts_FishAudio_Next}"
+                                    AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Next}"
+                                    Visibility="{Binding ShowFavoriteNextPage, Converter={StaticResource BtvConverter}}" />
+                        </Grid>
+                        </ikw:SimpleStackPanel>
+                    </ikw:SimpleStackPanel>
+                </Grid>
+            </ikw:SimpleStackPanel>
 
-            <ui:SettingsCard Initialized="SettingsCard_Initialized" Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_Mp3Bitrate}"
-                             Visibility="{Binding IsMp3BitrateEnabled, Converter={StaticResource BtvConverter}}">
-                <ui:SettingsCard.HeaderIcon>
-                    <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.MusicNote2_24_Regular}" />
-                </ui:SettingsCard.HeaderIcon>
-                <ComboBox x:Name="Mp3BitrateSelector" MinWidth="100" ItemsSource="{Binding Mp3Bitrates}" SelectedItem="{Binding Mp3Bitrate}" />
-            </ui:SettingsCard>
+            <!-- ════════ 模型 ════════ -->
 
-            <!-- ════════ 韵律 ════════ -->
+            <ikw:SimpleStackPanel x:Name="ModelSection" Spacing="12">
+                <TextBlock Margin="0,8,0,0" FontSize="14" FontWeight="SemiBold"
+                           Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Group_Model}" />
 
-            <TextBlock Margin="0,8,0,0" FontSize="14" FontWeight="SemiBold"
-                       Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Group_Prosody}" />
-
-            <ui:SettingsCard Initialized="SettingsCard_Initialized" Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_Speed}">
-                <ui:SettingsCard.HeaderIcon>
-                    <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.TopSpeed_24_Regular}" />
-                </ui:SettingsCard.HeaderIcon>
-                <StackPanel Orientation="Horizontal" Width="242" Height="32" HorizontalAlignment="Left">
-                    <view:NumericSlider Width="180" IsMoveToPointEnabled="True" IsSnapToTickEnabled="True" Maximum="2.0" Minimum="0.5" TickFrequency="0.01" SmallChange="0.01" AutoToolTipPrecision="2" AutoToolTipPlacement="TopLeft" Value="{Binding Speed}"
-                                        AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Speed}" />
-                    <TextBlock x:Name="SpeedValue" Style="{StaticResource NumericValueStyle}"
-                               Text="{Binding Speed, Mode=OneWay, StringFormat=F2, ConverterCulture={x:Static globalization:CultureInfo.CurrentCulture}}" />
-                </StackPanel>
-            </ui:SettingsCard>
-
-            <ui:SettingsCard Initialized="SettingsCard_Initialized" Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_Volume}">
-                <ui:SettingsCard.HeaderIcon>
-                    <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Speaker2_24_Regular}" />
-                </ui:SettingsCard.HeaderIcon>
-                <StackPanel Orientation="Horizontal" Width="242" Height="32" HorizontalAlignment="Left">
-                    <view:NumericSlider Width="180" IsMoveToPointEnabled="True" IsSnapToTickEnabled="True" Maximum="10" Minimum="-10" TickFrequency="0.01" SmallChange="0.01" AutoToolTipPrecision="2" AutoToolTipPlacement="TopLeft" Value="{Binding Volume}"
-                                        AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Volume}" />
-                    <TextBlock x:Name="VolumeValue" Style="{StaticResource NumericValueStyle}"
-                               Text="{Binding Volume, Mode=OneWay, StringFormat=F2, ConverterCulture={x:Static globalization:CultureInfo.CurrentCulture}}" />
-                </StackPanel>
-            </ui:SettingsCard>
-
-            <ui:SettingsCard Initialized="SettingsCard_Initialized"
-                Visibility="{Binding IsNormalizeLoudnessEnabled, Converter={StaticResource BtvConverter}}"
-                Description="{DynamicResource STranslate_Plugin_Tts_FishAudio_NormalizeLoudness_Description}"
-                Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_NormalizeLoudness}">
-                <ui:SettingsCard.HeaderIcon>
-                    <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.MusicNote2_24_Regular}" />
-                </ui:SettingsCard.HeaderIcon>
-                <ui:ToggleSwitch IsOn="{Binding NormalizeLoudness}" />
-            </ui:SettingsCard>
-
-            <!-- ════════ 生成参数 ════════ -->
-
-            <TextBlock Margin="0,8,0,0" FontSize="14" FontWeight="SemiBold"
-                       Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Group_Generation}" />
-
-            <Grid>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                </Grid.RowDefinitions>
-                <Border Style="{StaticResource NoticeCardSurface}" />
-                <ui:SettingsCard Initialized="SettingsCard_Initialized" x:Name="TemperatureCard" Background="Transparent" BorderBrush="Transparent"
-                                 Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_Temperature}">
+                <ui:SettingsCard Initialized="SettingsCard_Initialized" x:Name="SynthesisModelCard" Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_Engine}">
                     <ui:SettingsCard.Description>
-                        <TextBlock Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Temperature_Description}" />
+                        <StackPanel>
+                            <TextBlock x:Name="FreeModelNotice" TextWrapping="Wrap" FontSize="{DynamicResource SettingsCardDescriptionFontSize}"
+                                       Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Engine_Description}" />
+                            <TextBlock TextWrapping="Wrap"
+                                       Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Model_Retired}"
+                                       Visibility="{Binding IsSelectedModelRetired, Converter={StaticResource BtvConverter}}" />
+                            <ui:HyperlinkButton
+                                Content="{DynamicResource STranslate_Plugin_Tts_FishAudio_Model_Pricing}"
+                                NavigateUri="https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits" />
+                        </StackPanel>
                     </ui:SettingsCard.Description>
                     <ui:SettingsCard.HeaderIcon>
-                        <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Sparkle_24_Regular}" />
+                        <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.BrainCircuit_24_Regular}" />
                     </ui:SettingsCard.HeaderIcon>
-                    <StackPanel Orientation="Horizontal" Width="242" Height="32" HorizontalAlignment="Left" IsEnabled="{Binding IsSamplingConfigurable}">
-                        <view:NumericSlider Width="180" IsMoveToPointEnabled="True" IsSnapToTickEnabled="True" Maximum="1.0" Minimum="0" TickFrequency="0.01" SmallChange="0.01" AutoToolTipPrecision="2" AutoToolTipPlacement="TopLeft" Value="{Binding Temperature}"
-                                            AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Temperature}" />
-                        <TextBlock x:Name="TemperatureValue" Style="{StaticResource NumericValueStyle}"
-                                   Text="{Binding Temperature, Mode=OneWay, StringFormat=F2, ConverterCulture={x:Static globalization:CultureInfo.CurrentCulture}}" />
-                    </StackPanel>
+                    <ComboBox MinWidth="120" ItemsSource="{Binding Models}" SelectedItem="{Binding SelectedAvailableModel, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                 </ui:SettingsCard>
-                <Border x:Name="TemperatureLimits" Style="{StaticResource SamplingFooter}">
-                    <DockPanel>
-                        <ui:FontIcon Style="{StaticResource NoticeIcon}" />
-                        <TextBlock x:Name="TemperatureNotice" Style="{StaticResource NoticeText}"
-                                   Tag="{DynamicResource STranslate_Plugin_Tts_FishAudio_Model_Sampling}">
-                            <TextBlock.Text>
-                                <MultiBinding Converter="{StaticResource ModelNoticeConverter}" Mode="OneWay">
-                                    <Binding RelativeSource="{RelativeSource Self}" Path="Tag" />
-                                    <Binding Path="SelectedModel" />
-                                    <Binding ElementName="TemperatureCard" Path="Header" />
-                                </MultiBinding>
-                            </TextBlock.Text>
-                        </TextBlock>
-                    </DockPanel>
-                </Border>
-            </Grid>
+            </ikw:SimpleStackPanel>
 
-            <Grid>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                </Grid.RowDefinitions>
-                <Border Style="{StaticResource NoticeCardSurface}" />
-                <ui:SettingsCard Initialized="SettingsCard_Initialized" x:Name="TopPCard" Background="Transparent" BorderBrush="Transparent"
-                                 Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_TopP}">
-                    <ui:SettingsCard.Description>
-                        <TextBlock Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_TopP_Description}" />
-                    </ui:SettingsCard.Description>
-                    <ui:SettingsCard.HeaderIcon>
-                        <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Diversity_24_Regular}" />
-                    </ui:SettingsCard.HeaderIcon>
-                    <StackPanel Orientation="Horizontal" Width="242" Height="32" HorizontalAlignment="Left" IsEnabled="{Binding IsSamplingConfigurable}">
-                        <view:NumericSlider Width="180" IsMoveToPointEnabled="True" IsSnapToTickEnabled="True" Maximum="1.0" Minimum="0.05" TickFrequency="0.01" SmallChange="0.01" AutoToolTipPrecision="2" AutoToolTipPlacement="TopLeft" Value="{Binding TopP}"
-                                            AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_TopP}" />
-                        <TextBlock x:Name="TopPValue" Style="{StaticResource NumericValueStyle}"
-                                   Text="{Binding TopP, Mode=OneWay, StringFormat=F2, ConverterCulture={x:Static globalization:CultureInfo.CurrentCulture}}" />
-                    </StackPanel>
-                </ui:SettingsCard>
-                <Border x:Name="TopPLimits" Style="{StaticResource SamplingFooter}">
-                    <DockPanel>
-                        <ui:FontIcon Style="{StaticResource NoticeIcon}" />
-                        <TextBlock x:Name="TopPNotice" Style="{StaticResource NoticeText}"
-                                   Tag="{DynamicResource STranslate_Plugin_Tts_FishAudio_Model_Sampling}">
-                            <TextBlock.Text>
-                                <MultiBinding Converter="{StaticResource ModelNoticeConverter}" Mode="OneWay">
-                                    <Binding RelativeSource="{RelativeSource Self}" Path="Tag" />
-                                    <Binding Path="SelectedModel" />
-                                    <Binding ElementName="TopPCard" Path="Header" />
-                                </MultiBinding>
-                            </TextBlock.Text>
-                        </TextBlock>
-                    </DockPanel>
-                </Border>
-            </Grid>
+            <ikw:SimpleStackPanel x:Name="FullSettings" Spacing="12">
+                <ikw:SimpleStackPanel x:Name="AudioSection" Spacing="12">
+                    <!-- ════════ 音频输出 ════════ -->
 
-            <Grid>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                </Grid.RowDefinitions>
-                <Border Style="{StaticResource NoticeCardSurface}" />
-                <ui:SettingsCard Initialized="SettingsCard_Initialized" x:Name="LatencyCard" Background="Transparent" BorderBrush="Transparent"
-                                 Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_Latency}">
-                    <ui:SettingsCard.Description>
-                        <TextBlock Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Latency_Description}" />
-                    </ui:SettingsCard.Description>
-                    <ui:SettingsCard.HeaderIcon>
-                        <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Timer_24_Regular}" />
-                    </ui:SettingsCard.HeaderIcon>
-                    <ComboBox MinWidth="120"
-                              ItemsSource="{Binding EffectiveLatencies, NotifyOnTargetUpdated=True}"
-                              SelectedItem="{Binding EffectiveLatency, Mode=TwoWay}"
-                              TargetUpdated="LatencyOptions_TargetUpdated">
-                        <ComboBox.ItemTemplate>
-                            <DataTemplate>
-                                <TextBlock>
-                                    <TextBlock.Style>
-                                        <Style TargetType="TextBlock">
-                                            <Setter Property="Text" Value="{Binding}" />
+                    <TextBlock Margin="0,8,0,0" FontSize="14" FontWeight="SemiBold"
+                               Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Group_AudioOutput}" />
+
+                    <ui:SettingsCard Initialized="SettingsCard_Initialized" Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_Format}">
+                        <ui:SettingsCard.HeaderIcon>
+                            <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.MusicNote2_24_Regular}" />
+                        </ui:SettingsCard.HeaderIcon>
+                        <ui:SettingsCard.Description>
+                            <TextBlock Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Format_Description}" />
+                        </ui:SettingsCard.Description>
+                        <ComboBox MinWidth="100" ItemsSource="{Binding AudioFormats}" SelectedItem="{Binding AudioFormat}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock>
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Text" Value="{Binding}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding}" Value="pcm">
+                                                        <Setter Property="Text" Value="PCM" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding}" Value="mp3">
+                                                        <Setter Property="Text" Value="MP3" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </ui:SettingsCard>
+
+                    <ui:SettingsCard Initialized="SettingsCard_Initialized" Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_Mp3Bitrate}"
+                                     Visibility="{Binding IsMp3BitrateEnabled, Converter={StaticResource BtvConverter}}">
+                        <ui:SettingsCard.HeaderIcon>
+                            <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.MusicNote2_24_Regular}" />
+                        </ui:SettingsCard.HeaderIcon>
+                        <ComboBox x:Name="Mp3BitrateSelector" MinWidth="100" ItemsSource="{Binding Mp3Bitrates}" SelectedItem="{Binding Mp3Bitrate}" />
+                    </ui:SettingsCard>
+                </ikw:SimpleStackPanel>
+                <ikw:SimpleStackPanel x:Name="ProsodySection" Spacing="12">
+                    <!-- ════════ 韵律 ════════ -->
+
+                    <TextBlock Margin="0,8,0,0" FontSize="14" FontWeight="SemiBold"
+                               Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Group_Prosody}" />
+
+                    <ui:SettingsCard Initialized="SettingsCard_Initialized" Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_Speed}">
+                        <ui:SettingsCard.HeaderIcon>
+                            <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.TopSpeed_24_Regular}" />
+                        </ui:SettingsCard.HeaderIcon>
+                        <StackPanel Orientation="Horizontal" Width="242" Height="32" HorizontalAlignment="Left">
+                            <view:NumericSlider Width="180" IsMoveToPointEnabled="True" IsSnapToTickEnabled="True" Maximum="2.0" Minimum="0.5" TickFrequency="0.01" SmallChange="0.01" AutoToolTipPrecision="2" AutoToolTipPlacement="TopLeft" Value="{Binding Speed}"
+                                                AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Speed}" />
+                            <TextBlock x:Name="SpeedValue" Style="{StaticResource NumericValueStyle}"
+                                       Text="{Binding Speed, Mode=OneWay, StringFormat=F2, ConverterCulture={x:Static globalization:CultureInfo.CurrentCulture}}" />
+                        </StackPanel>
+                    </ui:SettingsCard>
+
+                    <ui:SettingsCard Initialized="SettingsCard_Initialized" Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_Volume}">
+                        <ui:SettingsCard.HeaderIcon>
+                            <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Speaker2_24_Regular}" />
+                        </ui:SettingsCard.HeaderIcon>
+                        <StackPanel Orientation="Horizontal" Width="242" Height="32" HorizontalAlignment="Left">
+                            <view:NumericSlider Width="180" IsMoveToPointEnabled="True" IsSnapToTickEnabled="True" Maximum="10" Minimum="-10" TickFrequency="0.01" SmallChange="0.01" AutoToolTipPrecision="2" AutoToolTipPlacement="TopLeft" Value="{Binding Volume}"
+                                                AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Volume}" />
+                            <TextBlock x:Name="VolumeValue" Style="{StaticResource NumericValueStyle}"
+                                       Text="{Binding Volume, Mode=OneWay, StringFormat=F2, ConverterCulture={x:Static globalization:CultureInfo.CurrentCulture}}" />
+                        </StackPanel>
+                    </ui:SettingsCard>
+
+                    <ui:SettingsCard Initialized="SettingsCard_Initialized"
+                        Visibility="{Binding IsNormalizeLoudnessEnabled, Converter={StaticResource BtvConverter}}"
+                        Description="{DynamicResource STranslate_Plugin_Tts_FishAudio_NormalizeLoudness_Description}"
+                        Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_NormalizeLoudness}">
+                        <ui:SettingsCard.HeaderIcon>
+                            <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.MusicNote2_24_Regular}" />
+                        </ui:SettingsCard.HeaderIcon>
+                        <ui:ToggleSwitch IsOn="{Binding NormalizeLoudness}" />
+                    </ui:SettingsCard>
+                </ikw:SimpleStackPanel>
+                <ikw:SimpleStackPanel x:Name="GenerationSection" Spacing="12">
+                    <!-- ════════ 生成参数 ════════ -->
+
+                    <TextBlock Margin="0,8,0,0" FontSize="14" FontWeight="SemiBold"
+                               Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Group_Generation}" />
+
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <Border Style="{StaticResource NoticeCardSurface}" />
+                        <ui:SettingsCard Initialized="SettingsCard_Initialized" x:Name="TemperatureCard" Background="Transparent" BorderBrush="Transparent"
+                                         Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_Temperature}">
+                            <ui:SettingsCard.Description>
+                                <TextBlock Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Temperature_Description}" />
+                            </ui:SettingsCard.Description>
+                            <ui:SettingsCard.HeaderIcon>
+                                <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Sparkle_24_Regular}" />
+                            </ui:SettingsCard.HeaderIcon>
+                            <StackPanel Orientation="Horizontal" Width="242" Height="32" HorizontalAlignment="Left" IsEnabled="{Binding IsSamplingConfigurable}">
+                                <view:NumericSlider Width="180" IsMoveToPointEnabled="True" IsSnapToTickEnabled="True" Maximum="1.0" Minimum="0" TickFrequency="0.01" SmallChange="0.01" AutoToolTipPrecision="2" AutoToolTipPlacement="TopLeft" Value="{Binding Temperature}"
+                                                    AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Temperature}" />
+                                <TextBlock x:Name="TemperatureValue" Style="{StaticResource NumericValueStyle}"
+                                           Text="{Binding Temperature, Mode=OneWay, StringFormat=F2, ConverterCulture={x:Static globalization:CultureInfo.CurrentCulture}}" />
+                            </StackPanel>
+                        </ui:SettingsCard>
+                        <Border x:Name="TemperatureLimits" Style="{StaticResource SamplingFooter}">
+                            <DockPanel>
+                                <ui:FontIcon Style="{StaticResource NoticeIcon}" />
+                                <TextBlock x:Name="TemperatureNotice" Style="{StaticResource NoticeText}"
+                                           Tag="{DynamicResource STranslate_Plugin_Tts_FishAudio_Model_Sampling}">
+                                    <TextBlock.Text>
+                                        <MultiBinding Converter="{StaticResource ModelNoticeConverter}" Mode="OneWay">
+                                            <Binding RelativeSource="{RelativeSource Self}" Path="Tag" />
+                                            <Binding Path="SelectedModel" />
+                                            <Binding ElementName="TemperatureCard" Path="Header" />
+                                        </MultiBinding>
+                                    </TextBlock.Text>
+                                </TextBlock>
+                            </DockPanel>
+                        </Border>
+                    </Grid>
+
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <Border Style="{StaticResource NoticeCardSurface}" />
+                        <ui:SettingsCard Initialized="SettingsCard_Initialized" x:Name="TopPCard" Background="Transparent" BorderBrush="Transparent"
+                                         Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_TopP}">
+                            <ui:SettingsCard.Description>
+                                <TextBlock Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_TopP_Description}" />
+                            </ui:SettingsCard.Description>
+                            <ui:SettingsCard.HeaderIcon>
+                                <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Diversity_24_Regular}" />
+                            </ui:SettingsCard.HeaderIcon>
+                            <StackPanel Orientation="Horizontal" Width="242" Height="32" HorizontalAlignment="Left" IsEnabled="{Binding IsSamplingConfigurable}">
+                                <view:NumericSlider Width="180" IsMoveToPointEnabled="True" IsSnapToTickEnabled="True" Maximum="1.0" Minimum="0.05" TickFrequency="0.01" SmallChange="0.01" AutoToolTipPrecision="2" AutoToolTipPlacement="TopLeft" Value="{Binding TopP}"
+                                                    AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_TopP}" />
+                                <TextBlock x:Name="TopPValue" Style="{StaticResource NumericValueStyle}"
+                                           Text="{Binding TopP, Mode=OneWay, StringFormat=F2, ConverterCulture={x:Static globalization:CultureInfo.CurrentCulture}}" />
+                            </StackPanel>
+                        </ui:SettingsCard>
+                        <Border x:Name="TopPLimits" Style="{StaticResource SamplingFooter}">
+                            <DockPanel>
+                                <ui:FontIcon Style="{StaticResource NoticeIcon}" />
+                                <TextBlock x:Name="TopPNotice" Style="{StaticResource NoticeText}"
+                                           Tag="{DynamicResource STranslate_Plugin_Tts_FishAudio_Model_Sampling}">
+                                    <TextBlock.Text>
+                                        <MultiBinding Converter="{StaticResource ModelNoticeConverter}" Mode="OneWay">
+                                            <Binding RelativeSource="{RelativeSource Self}" Path="Tag" />
+                                            <Binding Path="SelectedModel" />
+                                            <Binding ElementName="TopPCard" Path="Header" />
+                                        </MultiBinding>
+                                    </TextBlock.Text>
+                                </TextBlock>
+                            </DockPanel>
+                        </Border>
+                    </Grid>
+
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <Border Style="{StaticResource NoticeCardSurface}" />
+                        <ui:SettingsCard Initialized="SettingsCard_Initialized" x:Name="LatencyCard" Background="Transparent" BorderBrush="Transparent"
+                                         Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_Latency}">
+                            <ui:SettingsCard.Description>
+                                <TextBlock Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Latency_Description}" />
+                            </ui:SettingsCard.Description>
+                            <ui:SettingsCard.HeaderIcon>
+                                <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Timer_24_Regular}" />
+                            </ui:SettingsCard.HeaderIcon>
+                            <ComboBox MinWidth="120"
+                                      ItemsSource="{Binding EffectiveLatencies, NotifyOnTargetUpdated=True}"
+                                      SelectedItem="{Binding EffectiveLatency, Mode=TwoWay}"
+                                      TargetUpdated="LatencyOptions_TargetUpdated">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock>
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Text" Value="{Binding}" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding}" Value="normal">
+                                                            <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Latency_Normal}" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding}" Value="balanced">
+                                                            <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Latency_Balanced}" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding}" Value="low">
+                                                            <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Latency_Low}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </ui:SettingsCard>
+                        <Border x:Name="LatencyLimits" Style="{StaticResource LatencyFooter}">
+                            <DockPanel>
+                                <ui:FontIcon Style="{StaticResource NoticeIcon}" />
+                                <TextBlock x:Name="LatencyNotice" Style="{StaticResource LatencyNoticeText}">
+                                    <TextBlock.Text>
+                                        <MultiBinding Converter="{StaticResource ModelNoticeConverter}" Mode="OneWay">
+                                            <Binding RelativeSource="{RelativeSource Self}" Path="Tag" />
+                                            <Binding Path="SelectedModel" />
+                                        </MultiBinding>
+                                    </TextBlock.Text>
+                                </TextBlock>
+                            </DockPanel>
+                        </Border>
+                    </Grid>
+
+                    <ui:SettingsCard Initialized="SettingsCard_Initialized"
+                        Description="{DynamicResource STranslate_Plugin_Tts_FishAudio_Normalize_Description}"
+                        Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_Normalize}">
+                        <ui:SettingsCard.HeaderIcon>
+                            <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.TextEditStyle_24_Regular}" />
+                        </ui:SettingsCard.HeaderIcon>
+                        <ui:ToggleSwitch IsOn="{Binding Normalize}" />
+                    </ui:SettingsCard>
+
+                    <ui:SettingsCard Initialized="SettingsCard_Initialized"
+                        Description="{DynamicResource STranslate_Plugin_Tts_FishAudio_ConditionOnPreviousChunks_Description}"
+                        Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_ConditionOnPreviousChunks}">
+                        <ui:SettingsCard.HeaderIcon>
+                            <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.LinkMultiple_24_Regular}" />
+                        </ui:SettingsCard.HeaderIcon>
+                        <ui:ToggleSwitch IsOn="{Binding ConditionOnPreviousChunks}" />
+                    </ui:SettingsCard>
+                </ikw:SimpleStackPanel>
+                <ikw:SimpleStackPanel x:Name="MiscSection" Spacing="12">
+                    <!-- ════════ 其他 ════════ -->
+
+                    <TextBlock Margin="0,8,0,0" FontSize="14" FontWeight="SemiBold"
+                               Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Group_Misc}" />
+
+                    <ui:SettingsCard Initialized="SettingsCard_Initialized" Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_Cache}">
+                        <ui:SettingsCard.Description>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_CacheUsage}" />
+                                <TextBlock Margin="4,0,0,0" Text="{Binding CoverImageCacheSizeText}" />
+                            </StackPanel>
+                        </ui:SettingsCard.Description>
+                        <ui:SettingsCard.HeaderIcon>
+                            <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Image_24_Regular}" />
+                        </ui:SettingsCard.HeaderIcon>
+                        <Button Padding="10,4"
+                                Command="{Binding ClearCoverImageCacheCommand}"
+                                ToolTip="{DynamicResource STranslate_Plugin_Tts_FishAudio_ClearCache}">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Grid Width="14" Height="14" Margin="0,0,6,0"
+                                      RenderTransformOrigin="0.5,0.5"
+                                      Visibility="{Binding IsClearingCoverImageCache, Converter={StaticResource BtvConverter}}">
+                                    <Grid.RenderTransform>
+                                        <RotateTransform />
+                                    </Grid.RenderTransform>
+                                    <Grid.Style>
+                                        <Style TargetType="Grid">
                                             <Style.Triggers>
-                                                <DataTrigger Binding="{Binding}" Value="normal">
-                                                    <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Latency_Normal}" />
-                                                </DataTrigger>
-                                                <DataTrigger Binding="{Binding}" Value="balanced">
-                                                    <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Latency_Balanced}" />
-                                                </DataTrigger>
-                                                <DataTrigger Binding="{Binding}" Value="low">
-                                                    <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Latency_Low}" />
+                                                <DataTrigger Binding="{Binding IsClearingCoverImageCache}" Value="True">
+                                                    <DataTrigger.EnterActions>
+                                                        <BeginStoryboard Name="ClearCacheBusyStoryboard">
+                                                            <Storyboard>
+                                                                <DoubleAnimation
+                                                                    Storyboard.TargetProperty="(UIElement.RenderTransform).(RotateTransform.Angle)"
+                                                                    From="0" To="360" Duration="0:0:0.9"
+                                                                    RepeatBehavior="Forever" />
+                                                            </Storyboard>
+                                                        </BeginStoryboard>
+                                                    </DataTrigger.EnterActions>
+                                                    <DataTrigger.ExitActions>
+                                                        <StopStoryboard BeginStoryboardName="ClearCacheBusyStoryboard" />
+                                                    </DataTrigger.ExitActions>
                                                 </DataTrigger>
                                             </Style.Triggers>
                                         </Style>
-                                    </TextBlock.Style>
-                                </TextBlock>
-                            </DataTemplate>
-                        </ComboBox.ItemTemplate>
-                    </ComboBox>
-                </ui:SettingsCard>
-                <Border x:Name="LatencyLimits" Style="{StaticResource LatencyFooter}">
-                    <DockPanel>
-                        <ui:FontIcon Style="{StaticResource NoticeIcon}" />
-                        <TextBlock x:Name="LatencyNotice" Style="{StaticResource LatencyNoticeText}">
-                            <TextBlock.Text>
-                                <MultiBinding Converter="{StaticResource ModelNoticeConverter}" Mode="OneWay">
-                                    <Binding RelativeSource="{RelativeSource Self}" Path="Tag" />
-                                    <Binding Path="SelectedModel" />
-                                </MultiBinding>
-                            </TextBlock.Text>
+                                    </Grid.Style>
+                                    <Ellipse Fill="Transparent"
+                                             Stroke="{DynamicResource TextFillColorSecondaryBrush}"
+                                             StrokeDashArray="2 2"
+                                             StrokeDashCap="Round"
+                                             StrokeThickness="2" />
+                                </Grid>
+                                <TextBlock Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_ClearCache}" />
+                            </StackPanel>
+                        </Button>
+                    </ui:SettingsCard>
+
+                    <ui:SettingsCard Initialized="SettingsCard_Initialized"
+                        x:Name="SupportCard"
+                        Description="{DynamicResource STranslate_Plugin_Tts_FishAudio_Support_Description}"
+                        Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_Support}">
+                        <ui:SettingsCard.HeaderIcon>
+                            <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.PersonSupport_20_Regular}" />
+                        </ui:SettingsCard.HeaderIcon>
+                        <TextBlock x:Name="ProjectRepositoryText" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource TextFillColorPrimaryBrush}">
+                            <InlineUIContainer BaselineAlignment="Center">
+                                <!-- GitHub Octicons mark-github-16; MIT notice: Assets/Licenses/Octicons.LICENSE.txt. -->
+                                <Path x:Name="ProjectRepositoryIcon" Width="16" Height="16" Margin="0,0,6,0" Stretch="Uniform"
+                                      Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=TextBlock}}"
+                                      Data="F1 M6.766 11.328c-2.063-.25-3.516-1.734-3.516-3.656 0-.781.281-1.625.75-2.188-.203-.515-.172-1.609.063-2.062.625-.078 1.468.25 1.968.703.594-.187 1.219-.281 1.985-.281.765 0 1.39.094 1.953.265.484-.437 1.344-.765 1.969-.687.218.422.25 1.515.046 2.047.5.593.766 1.39.766 2.203 0 1.922-1.453 3.375-3.547 3.64.531.344.89 1.094.89 1.954v1.625c0 .468.391.734.86.547C13.781 14.359 16 11.53 16 8.03 16 3.61 12.406 0 7.984 0 3.563 0 0 3.61 0 8.031a7.88 7.88 0 0 0 5.172 7.422c.422.156.828-.125.828-.547v-1.25c-.219.094-.5.156-.75.156-1.031 0-1.64-.562-2.078-1.609-.172-.422-.36-.672-.719-.719-.187-.015-.25-.093-.25-.187 0-.188.313-.328.625-.328.453 0 .844.281 1.25.86.313.452.64.655 1.031.655s.641-.14 1-.5c.266-.265.47-.5.657-.656" />
+                            </InlineUIContainer><Hyperlink x:Name="ProjectRepositoryLink" NavigateUri="https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio"
+                                       RequestNavigate="ProjectRepositoryLink_RequestNavigate">GitHub</Hyperlink>
                         </TextBlock>
-                    </DockPanel>
-                </Border>
-            </Grid>
-
-            <ui:SettingsCard Initialized="SettingsCard_Initialized"
-                Description="{DynamicResource STranslate_Plugin_Tts_FishAudio_Normalize_Description}"
-                Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_Normalize}">
-                <ui:SettingsCard.HeaderIcon>
-                    <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.TextEditStyle_24_Regular}" />
-                </ui:SettingsCard.HeaderIcon>
-                <ui:ToggleSwitch IsOn="{Binding Normalize}" />
-            </ui:SettingsCard>
-
-            <ui:SettingsCard Initialized="SettingsCard_Initialized"
-                Description="{DynamicResource STranslate_Plugin_Tts_FishAudio_ConditionOnPreviousChunks_Description}"
-                Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_ConditionOnPreviousChunks}">
-                <ui:SettingsCard.HeaderIcon>
-                    <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.LinkMultiple_24_Regular}" />
-                </ui:SettingsCard.HeaderIcon>
-                <ui:ToggleSwitch IsOn="{Binding ConditionOnPreviousChunks}" />
-            </ui:SettingsCard>
-
-            <!-- ════════ 其他 ════════ -->
-
-            <TextBlock Margin="0,8,0,0" FontSize="14" FontWeight="SemiBold"
-                       Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Group_Misc}" />
-
-            <ui:SettingsCard Initialized="SettingsCard_Initialized" Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_Cache}">
-                <ui:SettingsCard.Description>
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <TextBlock Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_CacheUsage}" />
-                        <TextBlock Margin="4,0,0,0" Text="{Binding CoverImageCacheSizeText}" />
-                    </StackPanel>
-                </ui:SettingsCard.Description>
-                <ui:SettingsCard.HeaderIcon>
-                    <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Image_24_Regular}" />
-                </ui:SettingsCard.HeaderIcon>
-                <Button Padding="10,4"
-                        Command="{Binding ClearCoverImageCacheCommand}"
-                        ToolTip="{DynamicResource STranslate_Plugin_Tts_FishAudio_ClearCache}">
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <Grid Width="14" Height="14" Margin="0,0,6,0"
-                              RenderTransformOrigin="0.5,0.5"
-                              Visibility="{Binding IsClearingCoverImageCache, Converter={StaticResource BtvConverter}}">
-                            <Grid.RenderTransform>
-                                <RotateTransform />
-                            </Grid.RenderTransform>
-                            <Grid.Style>
-                                <Style TargetType="Grid">
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding IsClearingCoverImageCache}" Value="True">
-                                            <DataTrigger.EnterActions>
-                                                <BeginStoryboard Name="ClearCacheBusyStoryboard">
-                                                    <Storyboard>
-                                                        <DoubleAnimation
-                                                            Storyboard.TargetProperty="(UIElement.RenderTransform).(RotateTransform.Angle)"
-                                                            From="0" To="360" Duration="0:0:0.9"
-                                                            RepeatBehavior="Forever" />
-                                                    </Storyboard>
-                                                </BeginStoryboard>
-                                            </DataTrigger.EnterActions>
-                                            <DataTrigger.ExitActions>
-                                                <StopStoryboard BeginStoryboardName="ClearCacheBusyStoryboard" />
-                                            </DataTrigger.ExitActions>
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </Grid.Style>
-                            <Ellipse Fill="Transparent"
-                                     Stroke="{DynamicResource TextFillColorSecondaryBrush}"
-                                     StrokeDashArray="2 2"
-                                     StrokeDashCap="Round"
-                                     StrokeThickness="2" />
-                        </Grid>
-                        <TextBlock Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_ClearCache}" />
-                    </StackPanel>
-                </Button>
-            </ui:SettingsCard>
-
-            <ui:SettingsCard Initialized="SettingsCard_Initialized"
-                x:Name="SupportCard"
-                Description="{DynamicResource STranslate_Plugin_Tts_FishAudio_Support_Description}"
-                Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_Support}">
-                <ui:SettingsCard.HeaderIcon>
-                    <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.PersonSupport_20_Regular}" />
-                </ui:SettingsCard.HeaderIcon>
-                <TextBlock x:Name="ProjectRepositoryText" VerticalAlignment="Center"
-                           Foreground="{DynamicResource TextFillColorPrimaryBrush}">
-                    <InlineUIContainer BaselineAlignment="Center">
-                        <!-- GitHub Octicons mark-github-16; MIT notice: Assets/Licenses/Octicons.LICENSE.txt. -->
-                        <Path x:Name="ProjectRepositoryIcon" Width="16" Height="16" Margin="0,0,6,0" Stretch="Uniform"
-                              Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=TextBlock}}"
-                              Data="F1 M6.766 11.328c-2.063-.25-3.516-1.734-3.516-3.656 0-.781.281-1.625.75-2.188-.203-.515-.172-1.609.063-2.062.625-.078 1.468.25 1.968.703.594-.187 1.219-.281 1.985-.281.765 0 1.39.094 1.953.265.484-.437 1.344-.765 1.969-.687.218.422.25 1.515.046 2.047.5.593.766 1.39.766 2.203 0 1.922-1.453 3.375-3.547 3.64.531.344.89 1.094.89 1.954v1.625c0 .468.391.734.86.547C13.781 14.359 16 11.53 16 8.03 16 3.61 12.406 0 7.984 0 3.563 0 0 3.61 0 8.031a7.88 7.88 0 0 0 5.172 7.422c.422.156.828-.125.828-.547v-1.25c-.219.094-.5.156-.75.156-1.031 0-1.64-.562-2.078-1.609-.172-.422-.36-.672-.719-.719-.187-.015-.25-.093-.25-.187 0-.188.313-.328.625-.328.453 0 .844.281 1.25.86.313.452.64.655 1.031.655s.641-.14 1-.5c.266-.265.47-.5.657-.656" />
-                    </InlineUIContainer><Hyperlink x:Name="ProjectRepositoryLink" NavigateUri="https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio"
-                               RequestNavigate="ProjectRepositoryLink_RequestNavigate">GitHub</Hyperlink>
-                </TextBlock>
-            </ui:SettingsCard>
+                    </ui:SettingsCard>
+                </ikw:SimpleStackPanel>
+            </ikw:SimpleStackPanel>
         </ikw:SimpleStackPanel>
-    </ikw:SimpleStackPanel>
+        <Canvas x:Name="GuideLayer" ClipToBounds="True"
+                Visibility="{Binding IsGuiding, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}">
+            <Path x:Name="GuideShade" Fill="#8504090E" />
+            <Border x:Name="GuideOutline" CornerRadius="11" BorderThickness="1.5" IsHitTestVisible="False"
+                    BorderBrush="{DynamicResource AccentFillColorDefaultBrush}" />
+            <view:GuideBubble x:Name="Guide" />
+        </Canvas>
+    </Grid>
 </UserControl>

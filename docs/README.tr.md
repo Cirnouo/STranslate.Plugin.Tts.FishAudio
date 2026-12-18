@@ -96,12 +96,18 @@ Görseller için Fish Audio topluluğundan seçilen ses kartları örnek bir sı
 
 ### Seçtiğiniz sesle okuma
 
-Yeni hizmetler üç adımlı kurulumla açılır. Anahtar girmeden veya ses seçmeden adımlar arasında gezinebilir ve kurulumu bitirebilirsiniz. Daha sonra devam edebilir veya onaylayarak atlayabilirsiniz. Mevcut hizmetlerde tüm ayarlar açılır.
+Yeni bir hizmetin ayarlarını ilk açtığınızda altı adımlı kurulum başlar. Her adımda vurgulanan ayarları doğrudan düzenleyebilir ve ipucu balonundaki açıklamayı daraltabilirsiniz.
 
-1. **Hesap** bölümüne [Fish Audio API Key](https://fish.audio/app/api-keys) girin. Bağlantıyı ve bakiyeyi kontrol etmek için **Doğrula** düğmesine basın.
-2. Bir ses uygulayın. Ön dinleme ve beğenme isteğe bağlıdır.
-3. Seçilen modeli ve [erişim koşullarıyla maliyeti (EN)](user-guide/README.en.md#playback-and-cost) kontrol edin. Ücretli modeller için yeterli API bakiyesi gerekir. **Tamamla** düğmesine basın.
-4. STranslate’te **Fish Audio TTS** seçeneğiyle kaynak metni veya çeviriyi dinleyin. Ayarlar otomatik kaydedilir ve bir sonraki okumada uygulanır.
+Anahtar girmeden veya ses seçmeden adımlar arasında gezinebilir ve kurulumu bitirebilirsiniz. Daha sonra kaldığınız yerden devam edebilir veya onay vererek kurulumu atlayabilirsiniz. Sesli okuma için geçerli bir API anahtarı gerekir.
+
+1. [Fish Audio API Key](https://fish.audio/app/api-keys) değerini **Hesap** bölümüne yapıştırın. Anahtarın geçerliliğini kontrol etmek için **Doğrula** düğmesine basın. Doğrulama başarılı olursa bakiye güncellenir.
+2. **Ses** bölümünde istediğiniz sesi uygulamak için onay işaretine tıklayın. Ön dinleme ve beğenme isteğe bağlıdır.
+3. **Sentez modeli** alanında bir model seçin ve [erişim koşullarıyla maliyeti (EN)](user-guide/README.en.md#playback-and-cost) kontrol edin. Ücretli modeller için yeterli API bakiyesi gerekir.
+4. **Ses çıkışı** bölümünde varsayılan PCM biçimini kullanın. Bağlantınız yavaşsa MP3’ü deneyin.
+5. Gerekirse **Prozodi** bölümünde hızı ve ses düzeyini ayarlayın.
+6. **Üretim** bölümünde gecikme modunu ve diğer seçenekleri gözden geçirip **Tamamla** düğmesine basın.
+
+STranslate’te **Fish Audio TTS** seçeneğiyle kaynak metni veya çeviriyi dinleyin. Ayarlar otomatik kaydedilir ve bir sonraki okumada uygulanır.
 
 **Oynatmayı durdursanız bile ücret alınabilir.** Yeni okuma öncekini iptal eder. Bağlantı kesildiğinde eklenti otomatik olarak yeniden denemez veya model değiştirmez.
 

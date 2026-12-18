@@ -189,7 +189,7 @@ internal static class VoiceCardInkSuite
         row.Children.Add(preview);
         row.Children.Add(new Button { Style = (Style)view.FindResource("BareIconButtonStyle"), Content = "\uE711", Foreground = Brushes.White });
         var backdrop = new Border { Background = Brushes.Black, Child = row, HorizontalAlignment = HorizontalAlignment.Right, UseLayoutRounding = false };
-        var panel = (Panel)view.Content;
+        var panel = (Panel)view.FindName("SettingsContent");
         panel.Children.Add(backdrop);
         try
         {

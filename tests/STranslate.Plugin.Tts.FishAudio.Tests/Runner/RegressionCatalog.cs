@@ -314,6 +314,7 @@ internal static class RegressionCatalog
         AddSync("numeric.top-p/future-and-duplicate-schemas-keep-their-read-only-protection", "core", () => TopPCompatibilitySuite.FutureAndDuplicateSchemasKeepTheirReadOnlyProtection());
         Add("numeric.top-p/raw-settings-cannot-send-zero-through-http-or-native-payloads", "core", () => TopPCompatibilitySuite.RawSettingsCannotSendZeroThroughHttpOrNativePayloadsAsync());
         Add("settings.guide/native-navigation", "native-settings", () => FirstRunLayoutSuite.RunAsync());
+        Add("settings.guide/narrow-host", "native-settings", () => FirstRunLayoutSuite.NarrowHostAsync());
         Add("settings.validation/feedback-layout", "native-settings", () => AccountValidationLayoutSuite.RunAsync());
         Add("settings.api-key-card/run-all", "native-settings", () => ApiKeySettingsCardSuite.RunAllAsync());
         Add("settings.layout/compiled-view-audio-network-and-fold-interactions", "native-settings", () => SettingsLayoutSuite.CompiledViewAudioNetworkAndFoldInteractionsAsync());
