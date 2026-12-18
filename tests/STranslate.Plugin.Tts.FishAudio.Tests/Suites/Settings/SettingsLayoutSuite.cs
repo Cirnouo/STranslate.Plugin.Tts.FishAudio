@@ -713,8 +713,10 @@ internal static class SettingsLayoutSuite
         var freeOffer = (TextBlock)view.FindName("FreeModelNotice");
         var fields = new[] { "Temperature", "TopP", "Latency" };
         var cards = fields.Select(field => (SettingsCard)view.FindName(field + "Card")).ToArray();
-        AssertEqual(true, cards.All(card => ((Grid)card.Parent).Parent == modelCard.Parent),
-            "The selector is a standalone card alongside the three settings with footers");
+        var advanced = (FrameworkElement)view.FindName("FullSettings");
+        AssertEqual(Visibility.Visible, advanced.Visibility, "The full editor shows the advanced settings");
+        AssertEqual(true, advanced.Parent == modelCard.Parent && cards.All(card => ((Grid)card.Parent).Parent == advanced),
+            "The standalone model selector sits alongside the group containing all three cards with footers");
         AssertEqual(view.FindResource("SettingsCardDescriptionFontSize"), freeOffer.FontSize,
             "The free offer uses the native card description size");
 
