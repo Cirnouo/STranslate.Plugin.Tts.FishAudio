@@ -139,7 +139,6 @@ internal static class AccountValidationLayoutSuite
         {
             // The host opens the narrow settings column before the selected service supplies its view.
             source.RootVisual = host;
-            VisualTreeHelper.SetRootDpi(host, new DpiScale(1.25, 1.25));
             SettingsLayoutSuite.Layout(host, host.Width);
             var view = new STranslate.Plugin.Tts.FishAudio.View.SettingsView { DataContext = vm };
             var card = (SettingsCard)view.FindName("ValidationCard");
@@ -153,6 +152,11 @@ internal static class AccountValidationLayoutSuite
                 card.Content = new ContentPresenter { Content = actions };
             }
             slot.Content = view;
+            // Realize the presenter's child before scaling. On a system-DPI-aware host,
+            // visuals added after SetRootDpi can keep the desktop scale.
+            host.UpdateLayout();
+            AssertEqual(true, host.IsAncestorOf(button), "Attach the validation button before injecting root DPI");
+            VisualTreeHelper.SetRootDpi(host, new DpiScale(1.25, 1.25));
 
             Rect Layout(double width, Visibility expected)
             {
