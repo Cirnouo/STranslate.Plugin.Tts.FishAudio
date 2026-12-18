@@ -13,9 +13,14 @@
 
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_AccountInfo">帳戶資訊</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit">餘額:</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_NotLoaded">餘額：點擊重新整理</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Refresh">重新整理</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Url">API 位址</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_NotLoaded">尚未查詢餘額</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_GetApiKey">取得 API Key</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validate">驗證</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Description">測試 API 連線與設定是否正確</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Success">驗證成功</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Latency">延遲</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Failed">驗證失敗，請檢查 API Key 和網路連線。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Error">驗證失敗</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_ApiKey">API Key</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_ApiKey_Placeholder">輸入 Fish Audio API Key</sys:String>
 

@@ -13,9 +13,14 @@
 
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_AccountInfo">Account Info</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit">Credit:</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_NotLoaded">Credit: Click refresh</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Refresh">Refresh</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Url">API URL</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_NotLoaded">Balance not loaded</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_GetApiKey">Get API Key</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validate">Validate</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Description">Test the API connection and configuration</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Success">Verified</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Latency">Latency</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Failed">Validation failed. Check the API Key and connection.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Error">Failed</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_ApiKey">API Key</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_ApiKey_Placeholder">Enter Fish Audio API Key</sys:String>
 

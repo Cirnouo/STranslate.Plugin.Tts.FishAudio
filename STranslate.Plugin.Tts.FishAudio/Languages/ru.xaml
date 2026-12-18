@@ -13,9 +13,14 @@
 
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_AccountInfo">Данные аккаунта</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit">Баланс:</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_NotLoaded">Баланс: нажмите «Обновить»</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Refresh">Обновить</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Url">Адрес API</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_NotLoaded">Баланс не запрошен</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_GetApiKey">Получить API Key</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validate">Проверить</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Description">Проверить подключение к API и настройки</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Success">Успешно</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Latency">Задержка</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Failed">Ошибка проверки. Проверьте API Key и подключение.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Error">Ошибка</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_ApiKey">Ключ API</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_ApiKey_Placeholder">Введите ключ API Fish Audio</sys:String>
 

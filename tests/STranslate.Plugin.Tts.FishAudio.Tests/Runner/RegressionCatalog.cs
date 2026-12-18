@@ -263,7 +263,7 @@ internal static class RegressionCatalog
         Add("preview.ownership/search-preview-invalidates-pending-display-refresh", "core", () => PreviewSuite.SearchPreviewInvalidatesPendingDisplayRefreshAsync());
         Add("preview.ownership/display-preview-voice-switch-ignores-late-refresh", "core", () => PreviewSuite.DisplayPreviewVoiceSwitchIgnoresLateRefreshAsync());
         Add("preview.ownership/display-preview-dispose-cancels-and-ignores-late-refresh", "core", () => PreviewSuite.DisplayPreviewDisposeCancelsAndIgnoresLateRefreshAsync());
-        AddSync("repository.presentation/settings-view-removes-api-key-validation-ui-and-uses-latency-bars", "core", () => PresentationContractSuite.SettingsViewRemovesApiKeyValidationUiAndUsesLatencyBars());
+        AddSync("repository.presentation/account-validation-card", "core", () => PresentationContractSuite.SettingsViewUsesAccountValidationCard());
         AddSync("repository.presentation/settings-view-shows-persistent-credit-placeholder", "core", () => PresentationContractSuite.SettingsViewShowsPersistentCreditPlaceholder());
         AddSync("repository.presentation/language-resources-match-api-key-rollback", "core", () => PresentationContractSuite.LanguageResourcesMatchApiKeyRollback());
         AddSync("repository.presentation/preview-failure-language-resources-are-complete", "core", () => PresentationContractSuite.PreviewFailureLanguageResourcesAreComplete());
@@ -292,6 +292,7 @@ internal static class RegressionCatalog
         AddSync("numeric.top-p/old-zero-canonically-rewrites-once-and-saved-floor-round-trips", "core", () => TopPCompatibilitySuite.OldZeroCanonicallyRewritesOnceAndSavedFloorRoundTrips());
         AddSync("numeric.top-p/future-and-duplicate-schemas-keep-their-read-only-protection", "core", () => TopPCompatibilitySuite.FutureAndDuplicateSchemasKeepTheirReadOnlyProtection());
         Add("numeric.top-p/raw-settings-cannot-send-zero-through-http-or-native-payloads", "core", () => TopPCompatibilitySuite.RawSettingsCannotSendZeroThroughHttpOrNativePayloadsAsync());
+        Add("settings.validation/feedback-layout", "native-settings", () => AccountValidationLayoutSuite.RunAsync());
         Add("settings.api-key-card/run-all", "native-settings", () => ApiKeySettingsCardSuite.RunAllAsync());
         Add("settings.layout/compiled-view-audio-network-and-fold-interactions", "native-settings", () => SettingsLayoutSuite.CompiledViewAudioNetworkAndFoldInteractionsAsync());
         Add("settings.alignment/run-all", "native-settings", () => SettingsControlAlignmentSuite.RunAllAsync());
