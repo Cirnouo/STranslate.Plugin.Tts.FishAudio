@@ -9,7 +9,6 @@ public partial class SettingsViewModel
 {
     private readonly Func<SettingsViewModel, string, CancellationToken, Task>? _playGuideAudio;
     private CancellationTokenSource? _guidePlayback;
-    private bool _awaitingStartupCredit;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsGuiding))]
@@ -67,8 +66,13 @@ public partial class SettingsViewModel
             _settings.Guide is not (GuideProgress.Account or GuideProgress.Voice or GuideProgress.Reading))
             return;
 
-        _awaitingStartupCredit = IsLoadingCredit && _settings.Guide != GuideProgress.Account;
         GuideStep = RestoredStep();
+    }
+
+    private void RestoreVerifiedGuide()
+    {
+        if (!_isDisposed && IsGuiding && IsApiKeyVerified)
+            GuideStep = RestoredStep();
     }
 
     private int RestoredStep() => !IsApiKeyVerified || _settings.Guide == GuideProgress.Account
@@ -77,12 +81,7 @@ public partial class SettingsViewModel
     private void RefreshGuide(string property)
     {
         if (!IsGuiding || _isDisposed) return;
-        if (_awaitingStartupCredit && !IsLoadingCredit)
-        {
-            _awaitingStartupCredit = false;
-            GuideStep = RestoredStep();
-        }
-        else if (!IsApiKeyVerified && GuideStep > 1)
+        if (!IsApiKeyVerified && GuideStep > 1)
             GuideStep = 1;
         else if (GuideStep == 3 && !HasGuideVoice)
             GuideStep = 2;
@@ -154,7 +153,6 @@ public partial class SettingsViewModel
             return;
         }
 
-        _awaitingStartupCredit = false;
         GuideStep = progress is GuideProgress.Completed or GuideProgress.Skipped ? 0 : (int)progress;
     }
 

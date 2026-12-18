@@ -370,6 +370,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
             RunOnUiThread,
             () => _isDisposed,
             value => IsApiKeyVerified = value,
+            RestoreVerifiedGuide,
             value => HasValidationError = value,
             creditTimeProvider);
         _previewPlayback = new PreviewPlaybackController(
@@ -457,9 +458,9 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         PropertyChanged += OnPropertyChanged;
         SubscribeToVoiceMetadataUpdates();
         _playGuideAudio = playGuideAudio;
+        InitializeGuide();
         if (startupCreditRefreshCycle is not null)
             AttachStartupCreditRefresh(startupCreditRefreshCycle);
-        InitializeGuide();
     }
 
     // ── API Key ──
@@ -830,7 +831,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
 
     private void OnPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(IsApiKeyVerified) or nameof(IsLoadingCredit) or nameof(VoiceId) or nameof(SelectedModel))
+        if (e.PropertyName is nameof(IsApiKeyVerified) or nameof(VoiceId) or nameof(SelectedModel))
             RefreshGuide(e.PropertyName);
 
         Action<Settings> updateSettings;

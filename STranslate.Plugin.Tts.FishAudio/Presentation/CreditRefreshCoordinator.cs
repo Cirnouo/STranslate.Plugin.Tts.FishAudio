@@ -18,6 +18,7 @@ internal sealed class CreditRefreshCoordinator : IDisposable
     private readonly OperationActivityCounter _creditOperationState;
     private StartupCreditRefreshCycle? _startupCreditRefreshCycle;
     private readonly Action<bool> _setVerified;
+    private readonly Action _startupVerified;
     private readonly Action<bool> _setFailure;
     private readonly TimeProvider _clock;
     private CancellationTokenSource? _credentialLifetime = new();
@@ -36,6 +37,7 @@ internal sealed class CreditRefreshCoordinator : IDisposable
         Action<Action> runOnUiThread,
         Func<bool> isDisposed,
         Action<bool> setVerified,
+        Action startupVerified,
         Action<bool> setFailure,
         TimeProvider? clock)
     {
@@ -46,6 +48,7 @@ internal sealed class CreditRefreshCoordinator : IDisposable
         _runOnUiThread = runOnUiThread;
         _isDisposed = isDisposed;
         _setVerified = setVerified;
+        _startupVerified = startupVerified;
         _setFailure = setFailure;
         _clock = clock ?? TimeProvider.System;
         _apiKeyOperationState = new OperationActivityCounter(
@@ -262,7 +265,10 @@ internal sealed class CreditRefreshCoordinator : IDisposable
         if (result is null) return;
         PublishBalance(0, result.Credit);
         if (ReferenceEquals(_startupCreditRefreshCycle, startupCreditRefreshCycle))
+        {
             _setVerified(true);
+            _startupVerified();
+        }
     }
 
     public void Dispose()
