@@ -2,6 +2,15 @@ using System.Text.Json.Serialization;
 
 namespace STranslate.Plugin.Tts.FishAudio.Configuration;
 
+internal enum GuideProgress
+{
+    Completed = 0,
+    Account = 1,
+    Voice = 2,
+    Reading = 3,
+    Skipped = 4,
+}
+
 [JsonConverter(typeof(SettingsJsonConverter))]
 public sealed class Settings
 {
@@ -17,6 +26,7 @@ public sealed class Settings
     public const bool DefaultConditionOnPreviousChunks = true;
 
     public int SchemaVersion { get; internal set; } = SettingsSchema.Current;
+    internal GuideProgress Guide { get; set; } = GuideProgress.Account;
     public string ApiKey { get; set; } = "";
     public string VoiceId { get; set; } = "";
     public string SelectedModel { get; set; } = FishAudioModelPolicy.DefaultModel;

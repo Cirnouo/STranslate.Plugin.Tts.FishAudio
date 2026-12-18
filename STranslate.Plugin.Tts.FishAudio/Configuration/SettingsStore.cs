@@ -270,6 +270,7 @@ public static class SettingsStore
     private static void CopyCore(Settings source, Settings target)
     {
         target.SchemaVersion = source.SchemaVersion;
+        target.Guide = source.Guide;
         target.ApiKey = source.ApiKey;
         target.CredentialIdentity = source.CredentialIdentity;
         target.VoiceId = source.VoiceId;

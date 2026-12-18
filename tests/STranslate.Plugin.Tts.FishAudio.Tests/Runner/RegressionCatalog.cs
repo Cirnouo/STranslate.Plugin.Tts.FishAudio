@@ -71,6 +71,7 @@ internal static class RegressionCatalog
         AddSync("repository.build/test-selection-arguments-reach-runner", "core", () => BuildCommandSuite.TestSelectionArgumentsReachRunner());
         AddSync("repository.build/test-selection-without-test-is-rejected", "core", () => BuildCommandSuite.TestSelectionWithoutTestIsRejected());
         AddSync("repository.build/failed-selected-tests-keep-exit-code", "core", () => BuildCommandSuite.FailedSelectedTestsKeepExitCode());
+        AddSync("settings.storage/service-guide-lifecycle", "core", () => GuideStorageSuite.RoundTripAndMigrate());
         AddSync("settings.storage/new-settings-serialize-current-schema-first", "core", () => SettingsStorageSuite.NewSettingsSerializeCurrentSchemaFirst());
         AddSync("settings.storage/version100-settings-migrate", "core", () => SettingsStorageSuite.Version100SettingsMigrate());
         AddSync("settings.storage/version101-settings-migrate", "core", () => SettingsStorageSuite.Version101SettingsMigrate());

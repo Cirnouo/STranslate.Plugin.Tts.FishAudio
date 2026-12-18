@@ -7,6 +7,7 @@ internal static class SettingsMigrator
     private static readonly HashSet<string> KnownSettingsProperties =
     [
         "SchemaVersion",
+        "Guide",
         "ApiKey",
         "VoiceId",
         "ReferenceId",
@@ -44,8 +45,20 @@ internal static class SettingsMigrator
             throw new JsonException("Fish Audio settings must be a JSON object.");
 
         var properties = CollectProperties(root);
-        var settings = new Settings();
+        // Missing guide data belongs to an existing service. Only a fresh
+        // Settings instance (or explicitly saved progress) enters the guide.
+        var settings = new Settings { Guide = GuideProgress.Completed };
         ReadSchema(properties, settings);
+        if (!settings.IsReadOnly && settings.SchemaVersion == SettingsSchema.Current)
+        {
+            ReadInt32(properties, nameof(Settings.Guide), value =>
+            {
+                if (Enum.IsDefined((GuideProgress)value))
+                    settings.Guide = (GuideProgress)value;
+                else
+                    settings.NeedsCanonicalSave = true;
+            }, settings);
+        }
         // Apply the source schema's format default before reading the field so
         // missing, malformed and duplicated legacy formats all retain MP3.
         var defaultAudioFormat = settings.SchemaVersion < SettingsSchema.Current ? "mp3" : Settings.DefaultAudioFormat;
