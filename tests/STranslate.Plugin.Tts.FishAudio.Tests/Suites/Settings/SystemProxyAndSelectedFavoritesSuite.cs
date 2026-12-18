@@ -77,25 +77,25 @@ internal static class SystemProxyAndSelectedFavoritesSuite
         cache.Put(Metadata(99));
         cache.Put(Metadata(1));
         var rejectWrite = false;
-        using var store = new FavoriteVoiceStore(directory, (temporary, destination) =>
+        using var store = new FavoriteVoiceStore(directory, settings);
+        var context = CreateContext(settings: settings, pluginSettingsDirectoryPath: directory);
+        ((ContextProxy)(object)context).OnSave = () =>
         {
             if (rejectWrite) throw new IOException("Synthetic favorite commit failure");
-            File.Move(temporary, destination, true);
-        });
-        var context = CreateContext(settings: settings, pluginSettingsDirectoryPath: directory);
-        using var view = new SettingsViewModel(context, settings, null, null, voiceMetadataCache: cache, favoriteVoiceStore: store);
+        };
+        using var view = new SettingsViewModel(context, settings, null, null, voiceMetadataCache: cache);
         view.SearchResults = [new() { Id = Id(99), Title = "Selected" }, new() { Id = Id(1), Title = "Other" }];
         view.ByIdResults = [new() { Id = Id(99), Title = "Same ID" }];
         var command = view.ToggleSelectedVoiceFavoriteCommand;
         AssertEqual(false, view.IsSelectedVoiceFavorite, "An unbookmarked selected voice starts with an empty star");
-        var selectionBefore = JsonSerializer.Serialize(settings);
+        var selectionBefore = JsonSerializer.Serialize(settings.CachedVoice);
         command.Execute(null);
         AssertEqual(true, view.IsSelectedVoiceFavorite, "The selected-card star must bookmark the applied Voice ID");
         AssertEqual(true, view.SearchResults[0].IsFavorite && view.ByIdResults[0].IsFavorite,
             "Selected-card changes must synchronize matching cards in the other panels");
-        AssertEqual(selectionBefore, JsonSerializer.Serialize(settings), "Bookmarking selected voice must not mutate selection or cached metadata");
+        AssertEqual(selectionBefore, JsonSerializer.Serialize(settings.CachedVoice), "Bookmarking selected voice must not mutate selection or cached metadata");
         AssertEnumerableEqual(new[] { Id(99) }, store.Read(), "The selected-card action persists only its Voice ID");
-        AssertEqual(false, File.ReadAllText(FilePath(directory)).Contains("Selected", StringComparison.Ordinal), "No selected metadata is persisted as a bookmark");
+        AssertEqual(false, JsonSerializer.Serialize(settings.FavoriteVoiceIds).Contains("Selected", StringComparison.Ordinal), "No selected metadata is persisted as a bookmark");
         view.ToggleFavoriteCommand.Execute(view.ByIdResults[0]);
         AssertEqual(false, view.IsSelectedVoiceFavorite, "Removing a matching browse favorite updates the selected-card star immediately");
         view.ToggleFavoriteCommand.Execute(view.SearchResults[1]);
@@ -108,12 +108,12 @@ internal static class SystemProxyAndSelectedFavoritesSuite
         AssertEqual(false, view.IsSelectedVoiceFavorite, "Clearing the selected voice clears its displayed favorite state");
         AssertEnumerableEqual(new[] { Id(1) }, store.Read(), "Clearing selection must retain independent favorite IDs");
         view.SelectVoiceCommand.Execute(view.SearchResults[1]);
-        var saved = File.ReadAllBytes(FilePath(directory));
+        var saved = JsonSerializer.SerializeToUtf8Bytes(settings.FavoriteVoiceIds);
         rejectWrite = true;
         command.Execute(null);
         AssertEqual(true, view.IsSelectedVoiceFavorite, "A failed selected-card removal preserves the existing star");
         AssertEqual(true, view.SearchResults[1].IsFavorite, "A failed selected-card write preserves all matching stars");
-        AssertEnumerableEqual(saved, File.ReadAllBytes(FilePath(directory)), "A failed selected-card write must preserve file bytes");
+        AssertEnumerableEqual(saved, JsonSerializer.SerializeToUtf8Bytes(settings.FavoriteVoiceIds), "A failed selected-card write must preserve ordered IDs");
         rejectWrite = false;
         command.Execute(null);
         AssertEqual(false, view.IsSelectedVoiceFavorite, "A successful selected-card removal updates every shared ID state");

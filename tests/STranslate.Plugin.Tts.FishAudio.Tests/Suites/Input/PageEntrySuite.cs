@@ -70,12 +70,12 @@ internal static class PageEntrySuite
     private static async Task CompiledFieldsConstrainWholeDraftsAsync(string name, string source)
     {
         var directory = CreateTempDirectory();
-        File.WriteAllText(Path.Combine(directory, "favorite-voices.json"), JsonSerializer.Serialize(Enumerable.Range(1, 72).Select(Id)));
+        var settings = new Settings { FavoriteVoiceIds = [.. Enumerable.Range(1, 72).Select(Id)] };
         var (service, http) = TestHttpServiceProxy.Create();
         http.GetResponseJson = Response();
         var context = CreateContext(httpService: service, pluginSettingsDirectoryPath: directory);
         var storage = (ContextProxy)(object)context;
-        using var vm = new SettingsViewModel(context, new Settings());
+        using var vm = new SettingsViewModel(context, settings);
         await vm.SearchVoicesCommand.ExecuteAsync(null);
         var view = SettingsLayoutSuite.CreateThemedView(vm);
         Drain();
@@ -182,14 +182,14 @@ internal static class PageEntrySuite
     private static async Task FavoriteCommitsPreservePendingOwnerAsync()
     {
         var directory = CreateTempDirectory();
-        File.WriteAllText(Path.Combine(directory, "favorite-voices.json"), JsonSerializer.Serialize(Enumerable.Range(1, 7).Select(Id)));
+        var settings = new Settings { FavoriteVoiceIds = [.. Enumerable.Range(1, 7).Select(Id)] };
         var (service, http) = TestHttpServiceProxy.Create();
         var pending = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
         var tokens = new List<CancellationToken>();
         http.GetAsyncHandler = (_, _, token) => { tokens.Add(token); return pending.Task; };
         var context = CreateContext(httpService: service, pluginSettingsDirectoryPath: directory);
         var storage = (ContextProxy)(object)context;
-        using var vm = new SettingsViewModel(context, new Settings());
+        using var vm = new SettingsViewModel(context, settings);
         var view = SettingsLayoutSuite.CreateThemedView(vm);
         var input = Field(view, "FavoritePageInputBox");
         vm.SwitchToFavoritesCommand.Execute(null); Drain();

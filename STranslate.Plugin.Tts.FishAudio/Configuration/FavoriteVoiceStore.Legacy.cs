@@ -23,7 +23,12 @@ internal sealed partial class FavoriteVoiceStore
         {
             if (element.ValueKind != JsonValueKind.String)
                 throw new InvalidDataException("Favorite IDs must contain strings only.");
-            var id = element.GetString()!;
+            string id;
+            try { id = element.GetString()!; }
+            catch (InvalidOperationException error)
+            {
+                throw new InvalidDataException("Invalid Unicode in favorite voice ID.", error);
+            }
             if (!SettingsValidation.IsValidVoiceIdFormat(id) || !seen.Add(id))
                 continue;
             if (ids.Count == MaximumCount)

@@ -10,8 +10,8 @@ internal static class VoiceSelectionToggleSuite
     internal static void MatchingCardsToggleSelectionWithoutChangingFavoriteIds()
     {
         var directory = CreateTempDirectory();
-        File.WriteAllText(FilePath(directory), JsonSerializer.Serialize(new[] { Id(1) }));
         var settings = SelectedSettings();
+        settings.FavoriteVoiceIds = [Id(1)];
         using var view = new SettingsViewModel(CreateContext(settings: settings, pluginSettingsDirectoryPath: directory), settings);
         view.SearchResults = [new() { Id = Id(1), Title = "Search" }, new() { Id = Id(99), Title = "Previous" }];
         view.ByIdResults = [new() { Id = Id(1), Title = "By ID" }];
@@ -29,7 +29,7 @@ internal static class VoiceSelectionToggleSuite
         AssertEqual(false, Applied(view.SearchResults[0]) || Applied(view.ByIdResults[0]) || Applied(favorite),
             "Cancel Apply must reset every matching browsing card");
         AssertEqual(false, CanToggle(favorite), "A cleared placeholder becomes an unavailable Tick again");
-        using var store = new FavoriteVoiceStore(directory);
+        using var store = new FavoriteVoiceStore(directory, settings);
         AssertEnumerableEqual(new[] { Id(1) }, store.Read(), "Apply and Cancel Apply must leave persistent bookmarks unchanged");
         view.SelectVoiceCommand.Execute(view.ByIdResults[0]);
         view.ClearVoiceCommand.Execute(null);
@@ -40,8 +40,8 @@ internal static class VoiceSelectionToggleSuite
     internal static void RemovedOriginsCannotApplyOrClearMatchingCurrentCards()
     {
         var directory = CreateTempDirectory();
-        File.WriteAllText(FilePath(directory), JsonSerializer.Serialize(new[] { Id(1) }));
         var settings = SelectedSettings();
+        settings.FavoriteVoiceIds = [Id(1)];
         using var view = new SettingsViewModel(CreateContext(settings: settings, pluginSettingsDirectoryPath: directory), settings);
         var stale = new VoiceSearchItem { Id = Id(1), Title = "Replaced result" };
         view.SearchResults = [stale];
@@ -67,8 +67,8 @@ internal static class VoiceSelectionToggleSuite
     internal static void FailedSelectionWritesKeepAppliedIdentityAndStars()
     {
         var directory = CreateTempDirectory();
-        File.WriteAllText(FilePath(directory), JsonSerializer.Serialize(new[] { Id(99) }));
         var storage = SelectedSettings();
+        storage.FavoriteVoiceIds = [Id(99)];
         var context = CreateContext(settings: storage, pluginSettingsDirectoryPath: directory);
         var runtime = SettingsStore.Load(context, out var lease);
         using var view = new SettingsViewModel(context, runtime, null, null, settingsWriteLease: lease);
@@ -88,7 +88,7 @@ internal static class VoiceSelectionToggleSuite
         ((ContextProxy)(object)context).OnSave = null;
         view.SelectVoiceCommand.Execute(current);
         AssertEqual("", runtime.VoiceId, "A successful applied-placeholder Cross may clear after a prior write failure");
-        using var store = new FavoriteVoiceStore(directory);
+        using var store = new FavoriteVoiceStore(directory, runtime);
         AssertEnumerableEqual(new[] { Id(99) }, store.Read(), "Selection failures and recovery cannot mutate favorite IDs");
     }
 

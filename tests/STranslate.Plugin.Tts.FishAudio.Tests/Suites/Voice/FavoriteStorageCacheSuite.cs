@@ -13,18 +13,47 @@ internal static class FavoriteStorageCacheSuite
     internal static async Task SamePathWritersKeepIdsAndCorruptFilesRemainUntouchedAsync()
     {
         var directory = CreateTempDirectory();
-        using var first = new FavoriteVoiceStore(directory);
-        using var second = new FavoriteVoiceStore(directory);
-        await Task.WhenAll(Task.Run(() => first.SetFavorite(Id(1), true)), Task.Run(() => second.SetFavorite(Id(2), true)));
-        AssertEqual(2, first.Read().Count, "Separate profiles sharing a host data directory must not lose concurrent additions");
+        using var first = WritableStore(directory, new Settings());
+        using var second = WritableStore(directory, new Settings());
+        var now = new MetadataTestClock().GetUtcNow();
+        var firstSnapshot = new FavoriteVoiceSnapshot { VoiceId = Id(1), Title = "First", ObservedAtUtc = now };
+        var secondSnapshot = firstSnapshot with { VoiceId = Id(2), Title = "Second" };
+        await Task.WhenAll(
+            Task.Run(() => first.SetFavorite(Id(1), true, firstSnapshot, 1)),
+            Task.Run(() => second.SetFavorite(Id(2), true, secondSnapshot, 2)));
+        AssertEnumerableEqual(new[] { Id(1) }, first.Read(), "The first profile must only see its own Like");
+        AssertEnumerableEqual(new[] { Id(2) }, second.Read(), "The second profile must only see its own Like");
+        AssertEqual("First", first.ReadState().Snapshots.Single().Value.Title, "A concurrent writer must keep the first snapshot");
+        AssertEqual("Second", second.ReadState().Snapshots.Single().Value.Title, "A concurrent writer must keep the second snapshot");
+        AssertEqual(false, File.Exists(FilePath(directory)), "Profile writes must never create the legacy ID file");
+
+        var firstMembership = first.ReadState().Memberships[Id(1)];
+        var shared = second.SetFavorite(Id(1), true, null);
+        AssertEqual("First", shared.Snapshots[Id(1)].Title, "A Like with no observation must reuse the public snapshot");
+        var secondMembership = shared.Memberships[Id(1)];
+        AssertEqual(false, ReferenceEquals(firstMembership, secondMembership), "A shared Voice ID must have distinct profile memberships");
+        second.UpdateSnapshots([new(Id(1), firstMembership, null, 3)]);
         first.SetFavorite(Id(1), false);
-        second.SetFavorite(Id(3), true);
-        AssertEnumerableEqual(new[] { Id(2), Id(3) }, first.Read(), "Explicit intents must re-read the latest ordered ID list");
+        AssertEqual("First", second.ReadState().Snapshots[Id(1)].Title, "Neither a foreign token nor another profile's Unlike may revoke a snapshot");
+        first.SetFavorite(Id(1), true);
+        var visible = first.UpdateSnapshots([new(Id(1), firstMembership, null, 4)]);
+        AssertEqual("First", visible.Single().Value.Title, "Re-liking must reject the old token and return only this profile's snapshots");
+        second.UpdateSnapshots([new(Id(1), secondMembership, null, 5)]);
+        AssertEqual(0, first.ReadState().Snapshots.Count, "A valid nonpublic observation must revoke the shared copy across profiles");
+        first.SetFavorite(Id(1), false);
+        first.SetFavorite(Id(1), true, firstSnapshot, 1);
+        AssertEqual(false, second.ReadState().Snapshots.ContainsKey(Id(1)), "Re-liking with an older observation cannot restore revoked data");
+        AssertEnumerableEqual(new[] { Id(2), Id(1) }, second.Read(), "The other profile's order survives a removal and re-like");
+
         foreach (var corrupt in new[] { "{broken", "{}", "[17]", new string(' ', FavoriteVoiceStore.MaximumFileBytes + 1), JsonSerializer.Serialize(Enumerable.Range(1, 301).Select(Id)) })
         {
             File.WriteAllText(FilePath(directory), corrupt);
             var before = File.ReadAllBytes(FilePath(directory));
-            using var view = new SettingsViewModel(CreateContext(pluginSettingsDirectoryPath: directory), new Settings());
+            var legacy = JsonSerializer.Deserialize<Settings>("{\"SchemaVersion\":2}")!;
+            var context = CreateContext(settings: legacy, pluginSettingsDirectoryPath: directory);
+            var runtime = SettingsStore.Load(context, out var lease);
+            using var view = new SettingsViewModel(context, runtime, null, null, settingsWriteLease: lease);
+            AssertEqual(true, runtime.FavoriteVoiceImportPending, "Invalid legacy data must keep migration pending");
             AssertEqual(true, view.FavoritesError is not null, "Corrupt/oversized storage must be unavailable rather than look empty");
             view.ToggleFavoriteCommand.Execute(new VoiceSearchItem { Id = Id(1), Title = "New" });
             AssertEnumerableEqual(before, File.ReadAllBytes(FilePath(directory)), "A failed read must never overwrite a damaged or oversized ID file");
@@ -35,30 +64,35 @@ internal static class FavoriteStorageCacheSuite
     internal static async Task LeaseRetirementLinearizesIdWritesWithoutBlockingSnapshotsAsync()
     {
         var directory = CreateTempDirectory();
-        var context = CreateContext();
+        var context = CreateContext(pluginSettingsDirectoryPath: directory);
         var runtime = SettingsStore.Load(context, out var lease);
         using var started = new ManualResetEventSlim();
         using var release = new ManualResetEventSlim();
         using var retireStarted = new ManualResetEventSlim();
-        using var store = new FavoriteVoiceStore(directory, (temporary, destination) =>
+        ((ContextProxy)(object)context).OnSave = () =>
         {
             started.Set();
             if (!release.Wait(RegressionExecution.Timeout)) throw new TimeoutException("Test release missing");
-            File.Move(temporary, destination, true);
-        });
+        };
+        using var store = new FavoriteVoiceStore(directory, runtime, ids =>
+            SettingsStore.TryUpdateAndSave(context, runtime, lease, candidate =>
+            {
+                candidate.FavoriteVoiceIds = ids;
+                return true;
+            }));
         var writer = Task.Run(() => SettingsStore.TryExecuteWithWriteLease(runtime, lease, () => store.SetFavorite(Id(1), true)));
-        AssertEqual(true, started.Wait(RegressionExecution.Timeout), "The authorized file transaction should reach its commit boundary");
+        AssertEqual(true, started.Wait(RegressionExecution.Timeout), "The authorized host save should reach its commit boundary");
         try
         {
             var snapshot = await Task.Run(() => SettingsStore.CaptureSnapshot(runtime)).WaitAsync(RegressionExecution.Timeout);
-            AssertEqual(runtime.ApiKey, snapshot.ApiKey, "A slow favorite file write must not acquire the short settings snapshot lock");
+            AssertEqual(0, snapshot.FavoriteVoiceIds.Length, "An in-flight host save must leave the last committed snapshot available");
             var retirement = Task.Run(() => { retireStarted.Set(); SettingsStore.Retire(runtime, lease); });
             AssertEqual(true, retireStarted.Wait(RegressionExecution.Timeout), "Retirement should be attempting the persistence gate");
             AssertEqual(false, retirement.IsCompleted, "Retirement must wait for an already-authorized atomic commit");
             release.Set();
             AssertEqual(true, await writer.WaitAsync(RegressionExecution.Timeout), "An already-authorized write should complete before retirement");
             await retirement.WaitAsync(RegressionExecution.Timeout);
-            AssertEqual(false, SettingsStore.TryExecuteWithWriteLease(runtime, lease, () => store.SetFavorite(Id(2), true)), "Retirement that wins first must reject the next file write");
+            AssertEqual(false, SettingsStore.TryExecuteWithWriteLease(runtime, lease, () => store.SetFavorite(Id(2), true)), "Retirement that wins first must reject the next host save");
             AssertEnumerableEqual(new[] { Id(1) }, store.Read(), "Retired generation must not add another ID");
         }
         finally { release.Set(); }
@@ -82,11 +116,41 @@ internal static class FavoriteStorageCacheSuite
         AssertEqual(false, cache.TryGet(Id(2), out _), "LRU capacity should evict the least-recently-used entry");
         clock.Advance(VoiceMetadataCache.Lifetime);
         AssertEqual(false, cache.TryGet(Id(1), out _), "The explicit fifteen-minute client TTL must expire metadata independently of sample URL shape");
+
+        var directory = CreateTempDirectory();
+        var full = new Settings { FavoriteVoiceIds = Enumerable.Range(1, 300).Select(Id).ToArray() };
+        using var first = new FavoriteVoiceStore(directory, full);
+        var members = first.ReadState().Memberships;
+        var now = clock.GetUtcNow();
+        first.UpdateSnapshots(members.Select((pair, index) => new FavoriteVoiceSnapshotUpdate(pair.Key, pair.Value,
+            new FavoriteVoiceSnapshot { VoiceId = pair.Key, ObservedAtUtc = pair.Key == Id(2) ? now.AddMinutes(-1) : now }, index + 1)));
+        using var second = WritableStore(directory, new Settings());
+        var newest = new FavoriteVoiceSnapshot { VoiceId = Id(301), ObservedAtUtc = now };
+        var added = second.SetFavorite(Id(301), true, newest, 301);
+        var remaining = first.ReadState().Snapshots;
+        AssertEqual(299, remaining.Count, "A new profile can displace just one entry from a full shared cache");
+        AssertEqual(false, remaining.ContainsKey(Id(2)), "The oldest observation must be evicted first");
+        AssertEqual(true, second.ReadState().Snapshots.ContainsKey(Id(301)), "The new profile's observation must persist");
+        AssertEqual(300, first.Read().Count, "Metadata eviction must preserve every Like");
+
+        // Exercise an old page completing after the individual revocation has
+        // been displaced by a full cache of newer observations.
+        var revokedId = Id(3);
+        var delayed = remaining[revokedId] with { ObservedAtUtc = now.AddMinutes(1) };
+        first.UpdateSnapshots([new(revokedId, members[revokedId], null, 302)]);
+        first.UpdateSnapshots(members.Where(pair => pair.Key != revokedId).Select((pair, index) =>
+            new FavoriteVoiceSnapshotUpdate(pair.Key, pair.Value, newest with { VoiceId = pair.Key }, 303 + index)));
+        second.UpdateSnapshots([new(Id(301), added.Memberships[Id(301)], newest, 602)]);
+        first.UpdateSnapshots([new(revokedId, members[revokedId], delayed, 301)]);
+        AssertEqual(false, first.ReadState().Snapshots.ContainsKey(revokedId), "An evicted revocation must still reject older public work");
+        first.UpdateSnapshots([new(revokedId, members[revokedId], delayed, 603)]);
+        AssertEqual(true, first.ReadState().Snapshots.ContainsKey(revokedId), "A new public observation may restore the snapshot");
     }
 
     internal static async Task FreshPublicFavoriteDisplaysAfterRestartWithoutDetailRequestAsync()
     {
         var directory = CreateTempDirectory();
+        var settings = new Settings();
         var clock = new MetadataTestClock();
         var (sourceService, sourceHttp) = TestHttpServiceProxy.Create();
         sourceHttp.GetResponseJson = JsonSerializer.Serialize(new
@@ -94,21 +158,22 @@ internal static class FavoriteStorageCacheSuite
             total = 1,
             items = new[] { new { _id = Id(1), title = "Public favorite", visibility = "public", type = "tts", samples = Array.Empty<object>() } },
         });
-        using (var source = new SettingsViewModel(CreateContext(httpService: sourceService, pluginSettingsDirectoryPath: directory),
-                   new Settings(), null, null, voiceMetadataCache: new VoiceMetadataCache(clock)))
+        using (var source = new SettingsViewModel(CreateContext(settings: settings, httpService: sourceService, pluginSettingsDirectoryPath: directory),
+                   settings, null, null, voiceMetadataCache: new VoiceMetadataCache(clock)))
         {
             await source.SearchVoicesCommand.ExecuteAsync(null).WaitAsync(RegressionExecution.Timeout);
             source.ToggleFavoriteCommand.Execute(source.SearchResults.Single());
         }
 
         clock.Advance(TimeSpan.FromMinutes(15) - TimeSpan.FromTicks(1));
+        var reloaded = ReloadProfile(settings);
         var (restartedService, restartedHttp) = TestHttpServiceProxy.Create();
         var heldDetail = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
         restartedHttp.GetAsyncHandler = (url, _, _) => new Uri(url).AbsolutePath == "/model/" + Id(1)
             ? heldDetail.Task
             : throw new InvalidOperationException("Unexpected request while opening Favorites");
-        using var restarted = new SettingsViewModel(CreateContext(httpService: restartedService, pluginSettingsDirectoryPath: directory),
-            new Settings(), null, null, voiceMetadataCache: new VoiceMetadataCache(clock));
+        using var restarted = new SettingsViewModel(CreateContext(settings: reloaded, httpService: restartedService, pluginSettingsDirectoryPath: directory),
+            reloaded, null, null, voiceMetadataCache: new VoiceMetadataCache(clock));
         restarted.SwitchToFavoritesCommand.Execute(null);
         var displayed = restarted.FavoriteResults.Single();
         var initialTitle = displayed.Title;
@@ -145,8 +210,8 @@ internal static class FavoriteStorageCacheSuite
                 source.ToggleFavoriteCommand.Execute(card);
         }
 
-        using (var store = new FavoriteVoiceStore(directory))
-            AssertEnumerableEqual(new[] { Id(1), Id(2), Id(3) }, store.Read(), "Visibility changes no user's durable Like intent");
+        var reloaded = ReloadProfile(settings);
+        AssertEnumerableEqual(new[] { Id(1), Id(2), Id(3) }, reloaded.FavoriteVoiceIds, "Visibility changes no user's durable Like intent");
         var persisted = File.ReadAllText(Path.Combine(directory, FavoriteVoiceStore.MetadataFileName));
         AssertEqual(true, persisted.Contains(publicTitle, StringComparison.Ordinal), "The public favorite's title must be durable");
         AssertEqual(false, persisted.Contains(Id(2), StringComparison.Ordinal) || persisted.Contains(privateTitle, StringComparison.Ordinal),
@@ -159,8 +224,9 @@ internal static class FavoriteStorageCacheSuite
 
         var (restartedService, restartedHttp) = TestHttpServiceProxy.Create();
         restartedHttp.GetException = new HttpRequestException("Synthetic unavailable voice", null, System.Net.HttpStatusCode.NotFound);
-        using var restarted = new SettingsViewModel(CreateContext(httpService: restartedService, pluginSettingsDirectoryPath: directory),
-            new Settings(), null, null, voiceMetadataCache: new VoiceMetadataCache(clock));
+        reloaded.ApiKey = "";
+        using var restarted = new SettingsViewModel(CreateContext(settings: reloaded, httpService: restartedService, pluginSettingsDirectoryPath: directory),
+            reloaded, null, null, voiceMetadataCache: new VoiceMetadataCache(clock));
         restarted.SwitchToFavoritesCommand.Execute(null);
         await restarted.PendingFavoriteMetadataTask.WaitAsync(RegressionExecution.Timeout);
         var publicCard = restarted.FavoriteResults.Single(card => card.Id == Id(1));
@@ -175,11 +241,12 @@ internal static class FavoriteStorageCacheSuite
     internal static async Task PublicFavoriteSnapshotRefreshesAtObservationExpiryAsync()
     {
         var directory = CreateTempDirectory();
+        var settings = new Settings();
         var clock = new MetadataTestClock();
         var (sourceService, sourceHttp) = TestHttpServiceProxy.Create();
         sourceHttp.GetResponseJson = FavoriteSearchResponse(FavoriteModel(Id(1), "Public at observation", "public"));
-        using (var source = new SettingsViewModel(CreateContext(httpService: sourceService, pluginSettingsDirectoryPath: directory),
-                   new Settings(), null, null, voiceMetadataCache: new VoiceMetadataCache(clock)))
+        using (var source = new SettingsViewModel(CreateContext(settings: settings, httpService: sourceService, pluginSettingsDirectoryPath: directory),
+                   settings, null, null, voiceMetadataCache: new VoiceMetadataCache(clock)))
         {
             await source.SearchVoicesCommand.ExecuteAsync(null).WaitAsync(RegressionExecution.Timeout);
             clock.Advance(TimeSpan.FromMinutes(5));
@@ -187,11 +254,12 @@ internal static class FavoriteStorageCacheSuite
         }
 
         clock.Advance(TimeSpan.FromMinutes(10));
+        var reloaded = ReloadProfile(settings);
         var (restartedService, restartedHttp) = TestHttpServiceProxy.Create();
         var heldDetail = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
         restartedHttp.GetAsyncHandler = (_, _, _) => heldDetail.Task;
-        using (var restarted = new SettingsViewModel(CreateContext(httpService: restartedService, pluginSettingsDirectoryPath: directory),
-                   new Settings(), null, null, voiceMetadataCache: new VoiceMetadataCache(clock)))
+        using (var restarted = new SettingsViewModel(CreateContext(settings: reloaded, httpService: restartedService, pluginSettingsDirectoryPath: directory),
+                   reloaded, null, null, voiceMetadataCache: new VoiceMetadataCache(clock)))
         {
             restarted.SwitchToFavoritesCommand.Execute(null);
             var initialTitle = restarted.FavoriteResults.Single().Title;
@@ -203,8 +271,8 @@ internal static class FavoriteStorageCacheSuite
             AssertEqual("Public after refresh", restarted.FavoriteResults.Single().Title, "Accepted refresh must update its same favorite slot");
         }
 
-        using var refreshed = new SettingsViewModel(CreateContext(httpService: restartedService, pluginSettingsDirectoryPath: directory),
-            new Settings(), null, null, voiceMetadataCache: new VoiceMetadataCache(clock));
+        using var refreshed = new SettingsViewModel(CreateContext(settings: reloaded, httpService: restartedService, pluginSettingsDirectoryPath: directory),
+            reloaded, null, null, voiceMetadataCache: new VoiceMetadataCache(clock));
         refreshed.SwitchToFavoritesCommand.Execute(null);
         await refreshed.PendingFavoriteMetadataTask.WaitAsync(RegressionExecution.Timeout);
         AssertEqual("Public after refresh", refreshed.FavoriteResults.Single().Title, "The accepted refresh must replace the durable display snapshot");
@@ -215,10 +283,13 @@ internal static class FavoriteStorageCacheSuite
     {
         var directory = CreateTempDirectory();
         var clock = new MetadataTestClock();
-        using var store = new FavoriteVoiceStore(directory);
+        var settings = new Settings();
+        using var store = WritableStore(directory, settings);
         var oldSnapshot = new FavoriteVoiceSnapshot { VoiceId = Id(1), Title = "Previously public", ObservedAtUtc = clock.GetUtcNow() };
         store.SetFavorite(Id(1), true, oldSnapshot);
-        var membership = store.SetFavorite(Id(2), true, null).Memberships[Id(1)];
+        store.SetFavorite(Id(2), true);
+        using var otherProfile = new FavoriteVoiceStore(directory, new Settings { FavoriteVoiceIds = [Id(1)] });
+        var membership = otherProfile.ReadState().Memberships[Id(1)];
         // A wall-clock correction makes the persisted observation appear newer than
         // the forthcoming private reply. It must still be eligible for refresh and revocation.
         clock.AdjustUtc(TimeSpan.FromSeconds(-5));
@@ -228,8 +299,8 @@ internal static class FavoriteStorageCacheSuite
         http.GetAsyncHandler = (url, _, _) => RequestedVoiceId(url) == Id(2)
             ? heldOther.Task
             : Task.FromResult(JsonSerializer.Serialize(FavoriteModel(Id(1), "Private detail", "private")));
-        using var view = new SettingsViewModel(CreateContext(httpService: service, pluginSettingsDirectoryPath: directory),
-            new Settings(), null, null, voiceMetadataCache: new VoiceMetadataCache(clock));
+        using var view = new SettingsViewModel(CreateContext(settings: settings, httpService: service, pluginSettingsDirectoryPath: directory),
+            settings, null, null, voiceMetadataCache: new VoiceMetadataCache(clock));
         view.SwitchToFavoritesCommand.Execute(null);
         try
         {
@@ -238,7 +309,6 @@ internal static class FavoriteStorageCacheSuite
             AssertEqual(false, store.ReadState().Snapshots.ContainsKey(Id(1)),
                 "A confirmed private response must revoke its durable public copy without waiting for the rest of the page");
 
-            using var otherProfile = new FavoriteVoiceStore(directory);
             otherProfile.UpdateSnapshots([new(Id(1), membership, oldSnapshot, 0)]);
             AssertEqual(false, store.ReadState().Snapshots.ContainsKey(Id(1)),
                 "An older accepted public result from a second profile must not resurrect the revoked snapshot");
@@ -256,14 +326,14 @@ internal static class FavoriteStorageCacheSuite
     {
         using var network = OverrideNetworkAvailability(true);
         var directory = CreateTempDirectory();
-        using var store = new FavoriteVoiceStore(directory);
+        var settings = new Settings { VoiceId = Id(1) };
+        using var store = WritableStore(directory, settings);
         store.SetFavorite(Id(1), true, new FavoriteVoiceSnapshot
         {
             VoiceId = Id(1),
             Title = "Formerly public selection",
             ObservedAtUtc = DateTimeOffset.UtcNow,
         });
-        var settings = new Settings { VoiceId = Id(1) };
         var (service, http) = TestHttpServiceProxy.Create();
         http.GetAsyncHandler = (url, _, _) => new Uri(url).AbsolutePath == "/model/" + Id(1)
             ? Task.FromResult(JsonSerializer.Serialize(FavoriteModel(Id(1), "Private selected voice", "private")))
@@ -279,7 +349,8 @@ internal static class FavoriteStorageCacheSuite
 
         File.WriteAllText(FilePath(directory), "{}");
         using var reopened = new Main();
-        reopened.Init(CreateContext(settings: new Settings { VoiceId = Id(1) }, httpService: service, pluginSettingsDirectoryPath: directory));
+        var legacy = JsonSerializer.Deserialize<Settings>(JsonSerializer.Serialize(new { SchemaVersion = 2, VoiceId = Id(1) }))!;
+        reopened.Init(CreateContext(settings: legacy, httpService: service, pluginSettingsDirectoryPath: directory));
         await reopened.PendingStartupTask.WaitAsync(RegressionExecution.Timeout);
         AssertEqual(2, http.GetUrls.Count(url => new Uri(url).AbsolutePath == "/model/" + Id(1)),
             "A malformed ID store must not block the independent selected-voice detail request");
@@ -292,20 +363,18 @@ internal static class FavoriteStorageCacheSuite
         var snapshotPath = Path.Combine(directory, FavoriteVoiceStore.MetadataFileName);
         var observation = new MetadataTestClock().GetUtcNow();
         var snapshot = new FavoriteVoiceSnapshot { VoiceId = Id(1), Title = "Public", ObservedAtUtc = observation };
-        using var deniedSidecar = new FavoriteVoiceStore(directory, (temporaryPath, destination) =>
-        {
-            if (destination == snapshotPath)
-                throw new IOException("Synthetic sidecar-only failure");
-            File.Move(temporaryPath, destination, overwrite: true);
-        });
+        var settings = new Settings();
+        using var deniedSidecar = WritableStore(directory, settings, (_, _) => throw new IOException("Synthetic sidecar-only failure"));
         AssertEnumerableEqual(new[] { Id(1) }, deniedSidecar.SetFavorite(Id(1), true, snapshot).Ids,
             "Metadata persistence can fail independently of saving the bookmark");
 
         File.WriteAllText(snapshotPath, "{broken");
-        using var store = new FavoriteVoiceStore(directory);
+        using var store = new FavoriteVoiceStore(directory, ReloadProfile(settings));
         var state = store.ReadState();
         AssertEnumerableEqual(new[] { Id(1) }, state.Ids, "Malformed optional metadata cannot hide existing IDs");
         AssertEqual(0, state.Snapshots.Count, "Malformed metadata must be a cache miss");
+        File.WriteAllText(snapshotPath, """{"SchemaVersion":1,"Entries":[{"VoiceId":null}]}""");
+        AssertEqual(0, store.ReadState().Snapshots.Count, "An invalid entry cannot interrupt access to profile settings");
         const string future = "{\"SchemaVersion\":999,\"Entries\":[]}";
         File.WriteAllText(snapshotPath, future);
         store.UpdateSnapshots([new(Id(1), state.Memberships[Id(1)], snapshot, 0)]);
@@ -316,10 +385,9 @@ internal static class FavoriteStorageCacheSuite
     {
         const string originalKey = "offline-favorite-account-a";
         var directory = CreateTempDirectory();
-        using var store = new FavoriteVoiceStore(directory);
-        store.SetFavorite(Id(1), true);
+        var settings = new Settings { ApiKey = originalKey, FavoriteVoiceIds = [Id(1)] };
+        using var store = WritableStore(directory, settings);
         var clock = new MetadataTestClock();
-        var settings = new Settings { ApiKey = originalKey };
         var (service, http) = TestHttpServiceProxy.Create();
         http.GetException = new HttpRequestException("Synthetic detail failure", null, System.Net.HttpStatusCode.ServiceUnavailable);
         using var view = new SettingsViewModel(CreateContext(settings: settings, httpService: service, pluginSettingsDirectoryPath: directory),
@@ -362,9 +430,7 @@ internal static class FavoriteStorageCacheSuite
         const string originalKey = "offline-favorite-account-a";
         const string staleTitle = "Canceled credential detail";
         var directory = CreateTempDirectory();
-        using var store = new FavoriteVoiceStore(directory);
-        store.SetFavorite(Id(1), true);
-        var settings = new Settings { ApiKey = originalKey };
+        var settings = new Settings { ApiKey = originalKey, FavoriteVoiceIds = [Id(1)] };
         var (service, http) = TestHttpServiceProxy.Create();
         var heldDetail = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
         CancellationToken capturedToken = default;
@@ -388,20 +454,19 @@ internal static class FavoriteStorageCacheSuite
         AssertEqual(Id(1), view.FavoriteResults.Single().Title, "Returning to the original key must not let an older request decorate the current card");
         AssertEqual(false, cache.TryGet(Id(1), out _, VoiceMetadataCache.CredentialScope(originalKey)), "The late detail cannot seed the request cache");
         AssertEqual(false, FavoriteSnapshotContains(directory, staleTitle), "A canceled credential request must not write display metadata to disk");
-        AssertEnumerableEqual(new[] { Id(1) }, store.Read(), "Credential edits and late responses must preserve the durable Like");
+        AssertEnumerableEqual(new[] { Id(1) }, settings.FavoriteVoiceIds, "Credential edits and late responses must preserve the durable Like");
     }
 
     internal static async Task FavoriteDetailForDifferentVoiceCannotPublishAsync()
     {
         var directory = CreateTempDirectory();
-        using var store = new FavoriteVoiceStore(directory);
-        store.SetFavorite(Id(1), true);
+        var settings = new Settings { FavoriteVoiceIds = [Id(1)] };
         const string wrongTitle = "Another public voice";
         var (service, http) = TestHttpServiceProxy.Create();
         http.GetResponseJson = JsonSerializer.Serialize(FavoriteModel(Id(2), wrongTitle, "public"));
         var cache = new VoiceMetadataCache();
-        using var view = new SettingsViewModel(CreateContext(httpService: service, pluginSettingsDirectoryPath: directory),
-            new Settings(), null, null, voiceMetadataCache: cache);
+        using var view = new SettingsViewModel(CreateContext(settings: settings, httpService: service, pluginSettingsDirectoryPath: directory),
+            settings, null, null, voiceMetadataCache: cache);
         view.SwitchToFavoritesCommand.Execute(null);
         await view.PendingFavoriteMetadataTask.WaitAsync(RegressionExecution.Timeout);
 
@@ -417,7 +482,6 @@ internal static class FavoriteStorageCacheSuite
     internal static async Task FavoriteMissesLoadOnlyVisiblePageAndRejectRemovedCardResultsAsync()
     {
         var directory = CreateTempDirectory();
-        File.WriteAllText(FilePath(directory), JsonSerializer.Serialize(Enumerable.Range(1, 7).Select(Id)));
         var (service, http) = TestHttpServiceProxy.Create();
         const string staleTitle = "Canceled page or removed favorite detail";
         var retiredResponses = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -433,6 +497,7 @@ internal static class FavoriteStorageCacheSuite
                 canceledPageOrRemovedCard ? "public" : null));
         };
         var settings = SelectedSettings();
+        settings.FavoriteVoiceIds = Enumerable.Range(1, 7).Select(Id).ToArray();
         var cache = new VoiceMetadataCache();
         using var view = new SettingsViewModel(CreateContext(settings: settings, httpService: service, pluginSettingsDirectoryPath: directory), settings, null, null, voiceMetadataCache: cache);
         AssertEqual(0, http.GetCallCount, "Opening Search must not fetch all bookmarked voices");
@@ -465,8 +530,7 @@ internal static class FavoriteStorageCacheSuite
         AssertEqual(true, view.FavoriteResults.All(card => card.Title == "Current-page detail"), "Only current-page detail may update the current cards");
         AssertEqual(false, retiredMetadataWasPersisted, "An old page or removed favorite cannot write display metadata to disk");
         AssertEqual(false, cache.TryGet(Id(1), out _), "Removed originating-card results may not publish metadata into the shared cache");
-        using var store = new FavoriteVoiceStore(directory);
-        AssertEqual(false, store.Read().Contains(Id(1)), "Late metadata cannot restore a removed bookmark");
+        AssertEqual(false, settings.FavoriteVoiceIds.Contains(Id(1)), "Late metadata cannot restore a removed bookmark");
         http.GetAsyncHandler = null;
         http.GetException = new HttpRequestException("Synthetic unavailable voice", null, System.Net.HttpStatusCode.NotFound);
         view.SwitchToSearchCommand.Execute(null);
@@ -474,9 +538,11 @@ internal static class FavoriteStorageCacheSuite
         await view.PendingFavoriteMetadataTask;
         AssertEqual(6, view.FavoriteCount, "A metadata failure must not delete favorite IDs");
         // The prior successful current-page responses populated entries 2..7. Use a cold cache below.
-        using var cold = new SettingsViewModel(CreateContext(httpService: service, pluginSettingsDirectoryPath: directory), new Settings());
+        var reloaded = ReloadProfile(settings);
+        using var cold = new SettingsViewModel(CreateContext(settings: reloaded, httpService: service, pluginSettingsDirectoryPath: directory), reloaded);
         cold.SwitchToFavoritesCommand.Execute(null);
         await cold.PendingFavoriteMetadataTask;
+        AssertEqual(6, cold.FavoriteCount, "The cold profile must retain all six remaining favorites");
         AssertEqual(true, cold.FavoriteResults.All(card => !card.HasMetadata && card.MetadataError is not null && card.IsFavorite), "Failed metadata keeps unavailable but removable ID cards");
     }
 
@@ -489,7 +555,8 @@ internal static class FavoriteStorageCacheSuite
         clock.Advance(TimeSpan.FromMinutes(5));
         cache.Put(VoiceMetadata.FromCachedVoice(Id(1), new() { Title = "Remote T5" }));
         var directory = CreateTempDirectory();
-        using var view = new SettingsViewModel(CreateContext(pluginSettingsDirectoryPath: directory), new Settings(), null, null, voiceMetadataCache: cache);
+        var settings = new Settings();
+        using var view = new SettingsViewModel(CreateContext(settings: settings, pluginSettingsDirectoryPath: directory), settings, null, null, voiceMetadataCache: cache);
         clock.Advance(TimeSpan.FromMinutes(5));
         view.ToggleFavoriteCommand.Execute(staleCard);
         AssertEqual(true, cache.TryGet(Id(1), out var newer), "A bookmark should retain a fresh remote entry");
@@ -508,8 +575,9 @@ internal static class FavoriteStorageCacheSuite
         var directory = CreateTempDirectory();
         var (firstService, firstHttp) = TestHttpServiceProxy.Create();
         firstHttp.GetResponseJson = JsonSerializer.Serialize(new { total = 1, items = new[] { new { _id = Id(1), title = "Shared search", samples = Array.Empty<object>() } } });
+        var settings = new Settings();
         using var plugin = new Main();
-        plugin.Init(CreateContext(httpService: firstService, pluginSettingsDirectoryPath: directory));
+        plugin.Init(CreateContext(settings: settings, httpService: firstService, pluginSettingsDirectoryPath: directory));
         await plugin.PendingStartupTask.WaitAsync(RegressionExecution.Timeout);
         var original = plugin.GetOrCreateSettingsViewModel();
         await original.SearchVoicesCommand.ExecuteAsync(null);
@@ -518,7 +586,7 @@ internal static class FavoriteStorageCacheSuite
         AssertEqual(1, firstHttp.GetCallCount, "By-ID must reuse the Search metadata cache hit");
         original.ToggleFavoriteCommand.Execute(original.SearchResults[0]);
         var (nextService, nextHttp) = TestHttpServiceProxy.Create();
-        plugin.Init(CreateContext(httpService: nextService, pluginSettingsDirectoryPath: directory));
+        plugin.Init(CreateContext(settings: settings, httpService: nextService, pluginSettingsDirectoryPath: directory));
         await plugin.PendingStartupTask.WaitAsync(RegressionExecution.Timeout);
         var replacement = plugin.GetOrCreateSettingsViewModel();
         replacement.SwitchToFavoritesCommand.Execute(null);
@@ -526,8 +594,7 @@ internal static class FavoriteStorageCacheSuite
         AssertEqual("Shared search", replacement.FavoriteResults.Single().Title, "The plugin-owned cache must outlive a settings generation");
         AssertEqual(0, nextHttp.GetCallCount, "Reinitialized Favorites should not refetch a live cache hit");
         original.ToggleFavoriteCommand.Execute(new VoiceSearchItem { Id = Id(2), Title = "Retired" });
-        using var store = new FavoriteVoiceStore(directory);
-        AssertEnumerableEqual(new[] { Id(1) }, store.Read(), "Retired views cannot mutate the shared persistent ID file");
+        AssertEnumerableEqual(new[] { Id(1) }, settings.FavoriteVoiceIds, "Retired views cannot mutate the profile's saved favorites");
     }
 
     internal static async Task SearchAndFavoritesReuseExistingCoverCacheAndClearKeepsIdsAsync()
@@ -537,7 +604,8 @@ internal static class FavoriteStorageCacheSuite
         var (service, http) = TestHttpServiceProxy.Create();
         http.GetResponseJson = JsonSerializer.Serialize(new { total = 1, items = new[] { new { _id = Id(1), title = "Shared cover", cover_image = "remote-cover", samples = Array.Empty<object>() } } });
         http.GetAsStreamAsyncHandler = (_, _, _) => Task.FromResult<Stream>(new MemoryStream([0xFF, 0xD8, 0xFF, 1, 2, 3]));
-        using var view = new SettingsViewModel(CreateContext(httpService: service, pluginSettingsDirectoryPath: directory, pluginCacheDirectoryPath: cacheDirectory), new Settings());
+        var settings = new Settings();
+        using var view = new SettingsViewModel(CreateContext(settings: settings, httpService: service, pluginSettingsDirectoryPath: directory, pluginCacheDirectoryPath: cacheDirectory), settings);
         await view.SearchVoicesCommand.ExecuteAsync(null);
         var coverPath = Path.Combine(cacheDirectory, "cover_images", Id(1) + ".jpg");
         await WaitUntilAsync(() => File.Exists(coverPath));
@@ -549,14 +617,23 @@ internal static class FavoriteStorageCacheSuite
         await view.ClearCoverImageCacheCommand.ExecuteAsync(null);
         AssertEqual(false, File.Exists(coverPath), "Clear covers removes the shared image file");
         AssertEqual(1, view.FavoriteCount, "Clearing covers must keep favorite IDs");
-        using var store = new FavoriteVoiceStore(directory);
-        AssertEnumerableEqual(new[] { Id(1) }, store.Read(), "Clear covers cannot touch the persistent data file");
+        AssertEnumerableEqual(new[] { Id(1) }, settings.FavoriteVoiceIds, "Clear covers must preserve saved favorites");
         view.SwitchToSearchCommand.Execute(null);
         view.SwitchToFavoritesCommand.Execute(null);
         await WaitUntilAsync(() => File.Exists(coverPath));
         AssertEqual(before + 1, http.GetAsStreamCallCount, "The next favorite display should redownload through the existing image cache");
         AssertEqual(1, Directory.GetDirectories(cacheDirectory).Length, "Favorites must not create a duplicate image-cache namespace");
     }
+
+    private static Settings ReloadProfile(Settings settings) =>
+        JsonSerializer.Deserialize<Settings>(JsonSerializer.Serialize(settings))!;
+
+    private static FavoriteVoiceStore WritableStore(string directory, Settings settings, Action<string, string>? commitFile = null) =>
+        new(directory, settings, ids =>
+        {
+            settings.FavoriteVoiceIds = ids;
+            return true;
+        }, commitFile);
 
     private static object FavoriteModel(string id, string title, string? visibility = null, string? sample = null) => new
     {

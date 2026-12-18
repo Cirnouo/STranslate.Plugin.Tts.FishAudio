@@ -94,10 +94,10 @@ internal static class VoiceLikeSuite
         const string other = "1123456789abcdef0123456789abcdef";
         var directory = CreateTempDirectory();
         var file = Path.Combine(directory, "favorite-voices.json");
-        // An existing ordered file from the Favorite presentation is already the Like list.
+        // Keep a legacy sibling file to detect accidental writes from this profile.
         var original = JsonSerializer.Serialize(new[] { other, id });
         File.WriteAllText(file, original);
-        var settings = new Settings { VoiceId = id, CachedVoice = new() { Title = "Selected" } };
+        var settings = new Settings { VoiceId = id, FavoriteVoiceIds = [other, id], CachedVoice = new() { Title = "Selected" } };
         using var vm = new SettingsViewModel(CreateContext(settings: settings, pluginSettingsDirectoryPath: directory), settings);
         var item = new VoiceSearchItem { Id = id, Title = "Matching result", TaskCount = 12345, IsFavorite = true };
         vm.SearchResults = [item]; vm.ByIdResults = [item]; vm.FavoriteResults = [item]; vm.HasSearched = true;
@@ -156,7 +156,7 @@ internal static class VoiceLikeSuite
         SettingsLayoutSuite.Layout(view, width);
         AssertEqual(false, item.IsFavorite, "Unlike updates matching cards independently of selection");
         AssertEqual(id, settings.VoiceId, "Unlike leaves the applied voice unchanged");
-        AssertEnumerableEqual(new[] { other }, JsonSerializer.Deserialize<string[]>(File.ReadAllText(file))!, "Unlike removes only its own persisted ID");
+        AssertEnumerableEqual(new[] { other }, settings.FavoriteVoiceIds, "Unlike removes only its own persisted ID");
         AssertEqual(Colors.Transparent, ((SolidColorBrush)selectedHeart.Fill).Color, "Unlike restores selected outline");
         AssertEqual(like, AutomationProperties.GetName(selected), "Removed like exposes localized Like");
         vm.FavoriteResults = [item]; vm.BrowseMode = mode;
@@ -173,11 +173,12 @@ internal static class VoiceLikeSuite
         Click(browse);
         SettingsLayoutSuite.Layout(view, width);
         AssertEqual(true, vm.IsSelectedVoiceFavorite, "Browse Like updates the selected facade");
-        AssertEnumerableEqual(new[] { other, id }, JsonSerializer.Deserialize<string[]>(File.ReadAllText(file))!, "Like appends the same ID without metadata or order changes");
+        AssertEnumerableEqual(new[] { other, id }, settings.FavoriteVoiceIds, "Like appends the same ID without metadata or order changes");
         AssertEqual(12345L, item.TaskCount, "Like never reinterprets provider popularity");
         if (mode != VoiceBrowseMode.Favorites) return;
-        using var reloaded = new FavoriteVoiceStore(directory);
-        AssertEnumerableEqual(new[] { other, id }, reloaded.Read(), "The unchanged ID-only format survives reopening");
+        AssertEqual(original, File.ReadAllText(file), "Liking never rewrites the legacy file");
+        using var reloaded = new FavoriteVoiceStore(directory, SettingsStorageSuite.DeserializeSettings(JsonSerializer.Serialize(settings)));
+        AssertEnumerableEqual(new[] { other, id }, reloaded.Read(), "Ordered profile IDs survive reopening");
         vm.BrowseMode = VoiceBrowseMode.Favorites;
         SettingsLayoutSuite.Layout(view, width);
         var tab = Visuals(view).OfType<Button>().Single(button => ReferenceEquals(button.Command, vm.SwitchToFavoritesCommand));
