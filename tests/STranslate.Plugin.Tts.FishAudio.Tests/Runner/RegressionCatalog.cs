@@ -44,7 +44,7 @@ internal static class RegressionCatalog
         AddSync("repository.contract/release112-metadata-is-complete", "core", () => RepositoryContractSuite.Release112MetadataIsComplete());
         AddSync("repository.contract/release111-metadata-is-complete", "core", () => RepositoryContractSuite.Release111MetadataIsComplete());
         AddSync("repository.contract/release110-metadata-is-complete", "core", () => RepositoryContractSuite.Release110MetadataIsComplete());
-        AddSync("repository.contract/package-reference-uses-sdk1015", "core", () => RepositoryContractSuite.PackageReferenceUsesSdk1015());
+        AddSync("repository.contract/plugin-sdk-version", "core", () => RepositoryContractSuite.PackageReferenceUsesSupportedSdk());
         AddSync("repository.contract/release-output-is-isolated-from-debug-artifacts", "core", () => RepositoryContractSuite.ReleaseOutputIsIsolatedFromDebugArtifacts());
         AddSync("repository.contract/release-build-uses-single-release-switch", "core", () => RepositoryContractSuite.ReleaseBuildUsesSingleReleaseSwitch());
         AddSync("repository.ci/validation-artifact", "core", ToolingContractSuite.ArtifactIdentity);

@@ -58,7 +58,7 @@
     </ItemGroup>
 
     <ItemGroup>
-        <PackageReference Include="STranslate.Plugin" Version="1.0.15" />
+        <PackageReference Include="STranslate.Plugin" Version="1.0.16" />
         <PackageReference Include="NAudio.Core" Version="2.3.0" />
         <PackageReference Include="NAudio.WinMM" Version="2.3.0" />
         <PackageReference Include="MessagePack" Version="3.1.12" />

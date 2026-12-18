@@ -17,11 +17,18 @@ internal static class RegressionCaseAliases
         ["preview.accepted-continuity/run-all"] = "preview.accepted-continuity/",
     };
 
-    internal static bool Contains(string id) => Prefixes.ContainsKey(id);
+    private static readonly IReadOnlyDictionary<string, string> Renamed = new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+        ["repository.contract/package-reference-uses-sdk1015"] = "repository.contract/plugin-sdk-version",
+    };
+
+    internal static bool Contains(string id) => Renamed.ContainsKey(id) || Prefixes.ContainsKey(id);
 
     internal static string[] Resolve(string id, IReadOnlyList<RegressionCase> registry, string unknownCode = "unknown-case")
     {
         if (registry.Any(item => item.Id == id)) return [id];
+        if (Renamed.TryGetValue(id, out var current) && registry.Any(item => item.Id == current))
+            return [current];
         if (!Prefixes.TryGetValue(id, out var prefix))
             throw new RegressionSelectionException(unknownCode);
         var leaves = registry.Where(item => item.Id != id && item.Id.StartsWith(prefix, StringComparison.Ordinal)).Select(item => item.Id).ToArray();
