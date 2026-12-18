@@ -7,7 +7,7 @@ internal enum GuideProgress
     Completed = 0,
     Account = 1,
     Voice = 2,
-    Reading = 3,
+    Model = 3,
     Skipped = 4,
 }
 

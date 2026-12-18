@@ -18,11 +18,11 @@ Search, ID lookup and public-sample previews work without a Key, but still need 
 
 Each new service has its own setup guide. Services created before the upgrade open the full settings page.
 
-1. Create a key on the [official API Key page](https://fish.audio/app/api-keys) and paste it into **API Key** in the plugin. It saves automatically. Keep it private and do not add whitespace or newlines. Select **Validate**. After it succeeds, select **Next**.
+1. Create a key on the [official API Key page](https://fish.audio/app/api-keys) and paste it into **API Key** in the plugin. It saves automatically. Keep it private and do not add whitespace or newlines. Select **Validate** to check the connection and balance.
 2. Apply a voice. Listening to a sample from its avatar and liking the voice are optional.
-3. Check the [cost](#playback-and-cost) and select a model. We recommend `s3-pro-free` if available. Select **Finish** without playing anything, or use **Play** to synthesize the sample. Charges may apply.
+3. Check your voice, choose a model and review the [cost](#playback-and-cost). We recommend `s3-pro-free` when available. Select **Finish** to open the full settings page.
 
-You can go back at any time. Closing the guide preserves your settings and step. If the service cannot verify the key on restart, validate it again. Confirm **Skip setup** to keep your edits and open the full settings page. Copied services inherit progress and save changes independently. In the full editor you can clear the voice to use a random one.
+You can go back, move on or finish without entering a key or choosing a voice. If you close the guide, your edits and current step are saved. **Skip setup** asks for confirmation. Duplicating a service copies its saved progress. The two services then save changes independently. Clear the voice in the full editor to use a random one.
 
 Return to STranslate and read a short sentence with **Fish Audio TTS** selected.
 

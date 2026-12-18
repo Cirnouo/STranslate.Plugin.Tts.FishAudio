@@ -24,9 +24,9 @@ See the [session contract](streaming-session.md), [text contract](streaming-text
 
 Failures publish a fixed localized streaming failure or timeout message. Logs contain stage/elapsed software observations and safe exception type names. They do not include exception contents, provider error text, the API Key, request text or network credentials. These software milestones do not establish audible first-word latency.
 
-## Setup sample playback
+## First setup and playback
 
-The guide supplies its text only on Play. Main checks the calling ViewModel against the same captured operation used by host playback. Both follow one streaming and supersession path. Stop, leaving the step, unloading and disposal cancel only the guide's caller token. The sample cannot cancel a subsequent host session. Voice browsing still previews existing samples. No navigation, validation, model selection or startup recovery invokes synthesis.
+[First setup](settings-and-model-policy.md#first-setup) never starts synthesis. The voice cards can preview existing samples. Leaving a guide step stops its preview and cancels pending sample work independently of the host's formal session. Finishing with an empty key leaves the ordinary formal TTS preflight in force.
 
 ## Credit and evidence
 

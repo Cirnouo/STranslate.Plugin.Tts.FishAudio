@@ -405,6 +405,10 @@ internal sealed class PreviewRefreshCoordinator : IDisposable
         _acceptedOriginRemoved = false;
         if (cancellation is null) return;
         try { cancellation.Cancel(); }
+        catch (AggregateException ex)
+        {
+            _context.Logger?.LogWarning("Preview cancellation failed: {Type}", ex.GetType().Name);
+        }
         finally { cancellation.Dispose(); }
     }
     public void Dispose()

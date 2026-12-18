@@ -31,15 +31,11 @@ public partial class SettingsView : UserControl
             }
             if (e.NewValue is ViewModel.SettingsViewModel current)
                 PropertyChangedEventManager.AddHandler(current, GuideStateChanged, string.Empty);
-            ResetSample();
         };
         Unloaded += (_, _) =>
         {
             if (DataContext is ViewModel.SettingsViewModel { IsGuiding: true } vm)
-            {
                 vm.LeaveGuidePage();
-                ResetSample();
-            }
         };
         PreviewKeyDown += (_, e) =>
         {
@@ -51,9 +47,6 @@ public partial class SettingsView : UserControl
         };
     }
 
-    private void ResetSample() =>
-        GuideSample.SetResourceReference(TextBox.TextProperty, "STranslate_Plugin_Tts_FishAudio_Guide_Sample");
-
     private void GuideNavigation_SizeChanged(object sender, SizeChangedEventArgs e)
     {
         var narrow = e.NewSize.Width < 520;
@@ -61,7 +54,8 @@ public partial class SettingsView : UserControl
         Grid.SetRow(GuideActions, narrow ? 1 : 0);
         Grid.SetColumn(GuideActions, narrow ? 0 : 1);
         Grid.SetColumnSpan(GuideActions, narrow ? 2 : 1);
-        GuideActions.Margin = new Thickness(0, narrow ? 8 : 0, 0, 0);
+        // Leave eight DIPs between buttons and align their outside edges with the cards.
+        GuideActions.Margin = new Thickness(-4, narrow ? 8 : 0, -4, 0);
     }
 
     private void GuideStateChanged(object? sender, PropertyChangedEventArgs e)
@@ -77,7 +71,6 @@ public partial class SettingsView : UserControl
             if (!IsLoaded || !ReferenceEquals(DataContext, vm)) return;
             if (vm.IsFullEditor)
             {
-                ResetSample();
                 AccountSection.BringIntoView();
                 return;
             }

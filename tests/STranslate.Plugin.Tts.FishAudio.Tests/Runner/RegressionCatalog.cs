@@ -77,6 +77,12 @@ internal static class RegressionCatalog
         Add("settings.guide/silent-save-failure", "core", () => FirstRunGuideSuite.SilentSaveFailureAsync());
         Add("settings.guide/pending-preview", "core", () => FirstRunGuideSuite.PendingPreviewAsync());
         Add("settings.guide/playback-ownership", "core", () => FirstRunGuideSuite.PlaybackOwnershipAsync());
+        Add("settings.guide/finish-without-credentials", "core", () => FirstRunGuideSuite.FinishWithoutCredentialsAsync());
+        Add("settings.guide/startup-with-voice", "core", () => FirstRunGuideSuite.StartupBalanceAsync(validKey: true, hasVoice: true));
+        Add("settings.guide/startup-without-voice", "core", () => FirstRunGuideSuite.StartupBalanceAsync(validKey: true, hasVoice: false));
+        Add("settings.guide/startup-failed-check", "core", () => FirstRunGuideSuite.StartupBalanceAsync(validKey: false, hasVoice: true));
+        Add("settings.guide/manual-validation", "core", () => FirstRunGuideSuite.ManualValidationAsync());
+        Add("settings.guide/favorite-page", "core", () => FirstRunGuideSuite.FavoritePageAsync());
         AddSync("settings.storage/service-guide-lifecycle", "core", () => GuideStorageSuite.RoundTripAndMigrate());
         AddSync("settings.storage/favorite-import-per-profile", "core", () => ProfileFavoritesStorageSuite.EachProfileImportsOnce());
         AddSync("settings.storage/favorite-import-recovery", "core", () => ProfileFavoritesStorageSuite.FailedImportCanRecover());
