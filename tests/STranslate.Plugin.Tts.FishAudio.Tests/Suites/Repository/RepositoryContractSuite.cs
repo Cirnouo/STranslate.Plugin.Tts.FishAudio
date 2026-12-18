@@ -231,7 +231,7 @@ internal static class RepositoryContractSuite
         }
     }
 
-    internal static void PackageReferenceUsesSdk1016()
+    internal static void PackageReferenceUsesSupportedSdk()
     {
         var project = File.ReadAllText(FindRepoFile(Path.Combine(
             "STranslate.Plugin.Tts.FishAudio",

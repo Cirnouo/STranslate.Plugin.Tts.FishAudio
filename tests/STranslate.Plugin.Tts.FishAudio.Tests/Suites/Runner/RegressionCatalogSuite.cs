@@ -67,6 +67,14 @@ internal static class RegressionCatalogSuite
         AssertEqual(true, cases.ToList().FindIndex(item => item.Id == searchLast) < cases.ToList().FindIndex(item => item.Id == "popup.keyboard-state/run"),
             "The complete Search owner sequence remains before native keyboard first use");
 
+        const string previousSdkCase = "repository.contract/package-reference-uses-sdk1015";
+        const string sdkCase = "repository.contract/plugin-sdk-version";
+        foreach (var selector in new[] { "--case", "--group" })
+            AssertEqual(true, RegressionSelection.Parse([selector, previousSdkCase]).ExplicitIds(cases).SetEquals([sdkCase]),
+                "Previous SDK selectors resolve to exactly the current package reference check");
+        AssertEqual(sdkCase, RegressionCaseAliases.Resolve(previousSdkCase, cases, "replay-case-removed").Single(),
+            "A previous incomplete SDK check can be replayed after an upgrade");
+
         var anchors = new[]
         {
             "cards.ink/run",
