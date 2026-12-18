@@ -23,6 +23,66 @@ internal static class FirstRunLayoutSuite
                 await RunOnStaThreadAsync(() => NavigateAsync(width, dark));
     }
 
+    internal static Task NarrowHostAsync() => RunOnStaThreadAsync(() =>
+    {
+        // Match the minimum TTS column and the space reserved for the host scrollbar.
+        const int width = 300;
+        using var plugin = new Main();
+        plugin.Init(CreateContext(settings: new Settings { Guide = GuideProgress.Generation }));
+        var view = (SettingsView)plugin.GetSettingUI();
+        var vm = (SettingsViewModel)view.DataContext;
+        var host = new iNKORE.UI.WPF.Modern.Controls.ScrollViewerEx
+        {
+            Width = width, Height = 460,
+            Content = new ContentControl { Content = view, Margin = new Thickness(0, 0, 20, 0) },
+        };
+        SettingsLayoutSuite.ApplyTheme(host);
+        using var source = new HwndSource(new HwndSourceParameters("Narrow TTS settings")
+        {
+            Width = width, Height = 460, WindowStyle = unchecked((int)0x80000000),
+        });
+        source.RootVisual = host;
+        void Layout() => SettingsLayoutSuite.Layout(host, width);
+        void CheckHit(FrameworkElement element)
+        {
+            var point = element.TranslatePoint(new Point(element.ActualWidth / 2, element.ActualHeight / 2), host);
+            var hit = host.InputHitTest(point) as System.Windows.Media.Visual;
+            AssertEqual(true, hit == element || hit is not null && element.IsAncestorOf(hit),
+                $"The host routes pointer input to {element.GetType().Name} at {point} after scrolling");
+        }
+        try
+        {
+            Layout();
+            var bubble = (GuideBubble)view.FindName("Guide");
+            var skip = (Button)bubble.FindName("SkipGuide");
+            AssertEqual(6, vm.GuideStep, "Resume at the last section without a credential");
+            CheckHit(skip);
+            host.ScrollToEnd();
+            Layout();
+            var section = (Panel)view.FindName("GenerationSection");
+            var last = (iNKORE.UI.WPF.Modern.Controls.SettingsCard)section.Children[^1];
+            CheckHit((FrameworkElement)last.Content);
+            CheckHit((Button)bubble.FindName("GuideNext"));
+            skip.Focus();
+            vm.RequestSkipCommand.Execute(null);
+            Layout();
+            var stay = (Button)bubble.FindName("ContinueGuide");
+            AssertEqual(true, stay.IsKeyboardFocused, "Keyboard confirmation defaults to keeping the guide");
+            CheckHit(stay);
+            vm.CancelSkipCommand.Execute(null);
+            Layout();
+            AssertEqual(true, skip.IsKeyboardFocused, "Cancel restores the skip action");
+            vm.RequestSkipCommand.Execute(null);
+            Layout();
+            vm.ConfirmSkipCommand.Execute(null);
+            Layout();
+            AssertEqual(true, vm.IsFullEditor && !bubble.IsVisible && ((FrameworkElement)view.FindName("ApiKeyCard")).IsEnabled,
+                "Confirming skip removes the overlay and restores input");
+            return Task.CompletedTask;
+        }
+        finally { source.RootVisual = null; }
+    });
+
     private static async Task NavigateAsync(int width, bool dark)
     {
         using var network = OverrideNetworkAvailability(true);
