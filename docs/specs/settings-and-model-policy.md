@@ -4,6 +4,16 @@ Status: current implementation after v1.2.2, including the read-only slider valu
 
 Canonical JSON writes SchemaVersion first. Missing or invalid version markers are interpreted as legacy version 0. Supported schema 0/1 settings migrate to 2 with MP3 as the missing/malformed/duplicate/unsupported audio-format fallback, preserving valid bitrate. Explicit supported PCM/MP3 choices survive. New configurations and current schema-2 invalid/missing formats default to PCM. Valid current VoiceId/CachedVoice values take precedence over ReferenceId/CachedModel independent of property order; wrong-type current fields may recover valid legacy fields. Ordinary malformed/duplicate properties fall back independently. Supported schemas are canonically saved after migration/normalization or unknown/deleted-field cleanup. A duplicate SchemaVersion or future schema is read-only: compatible fields remain usable in memory but host saves are skipped.
 
+## First setup
+
+New Settings start at Account. The schema-2 `Guide` field records completed (0), account (1), voice (2), reading (3) or confirmed skip (4). Missing, malformed and ambiguous records, older schemas and read-only settings open the full editor. SettingsStore copies progress with each service snapshot and publishes changes only after an authorized save. Editing a key, applying a voice or choosing a model uses the ordinary editor's persistence path. The guide keeps search terms, sample text and feedback out of storage.
+
+At startup, pending voice and reading steps wait for a successful balance check on the saved credential. Failure presents Account while retaining the stored step. A missing voice presents Voice. Back has no prerequisite. Next requires a verified key, then an applied voice. Finish additionally requires a supported model. Preview, favorites and sample synthesis are optional. Confirming Skip and finishing both keep all accepted settings. Closing or switching services preserves progress. A copied service inherits the saved state.
+
+The top navigation scrolls into view after a step change or voice application. Only the full editor exposes output format, prosody and generation controls. The reading step recommends the available free model without switching models or inferring eligibility from the balance. It hides the charge warning for that model and keeps the promotion deadline and pricing link visible for every model.
+
+## Account
+
 The shared account section presents the balance, the API Key editor with a localized link to the provider's key page, and a separate validation card. The card runs a [credit check](tts-and-credit.md#credit-and-evidence). It shows a check-circle icon and explanation above the action and its results. The endpoint is fixed and has no settings card.
 
 API Key input changes, including clearing the password field, update the ViewModel and settings storage immediately before focus leaves the control. The password binding explicitly uses `TwoWay` and `PropertyChanged` to avoid deferring persistence until focus changes. Editing the key does not itself call Fish Audio or clear displayed voices; the [browsing contract](voice-browsing-and-preview.md) retains existing results and selected/favorite metadata while retiring old credential operations.

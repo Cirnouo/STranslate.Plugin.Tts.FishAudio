@@ -96,9 +96,12 @@ The examples combine Fish Audio community listings in a custom order. Language t
 
 ### Read aloud with the selected voice
 
+Each new service opens a three-step guide. You can resume it later or confirm that you want to skip it. Existing services open the full settings page.
+
 1. Enter your [Fish Audio API Key](https://fish.audio/app/api-keys) under **Account**. Select **Validate** to check the connection and balance.
-2. Review the selected model and check [model access and costs](user-guide/README.en.md#playback-and-cost). Paid models require sufficient API credits.
-3. Choose **Fish Audio TTS** in STranslate to read the original or the translation. Settings are saved automatically and apply to the next reading.
+2. Apply a voice to continue. Previewing and liking it are optional.
+3. Review the selected model and check [model access and costs](user-guide/README.en.md#playback-and-cost). Paid models require sufficient API credits. Select **Finish**. Sample playback is optional.
+4. Choose **Fish Audio TTS** in STranslate to read the original or the translation. Settings are saved automatically and apply to the next reading.
 
 **Stopping playback may still incur charges.** A new reading cancels the previous one. The plugin does not retry or switch models automatically after a disconnection.
 
