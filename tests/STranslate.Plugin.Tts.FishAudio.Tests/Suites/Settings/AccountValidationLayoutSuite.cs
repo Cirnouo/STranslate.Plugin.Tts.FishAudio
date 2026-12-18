@@ -159,7 +159,9 @@ internal static class AccountValidationLayoutSuite
                 host.Width = width;
                 SettingsLayoutSuite.Layout(host, width);
                 AssertEqual(true, card.IsLoaded && button.IsLoaded, "Use the host's real Loaded event");
-                AssertEqual(1.25, VisualTreeHelper.GetDpi(button).DpiScaleX, "Exercise the injected 125% scale");
+                var dpi = VisualTreeHelper.GetDpi(button);
+                AssertEqual(1.25, dpi.DpiScaleX, "Exercise the injected horizontal scale");
+                AssertEqual(1.25, dpi.DpiScaleY, "Exercise the injected vertical scale");
                 AssertEqual(expected, feedback.Visibility, "Verify both empty and occupied feedback space");
                 AssertEqual(width >= 476, card.ActualWidth >= 476, "Exercise both native layout states");
                 CheckPlacement(card, button, feedback, "zh-cn", card.ActualWidth);
