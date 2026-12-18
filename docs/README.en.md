@@ -96,7 +96,7 @@ The examples combine Fish Audio community listings in a custom order. Language t
 
 ### Read aloud with the selected voice
 
-1. Enter your [Fish Audio API Key](https://fish.audio/app/api-keys) under **Account**. Refresh to see your API balance.
+1. Enter your [Fish Audio API Key](https://fish.audio/app/api-keys) under **Account**. Select **Validate** to check the connection and balance.
 2. Review the selected model and check [model access and costs](user-guide/README.en.md#playback-and-cost). Paid models require sufficient API credits.
 3. Choose **Fish Audio TTS** in STranslate to read the original or the translation. Settings are saved automatically and apply to the next reading.
 
