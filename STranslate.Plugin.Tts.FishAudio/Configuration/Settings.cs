@@ -8,7 +8,11 @@ internal enum GuideProgress
     Account = 1,
     Voice = 2,
     Model = 3,
+    // Schema 3 already uses 4 for a confirmed skip. New steps keep that decision intact.
     Skipped = 4,
+    Audio = 5,
+    Prosody = 6,
+    Generation = 7,
 }
 
 [JsonConverter(typeof(SettingsJsonConverter))]
