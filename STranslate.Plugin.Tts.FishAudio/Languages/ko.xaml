@@ -16,7 +16,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_NotLoaded">잔액을 조회하지 않음</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_GetApiKey">API Key 받기</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validate">확인</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Description">API 연결 및 설정이 올바른지 확인합니다</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Description">API Key가 유효한지 확인하고 유효하면 계정 잔액을 갱신합니다</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Success">확인 성공</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Failed">확인하지 못했습니다. API Key와 연결을 확인하세요.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Error">확인 실패</sys:String>
@@ -142,23 +142,33 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Close">닫기</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Voice_CreatedAt">생성 일시</sys:String>
     <!-- First setup -->
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Title">처음 설정</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Step1">1단계 / 총 3단계</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Step2">2단계 / 총 3단계</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Step3">3단계 / 총 3단계</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountTitle">계정 연결</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceTitle">보이스 선택</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_ModelTitle">합성 모델 선택</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AudioTitle">오디오 출력</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_ProsodyTitle">운율 조정</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_GenerationTitle">생성 매개변수</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Skip">건너뛰기</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Back">이전</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Next">다음</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Finish">안내 완료</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountHint">가입 후 API Key를 발급받아 붙여 넣고 확인을 누르세요. 나중에 설정해도 됩니다.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Expand">설명 펼치기</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Collapse">설명 접기</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Site">Fish Audio 공식 사이트</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceApply">보이스를 적용하세요.</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceListen">프로필 사진을 눌러 들어 보세요.</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceLike">좋아요에 추가하세요.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountHint">가입하고 API Key를 발급받으세요. 키를 붙여 넣고 ‘확인’을 누르면 유효한 키인지 검사합니다. 키가 유효하면 계정 잔액이 표시됩니다.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceListen">보이스를 찾고 사진을 눌러 들어 보세요.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceApply">보이스 적용</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceLike">좋아요에 추가</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Change">변경</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_SelectVoice">보이스 선택</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_NoVoice">선택한 보이스 없음</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Recommend">처음에는 무료 모델 s3-pro-free를 추천합니다.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Recommend">처음에는 무료 모델 s3-pro-free를 추천합니다. 다른 모델을 선택하기 전에 공식 요금 및 한도를 확인하세요.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_ModelHint">합성 모델을 선택하기 전에 공식 요금 및 한도를 확인하세요.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_PcmHint">기본 형식인 PCM은 오디오를 압축하지 않습니다. 네트워크가 느리면 MP3로 바꿔 데이터 전송량을 줄일 수 있습니다.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Mp3Hint">MP3는 데이터 전송량을 줄여 줍니다. 일반적으로 비트레이트가 높을수록 섬세한 소리까지 잘 보존됩니다. 네트워크가 느리면 비트레이트를 낮춰 보세요.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_ProsodyHint">속도는 1.00이 기본이며 0.80으로 낮추면 더 천천히 읽습니다. 음량은 0.00에서 원래 크기를 유지합니다. 오른쪽으로 끌면 더 커집니다.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_LoudnessHint" xml:space="preserve"> 라우드니스 정규화를 켜면 음량 차이를 줄일 수 있습니다.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AutoSamplingHint">이 모델은 표현력과 다양성을 자동으로 조절합니다.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_SamplingHint">표현력과 다양성에 따라 읽는 방식이 달라집니다.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_GenerationHint" xml:space="preserve"> 지연 모드로 응답 속도와 음질의 균형을 맞출 수 있습니다. 텍스트 정규화는 숫자와 단위를 읽는 데 도움이 되고, 컨텍스트 연동은 긴 글의 흐름을 자연스럽게 이어 줍니다.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_SkipTitle">처음 설정을 건너뛸까요?</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_SkipMessage">입력한 설정은 유지되며 다음부터 전체 설정 페이지가 열립니다.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Stay">계속 설정</sys:String>

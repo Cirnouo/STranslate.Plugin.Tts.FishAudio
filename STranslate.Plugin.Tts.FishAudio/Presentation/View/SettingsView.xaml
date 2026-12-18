@@ -570,84 +570,9 @@
 
     <Grid>
         <ikw:SimpleStackPanel x:Name="SettingsContent" Spacing="12">
-
-            <StackPanel x:Name="GuideHeader" Visibility="{Binding IsGuiding, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}">
-                <Grid x:Name="GuideNavigation" SizeChanged="GuideNavigation_SizeChanged">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <DockPanel x:Name="GuideHeading">
-                        <Button x:Name="SkipGuide" DockPanel.Dock="Right" VerticalAlignment="Center"
-                                BorderThickness="0" Background="Transparent" Command="{Binding RequestSkipCommand}" Content="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_Skip}" />
-                        <WrapPanel VerticalAlignment="Center">
-                            <TextBlock FontSize="16" FontWeight="SemiBold" Margin="0,0,12,0" Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_Title}" />
-                            <StackPanel x:Name="GuideSteps" VerticalAlignment="Center" TextElement.Foreground="{DynamicResource TextFillColorSecondaryBrush}">
-                                <TextBlock Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_Step1}" Visibility="{Binding IsAccountStep, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}" />
-                                <TextBlock Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_Step2}" Visibility="{Binding IsVoiceStep, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}" />
-                                <TextBlock Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_Step3}" Visibility="{Binding IsModelStep, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}" />
-                            </StackPanel>
-                        </WrapPanel>
-                    </DockPanel>
-                    <UniformGrid x:Name="GuideActions" Grid.Column="1" Rows="1">
-                        <Button x:Name="GuideBack" MinWidth="104" Margin="4,0" HorizontalAlignment="Stretch"
-                                Content="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_Back}"
-                                Visibility="{Binding ShowGuideBack, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}"
-                                Command="{Binding GuideBackCommand}" />
-                        <Button x:Name="GuideNext" MinWidth="104" Margin="4,0" HorizontalAlignment="Stretch"
-                                Command="{Binding GuideNextCommand}" Style="{DynamicResource AccentButtonStyle}">
-                            <TextBlock>
-                                <TextBlock.Style>
-                                    <Style TargetType="TextBlock">
-                                        <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_Next}" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding IsModelStep}" Value="True">
-                                                <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_Finish}" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </TextBlock.Style>
-                            </TextBlock>
-                        </Button>
-                    </UniformGrid>
-                </Grid>
-                <Border x:Name="SkipConfirmation" Visibility="{Binding IsConfirmingSkip, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}" Margin="0,8,0,0" Padding="12"
-                        Background="{DynamicResource SettingsCardBackground}" BorderThickness="1" CornerRadius="8"
-                        BorderBrush="{DynamicResource SettingsCardBorderBrush}">
-                    <StackPanel KeyboardNavigation.TabNavigation="Cycle">
-                        <TextBlock FontWeight="SemiBold" Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_SkipTitle}" />
-                        <TextBlock TextWrapping="Wrap" Margin="0,4,0,8" Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_SkipMessage}" />
-                        <WrapPanel HorizontalAlignment="Right">
-                            <Button x:Name="ContinueGuide" Margin="0,0,8,0" Command="{Binding CancelSkipCommand}"
-                                    Style="{DynamicResource AccentButtonStyle}" Content="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_Stay}" />
-                            <Button Command="{Binding ConfirmSkipCommand}" Content="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_Confirm}" />
-                        </WrapPanel>
-                    </StackPanel>
-                </Border>
-                <WrapPanel Margin="0,8,0,0" Visibility="{Binding IsAccountStep, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}">
-                    <ui:HyperlinkButton Content="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_Site}" NavigateUri="https://fish.audio/" Margin="0,0,6,0" />
-                    <TextBlock TextWrapping="Wrap" VerticalAlignment="Center" Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_AccountHint}" />
-                </WrapPanel>
-                <WrapPanel x:Name="GuideVoiceHint" Margin="0,8,0,0" Visibility="{Binding IsVoiceStep, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}">
-                    <StackPanel Orientation="Horizontal" Margin="0,0,6,0">
-                        <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Checkmark_16_Regular}" FontSize="16" Margin="0,0,4,0" />
-                        <TextBlock Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_VoiceApply}" />
-                    </StackPanel>
-                    <TextBlock Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_VoiceListen}" Margin="0,0,6,0" />
-                    <StackPanel Orientation="Horizontal">
-                        <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Heart_16_Regular}" FontSize="16" Margin="0,0,4,0" />
-                        <TextBlock Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_VoiceLike}" />
-                    </StackPanel>
-                </WrapPanel>
-            </StackPanel>
-
             <!-- ════════ 账户 ════════ -->
 
-            <ikw:SimpleStackPanel x:Name="AccountSection" Spacing="12" Visibility="{Binding ShowAccount, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}">
+            <ikw:SimpleStackPanel x:Name="AccountSection" Spacing="12">
                 <TextBlock
                     Margin="0,4,0,0"
                     FontSize="14"
@@ -751,27 +676,9 @@
 
             <!-- ════════ 声音 ════════ -->
 
-            <ikw:SimpleStackPanel x:Name="VoiceSection" Spacing="12" Visibility="{Binding ShowVoice, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}">
-                <DockPanel Margin="0,8,0,0">
-                    <Button x:Name="GuideVoiceAction" DockPanel.Dock="Right" Background="Transparent" BorderThickness="0" Padding="6,2"
-                            Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" Command="{Binding GuideBackCommand}"
-                            Visibility="{Binding IsModelStep, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}">
-                        <TextBlock>
-                            <TextBlock.Style>
-                                <Style TargetType="TextBlock">
-                                    <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_Change}" />
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding CachedVoiceId}" Value="{x:Null}">
-                                            <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_SelectVoice}" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </TextBlock.Style>
-                        </TextBlock>
-                    </Button>
-                    <TextBlock FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"
-                               Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Group_Voice}" />
-                </DockPanel>
+            <ikw:SimpleStackPanel x:Name="VoiceSection" Spacing="12">
+                <TextBlock Margin="0,8,0,0" FontSize="14" FontWeight="SemiBold"
+                           Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Group_Voice}" />
 
                 <!-- 展示区：已选声音 -->
                 <Border x:Name="SelectedVoiceCard" Style="{StaticResource VoiceCardSurfaceStyle}"
@@ -947,13 +854,6 @@
                                                             <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_RandomVoice}" />
                                                             <Setter Property="Visibility" Value="Visible" />
                                                         </DataTrigger>
-                                                        <MultiDataTrigger>
-                                                            <MultiDataTrigger.Conditions>
-                                                                <Condition Binding="{Binding IsModelStep}" Value="True" />
-                                                                <Condition Binding="{Binding CachedVoiceId}" Value="{x:Null}" />
-                                                            </MultiDataTrigger.Conditions>
-                                                            <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_NoVoice}" />
-                                                        </MultiDataTrigger>
                                                     </Style.Triggers>
                                                 </Style>
                                             </TextBlock.Style>
@@ -1000,7 +900,7 @@
                 </Border>
 
                 <!-- 选项卡栏 -->
-                <Border Visibility="{Binding ShowVoiceBrowser, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="0,0,0,1" Margin="0,4,0,0">
+                <Border BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="0,0,0,1" Margin="0,4,0,0">
                     <StackPanel Orientation="Horizontal">
                         <Button x:Name="SearchTabButton" BorderThickness="0" Padding="8,6" Margin="0,0,2,0"
                                 Command="{Binding SwitchToSearchCommand}">
@@ -1177,7 +1077,7 @@
                     </StackPanel>
                 </Border>
 
-                <Grid MinHeight="36" Visibility="{Binding ShowVoiceBrowser, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}">
+                <Grid MinHeight="36">
                     <!-- 搜索面板 -->
                     <ikw:SimpleStackPanel Spacing="8"
                         Visibility="{Binding IsSearchMode, Converter={StaticResource BtvConverter}}">
@@ -1415,14 +1315,13 @@
 
             <!-- ════════ 模型 ════════ -->
 
-            <ikw:SimpleStackPanel x:Name="ModelSection" Spacing="12" Visibility="{Binding ShowModel, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}">
+            <ikw:SimpleStackPanel x:Name="ModelSection" Spacing="12">
                 <TextBlock Margin="0,8,0,0" FontSize="14" FontWeight="SemiBold"
                            Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Group_Model}" />
 
                 <ui:SettingsCard Initialized="SettingsCard_Initialized" x:Name="SynthesisModelCard" Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_Engine}">
                     <ui:SettingsCard.Description>
                         <StackPanel>
-                            <TextBlock TextWrapping="Wrap" Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_Recommend}" Visibility="{Binding RecommendFreeModel, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}" />
                             <TextBlock x:Name="FreeModelNotice" TextWrapping="Wrap" FontSize="{DynamicResource SettingsCardDescriptionFontSize}"
                                        Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Engine_Description}" />
                             <TextBlock TextWrapping="Wrap"
@@ -1440,8 +1339,7 @@
                 </ui:SettingsCard>
             </ikw:SimpleStackPanel>
 
-            <ikw:SimpleStackPanel x:Name="FullSettings" Spacing="12"
-                                  Visibility="{Binding IsFullEditor, Converter={StaticResource BtvConverter}, FallbackValue=Visible}">
+            <ikw:SimpleStackPanel x:Name="FullSettings" Spacing="12">
                 <ikw:SimpleStackPanel x:Name="AudioSection" Spacing="12">
                     <!-- ════════ 音频输出 ════════ -->
 
@@ -1762,5 +1660,12 @@
                 </ikw:SimpleStackPanel>
             </ikw:SimpleStackPanel>
         </ikw:SimpleStackPanel>
+        <Canvas x:Name="GuideLayer" ClipToBounds="True"
+                Visibility="{Binding IsGuiding, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}">
+            <Path x:Name="GuideShade" Fill="#8504090E" />
+            <Border x:Name="GuideOutline" CornerRadius="11" BorderThickness="1.5" IsHitTestVisible="False"
+                    BorderBrush="{DynamicResource AccentFillColorDefaultBrush}" />
+            <view:GuideBubble x:Name="Guide" />
+        </Canvas>
     </Grid>
 </UserControl>
