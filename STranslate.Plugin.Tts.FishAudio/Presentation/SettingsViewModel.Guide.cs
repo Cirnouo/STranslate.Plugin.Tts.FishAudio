@@ -34,6 +34,8 @@ public partial class SettingsViewModel
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(GuidePlayCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ToggleDisplayPreviewCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ToggleSearchItemPreviewCommand))]
     public partial bool IsGuidePlaying { get; private set; }
 
     public bool IsGuiding => GuideStep != 0;
@@ -92,15 +94,29 @@ public partial class SettingsViewModel
         GuidePlayCommand.NotifyCanExecuteChanged();
     }
 
-    partial void OnGuideStepChanged(int value)
+    partial void OnGuideStepChanged(int oldValue, int newValue)
     {
-        if (value != 3) StopGuideAudio();
-        if (value == 3)
-        {
-            _previewRefreshCoordinator.CancelDisplayPreviewOperation();
-            _previewPlayback.Stop();
-        }
+        if (oldValue is 2 or 3) StopGuideMedia();
         IsConfirmingSkip = false;
+    }
+
+    internal void LeaveGuidePage()
+    {
+        if (_isDisposed || !IsGuiding) return;
+        StopGuideMedia();
+        IsConfirmingSkip = false;
+    }
+
+    private void StopGuideMedia()
+    {
+        StopGuideAudio();
+        StopGuidePreview();
+    }
+
+    private void StopGuidePreview()
+    {
+        _previewRefreshCoordinator.CancelDisplayPreviewOperation();
+        _previewPlayback.Stop();
     }
 
     [RelayCommand(CanExecute = nameof(CanContinue))]
@@ -169,8 +185,7 @@ public partial class SettingsViewModel
             return;
         }
 
-        _previewRefreshCoordinator.CancelDisplayPreviewOperation();
-        _previewPlayback.Stop();
+        StopGuidePreview();
         using var playback = new CancellationTokenSource();
         _guidePlayback = playback;
         IsGuidePlaying = true;
@@ -187,7 +202,7 @@ public partial class SettingsViewModel
         }
     }
 
-    internal void StopGuideAudio()
+    private void StopGuideAudio()
     {
         // Only cancel our own caller token. A later host request has its own.
         try { Volatile.Read(ref _guidePlayback)?.Cancel(); }

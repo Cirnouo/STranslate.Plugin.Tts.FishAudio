@@ -76,9 +76,10 @@ public class Main : ITtsPlugin
 
     private async Task PlayAudioCoreAsync(string text, CancellationToken cancellationToken, SettingsViewModel? guideOwner)
     {
-        var operation = _initializationCoordinator.CaptureOperationSnapshot();
-        if (guideOwner is not null && !ReferenceEquals(guideOwner, operation.ViewModel))
-            return;
+        var operation = guideOwner is null
+            ? _initializationCoordinator.CaptureOperationSnapshot()
+            : _initializationCoordinator.TryCaptureOperationSnapshot(guideOwner);
+        if (operation is null) return;
 
         if (string.IsNullOrWhiteSpace(text))
         {
@@ -112,6 +113,7 @@ public class Main : ITtsPlugin
         ActivePlayback? previous;
         lock (_playbackGate)
         {
+            if (_disposed && guideOwner is not null) return;
             ObjectDisposedException.ThrowIf(_disposed, this);
             if (guideOwner is not null) cancellation.Token.ThrowIfCancellationRequested();
             previous = _activePlayback;

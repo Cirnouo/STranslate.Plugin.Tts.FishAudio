@@ -633,12 +633,15 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
 
     // ── 试听系统 ──
 
-    [RelayCommand(AllowConcurrentExecutions = true)]
-    private Task ToggleDisplayPreviewAsync() => _previewRefreshCoordinator.ToggleDisplayPreviewAsync();
+    private bool CanPreviewVoice => !_isDisposed && !IsGuidePlaying;
 
-    [RelayCommand(AllowConcurrentExecutions = true)]
-    private Task ToggleSearchItemPreviewAsync(VoiceSearchItem? item) =>
-        _previewRefreshCoordinator.ToggleSearchItemPreviewAsync(item);
+    [RelayCommand(AllowConcurrentExecutions = true, CanExecute = nameof(CanPreviewVoice))]
+    private Task ToggleDisplayPreviewAsync() => CanPreviewVoice
+        ? _previewRefreshCoordinator.ToggleDisplayPreviewAsync() : Task.CompletedTask;
+
+    [RelayCommand(AllowConcurrentExecutions = true, CanExecute = nameof(CanPreviewVoice))]
+    private Task ToggleSearchItemPreviewAsync(VoiceSearchItem? item) => CanPreviewVoice
+        ? _previewRefreshCoordinator.ToggleSearchItemPreviewAsync(item) : Task.CompletedTask;
 
     private void ApplyPreviewPlaybackState(string? voiceId, double progress)
     {

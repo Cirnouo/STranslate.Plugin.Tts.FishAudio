@@ -191,6 +191,47 @@ internal static class FirstRunGuideSuite
         AssertEqual(GuideProgress.Skipped, disk.Guide, "Later edits retain the confirmed skip");
     }
 
+    internal static async Task PendingPreviewAsync()
+    {
+        using var network = OverrideNetworkAvailability(true);
+        var settings = new Settings { Guide = GuideProgress.Voice, ApiKey = AppliedKey };
+        var (service, http) = TestHttpServiceProxy.Create();
+        http.GetResponseJson = "{\"credit\":\"1\"}";
+        using var plugin = new Main();
+        plugin.Init(CreateContext(settings: settings, httpService: service));
+        await plugin.PendingStartupTask.WaitAsync(RegressionExecution.Timeout);
+        var vm = plugin.GetOrCreateSettingsViewModel();
+        var voice = new VoiceSearchItem
+        {
+            Id = Voice, Title = "Preview", SampleAudioUrl = "https://platform.r2.fish.audio/audio/pending.mp3",
+        };
+        vm.SearchResults = [voice];
+        foreach (var unload in new[] { true, false })
+        {
+            var response = new TaskCompletionSource<Stream>(TaskCreationOptions.RunContinuationsAsynchronously);
+            CancellationToken captured = default;
+            http.GetAsStreamAsyncHandler = (_, _, token) =>
+            {
+                captured = token;
+                return response.Task;
+            };
+            var preview = vm.ToggleSearchItemPreviewCommand.ExecuteAsync(voice);
+            try
+            {
+                AssertEqual(Voice, vm.PreparingPreviewVoiceId, "Preparing the preview on the voice step");
+                if (unload) vm.LeaveGuidePage();
+                else vm.GuideBackCommand.Execute(null);
+                AssertEqual(true, captured.IsCancellationRequested, "Leaving retires pending voice requests");
+                AssertEqual(null, vm.PreparingPreviewVoiceId, "Leaving removes pending preview state");
+            }
+            finally
+            {
+                response.TrySetCanceled();
+                await preview.WaitAsync(RegressionExecution.Timeout);
+            }
+        }
+    }
+
     internal static async Task PlaybackOwnershipAsync()
     {
         using var network = OverrideNetworkAvailability(true);
@@ -209,10 +250,12 @@ internal static class FirstRunGuideSuite
         var vm = plugin.GetOrCreateSettingsViewModel();
         var pending = vm.GuidePlayCommand.ExecuteAsync("cancel on departure");
         await stopped.Entered.Task.WaitAsync(RegressionExecution.Timeout);
+        AssertEqual(false, vm.ToggleDisplayPreviewCommand.CanExecute(null), "Avatar preview cannot overlap sample reading");
         vm.GuideBackCommand.Execute(null);
         await pending.WaitAsync(RegressionExecution.Timeout);
         AssertEqual(true, stopped.CancellationObserved, "Leaving the reading step cancels its own session");
         AssertEqual(1, stopped.DisposeCount, "Cancellation releases the guide session");
+        AssertEqual(true, vm.ToggleDisplayPreviewCommand.CanExecute(null), "Preview is available after reading stops");
         vm.GuideNextCommand.Execute(null);
         var first = vm.GuidePlayCommand.ExecuteAsync("transient sample");
         await sample.Entered.Task.WaitAsync(RegressionExecution.Timeout);

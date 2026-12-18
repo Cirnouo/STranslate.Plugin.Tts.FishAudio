@@ -27,7 +27,7 @@ public partial class SettingsView : UserControl
             if (e.OldValue is ViewModel.SettingsViewModel old)
             {
                 PropertyChangedEventManager.RemoveHandler(old, GuideStateChanged, string.Empty);
-                old.StopGuideAudio();
+                old.LeaveGuidePage();
             }
             if (e.NewValue is ViewModel.SettingsViewModel current)
                 PropertyChangedEventManager.AddHandler(current, GuideStateChanged, string.Empty);
@@ -37,8 +37,7 @@ public partial class SettingsView : UserControl
         {
             if (DataContext is ViewModel.SettingsViewModel { IsGuiding: true } vm)
             {
-                vm.StopGuideAudio();
-                vm.CancelSkipCommand.Execute(null);
+                vm.LeaveGuidePage();
                 ResetSample();
             }
         };

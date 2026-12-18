@@ -75,6 +75,7 @@ internal static class RegressionCatalog
         Add("settings.guide/resume", "core", () => FirstRunGuideSuite.RestoreAfterRestartAsync());
         Add("settings.guide/skip-and-save-failure", "core", () => FirstRunGuideSuite.SkipAndSaveFailureAsync());
         Add("settings.guide/silent-save-failure", "core", () => FirstRunGuideSuite.SilentSaveFailureAsync());
+        Add("settings.guide/pending-preview", "core", () => FirstRunGuideSuite.PendingPreviewAsync());
         Add("settings.guide/playback-ownership", "core", () => FirstRunGuideSuite.PlaybackOwnershipAsync());
         AddSync("settings.storage/service-guide-lifecycle", "core", () => GuideStorageSuite.RoundTripAndMigrate());
         AddSync("settings.storage/new-settings-serialize-current-schema-first", "core", () => SettingsStorageSuite.NewSettingsSerializeCurrentSchemaFirst());
