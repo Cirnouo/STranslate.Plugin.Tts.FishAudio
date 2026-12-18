@@ -355,7 +355,8 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         FavoriteVoiceStore? favoriteVoiceStore = null,
         Action<string>? copyVoiceIdToClipboard = null,
         TimeProvider? discoveryTimeProvider = null,
-        TimeProvider? creditTimeProvider = null)
+        TimeProvider? creditTimeProvider = null,
+        Func<SettingsViewModel, string, CancellationToken, Task>? playGuideAudio = null)
     {
         _context = context;
         _settings = settings;
@@ -464,8 +465,10 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
 
         PropertyChanged += OnPropertyChanged;
         SubscribeToVoiceMetadataUpdates();
+        _playGuideAudio = playGuideAudio;
         if (startupCreditRefreshCycle is not null)
             AttachStartupCreditRefresh(startupCreditRefreshCycle);
+        InitializeGuide();
     }
 
     // ── API Key ──
@@ -836,6 +839,9 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
 
     private void OnPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (e.PropertyName is nameof(IsApiKeyVerified) or nameof(IsLoadingCredit) or nameof(VoiceId) or nameof(SelectedModel))
+            RefreshGuide(e.PropertyName);
+
         Action<Settings> updateSettings;
         switch (e.PropertyName)
         {
@@ -1010,6 +1016,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     {
         lock (_favoritesPersistenceGate)
             _isDisposed = true;
+        StopGuideAudio();
         CancelFavoritePageLoad();
         _voiceMetadataCache.MetadataUpdated -= _metadataUpdatedHandler;
         _favoriteStore.Dispose();
