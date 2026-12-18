@@ -250,6 +250,7 @@ internal static class FavoriteVoicesSuite
         AssertEqual(1, proxy.SaveCount, "Retired editors cannot save another edit");
         var readOnly = SettingsStorageSuite.DeserializeSettings("""{"SchemaVersion":99}""");
         using var unavailable = new SettingsViewModel(CreateContext(settings: readOnly), readOnly);
+        AssertEqual(true, unavailable.FavoritesError?.EndsWith("Favorites_ReadOnly", StringComparison.Ordinal) == true, "Protected profiles explain why likes cannot change");
         unavailable.ToggleFavoriteCommand.Execute(new VoiceSearchItem { Id = Id(1) });
         AssertEqual(0, unavailable.FavoriteCount, "Read-only settings cannot report memory-only success");
         var fullSettings = new Settings { FavoriteVoiceIds = [.. Enumerable.Range(1, 300).Select(Id)] };

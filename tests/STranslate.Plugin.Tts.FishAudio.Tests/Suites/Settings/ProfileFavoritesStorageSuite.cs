@@ -109,9 +109,71 @@ internal static class ProfileFavoritesStorageSuite
         AssertEqual(0, profile.Open(out _).FavoriteVoiceIds.Length, "A later legacy file cannot populate a migrated profile");
     });
 
+    internal static void ReentrantFavoritesSurviveOuterSave() => WithDirectory((directory, _) =>
+    {
+        foreach (var replaceOnLoad in new[] { false, true })
+        foreach (var failOuter in new[] { false, true })
+        {
+            var profile = new Profile(directory, null);
+            var context = replaceOnLoad ? profile.Context : CreateContext();
+            var proxy = (ContextProxy)context;
+            var settings = SettingsStore.Load(context, out var lease);
+            var failure = new IOException("Simulated outer save failure");
+            proxy.OnSave = () =>
+            {
+                proxy.OnSave = null;
+                AssertEqual(true, SetIds(context, settings, lease, [First]), "The nested Like commits during an ordinary host save");
+                AssertEqual(1.0, settings.Speed, "A nested Like cannot publish an unfinished speed edit");
+                if (failOuter)
+                    throw failure;
+            };
+
+            try
+            {
+                var saved = SettingsStore.TryUpdateAndSave(context, settings, lease, candidate =>
+                {
+                    candidate.Speed = 1.5;
+                    return true;
+                });
+                AssertEqual(false, failOuter, "A failing outer save must propagate its error");
+                AssertEqual(true, saved, "The outer setting still commits on success");
+            }
+            catch (IOException error) when (ReferenceEquals(error, failure)) { }
+
+            var expectedSpeed = failOuter ? 1.0 : 1.5;
+            AssertEqual(expectedSpeed, settings.Speed, "The speed edit follows only its own save result");
+            AssertEqual(expectedSpeed, proxy.Settings.Speed, "The host uses the same accepted speed");
+            AssertEnumerableEqual(new[] { First }, settings.FavoriteVoiceIds, "Outer publication and rollback preserve the nested Like");
+            AssertEnumerableEqual(new[] { First }, proxy.Settings.FavoriteVoiceIds, "The host object retains the accepted Like");
+            if (replaceOnLoad)
+            {
+                AssertEqual(expectedSpeed, profile.Saved.Speed, "The host serialized only accepted edits");
+                AssertEnumerableEqual(new[] { First }, profile.Saved.FavoriteVoiceIds, "A nested Like survives a host reload");
+            }
+            AssertEqual(2, proxy.SaveCount, "Each edit reaches the host once");
+        }
+    });
+
     internal static void ProtectedProfilesCannotImportOrSave() => WithDirectory((directory, path) =>
     {
         File.WriteAllText(path, JsonSerializer.Serialize(new[] { First }));
+        var tooMany = JsonSerializer.Serialize(Enumerable.Range(1, FavoriteVoiceStore.MaximumCount + 1).Select(i => i.ToString("x32")));
+        foreach (var field in new[] { "null", "{}", "[42]", "[\"\\uD800\"]", "[\"bad\"]", tooMany, "[],\"FavoriteVoiceIds\":[]" })
+        {
+            var json = $$"""{"SchemaVersion":3,"Guide":1,"FavoriteVoiceIds":{{field}},"Speed":1.25,"Obsolete":0}""";
+            var profile = new Profile(directory, json);
+            var settings = profile.Open(out var lease);
+            AssertEqual(true, settings.IsReadOnly, "A damaged membership record cannot be replaced by a canonical empty list");
+            AssertEqual(GuideProgress.Completed, settings.Guide, "A protected profile skips the writable guide");
+            AssertEqual(1.25, settings.Speed, "Compatible settings remain usable");
+            AssertEqual(false, SettingsStore.TryUpdateAndSave(profile.Context, settings, lease, candidate =>
+            {
+                candidate.Speed = 1.5;
+                return true;
+            }), "An unrelated save cannot destroy a damaged list");
+            AssertEqual(0, profile.SaveCount, "Even required cleanup skips host writes");
+            AssertEqual(json, profile.Json, "Preserve the exact damaged document");
+        }
         foreach (var schema in new[] { "4", "3,\"SchemaVersion\":3" })
         {
             var json = $$"""{"SchemaVersion":{{schema}},"Guide":1,"FavoriteVoiceIds":["{{Second}}"]}""";

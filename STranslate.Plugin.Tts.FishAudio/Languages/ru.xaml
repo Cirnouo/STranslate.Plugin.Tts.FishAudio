@@ -121,10 +121,10 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Favorites_Expand">Развернуть понравившиеся голоса</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Favorites_Collapse">Свернуть понравившиеся голоса</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Favorites_Limit">Можно отметить до 300 голосов. Сначала уберите отметку у одного из них.</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Favorites_ReadOnly">Список понравившихся голосов доступен только для чтения. Проверьте локальный файл списка и повторите попытку.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Favorites_SaveFailed">Не удалось сохранить понравившиеся голоса. Повторите попытку.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Voice_LoadingMetadata">Загрузка данных голоса…</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Favorites_LoadFailed">Не удалось прочитать локальный файл понравившихся голосов. Существующие отметки сохранены; изменения недоступны до восстановления чтения файла.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Favorites_ReadOnly">Настройки службы доступны только для чтения. Проверьте файл настроек перед изменением списка понравившихся голосов.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Favorites_LoadFailed">Не удалось импортировать понравившиеся голоса. Восстановите доступ к исходному списку и перезапустите STranslate.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_CopyVoiceId">Копировать ID голоса</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_CopyVoiceId_Success">ID голоса скопирован</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_CopyVoiceId_Failed">Не удалось скопировать ID голоса. Повторите попытку.</sys:String>

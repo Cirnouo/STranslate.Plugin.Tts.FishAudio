@@ -115,6 +115,11 @@ public partial class SettingsViewModel
     {
         if (_isDisposed || !SettingsValidation.IsValidVoiceIdFormat(voiceId))
             return;
+        if (_settings.IsReadOnly)
+        {
+            ShowFavoriteError("Favorites_ReadOnly");
+            return;
+        }
         if (_settings.FavoriteVoiceImportPending)
         {
             ShowFavoriteError("Favorites_LoadFailed");
@@ -180,7 +185,9 @@ public partial class SettingsViewModel
         try
         {
             _favoriteState = _favoriteStore.ReadState(includeMetadata: IsFavoritesMode);
-            FavoritesError = null;
+            FavoritesError = _settings.IsReadOnly
+                ? _context.GetTranslation("STranslate_Plugin_Tts_FishAudio_Favorites_ReadOnly")
+                : null;
         }
         catch
         {

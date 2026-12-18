@@ -348,7 +348,6 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         StartupCreditRefreshCycle? startupCreditRefreshCycle = null,
         SettingsWriteLease? settingsWriteLease = null,
         VoiceMetadataCache? voiceMetadataCache = null,
-        FavoriteVoiceStore? favoriteVoiceStore = null,
         Action<string>? copyVoiceIdToClipboard = null,
         TimeProvider? discoveryTimeProvider = null,
         TimeProvider? creditTimeProvider = null,
@@ -359,7 +358,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         _settingsWriteLease = settingsWriteLease;
         _copyVoiceIdToClipboard = copyVoiceIdToClipboard ?? Clipboard.SetText;
         _voiceMetadataCache = voiceMetadataCache ?? new VoiceMetadataCache();
-        _favoriteStore = favoriteVoiceStore ?? new FavoriteVoiceStore(context.MetaData?.PluginSettingsDirectoryPath, settings, SaveFavoriteIds);
+        _favoriteStore = new FavoriteVoiceStore(context.MetaData?.PluginSettingsDirectoryPath, settings, SaveFavoriteIds);
         _creditRefreshCoordinator = new CreditRefreshCoordinator(
             context,
             settings,

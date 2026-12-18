@@ -115,8 +115,16 @@ internal static class SettingsMigrator
                 || !properties.ContainsKey(nameof(Settings.FavoriteVoiceIds));
         }
 
-        if (ReadCandidate(properties, nameof(Settings.FavoriteVoiceIds), TryReadFavoriteIds, out string[] ids, settings)
-            == CandidateState.Valid)
+        var state = ReadCandidate(properties, nameof(Settings.FavoriteVoiceIds), TryReadFavoriteIds, out string[] ids, settings);
+        if (!settings.IsReadOnly && state is CandidateState.Invalid or CandidateState.Duplicate)
+        {
+            // Unlike an absent field, an unreadable list may contain durable user choices.
+            // Never replace it with an empty array on an unrelated canonical save.
+            settings.IsReadOnly = true;
+            settings.ReadOnlyReason = "FavoriteVoiceIds is invalid or duplicated";
+            settings.Guide = GuideProgress.Completed;
+        }
+        if (state == CandidateState.Valid)
         {
             settings.FavoriteVoiceIds = ids;
             settings.NeedsCanonicalSave |= ids.Length != properties[nameof(Settings.FavoriteVoiceIds)][0].GetArrayLength();
@@ -134,7 +142,10 @@ internal static class SettingsMigrator
         try
         {
             ids = FavoriteVoiceStore.ParseIds(element);
-            return true;
+            // Legacy imports can ignore malformed strings. In a profile keep the original
+            // document protected, allowing cleanup only for repeated canonical IDs.
+            return ids.Length == element.GetArrayLength() ||
+                element.EnumerateArray().All(item => SettingsValidation.IsValidVoiceIdFormat(item.GetString()!));
         }
         catch (InvalidDataException)
         {

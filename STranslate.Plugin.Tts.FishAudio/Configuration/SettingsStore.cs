@@ -175,11 +175,18 @@ public static class SettingsStore
         if (storage.IsReadOnly || candidate.IsReadOnly)
             return false;
 
-        var verify = candidate.NeedsCanonicalSave || candidate.Guide != storage.Guide ||
+        var outer = writeLease.PendingSave;
+        var before = settings.FavoriteVoiceIds;
+        var editsFavorites = !before.SequenceEqual(candidate.FavoriteVoiceIds);
+        if (outer is not null && !outer.FavoriteVoiceIds.SequenceEqual(before))
+            return false;
+
+        var verify = candidate.NeedsCanonicalSave || candidate.Guide != storage.Guide || editsFavorites ||
             candidate.FavoriteVoiceImportPending != storage.FavoriteVoiceImportPending ||
             !candidate.FavoriteVoiceIds.SequenceEqual(storage.FavoriteVoiceIds);
         var snapshot = Clone(storage);
         Copy(candidate, storage);
+        writeLease.SetPendingSave(candidate);
         try
         {
             SaveCore(context, storage);
@@ -198,18 +205,50 @@ public static class SettingsStore
                     persisted.ApiKey != candidate.ApiKey || persisted.VoiceId != candidate.VoiceId ||
                     persisted.SelectedModel != candidate.SelectedModel || settings.ActiveWriteLease != writeLease.Value)
                 {
-                    Copy(snapshot, storage);
+                    // Leave a different object returned by the SDK intact, including its source version.
+                    if (!ReferenceEquals(storage, persisted))
+                        Copy(snapshot, storage);
+                    else
+                        RollBack();
                     return false;
                 }
             }
             candidate.NeedsCanonicalSave = false;
             candidate.SourceSchemaVersion = SettingsSchema.Current;
+            if (outer is not null && editsFavorites)
+            {
+                // A synchronous host callback accepted this Like before the outer save returned.
+                // Resume the outer edit with its staged fields and the latest committed list.
+                outer.FavoriteVoiceIds = [.. candidate.FavoriteVoiceIds];
+                Copy(outer, storage);
+                if (!ReferenceEquals(storage, writeLease.StorageSettings))
+                    Copy(outer, writeLease.StorageSettings!);
+            }
             return true;
         }
         catch
         {
-            Copy(snapshot, storage);
+            RollBack();
             throw;
+        }
+        finally
+        {
+            writeLease.SetPendingSave(outer);
+        }
+
+        void RollBack()
+        {
+            if (!before.SequenceEqual(settings.FavoriteVoiceIds))
+            {
+                // A nested save may also have rebound the lease to a new host object.
+                Copy(settings, storage);
+                if (!ReferenceEquals(storage, writeLease.StorageSettings) && !writeLease.StorageSettings!.IsReadOnly)
+                    Copy(settings, writeLease.StorageSettings!);
+            }
+            else
+            {
+                Copy(snapshot, storage);
+            }
         }
     }
 
@@ -358,6 +397,7 @@ internal readonly record struct SettingsWriteLease
     private sealed class StorageBinding(Settings settings)
     {
         internal Settings Current { get; set; } = settings;
+        internal Settings? PendingSave { get; set; }
     }
 
     private readonly StorageBinding? _storage;
@@ -372,6 +412,8 @@ internal readonly record struct SettingsWriteLease
     internal long Value { get; }
     internal IPluginContext? Context { get; }
     internal Settings? StorageSettings => _storage?.Current;
+    internal Settings? PendingSave => _storage?.PendingSave;
+    internal void SetPendingSave(Settings? settings) => _storage!.PendingSave = settings;
     internal void Rebind(Settings settings) => _storage!.Current = settings;
     public bool IsValid => Value != 0 && _storage is not null;
 }

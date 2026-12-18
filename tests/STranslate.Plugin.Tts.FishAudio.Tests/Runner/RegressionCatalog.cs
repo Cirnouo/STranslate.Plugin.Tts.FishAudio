@@ -81,6 +81,7 @@ internal static class RegressionCatalog
         AddSync("settings.storage/favorite-import-per-profile", "core", () => ProfileFavoritesStorageSuite.EachProfileImportsOnce());
         AddSync("settings.storage/favorite-import-recovery", "core", () => ProfileFavoritesStorageSuite.FailedImportCanRecover());
         AddSync("settings.storage/favorite-dropped-writes", "core", () => ProfileFavoritesStorageSuite.DroppedWritesDoNotPublish());
+        AddSync("settings.storage/favorite-reentrant-save", "core", () => ProfileFavoritesStorageSuite.ReentrantFavoritesSurviveOuterSave());
         AddSync("settings.storage/favorite-protected-profiles", "core", () => ProfileFavoritesStorageSuite.ProtectedProfilesCannotImportOrSave());
         AddSync("settings.storage/new-settings-serialize-current-schema-first", "core", () => SettingsStorageSuite.NewSettingsSerializeCurrentSchemaFirst());
         AddSync("settings.storage/version100-settings-migrate", "core", () => SettingsStorageSuite.Version100SettingsMigrate());
