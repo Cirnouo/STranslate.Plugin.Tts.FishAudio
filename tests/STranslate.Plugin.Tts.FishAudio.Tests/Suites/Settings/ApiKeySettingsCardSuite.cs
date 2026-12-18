@@ -194,7 +194,7 @@ internal static class ApiKeySettingsCardSuite
                 // template and visual states completely unmodified.
                 _nativePeer = new NativeSettingsCard();
                 Peer.Header = Card.Header;
-                Peer.Description = new HyperlinkButton { Content = "fish.audio", NavigateUri = new Uri("https://fish.audio/app/api-keys") };
+                Peer.Description = new HyperlinkButton { Content = _view.FindResource("STranslate_Plugin_Tts_FishAudio_GetApiKey"), NavigateUri = new Uri("https://fish.audio/app/api-keys") };
                 var icon = (FontIcon)Card.HeaderIcon;
                 Peer.HeaderIcon = new FontIcon { Icon = icon.Icon, FontSize = icon.FontSize };
                 Peer.Content = NativeInput(Password);

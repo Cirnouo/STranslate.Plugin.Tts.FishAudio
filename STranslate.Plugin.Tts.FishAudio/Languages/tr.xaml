@@ -13,9 +13,14 @@
 
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_AccountInfo">Hesap bilgileri</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit">Bakiye:</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_NotLoaded">Bakiye: Yenile&apos;ye tıklayın</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Refresh">Yenile</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Url">API adresi</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_NotLoaded">Bakiye sorgulanmadı</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_GetApiKey">API Key al</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validate">Doğrula</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Description">API bağlantısını ve ayarları doğrulayın</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Success">Doğrulandı</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Latency">Gecikme</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Failed">Doğrulama başarısız. API Key ve bağlantıyı kontrol edin.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Error">Hata</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_ApiKey">API anahtarı</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_ApiKey_Placeholder">Fish Audio API anahtarını girin</sys:String>
 

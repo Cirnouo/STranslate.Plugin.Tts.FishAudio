@@ -96,7 +96,7 @@
 
 ### 用選取的聲音朗讀
 
-1. 在外掛的 **帳戶** 中填入 [Fish Audio API Key](https://fish.audio/app/api-keys)，需要查看 API 餘額時按重新整理
+1. 在外掛的 **帳戶** 中填入 [Fish Audio API Key](https://fish.audio/app/api-keys)，按 **驗證** 檢查連線並查看餘額
 2. 核對 **合成模型**，確認[模型權限與費用](user-guide/README.zh-TW.md#playback-and-cost)，使用付費模型需要足夠的 API 餘額
 3. 回到 STranslate，選用 **Fish Audio TTS** 朗讀原文或譯文，設定會自動儲存，於下次朗讀時生效
 

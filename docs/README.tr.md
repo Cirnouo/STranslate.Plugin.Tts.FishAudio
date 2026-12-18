@@ -96,7 +96,7 @@ Görseller için Fish Audio topluluğundan seçilen ses kartları örnek bir sı
 
 ### Seçtiğiniz sesle okuma
 
-1. **Hesap** bölümüne [Fish Audio API Key](https://fish.audio/app/api-keys) girin. API bakiyenizi görmek için yenileyin.
+1. **Hesap** bölümüne [Fish Audio API Key](https://fish.audio/app/api-keys) girin. Bağlantıyı ve bakiyeyi kontrol etmek için **Doğrula** düğmesine basın.
 2. Seçilen modeli ve [erişim koşullarıyla maliyeti (EN)](user-guide/README.en.md#playback-and-cost) kontrol edin. Ücretli modeller için yeterli API bakiyesi gerekir.
 3. STranslate’te **Fish Audio TTS** seçeneğiyle kaynak metni veya çeviriyi dinleyin. Ayarlar otomatik kaydedilir ve bir sonraki okumada uygulanır.
 

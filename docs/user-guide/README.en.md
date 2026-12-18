@@ -23,7 +23,7 @@ Search, ID lookup and public-sample previews work without a Key, but still need 
 
 ### Optional: credits, manual installation and updates
 
-Click credit refresh if you want to check your balance.
+Use **Get API Key** to open the official site. **Validate** checks the balance without synthesizing speech. Success and latency appear together for four seconds. The balance stays visible.
 
 For manual installation, download `STranslate.Plugin.Tts.FishAudio.spkg` from [Releases](https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio/releases), then import it through **Settings → Plugins → Install**.
 
@@ -153,12 +153,12 @@ There is no separate proxy switch or address field in the plugin. If Fish Audio 
 | Search fails after entering a Key | Copy a valid key from the official page without extra whitespace/newlines, or clear the key to browse public voices. Synthesis and credits still require a valid key. |
 | Changing the Key stops a lookup or loading | Old queries and previews still loading are canceled; an already playing sample continues. Existing voices, selection and likes stay. Later queries use the new key; start a new lookup or preview when needed. |
 | Key editing is temporarily locked | Wait for the current speech or credit request to finish. |
-| Credits unavailable | Check the key, account permissions and host connection, then refresh. |
+| Credits unavailable | Check the key, account permissions and host connection, then select **Validate**. |
 | Search works, speech fails | Check [both connections](#network-and-proxy), then model availability and account permissions. |
 | The model dropdown is empty after an upgrade | Choose an available synthesis model in the plugin settings, then start reading. |
 | Long wait before audio | Check system networking and the output device, and compare PCM and MP3. Model generation and server queues can also affect startup. |
 | Silent or interrupted audio | Check Windows output selection, system/app volume and device connection. Fix the cause, then decide whether to retry manually. Volume 0 dB is not mute. |
-| Charges after stopping / balance unchanged | Stopping does not reverse provider charges. Wait and refresh, then check the official bill; see [cost limits](#playback-and-cost). |
+| Charges after stopping / balance unchanged | Stopping does not reverse provider charges. Wait and select **Validate**, then check the official bill; see [cost limits](#playback-and-cost). |
 
 <a id="voices-favorites-and-saving"></a>
 

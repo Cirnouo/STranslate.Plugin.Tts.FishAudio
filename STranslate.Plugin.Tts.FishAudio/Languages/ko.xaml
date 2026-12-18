@@ -13,9 +13,14 @@
 
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_AccountInfo">계정 정보</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit">잔액:</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_NotLoaded">잔액: 새로 고침을 클릭하세요</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Refresh">새로고침</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Url">API 주소</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_NotLoaded">잔액을 조회하지 않음</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_GetApiKey">API Key 받기</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validate">확인</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Description">API 연결 및 설정이 올바른지 확인합니다</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Success">확인 성공</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Latency">지연 시간</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Failed">확인하지 못했습니다. API Key와 연결을 확인하세요.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Error">확인 실패</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_ApiKey">API Key</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_ApiKey_Placeholder">Fish Audio API Key 입력</sys:String>
 

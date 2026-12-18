@@ -11,5 +11,5 @@ public class WalletCreditResponse
     public string UserId { get; set; } = "";
 
     [JsonPropertyName("credit")]
-    public string Credit { get; set; } = "0";
+    public string Credit { get; set; } = "";
 }

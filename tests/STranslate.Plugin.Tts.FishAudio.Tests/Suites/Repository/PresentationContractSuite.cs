@@ -16,7 +16,7 @@ using static TestAssertions;
 
 internal static class PresentationContractSuite
 {
-    internal static void SettingsViewRemovesApiKeyValidationUiAndUsesLatencyBars()
+    internal static void SettingsViewUsesAccountValidationCard()
     {
         var xaml = File.ReadAllText(FindRepoFile(Path.Combine("STranslate.Plugin.Tts.FishAudio", "Presentation", "View", "SettingsView.xaml")));
 
@@ -28,14 +28,12 @@ internal static class PresentationContractSuite
         AssertEqual(false, xaml.Contains("<PasswordBox.Style>", StringComparison.Ordinal), "API Key PasswordBox should not override the theme style");
         AssertEqual(true, xaml.Contains("IsEnabled=\"{Binding IsApiKeyInputEnabled}\"", StringComparison.Ordinal), "API Key PasswordBox should bind enabled state without replacing its style");
 
-        var latencyBarsIndex = xaml.IndexOf("x:Name=\"LatencyBars\"", StringComparison.Ordinal);
-        AssertEqual(true, latencyBarsIndex >= 0, "Latency display should use the named three-bar icon");
-        var latencyTextIndex = xaml.IndexOf("Text=\"{Binding LatencyText}\"", latencyBarsIndex, StringComparison.Ordinal);
-        AssertEqual(true, latencyTextIndex > latencyBarsIndex, "Latency bars should appear before latency text");
-        var latencyBarsXaml = xaml.Substring(latencyBarsIndex, latencyTextIndex - latencyBarsIndex);
-        AssertEqual(3, CountOccurrences(latencyBarsXaml, "<Rectangle"), "Latency icon should contain exactly three rectangles");
-        AssertEqual(3, CountOccurrences(latencyBarsXaml, "VerticalAlignment=\"Bottom\""), "All latency rectangles should align to the same bottom baseline");
-        AssertEqual(false, latencyBarsXaml.Contains("Segoe MDL2 Assets", StringComparison.Ordinal), "Latency icon should not use the old font glyph");
+        var account = xaml.IndexOf("x:Name=\"AccountInfoCard\"", StringComparison.Ordinal);
+        var key = xaml.IndexOf("x:Name=\"ApiKeyCard\"", StringComparison.Ordinal);
+        var validation = xaml.IndexOf("x:Name=\"ValidationCard\"", StringComparison.Ordinal);
+        AssertEqual(true, account >= 0 && account < key && key < validation, "Account, key and validation must appear in order");
+        AssertEqual(false, xaml.Contains("https://api.fish.audio", StringComparison.Ordinal), "Omit the fixed endpoint card");
+        AssertEqual(false, xaml.Contains("LatencyBars", StringComparison.Ordinal), "Latency is displayed as text");
     }
 
     internal static void SettingsViewShowsPersistentCreditPlaceholder()

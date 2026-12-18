@@ -15,9 +15,14 @@
     <!-- 账户 -->
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_AccountInfo">账户信息</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit">余额:</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_NotLoaded">余额：点击刷新</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Refresh">刷新</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Url">API 地址</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_NotLoaded">余额尚未查询</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_GetApiKey">获取 API Key</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validate">校验</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Description">测试 API 连接和配置是否正确</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Success">验证成功</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Latency">延迟</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Failed">校验失败，请检查 API Key 和网络连接。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Error">验证失败</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_ApiKey">API Key</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_ApiKey_Placeholder">输入 Fish Audio API Key</sys:String>
 

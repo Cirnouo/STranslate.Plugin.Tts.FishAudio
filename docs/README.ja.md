@@ -96,7 +96,7 @@ Windows 版 STranslate の **設定 → プラグイン → マーケット** �
 
 ### 選んだ声で読み上げる
 
-1. **アカウント** に [Fish Audio API Key](https://fish.audio/app/api-keys) を入力します。更新ボタンで API 残高を確認できます。
+1. **アカウント** に [Fish Audio API Key](https://fish.audio/app/api-keys) を入力し、**確認** で接続と残高を確認します。
 2. 合成モデルと [利用条件と料金](user-guide/README.ja.md#playback-and-cost) を確認します。有料モデルには十分な API 残高が必要です。
 3. STranslate で **Fish Audio TTS** を選び、原文や訳文を読み上げます。設定は自動保存され、次の読み上げから反映されます。
 

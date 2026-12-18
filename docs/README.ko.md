@@ -96,7 +96,7 @@ Fish Audio 커뮤니티의 실제 보이스 카드를 골라 배치한 예시입
 
 ### 선택한 목소리로 읽기
 
-1. **계정** 에 [Fish Audio API Key](https://fish.audio/app/api-keys) 를 입력합니다. 새로 고침을 눌러 API 잔액을 확인합니다.
+1. **계정** 에 [Fish Audio API Key](https://fish.audio/app/api-keys) 를 입력하고 **확인** 을 눌러 연결과 잔액을 확인합니다.
 2. 선택한 모델과 [모델 권한 및 비용](user-guide/README.ko.md#playback-and-cost) 을 확인하세요. 유료 모델에는 충분한 API 잔액이 필요합니다.
 3. STranslate에서 **Fish Audio TTS** 를 선택해 원문이나 번역문을 읽습니다. 설정은 자동 저장되며 다음 낭독부터 적용됩니다.
 

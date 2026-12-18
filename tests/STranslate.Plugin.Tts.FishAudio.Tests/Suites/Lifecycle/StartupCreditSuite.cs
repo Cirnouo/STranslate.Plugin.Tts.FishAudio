@@ -93,6 +93,7 @@ internal static class StartupCreditSuite
         var viewModel = plugin.GetOrCreateSettingsViewModel();
 
         AssertEqual("23.45", viewModel.UserCredit, "A completed startup credit result should be visible when settings first opens");
+        AssertEqual(true, viewModel.IsApiKeyVerified, "Verification must match the accepted startup result");
         AssertEqual("", viewModel.LatencyText, "Startup credit refresh should not display latency");
         AssertEqual(false, viewModel.IsLoadingCredit, "A completed startup credit result should not leave the refresh state busy");
     }
@@ -132,6 +133,7 @@ internal static class StartupCreditSuite
         await WaitUntilAsync(() => !viewModel.IsLoadingCredit, "startup credit attachment to complete");
 
         AssertEqual("34.56", viewModel.UserCredit, "Pending startup credit success should update the balance");
+        AssertEqual(true, viewModel.IsApiKeyVerified, "Verification must match the accepted startup result");
         AssertEqual(false, viewModel.IsApiKeyInputLocked, "Startup credit completion should release the API Key lock");
         AssertEqual(true, viewModel.RefreshCreditCommand.CanExecute(null), "Startup credit completion should re-enable manual refresh");
         AssertEqual("", viewModel.LatencyText, "Startup credit completion should not display latency");
@@ -156,6 +158,7 @@ internal static class StartupCreditSuite
         var viewModel = plugin.GetOrCreateSettingsViewModel();
 
         AssertEqual("", viewModel.UserCredit, "Failed startup credit refresh should keep the not-loaded placeholder state");
+        AssertEqual(false, viewModel.IsApiKeyVerified, "Verification must match the accepted startup result");
         AssertEqual("", viewModel.LatencyText, "Failed startup credit refresh should not display latency");
         AssertEqual(null, snackbar.LastError, "Failed startup credit refresh should not show a snackbar");
         AssertEqual(true, logger.Contains(LogLevel.Error, "Startup credit refresh failed"), "Failed startup credit refresh should be logged");
@@ -178,6 +181,7 @@ internal static class StartupCreditSuite
         var viewModel = plugin.GetOrCreateSettingsViewModel();
 
         AssertEqual("", viewModel.UserCredit, "A null startup credit value should keep the not-loaded placeholder state");
+        AssertEqual(false, viewModel.IsApiKeyVerified, "Verification must match the accepted startup result");
     }
 
     internal static async Task StartupCreditRefreshIgnoresResultAfterApiKeyChangesAsync()
@@ -200,6 +204,7 @@ internal static class StartupCreditSuite
         await WaitUntilAsync(() => !viewModel.IsLoadingCredit, "changed-key startup credit attachment to complete");
 
         AssertEqual("", viewModel.UserCredit, "Startup credit result should be ignored after the API Key changes");
+        AssertEqual(false, viewModel.IsApiKeyVerified, "Verification must match the accepted startup result");
         AssertEqual(false, viewModel.IsApiKeyInputLocked, "Ignored startup credit result should still release the API Key lock");
     }
 
@@ -294,6 +299,7 @@ internal static class StartupCreditSuite
         await WaitUntilAsync(() => !viewModel.IsLoadingCredit, "disposed startup credit attachment to complete");
 
         AssertEqual("", viewModel.UserCredit, "Disposed settings ViewModel should ignore startup credit results");
+        AssertEqual(false, viewModel.IsApiKeyVerified, "Verification must match the accepted startup result");
         AssertEqual(false, viewModel.IsApiKeyInputLocked, "Disposed startup credit attachment should still release its counted lock");
     }
 
