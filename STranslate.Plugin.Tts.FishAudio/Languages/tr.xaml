@@ -11,6 +11,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Group_Generation">Üretim</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Group_Misc">Diğer</sys:String>
 
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_AccountInfo">Hesap bilgileri</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit">Bakiye</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_NotLoaded">Henüz sorgulanmadı</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Currency">ABD doları (USD)</sys:String>

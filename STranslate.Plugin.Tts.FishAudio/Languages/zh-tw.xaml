@@ -11,6 +11,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Group_Generation">生成參數</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Group_Misc">其他</sys:String>
 
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_AccountInfo">帳戶資訊</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit">餘額</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_NotLoaded">尚未查詢</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Currency">美元（USD）</sys:String>

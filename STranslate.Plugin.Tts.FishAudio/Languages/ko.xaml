@@ -11,6 +11,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Group_Generation">생성 매개변수</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Group_Misc">기타</sys:String>
 
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_AccountInfo">계정 정보</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit">잔액</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_NotLoaded">아직 조회하지 않음</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Currency">미국 달러(USD)</sys:String>

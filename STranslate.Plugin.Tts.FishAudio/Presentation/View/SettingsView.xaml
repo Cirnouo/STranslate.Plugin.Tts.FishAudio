@@ -582,22 +582,30 @@
                     Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Group_Account}" />
 
                 <ui:SettingsCard x:Name="AccountInfoCard" Initialized="SettingsCard_Initialized"
-                                 Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit}">
+                                 Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_AccountInfo}">
                     <ui:SettingsCard.HeaderIcon>
                         <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Person_24_Regular}" />
                     </ui:SettingsCard.HeaderIcon>
                     <Grid MinHeight="32">
+                        <Grid.Resources>
+                            <Style x:Key="BalanceLabelStyle" TargetType="Run">
+                                <Setter Property="FontWeight" Value="Normal" />
+                                <Setter Property="FontSize" Value="{DynamicResource SettingsCardDescriptionFontSize}" />
+                                <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+                            </Style>
+                        </Grid.Resources>
                         <TextBlock x:Name="CreditValue" VerticalAlignment="Center" HorizontalAlignment="Left" TextWrapping="Wrap"
-                                   Text="{Binding UserCredit}" FontWeight="SemiBold"
+                                   FontWeight="SemiBold"
                                    FontSize="{Binding ActualWidth, ElementName=AccountInfoCard, Converter={StaticResource BalanceFontSizeConverter}}"
                                    Typography.NumeralAlignment="Tabular"
                                    ToolTip="{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit_Currency}"
                                    AutomationProperties.HelpText="{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit_Currency}"
-                                   Visibility="{Binding UserCredit, Converter={StaticResource StringToVisibilityConverter}, FallbackValue=Collapsed}" />
-                        <TextBlock x:Name="CreditPlaceholder" VerticalAlignment="Center" TextWrapping="Wrap"
-                                   FontSize="{DynamicResource SettingsCardDescriptionFontSize}"
-                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                   Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit_NotLoaded}">
+                                   Visibility="{Binding UserCredit, Converter={StaticResource StringToVisibilityConverter}, FallbackValue=Collapsed}">
+                            <Run Style="{StaticResource BalanceLabelStyle}" Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit}" />
+                            <Run FontSize="16" Text="$" /><Run Text="{Binding UserCredit, Mode=OneWay}" />
+                        </TextBlock>
+                        <TextBlock x:Name="CreditPlaceholder" VerticalAlignment="Center" HorizontalAlignment="Left" TextWrapping="Wrap"
+                                   FontSize="14" Foreground="{DynamicResource TextFillColorSecondaryBrush}">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock">
                                     <Setter Property="Visibility" Value="Collapsed" />
@@ -608,6 +616,8 @@
                                     </Style.Triggers>
                                 </Style>
                             </TextBlock.Style>
+                            <Run Style="{StaticResource BalanceLabelStyle}" Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit}" />
+                            <Run Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit_NotLoaded}" />
                         </TextBlock>
                     </Grid>
                 </ui:SettingsCard>

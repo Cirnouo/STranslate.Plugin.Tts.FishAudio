@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Documents;
 using System.Windows.Media;
 using iNKORE.UI.WPF.Modern;
 using STranslate.Plugin.Tts.FishAudio.Configuration;
@@ -25,9 +26,12 @@ internal static class AccountValidationLayoutSuite
         var amount = (TextBlock)view.FindName("CreditValue");
         var placeholder = (TextBlock)view.FindName("CreditPlaceholder");
         SettingsLayoutSuite.Layout(view);
-        AssertEqual(view.FindResource("STranslate_Plugin_Tts_FishAudio_Credit"), card.Header, "Use the balance as the card title");
+        var label = (string)view.FindResource("STranslate_Plugin_Tts_FishAudio_Credit");
+        AssertEqual(view.FindResource("STranslate_Plugin_Tts_FishAudio_AccountInfo"), card.Header, "Localize the account title");
         AssertEqual(Visibility.Visible, placeholder.Visibility, "An unchecked balance has a placeholder");
-        AssertEqual(view.FindResource("STranslate_Plugin_Tts_FishAudio_Credit_NotLoaded"), placeholder.Text, "Localize the placeholder");
+        AssertEqual(true, placeholder.Text.StartsWith(label, StringComparison.Ordinal), "Identify the missing balance");
+        AssertEqual(view.FindResource("STranslate_Plugin_Tts_FishAudio_Credit_NotLoaded"), placeholder.Text[label.Length..].Trim(),
+            "Show the localized placeholder without a currency symbol");
         AssertEqual(Visibility.Collapsed, amount.Visibility, "Do not imply zero before a balance arrives");
 
         vm.UserCredit = "24.46082500";
@@ -41,7 +45,12 @@ internal static class AccountValidationLayoutSuite
             var value = amount.TranslatePoint(new Point(), card);
             AssertEqual(Visibility.Collapsed, placeholder.Visibility, "A balance replaces the placeholder");
             AssertEqual(Visibility.Visible, amount.Visibility, "The amount is visible");
-            AssertEqual("24.46082500", amount.Text, "Show the full number including trailing zeros without a currency suffix");
+            AssertEqual(true, amount.Text.StartsWith(label, StringComparison.Ordinal), "The localized balance label precedes the amount");
+            AssertEqual("$24.46082500", amount.Text[label.Length..].Trim(), "Prefix the unmodified amount with a dollar sign");
+            var caption = amount.Inlines.OfType<Run>().First();
+            var currency = amount.Inlines.OfType<Run>().Single(run => run.Text.Trim() == "$");
+            AssertEqual(true, caption.FontSize < currency.FontSize && currency.FontSize < amount.FontSize,
+                "Keep the label and currency smaller than the digits");
             AssertEqual(view.FindResource("STranslate_Plugin_Tts_FishAudio_Credit_Currency"), amount.ToolTip, "Localize the currency on hover");
             AssertEqual(true, amount.FontSize > header.FontSize && amount.FontSize > placeholder.FontSize, "Emphasize the amount");
             AssertEqual(width >= 476 ? 21d : 23d, amount.FontSize, $"Use the larger amount on the wrapped row at {width} DIP");
@@ -126,7 +135,10 @@ internal static class AccountValidationLayoutSuite
             AssertEqual(geometry, Measure(width), $"{locale}/{width}: hiding success must not move the layout");
         AssertEqual(Visibility.Hidden, feedback.Visibility, "Success disappears after four seconds");
         var amount = (TextBlock)view.FindName("CreditValue");
-        AssertEqual("0", amount.Text, "Keep the balance after hiding feedback");
+        AssertEqual(true, amount.Text.EndsWith("$0", StringComparison.Ordinal), "Keep a real zero balance after hiding feedback");
+        vm.UserCredit = "0.00";
+        SettingsLayoutSuite.Layout(view, 320);
+        AssertEqual(true, amount.Text.EndsWith("$0.00", StringComparison.Ordinal), "Preserve the precision of zero balances");
         AssertEqual(Visibility.Visible, amount.Visibility, "Zero is a known balance");
         AssertEqual(Visibility.Collapsed, ((TextBlock)view.FindName("CreditPlaceholder")).Visibility, "Zero replaces the placeholder");
 
