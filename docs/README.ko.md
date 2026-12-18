@@ -28,14 +28,8 @@
 
 <br clear="both" />
 
-> [!TIP]
-> `.edu` 이메일로 가입하고 학생 인증을 마치면 무료 학생 크레딧을 신청할 수 있습니다. [신청하기](https://fish.audio/students/)
-
 > [!IMPORTANT]
 > 기본 모델은 `s3-pro-free`입니다. 무료 제공은 **2026년 12월 말**까지로 예정되어 있으며 공정 사용 한도가 적용됩니다. 최신 조건은 공식 안내를 확인하세요. [요금 및 한도](https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits)
-
-> [!IMPORTANT]
-> S1은 **2026년 12월 31일**에 지원이 종료됩니다. 이후 `s1` 요청은 S3 Pro가 같은 요금으로 처리합니다. 미리 `s3-pro`로 전환하세요. [이전 안내](https://docs.fish.audio/developer-guide/models-pricing/migrate-from-s1)
 
 ## 설치
 

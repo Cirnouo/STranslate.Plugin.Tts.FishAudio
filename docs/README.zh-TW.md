@@ -28,14 +28,8 @@
 
 <br clear="both" />
 
-> [!TIP]
-> 使用 `.edu` 電子郵件註冊 Fish Audio 並完成學生驗證，即可申請免費學生額度　[申請入口](https://fish.audio/students/)
-
 > [!IMPORTANT]
 > 預設模型 `s3-pro-free` 的免費活動預計至 **2026 年 12 月底**，適用公平使用限制，期限以官方為準　[官方價格與限制](https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits)
-
-> [!IMPORTANT]
-> S1 將於 **2026-12-31** 退役，之後指定 `s1` 的請求將由 S3 Pro 以相同價格處理，請提前切換至 `s3-pro`　[官方說明](https://docs.fish.audio/developer-guide/models-pricing/migrate-from-s1)
 
 ## 安裝
 
