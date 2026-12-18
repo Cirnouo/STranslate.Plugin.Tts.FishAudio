@@ -116,7 +116,6 @@
             <Setter Property="AutomationProperties.Name" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_ClearVoice}" />
         </Style>
         <conv:StringToVisibilityConverter x:Key="StringToVisibilityConverter" />
-        <conv:BalanceFontSizeConverter x:Key="BalanceFontSizeConverter" />
         <conv:BoolToVisibilityConverter x:Key="BoolToVisibilityConverter" />
         <conv:BoolToVisibilityConverter x:Key="ValidationVisibility" FalseVisibility="Hidden" />
         <conv:VoiceCreationDateConverter x:Key="VoiceCreationDateConverter" />
@@ -601,13 +600,12 @@
                             </Style>
                         </Grid.Resources>
                         <TextBlock x:Name="CreditValue" Style="{StaticResource BalanceLineStyle}"
-                                   FontWeight="SemiBold"
-                                   FontSize="{Binding ActualWidth, ElementName=AccountInfoCard, Converter={StaticResource BalanceFontSizeConverter}}"
+                                   FontSize="18" FontWeight="Normal"
                                    Typography.NumeralAlignment="Tabular"
                                    ToolTip="{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit_Currency}"
                                    AutomationProperties.HelpText="{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit_Currency}"
                                    Visibility="{Binding UserCredit, Converter={StaticResource StringToVisibilityConverter}, FallbackValue=Collapsed}">
-                            <Run Style="{StaticResource BalanceLabelStyle}" /><Run FontSize="16" Text="&#x2002;$" /><Run Text="{Binding UserCredit, Mode=OneWay}" />
+                            <Run Style="{StaticResource BalanceLabelStyle}" /><Run FontSize="14" Text="&#x2002;$" /><Run Text="{Binding UserCredit, Mode=OneWay}" />
                         </TextBlock>
                         <TextBlock x:Name="CreditPlaceholder" FontSize="14" Foreground="{DynamicResource TextFillColorSecondaryBrush}">
                             <TextBlock.Style>
@@ -620,7 +618,7 @@
                                     </Style.Triggers>
                                 </Style>
                             </TextBlock.Style>
-                            <Run Style="{StaticResource BalanceLabelStyle}" /><Run FontSize="16" Text="&#x2002;" /><Run Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit_NotLoaded}" />
+                            <Run Style="{StaticResource BalanceLabelStyle}" /><Run Text="&#x2002;" /><Run Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit_NotLoaded}" />
                         </TextBlock>
                     </Grid>
                 </ui:SettingsCard>

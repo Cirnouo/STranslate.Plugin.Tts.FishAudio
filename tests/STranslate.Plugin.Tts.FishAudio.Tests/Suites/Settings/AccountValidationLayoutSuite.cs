@@ -50,11 +50,14 @@ internal static class AccountValidationLayoutSuite
             AssertEqual($"{label}\u2002$24.46082500", DisplayText(amount), "Separate the localized label from the full dollar amount");
             var caption = amount.Inlines.OfType<Run>().First();
             var currency = amount.Inlines.OfType<Run>().Single(run => run.Text.Trim() == "$");
-            AssertEqual(true, caption.FontSize < currency.FontSize && currency.FontSize < amount.FontSize,
-                "Keep the label and currency smaller than the digits");
+            var digits = amount.Inlines.OfType<Run>().Last();
+            AssertEqual(12d, caption.FontSize, "Use the small balance label");
+            AssertEqual(14d, currency.FontSize, "Keep the dollar sign smaller than the digits");
+            AssertEqual(FontWeights.Normal, currency.FontWeight, "Use regular weight for the dollar sign");
+            AssertEqual(18d, digits.FontSize, $"Use the same balance size at {width} DIP");
+            AssertEqual(FontWeights.Normal, digits.FontWeight, $"Use regular weight for the balance at {width} DIP");
             AssertEqual(view.FindResource("STranslate_Plugin_Tts_FishAudio_Credit_Currency"), amount.ToolTip, "Localize the currency on hover");
             AssertEqual(true, amount.FontSize > header.FontSize && amount.FontSize > placeholder.FontSize, "Emphasize the amount");
-            AssertEqual(width >= 476 ? 21d : 23d, amount.FontSize, $"Use the larger amount on the wrapped row at {width} DIP");
             AssertEqual(true, value.X >= 0 && value.X + amount.ActualWidth <= card.ActualWidth + 1, $"Balance fits at {width} DIP");
             if (width >= 476)
                 AssertEqual(true, value.X > card.ActualWidth / 2 && value.Y < title.Y + header.ActualHeight,
