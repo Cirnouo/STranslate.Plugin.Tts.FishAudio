@@ -31,15 +31,11 @@ public partial class SettingsView : UserControl
             }
             if (e.NewValue is ViewModel.SettingsViewModel current)
                 PropertyChangedEventManager.AddHandler(current, GuideStateChanged, string.Empty);
-            ResetSample();
         };
         Unloaded += (_, _) =>
         {
             if (DataContext is ViewModel.SettingsViewModel { IsGuiding: true } vm)
-            {
                 vm.LeaveGuidePage();
-                ResetSample();
-            }
         };
         PreviewKeyDown += (_, e) =>
         {
@@ -50,9 +46,6 @@ public partial class SettingsView : UserControl
             }
         };
     }
-
-    private void ResetSample() =>
-        GuideSample.SetResourceReference(TextBox.TextProperty, "STranslate_Plugin_Tts_FishAudio_Guide_Sample");
 
     private void GuideNavigation_SizeChanged(object sender, SizeChangedEventArgs e)
     {
@@ -78,7 +71,6 @@ public partial class SettingsView : UserControl
             if (!IsLoaded || !ReferenceEquals(DataContext, vm)) return;
             if (vm.IsFullEditor)
             {
-                ResetSample();
                 AccountSection.BringIntoView();
                 return;
             }

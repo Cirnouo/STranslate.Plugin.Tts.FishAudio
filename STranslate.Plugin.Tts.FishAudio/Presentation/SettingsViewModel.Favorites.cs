@@ -184,7 +184,7 @@ public partial class SettingsViewModel
             return;
         try
         {
-            _favoriteState = _favoriteStore.ReadState(includeMetadata: IsFavoritesMode);
+            _favoriteState = _favoriteStore.ReadState(includeMetadata: IsFavoritesMode && ShowVoiceBrowser);
             FavoritesError = _settings.IsReadOnly
                 ? _context.GetTranslation("STranslate_Plugin_Tts_FishAudio_Favorites_ReadOnly")
                 : null;
@@ -229,7 +229,7 @@ public partial class SettingsViewModel
             return;
         var credential = CaptureFavoriteCredential();
         var now = _voiceMetadataCache.UtcNow;
-        var isVisible = IsFavoritesMode;
+        var isVisible = IsFavoritesMode && ShowVoiceBrowser;
         var canRetainPageMetadata = string.Equals(_favoritePageDisplayScope, credential.Scope, StringComparison.Ordinal);
         FavoritePage = page;
         if (generation != _favoritePageGeneration)
@@ -387,7 +387,7 @@ public partial class SettingsViewModel
     }
 
     private bool IsCurrentFavoritePage(long generation, FavoriteCredential credential) =>
-        !_isDisposed && IsFavoritesMode && generation == Volatile.Read(ref _favoritePageGeneration)
+        !_isDisposed && IsFavoritesMode && ShowVoiceBrowser && generation == Volatile.Read(ref _favoritePageGeneration)
         && IsCurrentFavoriteCredential(credential);
 
     private bool IsCurrentFavoriteCard(FavoriteLookup lookup, long generation, FavoriteCredential credential) =>
