@@ -40,6 +40,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ClearApiKeyCommand))]
+    [NotifyCanExecuteChangedFor(nameof(RefreshCreditCommand))]
     public partial string ApiKey { get; set; }
 
     [ObservableProperty]
@@ -58,6 +59,12 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
 
     [ObservableProperty]
     public partial string UserCredit { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsApiKeyVerified { get; private set; }
+
+    [ObservableProperty]
+    public partial bool HasValidationError { get; private set; }
 
     [ObservableProperty]
     public partial string LatencyText { get; set; }
@@ -347,7 +354,8 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         VoiceMetadataCache? voiceMetadataCache = null,
         FavoriteVoiceStore? favoriteVoiceStore = null,
         Action<string>? copyVoiceIdToClipboard = null,
-        TimeProvider? discoveryTimeProvider = null)
+        TimeProvider? discoveryTimeProvider = null,
+        TimeProvider? creditTimeProvider = null)
     {
         _context = context;
         _settings = settings;
@@ -367,7 +375,10 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
                 LatencyBrush = brush;
             },
             RunOnUiThread,
-            () => _isDisposed);
+            () => _isDisposed,
+            value => IsApiKeyVerified = value,
+            value => HasValidationError = value,
+            creditTimeProvider);
         _previewPlayback = new PreviewPlaybackController(
             context.Logger,
             ApplyPreviewPlaybackState,
@@ -519,7 +530,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
 
     // ── 账户命令 ──
 
-    private bool CanRefreshCredit => !IsLoadingCredit;
+    private bool CanRefreshCredit => !_isDisposed && !IsLoadingCredit && !string.IsNullOrWhiteSpace(ApiKey);
 
     [RelayCommand(CanExecute = nameof(CanRefreshCredit))]
     private Task RefreshCreditAsync() => _creditRefreshCoordinator.RefreshCreditAsync();
@@ -870,6 +881,8 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
                     lock (_settings)
                         _settings.CredentialIdentity = new object();
                 }
+                if (!string.Equals(previousKey, _settings.ApiKey, StringComparison.Ordinal))
+                    _creditRefreshCoordinator.OnCredentialsChanged();
                 SubscribeToVoiceMetadataUpdates();
                 _voiceDiscoveryCoordinator.InvalidateCredentials();
                 _previewRefreshCoordinator.CancelDisplayPreviewOperation();

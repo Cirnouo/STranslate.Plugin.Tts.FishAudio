@@ -2,7 +2,7 @@ using STranslate.Plugin.Tts.FishAudio.Configuration;
 using STranslate.Plugin.Tts.FishAudio.FishAudio;
 using STranslate.Plugin.Tts.FishAudio.Model;
 using System.Windows.Media;
-using System.Windows.Threading;
+using Microsoft.Extensions.Logging;
 
 namespace STranslate.Plugin.Tts.FishAudio.Presentation;
 
@@ -11,9 +11,16 @@ internal sealed class CreditRefreshCoordinator : IDisposable
     private const long LatencyGoodMs = 300;
     private const long LatencyFairMs = 800;
 
-    private static readonly SolidColorBrush BrushGood = new(Color.FromRgb(0x4C, 0xAF, 0x50));
-    private static readonly SolidColorBrush BrushFair = new(Color.FromRgb(0xFF, 0x98, 0x00));
-    private static readonly SolidColorBrush BrushPoor = new(Color.FromRgb(0xF4, 0x43, 0x36));
+    private static readonly SolidColorBrush BrushGood = FrozenBrush(0x4C, 0xAF, 0x50);
+    private static readonly SolidColorBrush BrushFair = FrozenBrush(0xFF, 0x98, 0x00);
+    private static readonly SolidColorBrush BrushPoor = FrozenBrush(0xF4, 0x43, 0x36);
+
+    private static SolidColorBrush FrozenBrush(byte r, byte g, byte b)
+    {
+        var brush = new SolidColorBrush(Color.FromRgb(r, g, b));
+        brush.Freeze();
+        return brush;
+    }
 
     private readonly IPluginContext _context;
     private readonly Settings _settings;
@@ -25,7 +32,12 @@ internal sealed class CreditRefreshCoordinator : IDisposable
     private readonly OperationActivityCounter _apiKeyOperationState;
     private readonly OperationActivityCounter _creditOperationState;
     private StartupCreditRefreshCycle? _startupCreditRefreshCycle;
-    private DispatcherTimer? _latencyHideTimer;
+    private readonly Action<bool> _setVerified;
+    private readonly Action<bool> _setFailure;
+    private readonly TimeProvider _clock;
+    private CancellationTokenSource? _credentialLifetime = new();
+    private ITimer? _hideTimer;
+    private long _feedbackVersion;
 
     internal CreditRefreshCoordinator(
         IPluginContext context,
@@ -35,7 +47,10 @@ internal sealed class CreditRefreshCoordinator : IDisposable
         Action<string> setUserCredit,
         Action<string, SolidColorBrush?> setLatency,
         Action<Action> runOnUiThread,
-        Func<bool> isDisposed)
+        Func<bool> isDisposed,
+        Action<bool> setVerified,
+        Action<bool> setFailure,
+        TimeProvider? clock)
     {
         _context = context;
         _settings = settings;
@@ -43,6 +58,9 @@ internal sealed class CreditRefreshCoordinator : IDisposable
         _setLatency = setLatency;
         _runOnUiThread = runOnUiThread;
         _isDisposed = isDisposed;
+        _setVerified = setVerified;
+        _setFailure = setFailure;
+        _clock = clock ?? TimeProvider.System;
         _apiKeyOperationState = new OperationActivityCounter(
             _operationStateGate,
             setApiKeyInputLocked,
@@ -53,37 +71,32 @@ internal sealed class CreditRefreshCoordinator : IDisposable
             runOnUiThread);
     }
 
-    internal async Task RefreshCreditAsync()
-    {
-        if (!FishAudioRequestPolicy.TryPreflightApiKey(
-                _context,
-                _settings.ApiKey,
-                "Credit refresh",
-                showError: true,
-                out var apiKey))
-        {
-            return;
-        }
+    internal Task RefreshCreditAsync() => FetchCreditAsync(manual: true);
 
-        await FetchCreditAsync(apiKey, showError: true, showLatency: true);
+    internal Task RefreshCreditSilentlyAsync() => FetchCreditAsync(manual: false);
+
+    internal void OnCredentialsChanged()
+    {
+        InvalidateStartupCreditRefresh();
+        RetireRequests(replace: true);
+        ClearFeedback();
+        _setVerified(false);
+        _setUserCredit("");
     }
 
-    internal async Task RefreshCreditSilentlyAsync()
+    private void RetireRequests(bool replace)
     {
-        if (_isDisposed())
-            return;
-
-        if (!FishAudioRequestPolicy.TryPreflightApiKey(
-                _context,
-                _settings.ApiKey,
-                "Credit refresh",
-                showError: false,
-                out var apiKey))
+        CancellationTokenSource? previous;
+        lock (_operationStateGate)
         {
-            return;
+            previous = _credentialLifetime;
+            if (previous is null) return;
+            _credentialLifetime = replace ? new() : null;
         }
 
-        await FetchCreditAsync(apiKey, showError: false, showLatency: false);
+        try { previous.Cancel(); }
+        catch (AggregateException ex) { _context.Logger?.LogWarning("Credit cancellation failed: {Type}", ex.GetType().Name); }
+        finally { previous.Dispose(); }
     }
 
     internal void BeginApiKeyOperation()
@@ -117,37 +130,66 @@ internal sealed class CreditRefreshCoordinator : IDisposable
         _startupCreditRefreshCycle = null;
     }
 
-    private async Task FetchCreditAsync(string apiKey, bool showError, bool showLatency)
+    private async Task FetchCreditAsync(bool manual)
     {
-        BeginCreditOperation();
+        CancellationToken token;
+        lock (_operationStateGate)
+        {
+            if (_isDisposed() || _credentialLifetime is null) return;
+            token = _credentialLifetime.Token;
+        }
+
+        if (!_creditOperationState.Begin() && manual)
+        {
+            EndCreditOperation();
+            return;
+        }
         BeginApiKeyOperation();
-        if (showLatency)
-            _setLatency("", null);
+        var key = _settings.ApiKey;
+        bool IsCurrent() => !_isDisposed() && !token.IsCancellationRequested
+            && string.Equals(key, _settings.ApiKey, StringComparison.Ordinal);
 
         try
         {
-            var (result, ms) = await FishAudioApi.GetCreditAsync(_context, apiKey, CancellationToken.None);
-            ApplyCreditResult(result);
-
-            if (showLatency)
+            if (manual)
             {
-                var brush = ms switch
-                {
-                    <= LatencyGoodMs => BrushGood,
-                    <= LatencyFairMs => BrushFair,
-                    _ => BrushPoor,
-                };
-                _setLatency($"{ms} ms", brush);
-                StartLatencyHideTimer();
+                ClearFeedback();
+                _setVerified(false);
             }
+
+            if (!IsCurrent()) return;
+            if (!FishAudioRequestPolicy.TryPreflightApiKey(_context, key, "Credit refresh", manual, out var apiKey))
+            {
+                if (manual && IsCurrent()) _setFailure(true);
+                return;
+            }
+
+            var (result, ms) = await FishAudioApi.GetCreditAsync(_context, apiKey, token, _clock);
+            _runOnUiThread(() =>
+            {
+                if (!IsCurrent()) return;
+                _setUserCredit(result.Credit);
+                if (!manual || !IsCurrent()) return;
+                _setVerified(true);
+                if (IsCurrent()) ShowFeedback(ms);
+            });
         }
         catch (Exception ex)
         {
-            FishAudioRequestPolicy.LogRequestFailure(_context, "Credit refresh", ex);
-            if (showError)
-                _context.Snackbar.ShowError(FishAudioRequestPolicy.GetUserFacingError(_context, ex));
-            if (showLatency)
-                _setLatency("", null);
+            if (!IsCurrent()) return;
+            _context.Logger?.LogError("Credit refresh failed: {ExceptionType}", ex.GetType().Name);
+            if (manual)
+            {
+                _runOnUiThread(() =>
+                {
+                    if (!IsCurrent()) return;
+                    _setFailure(true);
+                    var error = FishAudioRequestPolicy.IsTimeout(ex)
+                        ? FishAudioRequestPolicy.RequestTimeoutKey
+                        : "STranslate_Plugin_Tts_FishAudio_Validation_Failed";
+                    _context.Snackbar.ShowError(_context.GetTranslation(error));
+                });
+            }
         }
         finally
         {
@@ -166,25 +208,36 @@ internal sealed class CreditRefreshCoordinator : IDisposable
         _creditOperationState.End();
     }
 
-    private void StartLatencyHideTimer()
+    private void ClearFeedback()
     {
-        _latencyHideTimer?.Stop();
-        _latencyHideTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };
-        _latencyHideTimer.Tick += (_, _) =>
-        {
-            _setLatency("", null);
-            _latencyHideTimer?.Stop();
-            _latencyHideTimer = null;
-        };
-        _latencyHideTimer.Start();
+        Interlocked.Increment(ref _feedbackVersion);
+        Interlocked.Exchange(ref _hideTimer, null)?.Dispose();
+        _setFailure(false);
+        _setLatency("", null);
     }
 
-    private void ApplyCreditResult(WalletCreditResponse? result)
+    private void ShowFeedback(long ms)
     {
-        if (result is null || string.IsNullOrWhiteSpace(result.Credit))
-            return;
+        var version = Volatile.Read(ref _feedbackVersion);
+        var brush = ms switch
+        {
+            <= LatencyGoodMs => BrushGood,
+            <= LatencyFairMs => BrushFair,
+            _ => BrushPoor,
+        };
+        _setLatency($"{ms} ms", brush);
 
-        _setUserCredit(result.Credit);
+        // Both pieces of feedback bind to the same transient value. A tick
+        // already posted to the dispatcher cannot clear a newer result.
+        lock (_operationStateGate)
+        {
+            if (_isDisposed() || version != _feedbackVersion) return;
+            _hideTimer = _clock.CreateTimer(_ => _runOnUiThread(() =>
+            {
+                if (!_isDisposed() && version == Volatile.Read(ref _feedbackVersion))
+                    ClearFeedback();
+            }), null, TimeSpan.FromSeconds(4), Timeout.InfiniteTimeSpan);
+        }
     }
 
     private async Task ObserveStartupCreditRefreshAsync(StartupCreditRefreshCycle startupCreditRefreshCycle)
@@ -216,12 +269,17 @@ internal sealed class CreditRefreshCoordinator : IDisposable
             return;
         }
 
-        ApplyCreditResult(result);
+        if (result is null) return;
+        _setUserCredit(result.Credit);
+        if (ReferenceEquals(_startupCreditRefreshCycle, startupCreditRefreshCycle))
+            _setVerified(true);
     }
 
     public void Dispose()
     {
         _startupCreditRefreshCycle = null;
-        _latencyHideTimer?.Stop();
+        RetireRequests(replace: false);
+        Interlocked.Increment(ref _feedbackVersion);
+        Interlocked.Exchange(ref _hideTimer, null)?.Dispose();
     }
 }
