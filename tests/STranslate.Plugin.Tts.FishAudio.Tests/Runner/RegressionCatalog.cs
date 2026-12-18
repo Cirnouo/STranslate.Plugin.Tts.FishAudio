@@ -316,6 +316,7 @@ internal static class RegressionCatalog
         Add("settings.guide/native-navigation", "native-settings", () => FirstRunLayoutSuite.RunAsync());
         Add("settings.guide/narrow-host", "native-settings", () => FirstRunLayoutSuite.NarrowHostAsync());
         Add("settings.validation/feedback-layout", "native-settings", () => AccountValidationLayoutSuite.RunAsync());
+        Add("settings.validation/narrow-host", "native-settings", () => AccountValidationLayoutSuite.NarrowHostAsync());
         Add("settings.api-key-card/run-all", "native-settings", () => ApiKeySettingsCardSuite.RunAllAsync());
         Add("settings.layout/compiled-view-audio-network-and-fold-interactions", "native-settings", () => SettingsLayoutSuite.CompiledViewAudioNetworkAndFoldInteractionsAsync());
         Add("settings.alignment/run-all", "native-settings", () => SettingsControlAlignmentSuite.RunAllAsync());
