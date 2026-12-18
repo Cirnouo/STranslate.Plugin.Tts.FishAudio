@@ -344,6 +344,7 @@ internal static class FirstRunGuideSuite
             try
             {
                 AssertEqual(Voice, vm.PreparingPreviewVoiceId, "Preparing the preview on the voice step");
+                using var callback = captured.Register(static () => throw new InvalidOperationException("Preview cancellation"));
                 if (unload) vm.LeaveGuidePage();
                 else vm.GuideBackCommand.Execute(null);
                 AssertEqual(true, captured.IsCancellationRequested, "Leaving retires pending voice requests");
@@ -394,8 +395,16 @@ internal static class FirstRunGuideSuite
         try
         {
             AssertEqual(true, vm.FavoriteResults.Single().IsLoadingMetadata, "Opening Likes starts the visible lookup");
+            using var callback = previousToken.Register(static () => throw new InvalidOperationException("Favorite cancellation"));
+            var notified = false;
+            vm.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(vm.ShowVoiceBrowser) && !vm.ShowVoiceBrowser)
+                    notified = true;
+            };
             vm.GuideNextCommand.Execute(null);
             AssertEqual(true, vm.IsModelStep && previousToken.IsCancellationRequested, "Hiding Likes cancels its lookup");
+            AssertEqual(true, notified, "A failing cancellation callback cannot suppress the new page notification");
             AssertEqual(false, vm.FavoriteResults.Single().IsLoadingMetadata, "Hidden cards release loading state");
             AssertEqual(1, http.GetCallCount, "The hidden browser starts no replacement lookup");
 

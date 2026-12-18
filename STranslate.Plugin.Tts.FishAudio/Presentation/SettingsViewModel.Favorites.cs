@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Microsoft.Extensions.Logging;
 using STranslate.Plugin.Tts.FishAudio.Configuration;
 using STranslate.Plugin.Tts.FishAudio.Caching;
 using STranslate.Plugin.Tts.FishAudio.FishAudio;
@@ -456,6 +457,11 @@ public partial class SettingsViewModel
             card.IsLoadingMetadata = false;
         try { cancellation?.Cancel(); }
         catch (ObjectDisposedException) { } // The worker finished before cancellation.
+        catch (AggregateException ex)
+        {
+            // The generation has already retired this page. Finish publishing the new view.
+            _context.Logger?.LogWarning("Favorite page cancellation failed: {Type}", ex.GetType().Name);
+        }
         return generation;
     }
 
