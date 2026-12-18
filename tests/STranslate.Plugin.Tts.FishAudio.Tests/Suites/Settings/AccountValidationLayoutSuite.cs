@@ -15,10 +15,11 @@ internal static class AccountValidationLayoutSuite
     internal static async Task RunAsync()
     {
         foreach (var dark in new[] { false, true })
-            await RunOnStaThreadAsync(() => CheckFeedbackAsync(dark));
+            foreach (var locale in UiLocales.All)
+                await RunOnStaThreadAsync(() => CheckFeedbackAsync(dark, locale));
     }
 
-    private static async Task CheckFeedbackAsync(bool dark)
+    private static async Task CheckFeedbackAsync(bool dark, string locale)
     {
         using var network = OverrideNetworkAvailability(true);
         var settings = new Settings { ApiKey = AppliedKey };
@@ -26,7 +27,7 @@ internal static class AccountValidationLayoutSuite
         var (service, http) = TestHttpServiceProxy.Create();
         http.GetAsyncHandler = (_, _, _) =>
         {
-            clock.Advance(TimeSpan.FromMilliseconds(801));
+            clock.Advance(TimeSpan.FromMilliseconds(12345));
             return Task.FromResult("{\"credit\":\"0\"}");
         };
         using var vm = new SettingsViewModel(CreateContext(settings: settings, httpService: service), settings,
@@ -37,7 +38,7 @@ internal static class AccountValidationLayoutSuite
         ThemeManager.SetRequestedTheme(view, dark ? ElementTheme.Dark : ElementTheme.Light);
         view.Resources.MergedDictionaries.Add(new ResourceDictionary
         {
-            Source = new Uri(FindRepoFile("STranslate.Plugin.Tts.FishAudio/Languages/zh-cn.xaml"), UriKind.Absolute),
+            Source = new Uri(FindRepoFile($"STranslate.Plugin.Tts.FishAudio/Languages/{locale}.xaml"), UriKind.Absolute),
         });
         var card = (SettingsCard)view.FindName("ValidationCard");
         var validate = (Button)view.FindName("ValidateButton");
@@ -55,8 +56,8 @@ internal static class AccountValidationLayoutSuite
             SettingsLayoutSuite.Layout(view, width);
             AssertEqual(true, ((FrameworkElement)card.HeaderIcon).ActualWidth > 0, "Show the check circle");
             AssertEqual(Visibility.Visible, feedback.Visibility, "Both results share one visible panel");
-            AssertEqual("验证成功", success.Text, "Use the localized success text");
-            AssertEqual("801 ms", latency.Text, "Use the measured latency");
+            AssertEqual(view.FindResource("STranslate_Plugin_Tts_FishAudio_Validation_Success"), success.Text, "Use the localized success text");
+            AssertEqual("12345 ms", latency.Text, "Use the measured latency");
             AssertEqual(((SolidColorBrush)view.FindResource("SystemFillColorSuccessBrush")).Color,
                 ((SolidColorBrush)success.Foreground).Color, "Slow checks still show a success color");
             AssertEqual("#FFF44336", ((SolidColorBrush)latency.Foreground).Color.ToString(), "Keep the latency color independent");
@@ -68,8 +69,15 @@ internal static class AccountValidationLayoutSuite
                 AssertEqual(true, label.ActualWidth > 0 && start.X >= 0 && start.X + label.ActualWidth <= card.ActualWidth + 1,
                     $"Validation content must fit at {width} DIP");
             }
-            if (width == 600)
-                AssertEqual(true, success.TranslatePoint(new Point(), validate).X >= validate.ActualWidth, "Feedback follows the button");
+            if (width == 600 || locale is "zh-cn" or "zh-tw")
+            {
+                var result = success.TranslatePoint(new Point(0, success.ActualHeight / 2), validate);
+                var duration = latency.TranslatePoint(new Point(0, latency.ActualHeight / 2), validate);
+                AssertEqual(true, result.X >= validate.ActualWidth && duration.X >= result.X + success.ActualWidth,
+                    $"{locale}/{width}: success and elapsed time must follow the button in order");
+                AssertEqual(true, Math.Abs(result.Y - validate.ActualHeight / 2) <= 1 && Math.Abs(result.Y - duration.Y) <= 1,
+                    $"{locale}/{width}: button, success and elapsed time must be centered on the same row");
+            }
         }
         clock.Advance(TimeSpan.FromSeconds(4));
         SettingsLayoutSuite.Layout(view, 320);

@@ -193,6 +193,8 @@ internal static class CreditRefreshSuite
         };
         var pending = vm.RefreshCreditCommand.ExecuteAsync(null);
         AssertEqual(false, vm.RefreshCreditCommand.CanExecute(null), "No duplicate submit while pending");
+        await vm.RefreshCreditCommand.ExecuteAsync(null).WaitAsync(RegressionExecution.Timeout);
+        AssertEqual(1, http.GetCallCount, "A direct duplicate submit must not start a second request");
         vm.ApiKey = DraftKey;
         vm.ApiKey = AppliedKey;
         AssertEqual(true, captured.IsCancellationRequested, "Retire the old credential even if the text returns");
