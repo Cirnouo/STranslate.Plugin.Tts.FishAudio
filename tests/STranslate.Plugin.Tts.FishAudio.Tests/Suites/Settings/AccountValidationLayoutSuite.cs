@@ -63,7 +63,7 @@ internal static class AccountValidationLayoutSuite
         var clock = new ManualStreamingTimeProvider();
         var (service, http) = TestHttpServiceProxy.Create();
         http.GetResponseJson = "{\"credit\":\"0\"}";
-        using var vm = new SettingsViewModel(CreateContext(settings: settings, httpService: service), settings,
+        using var vm = new SettingsViewModel(CreateContext(new TestSnackbar(), settings, service), settings,
             null, null, creditTimeProvider: clock);
         var view = SettingsLayoutSuite.CreateThemedView(vm);
         view.Resources.MergedDictionaries.OfType<ThemeResources>().Single().RequestedTheme =
@@ -77,17 +77,28 @@ internal static class AccountValidationLayoutSuite
         var card = (SettingsCard)view.FindName("ValidationCard");
         var validate = (Button)view.FindName("ValidateButton");
         var feedback = (Border)view.FindName("ValidationSuccess");
+        var failure = (Border)view.FindName("ValidationFailure");
+        var voice = (FrameworkElement)view.FindName("VoiceSection");
         var success = (TextBlock)feedback.Child;
         AssertEqual(null, view.FindName("ValidationLatency"), "No request timing is displayed");
-        SettingsLayoutSuite.Layout(view, 600);
-        AssertEqual(Visibility.Collapsed, feedback.Visibility, "Validation feedback starts hidden");
-        AssertEqual(true, ReferenceEquals(vm.RefreshCreditCommand, validate.Command), "The button invokes the manual credit check");
-        await vm.RefreshCreditCommand.ExecuteAsync(null);
-        foreach (var width in new[] { 600d, 320d })
+
+        (double Top, double Height, Point Button, double NextSection) Measure(double width)
         {
             SettingsLayoutSuite.Layout(view, width);
             card.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));
             SettingsLayoutSuite.Layout(view, width);
+            return (card.TranslatePoint(new Point(), view).Y, card.ActualHeight,
+                validate.TranslatePoint(new Point(), view), voice.TranslatePoint(new Point(), view).Y);
+        }
+
+        var baseline = new[] { 600d, 320d }.ToDictionary(width => width, Measure);
+        AssertEqual(Visibility.Hidden, feedback.Visibility, "Validation feedback starts hidden");
+        AssertEqual(Visibility.Hidden, failure.Visibility, "No error before validation");
+        AssertEqual(true, ReferenceEquals(vm.RefreshCreditCommand, validate.Command), "The button invokes the manual credit check");
+        await vm.RefreshCreditCommand.ExecuteAsync(null);
+        foreach (var (width, geometry) in baseline)
+        {
+            AssertEqual(geometry, Measure(width), $"{locale}/{width}: success must keep the card, button and next group in place");
             AssertEqual(true, ((FrameworkElement)card.HeaderIcon).ActualWidth > 0, "Show the check circle");
             AssertEqual(Visibility.Visible, feedback.Visibility, "Successful validation shows the result");
             AssertEqual(view.FindResource("STranslate_Plugin_Tts_FishAudio_Validation_Success"), success.Text, "Use the localized success text");
@@ -111,11 +122,31 @@ internal static class AccountValidationLayoutSuite
             }
         }
         clock.Advance(TimeSpan.FromSeconds(4));
-        SettingsLayoutSuite.Layout(view, 320);
-        AssertEqual(Visibility.Collapsed, feedback.Visibility, "Success disappears after four seconds");
+        foreach (var (width, geometry) in baseline)
+            AssertEqual(geometry, Measure(width), $"{locale}/{width}: hiding success must not move the layout");
+        AssertEqual(Visibility.Hidden, feedback.Visibility, "Success disappears after four seconds");
         var amount = (TextBlock)view.FindName("CreditValue");
         AssertEqual("0", amount.Text, "Keep the balance after hiding feedback");
         AssertEqual(Visibility.Visible, amount.Visibility, "Zero is a known balance");
         AssertEqual(Visibility.Collapsed, ((TextBlock)view.FindName("CreditPlaceholder")).Visibility, "Zero replaces the placeholder");
+
+        http.GetResponseJson = "{}";
+        await vm.RefreshCreditCommand.ExecuteAsync(null);
+        foreach (var (width, geometry) in baseline)
+        {
+            AssertEqual(geometry, Measure(width), $"{locale}/{width}: failure must not move the layout");
+            AssertEqual(Visibility.Visible, failure.Visibility, "An invalid response shows the error");
+            AssertEqual(Visibility.Hidden, feedback.Visibility, "Never overlap the two messages");
+            AssertEqual(view.FindResource("STranslate_Plugin_Tts_FishAudio_Validation_Error"), ((TextBlock)failure.Child).Text,
+                "Use the localized error text");
+            var start = failure.TranslatePoint(new Point(), card);
+            AssertEqual(true, start.X >= 0 && start.X + failure.ActualWidth <= card.ActualWidth + 1,
+                $"{locale}/{width}: error must fit the card");
+        }
+        vm.ApiKey = "";
+        foreach (var (width, geometry) in baseline)
+            AssertEqual(geometry, Measure(width), $"{locale}/{width}: clearing the error must not move the layout");
+        AssertEqual(Visibility.Hidden, failure.Visibility, "Editing the key clears the error");
+        AssertEqual(Visibility.Visible, ((TextBlock)view.FindName("CreditPlaceholder")).Visibility, "A different key needs a fresh balance");
     }
 }

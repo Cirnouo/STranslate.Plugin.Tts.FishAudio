@@ -118,6 +118,7 @@
         <conv:StringToVisibilityConverter x:Key="StringToVisibilityConverter" />
         <conv:BalanceFontSizeConverter x:Key="BalanceFontSizeConverter" />
         <conv:BoolToVisibilityConverter x:Key="BoolToVisibilityConverter" />
+        <conv:BoolToVisibilityConverter x:Key="ValidationVisibility" FalseVisibility="Hidden" />
         <conv:VoiceCreationDateConverter x:Key="VoiceCreationDateConverter" />
         <conv:CoverImageSourceConverter x:Key="CoverImageSourceConverter" />
         <conv:VoiceDescriptionVisibilityConverter x:Key="VoiceDescriptionVisibilityConverter" />
@@ -659,19 +660,23 @@
                                         <TextBlock Margin="6,0,0,0" FontSize="14" Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Validate}" />
                                     </StackPanel>
                                 </Button>
-                                <Border x:Name="ValidationSuccess" Margin="0,6,0,0" Padding="6,4" MinHeight="32" CornerRadius="4"
-                                        Background="{DynamicResource ControlFillColorSecondaryBrush}"
-                                        Visibility="{Binding ShowValidationSuccess, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}">
-                                    <TextBlock VerticalAlignment="Center" FontSize="12" AutomationProperties.LiveSetting="Polite"
-                                               Foreground="{DynamicResource SystemFillColorSuccessBrush}"
-                                               Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Validation_Success}" />
-                                </Border>
-                                <Border Margin="0,6,0,0" Padding="6,4" MinHeight="32" CornerRadius="4"
-                                        Background="{DynamicResource ControlFillColorSecondaryBrush}"
-                                        Visibility="{Binding HasValidationError, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}">
-                                    <TextBlock VerticalAlignment="Center" Foreground="{DynamicResource SystemFillColorCriticalBrush}"
-                                               Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Validation_Error}" />
-                                </Border>
+                                <!-- Measure both localized results in one slot, even while hidden. -->
+                                <Grid Margin="0,6,0,0">
+                                    <Border x:Name="ValidationSuccess" Padding="6,4" CornerRadius="4"
+                                            Background="{DynamicResource ControlFillColorSecondaryBrush}"
+                                            Visibility="{Binding ShowValidationSuccess, Converter={StaticResource ValidationVisibility}, FallbackValue=Hidden}">
+                                        <TextBlock VerticalAlignment="Center" FontSize="12" AutomationProperties.LiveSetting="Polite"
+                                                   Foreground="{DynamicResource SystemFillColorSuccessBrush}"
+                                                   Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Validation_Success}" />
+                                    </Border>
+                                    <Border x:Name="ValidationFailure" Padding="6,4" CornerRadius="4"
+                                            Background="{DynamicResource ControlFillColorSecondaryBrush}"
+                                            Visibility="{Binding HasValidationError, Converter={StaticResource ValidationVisibility}, FallbackValue=Hidden}">
+                                        <TextBlock VerticalAlignment="Center" FontSize="12" AutomationProperties.LiveSetting="Polite"
+                                                   Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                                                   Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Validation_Error}" />
+                                    </Border>
+                                </Grid>
                             </WrapPanel>
                         </StackPanel>
                     </ui:SettingsCard.Description>
