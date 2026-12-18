@@ -292,8 +292,7 @@ internal static class SearchPreviewRetentionSuite
         foreach (var favorite in new[] { false, true })
         {
             var directory = CreateTempDirectory();
-            File.WriteAllText(Path.Combine(directory, FavoriteVoiceStore.FileName), JsonSerializer.Serialize(new[] { Id }));
-            var settings = new Settings();
+            var settings = new Settings { FavoriteVoiceIds = [Id] };
             var cache = new VoiceMetadataCache();
             cache.Put(VoiceMetadata.FromCachedVoice(Id, new() { Title = "Origin", SampleAudioUrl = Url }));
             var (service, http) = TestHttpServiceProxy.Create();

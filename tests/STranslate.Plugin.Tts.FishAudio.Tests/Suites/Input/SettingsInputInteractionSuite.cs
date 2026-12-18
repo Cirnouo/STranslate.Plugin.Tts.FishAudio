@@ -856,9 +856,7 @@ internal static class SettingsInputInteractionSuite
         var searchId = new string('b', 32);
         var byId = new string('c', 32);
         var favoriteId = new string('d', 32);
-        using (var favorites = new FavoriteVoiceStore(directory)) favorites.SetFavorite(favoriteId, true);
-        var favoriteFile = File.ReadAllText(Path.Combine(directory, FavoriteVoiceStore.FileName));
-        var settings = new Settings { VoiceId = selectedId, CachedVoice = new() { Title = "Selected title", Description = "Selected description", AuthorName = "Selected author" } };
+        var settings = new Settings { FavoriteVoiceIds = [favoriteId], VoiceId = selectedId, CachedVoice = new() { Title = "Selected title", Description = "Selected description", AuthorName = "Selected author" } };
         var cache = new VoiceMetadataCache();
         cache.Put(VoiceMetadata.FromCachedVoice(favoriteId, new() { Title = "Favorite title", Description = "Favorite description", AuthorName = "Favorite author" }));
         var snackbar = new TestSnackbar();
@@ -1004,7 +1002,7 @@ internal static class SettingsInputInteractionSuite
         }
         AssertEqual(selectedId, settings.VoiceId, "Copying titles must never Apply or Clear a voice");
         AssertEqual(0, storage.SaveCount, "Copying titles must not persist unrelated settings");
-        AssertEqual(favoriteFile, File.ReadAllText(Path.Combine(directory, FavoriteVoiceStore.FileName)), "Copying titles must preserve favorites exactly");
+        AssertEnumerableEqual(new[] { favoriteId }, settings.FavoriteVoiceIds, "Copying titles must preserve favorites exactly");
         AssertEqual(null, vm.PreviewingVoiceId, "Copying titles must not start preview playback");
         AssertEqual(null, vm.PreparingPreviewVoiceId, "Copying titles must not start preview preparation");
         AssertEqual(0, http.GetCallCount + http.GetAsStreamCallCount + http.PostAsBytesCallCount, "Copying any title must not call Fish Audio");

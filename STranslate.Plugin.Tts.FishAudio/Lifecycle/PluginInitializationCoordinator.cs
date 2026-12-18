@@ -380,7 +380,7 @@ internal sealed class PluginInitializationCoordinator : IDisposable
             return;
         }
 
-        using var favoriteStore = _voiceMetadataCache is null ? null : new FavoriteVoiceStore(context.MetaData?.PluginSettingsDirectoryPath);
+        using var favoriteStore = _voiceMetadataCache is null ? null : new FavoriteVoiceStore(context.MetaData?.PluginSettingsDirectoryPath, settings);
         var membership = ReadFavoriteMembership(favoriteStore, requestedVoiceId);
         try
         {

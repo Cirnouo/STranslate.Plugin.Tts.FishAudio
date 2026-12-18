@@ -63,16 +63,16 @@ internal static class VoiceCreationDateSuite
             AssertEqual<DateTimeOffset?>(null, emptyTitle.CachedVoiceCreatedAt, "Selected no-title placeholder clears stale date metadata");
         foreach (var field in new[] { "", ",\"CreatedAt\":null", ",\"CreatedAt\":{}", ",\"CreatedAt\":[1,{}]", ",\"CreatedAt\":42", ",\"CreatedAt\":\"bad\"", ",\"CreatedAt\":null,\"CreatedAt\":\"2026-01-01T00:00:00Z\"" })
         {
-            var parsed = JsonSerializer.Deserialize<Settings>("{\"SchemaVersion\":2,\"CachedVoice\":{\"Title\":\"Old\"" + field + "}}")!;
-            AssertEqual<DateTimeOffset?>(null, parsed.CachedVoice!.CreatedAt, "Old schema-2, null, wrong-type and duplicate dates clear independently");
+            var parsed = JsonSerializer.Deserialize<Settings>("{\"SchemaVersion\":3,\"Guide\":0,\"FavoriteVoiceIds\":[],\"CachedVoice\":{\"Title\":\"Old\"" + field + "}}")!;
+            AssertEqual<DateTimeOffset?>(null, parsed.CachedVoice!.CreatedAt, "Missing, null, wrong-type and duplicate dates clear independently");
             AssertEqual("Old", parsed.CachedVoice.Title, "Bad dates preserve the rest of selected metadata");
             if (field.Length != 0 && field != ",\"CreatedAt\":null") AssertEqual(true, parsed.NeedsCanonicalSave, "Malformed or duplicate dates request canonical cleanup");
-            AssertEqual(2, JsonSerializer.Deserialize<Settings>(JsonSerializer.Serialize(parsed))!.SchemaVersion, "No new settings schema is introduced");
+            AssertEqual(SettingsSchema.Current, JsonSerializer.Deserialize<Settings>(JsonSerializer.Serialize(parsed))!.SchemaVersion, "Canonical cleanup writes the current settings schema");
         }
         var parsedDate = JsonSerializer.Deserialize<Settings>("""{"SchemaVersion":2,"CachedVoice":{"Title":"Voice","CreatedAt":"2026-09-18T01:02:03.1234567+08:00"}}""")!;
         AssertEqual(Date.ToUniversalTime(), parsedDate.CachedVoice!.CreatedAt, "Manual settings migration maps the date");
         AssertEqual(TimeSpan.Zero, parsedDate.CachedVoice.CreatedAt!.Value.Offset, "Migrated date retains UTC");
-        AssertEqual(Date.ToUniversalTime(), JsonSerializer.Deserialize<Settings>(JsonSerializer.Serialize(parsedDate))!.CachedVoice!.CreatedAt, "Date survives a schema-2 round trip");
+        AssertEqual(Date.ToUniversalTime(), JsonSerializer.Deserialize<Settings>(JsonSerializer.Serialize(parsedDate))!.CachedVoice!.CreatedAt, "Date survives migration from schema 2");
         foreach (var schema in new[] { "99", "2,\"SchemaVersion\":2" })
         {
             var readOnly = JsonSerializer.Deserialize<Settings>("{\"SchemaVersion\":" + schema + ",\"CachedVoice\":{\"Title\":\"Voice\",\"CreatedAt\":\"2026-09-18T01:02:03.1234567+08:00\"}}")!;

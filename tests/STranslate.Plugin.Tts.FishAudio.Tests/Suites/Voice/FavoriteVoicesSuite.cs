@@ -17,27 +17,23 @@ internal static class FavoriteVoicesSuite
         cache.Put(Metadata(2));
         var settings = SelectedSettings();
         var context = CreateContext(settings: settings, pluginSettingsDirectoryPath: directory);
-        var commits = 0;
-        void Commit(string temporary, string destination) { commits++; File.Move(temporary, destination, true); }
-        using var store = new FavoriteVoiceStore(directory, Commit);
-        using var view = new SettingsViewModel(context, settings, null, null, voiceMetadataCache: cache, favoriteVoiceStore: store);
+        using var view = new SettingsViewModel(context, settings, null, null, voiceMetadataCache: cache);
         var first = new VoiceSearchItem { Id = Id(1) };
         var second = new VoiceSearchItem { Id = Id(2) };
         view.SearchResults = [first, second];
         view.ToggleFavoriteCommand.Execute(first);
         view.ToggleFavoriteCommand.Execute(second);
         AssertEnumerableEqual(new[] { Id(2), Id(1) }, view.FavoriteResults.Select(card => card.Id), "A later Like must display before the earlier Like");
-        AssertEnumerableEqual(new[] { Id(1), Id(2) }, store.Read(), "Presentation must preserve durable addition order");
-        var bytes = File.ReadAllBytes(FilePath(directory));
-        AssertEnumerableEqual(System.Text.Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new[] { Id(1), Id(2) })), bytes, "Storage remains the exact ID-only UTF-8 array");
+        AssertEnumerableEqual(new[] { Id(1), Id(2) }, settings.FavoriteVoiceIds, "Presentation must preserve durable addition order");
+        var persisted = JsonSerializer.Serialize(settings);
+        using var store = new FavoriteVoiceStore(directory, settings, _ => throw new InvalidOperationException("Redundant save"));
         store.SetFavorite(Id(1), true);
-        AssertEnumerableEqual(bytes, File.ReadAllBytes(FilePath(directory)), "An already-satisfied explicit Like neither moves nor rewrites an ID");
         view.SwitchToFavoritesCommand.Execute(null);
-        using (var restartedStore = new FavoriteVoiceStore(directory, Commit))
-        using (var restarted = new SettingsViewModel(context, settings, null, null, voiceMetadataCache: cache, favoriteVoiceStore: restartedStore))
+        var copy = SettingsStorageSuite.DeserializeSettings(persisted);
+        using (var restarted = new SettingsViewModel(CreateContext(settings: copy, pluginSettingsDirectoryPath: directory), copy, null, null, voiceMetadataCache: cache))
             AssertEnumerableEqual(new[] { Id(2), Id(1) }, restarted.FavoriteResults.Select(card => card.Id), "A fresh facade uses the same newest-first presentation");
-        AssertEqual(2, commits, "Already-satisfied Like, reload and fresh facade perform no atomic write");
-        AssertEnumerableEqual(bytes, File.ReadAllBytes(FilePath(directory)), "Reload and restart do not rewrite the durable file");
+        AssertEqual(2, ((ContextProxy)(object)context).SaveCount, "Only the two effective additions write the profile");
+        AssertEqual(persisted, JsonSerializer.Serialize(settings), "Reload and restart do not rewrite the profile");
         view.ToggleFavoriteCommand.Execute(first);
         view.ToggleFavoriteCommand.Execute(first);
         AssertEnumerableEqual(new[] { Id(1), Id(2) }, view.FavoriteResults.Select(card => card.Id), "Unlike followed by Like makes that voice globally newest");
@@ -46,7 +42,7 @@ internal static class FavoriteVoicesSuite
         AssertEnumerableEqual(new[] { Id(1), Id(2) }, relikedRestart.FavoriteResults.Select(card => card.Id), "Re-like order survives restart");
         AssertEqual(Id(99), settings.VoiceId, "Like ordering preserves selection");
         AssertEqual("Selected", settings.CachedVoice!.Title, "Like ordering preserves the selected metadata snapshot");
-        AssertEqual(0, ((ContextProxy)(object)context).SaveCount, "Like ordering never writes host Settings");
+        AssertEqual(4, ((ContextProxy)(object)context).SaveCount, "Unlike and re-like each save once");
     }
 
     internal static void LegacyFavoritesReverseGloballyAndAddingKeepsTheCurrentPage()
@@ -56,7 +52,9 @@ internal static class FavoriteVoicesSuite
         var bytes = File.ReadAllBytes(FilePath(directory));
         var cache = new VoiceMetadataCache();
         for (var number = 1; number <= 13; number++) cache.Put(Metadata(number));
-        using var view = new SettingsViewModel(CreateContext(pluginSettingsDirectoryPath: directory), new Settings(), null, null, voiceMetadataCache: cache);
+        var context = CreateContext(settings: SettingsStorageSuite.DeserializeSettings("""{"SchemaVersion":2}"""), pluginSettingsDirectoryPath: directory);
+        var settings = SettingsStore.Load(context, DateTimeOffset.UtcNow);
+        using var view = new SettingsViewModel(context, settings, null, null, voiceMetadataCache: cache);
         AssertEnumerableEqual(new[] { 12, 11, 10, 9, 8, 7 }.Select(Id), view.FavoriteResults.Select(card => card.Id), "Legacy page one shows the newest six additions globally");
         view.SwitchToFavoritesCommand.Execute(null);
         view.FavoriteNextPageCommand.Execute(null);
@@ -75,7 +73,7 @@ internal static class FavoriteVoicesSuite
         view.ToggleFavoriteCommand.Execute(view.FavoriteResults.Single());
         AssertEqual(2, view.FavoritePage, "Removing the only final-page item preserves the existing clamp");
         AssertEnumerableEqual(new[] { 7, 6, 5, 4, 3, 2 }.Select(Id), view.FavoriteResults.Select(card => card.Id), "Clamping retains the exact expected global page");
-        using var store = new FavoriteVoiceStore(directory);
+        using var store = new FavoriteVoiceStore(directory, settings);
         AssertEnumerableEqual(Enumerable.Range(2, 12).Select(Id), store.Read(), "Global display reversal never reverses durable writes");
     }
 
@@ -84,9 +82,7 @@ internal static class FavoriteVoicesSuite
         foreach (var key in new[] { "configured-favorite-key", "", " \t" })
         {
             var directory = CreateTempDirectory();
-            using (var store = new FavoriteVoiceStore(directory))
-                store.SetFavorite(Id(1), true);
-            var settings = new Settings { ApiKey = key };
+            var settings = new Settings { ApiKey = key, FavoriteVoiceIds = [Id(1)] };
             var (service, http) = TestHttpServiceProxy.Create();
             http.GetResponseJson = Detail(1, "Favorite");
             using var view = new SettingsViewModel(CreateContext(settings: settings, httpService: service, pluginSettingsDirectoryPath: directory), settings);
@@ -111,8 +107,10 @@ internal static class FavoriteVoicesSuite
     {
         var directory = CreateTempDirectory();
         File.WriteAllText(FilePath(directory), JsonSerializer.Serialize(new[] { Id(1) + "\n", Id(1), Id(1), Id(2) }));
-        using var store = new FavoriteVoiceStore(directory);
-        AssertEnumerableEqual(new[] { Id(1), Id(2) }, store.Read(), "ID-file loading should discard invalid IDs, keep canonical first-seen order and deduplicate");
+        AssertEnumerableEqual(new[] { Id(1), Id(2) }, FavoriteVoiceStore.ReadLegacyIds(directory), "ID-file loading should discard invalid IDs, keep canonical first-seen order and deduplicate");
+        File.WriteAllText(FilePath(directory), """["\uD800"]""");
+        try { FavoriteVoiceStore.ReadLegacyIds(directory); throw new InvalidOperationException("Expected invalid Unicode"); }
+        catch (InvalidDataException) { }
         foreach (var whitespace in new[] { " ", "\t", "\r", "\n", "\r\n" })
             foreach (var invalid in new[] { whitespace + Id(1), Id(1) + whitespace, Id(1).Insert(16, whitespace) })
                 AssertEqual(false, SettingsValidation.IsValidVoiceIdFormat(invalid), "Voice IDs require absolute boundaries and reject whitespace");
@@ -141,8 +139,8 @@ internal static class FavoriteVoicesSuite
         AssertEqual($"https://api.fish.audio/model/{Id(1)}", http.LastGetUrl, "An exact ID must retain normal By-ID lookup");
         AssertEqual(Id(1), view.ByIdResults.Single().Id, "By-ID card IDs must remain canonical");
         view.ToggleFavoriteCommand.Execute(view.ByIdResults[0]);
-        using var store = new FavoriteVoiceStore(directory);
-        AssertEqual(Id(1), store.Read().Single(), "ID-file bookmarks must contain canonical IDs only");
+        using var store = new FavoriteVoiceStore(directory, settings);
+        AssertEqual(Id(1), store.Read().Single(), "Profile bookmarks must contain canonical IDs only");
         AssertEqual(Id(99), settings.VoiceId, "Querying and bookmarking must not Apply");
         view.SelectVoiceCommand.Execute(view.ByIdResults[0]);
         AssertEqual(Id(1), settings.VoiceId, "Only Apply selects the canonical By-ID result");
@@ -167,28 +165,33 @@ internal static class FavoriteVoicesSuite
     internal static void FavoriteMetadataMigratesBoundsAndRoundTrips()
     {
         var directory = CreateTempDirectory();
-        using (var store = new FavoriteVoiceStore(directory))
-        {
-            AssertEqual(0, store.Read().Count, "A missing ID file means an available empty list");
-            store.SetFavorite(Id(1), true);
-            store.SetFavorite(Id(2), true);
-        }
-        using var restarted = new FavoriteVoiceStore(directory);
-        AssertEnumerableEqual(new[] { Id(1), Id(2) }, restarted.Read(), "ID-only favorites survive a fresh store instance");
-        using var json = JsonDocument.Parse(File.ReadAllBytes(FilePath(directory)));
-        AssertEqual(JsonValueKind.Array, json.RootElement.ValueKind, "Favorite storage must be a plain JSON array");
-        AssertEqual(true, json.RootElement.EnumerateArray().All(value => value.ValueKind == JsonValueKind.String && value.GetString()!.Length == 32), "The file must contain only IDs, without per-favorite metadata");
-        AssertEqual(false, JsonSerializer.Serialize(new Settings()).Contains("FavoriteVoices", StringComparison.Ordinal), "Favorites must not add a settings schema field");
-        AssertEqual(2, SettingsSchema.Current, "Independent ID storage must not introduce schema 3");
+        var profile = new Settings();
+        AssertEqual(0, profile.FavoriteVoiceIds.Length, "A new profile starts empty");
+        using var view = new SettingsViewModel(CreateContext(settings: profile, pluginSettingsDirectoryPath: directory), profile);
+        foreach (var id in new[] { Id(1), Id(2) })
+            view.ToggleFavoriteCommand.Execute(new VoiceSearchItem { Id = id });
+        var persisted = JsonSerializer.Serialize(profile);
+        var copy = SettingsStorageSuite.DeserializeSettings(persisted);
+        AssertEnumerableEqual(new[] { Id(1), Id(2) }, copy.FavoriteVoiceIds, "Only the ordered IDs survive a settings round trip");
+        using var json = JsonDocument.Parse(persisted);
+        var ids = json.RootElement.GetProperty("FavoriteVoiceIds");
+        AssertEqual(JsonValueKind.Array, ids.ValueKind, "Favorite storage must be a JSON array");
+        AssertEqual(true, ids.EnumerateArray().All(value => value.ValueKind == JsonValueKind.String && value.GetString()!.Length == 32), "Only IDs belong in the profile list");
+        AssertEqual(false, File.Exists(FilePath(directory)), "A new service must never create a legacy file");
+        using var duplicate = new SettingsViewModel(CreateContext(settings: copy, pluginSettingsDirectoryPath: directory), copy);
+        duplicate.ToggleFavoriteCommand.Execute(duplicate.FavoriteResults.First());
+        view.SwitchToFavoritesCommand.Execute(null);
+        AssertEqual(1, duplicate.FavoriteCount, "The duplicate maintains its own membership");
+        AssertEqual(2, view.FavoriteCount, "Reloading the original must not import changes from a duplicate");
     }
 
     internal static void FavoritesSyncAcrossCardsPersistAndClampPages()
     {
         var directory = CreateTempDirectory();
-        File.WriteAllText(FilePath(directory), JsonSerializer.Serialize(Enumerable.Range(1, 12).Select(Id)));
         var cache = new VoiceMetadataCache();
         for (var number = 1; number <= 13; number++) cache.Put(Metadata(number));
         var settings = SelectedSettings();
+        settings.FavoriteVoiceIds = [.. Enumerable.Range(1, 12).Select(Id)];
         var context = CreateContext(settings: settings, pluginSettingsDirectoryPath: directory);
         using var view = new SettingsViewModel(context, settings, null, null, voiceMetadataCache: cache);
         var item = new VoiceSearchItem { Id = Id(13), Title = "New favorite" };
@@ -224,34 +227,34 @@ internal static class FavoriteVoicesSuite
         view.FavoriteNextPageCommand.Execute(null);
         AssertEqual(2, view.FavoritePage, "Local previous/next commands remain coherent");
         AssertEqual(Id(99), settings.VoiceId, "Persistence and rebuilding must never Apply a voice");
-        AssertEqual(0, ((ContextProxy)(object)context).SaveCount, "Bookmarking must not write host Settings");
+        AssertEqual(2, ((ContextProxy)(object)context).SaveCount, "Adding and removing write the service once each");
     }
 
     internal static void FavoriteSavesRollbackAndRespectReadOnlyAndRetiredLeases()
     {
         var directory = CreateTempDirectory();
-        File.WriteAllText(FilePath(directory), JsonSerializer.Serialize(new[] { Id(1) }));
         var settings = SelectedSettings();
+        settings.FavoriteVoiceIds = [Id(1)];
         var context = CreateContext(settings: settings, pluginSettingsDirectoryPath: directory);
         var runtime = SettingsStore.Load(context, out var lease);
-        using var store = new FavoriteVoiceStore(directory, (_, _) => throw new IOException("Synthetic atomic-rename failure"));
-        using var view = new SettingsViewModel(context, runtime, null, null, settingsWriteLease: lease, favoriteVoiceStore: store);
-        var baseline = File.ReadAllText(FilePath(directory));
+        var proxy = (ContextProxy)(object)context;
+        proxy.OnSave = () => throw new IOException("Synthetic profile save failure");
+        using var view = new SettingsViewModel(context, runtime, null, null, settingsWriteLease: lease);
         view.ToggleFavoriteCommand.Execute(view.FavoriteResults[0]);
-        AssertEqual(baseline, File.ReadAllText(FilePath(directory)), "Rename failure preserves the previous durable file");
-        AssertEqual(1, view.FavoriteCount, "Rename failure must not publish a successful removal in memory");
-        AssertEqual(true, view.FavoriteResults[0].IsFavorite, "Rename failure must keep the original starred card");
-        AssertEqual(0, Directory.GetFiles(directory, "*.tmp").Length, "Failed atomic writes must clean their private temporary file");
+        AssertEnumerableEqual(new[] { Id(1) }, settings.FavoriteVoiceIds, "A failed save preserves the previous host object");
+        AssertEqual(1, view.FavoriteCount, "A failed save must not publish a successful removal");
+        AssertEqual(true, view.FavoriteResults[0].IsFavorite, "A failed save must keep the previous heart");
+        proxy.OnSave = null;
         SettingsStore.Retire(runtime, lease);
-        view.ToggleFavoriteCommand.Execute(new VoiceSearchItem { Id = Id(2), Title = "New" });
-        AssertEqual(baseline, File.ReadAllText(FilePath(directory)), "Retired view models cannot update the independent ID file");
-        using var unavailable = new SettingsViewModel(CreateContext(), new Settings());
-        AssertEqual(true, unavailable.FavoritesError is not null, "Missing host data directory is unavailable rather than an empty collection");
-        unavailable.ToggleFavoriteCommand.Execute(new VoiceSearchItem { Id = Id(1), Title = "New" });
-        AssertEqual(0, unavailable.FavoriteCount, "Unavailable persistence cannot silently report memory-only success");
-        var fullDirectory = CreateTempDirectory();
-        File.WriteAllText(FilePath(fullDirectory), JsonSerializer.Serialize(Enumerable.Range(1, 300).Select(Id)));
-        using var full = new FavoriteVoiceStore(fullDirectory);
+        view.ToggleFavoriteCommand.Execute(new VoiceSearchItem { Id = Id(2) });
+        AssertEqual(1, proxy.SaveCount, "Retired editors cannot save another edit");
+        var readOnly = SettingsStorageSuite.DeserializeSettings("""{"SchemaVersion":99}""");
+        using var unavailable = new SettingsViewModel(CreateContext(settings: readOnly), readOnly);
+        AssertEqual(true, unavailable.FavoritesError?.EndsWith("Favorites_ReadOnly", StringComparison.Ordinal) == true, "Protected profiles explain why likes cannot change");
+        unavailable.ToggleFavoriteCommand.Execute(new VoiceSearchItem { Id = Id(1) });
+        AssertEqual(0, unavailable.FavoriteCount, "Read-only settings cannot report memory-only success");
+        var fullSettings = new Settings { FavoriteVoiceIds = [.. Enumerable.Range(1, 300).Select(Id)] };
+        using var full = new FavoriteVoiceStore(directory, fullSettings, _ => throw new InvalidOperationException("Limit bypassed"));
         try { full.SetFavorite(Id(301), true); throw new InvalidOperationException("Expected favorite cap"); }
         catch (FavoriteVoiceLimitException) { }
         AssertEqual(300, full.Read().Count, "Adding beyond the cap must preserve every existing ID");
@@ -287,11 +290,11 @@ internal static class FavoriteVoicesSuite
         foreach (var expired in new[] { false, true })
         {
             var directory = CreateTempDirectory();
-            File.WriteAllText(FilePath(directory), JsonSerializer.Serialize(new[] { Id(1) }));
             var cache = new VoiceMetadataCache();
             var oldUrl = expired ? "https://platform.r2.fish.audio/old.mp3?X-Amz-Date=20000101T000000Z&X-Amz-Expires=60" : "https://platform.r2.fish.audio/old.mp3";
             cache.Put(VoiceMetadata.FromCachedVoice(Id(1), new() { Title = "Cached", SampleAudioUrl = oldUrl }));
             var settings = SelectedSettings();
+            settings.FavoriteVoiceIds = [Id(1)];
             var (service, http) = TestHttpServiceProxy.Create();
             http.GetResponseJson = Detail(1, "Refreshed", "https://platform.r2.fish.audio/new.mp3");
             http.GetAsStreamAsyncHandler = (_, _, _) => !expired && http.GetAsStreamCallCount == 1
@@ -311,7 +314,7 @@ internal static class FavoriteVoicesSuite
             AssertEqual("Refreshed", view.FavoriteResults[0].Title, "Shared refresh should update matching favorite cards");
             AssertEqual(Id(99), settings.VoiceId, "Preview refresh must not Apply the browsed voice");
             AssertEqual("Selected", view.CachedVoiceTitle, "Preview refresh preserves selected-card metadata");
-            AssertEqual(JsonSerializer.Serialize(new[] { Id(1) }), File.ReadAllText(FilePath(directory)), "Preview must not persist metadata into the ID-only file");
+            AssertEqual(JsonSerializer.Serialize(new[] { Id(1) }), JsonSerializer.Serialize(settings.FavoriteVoiceIds), "Preview does not change favorite IDs");
         }
     }
 
@@ -321,7 +324,6 @@ internal static class FavoriteVoicesSuite
         foreach (var refresh in new[] { false, true })
         {
             var directory = CreateTempDirectory();
-            File.WriteAllText(FilePath(directory), JsonSerializer.Serialize(new[] { Id(1) }));
             var cache = new VoiceMetadataCache();
             var url = refresh ? "https://platform.r2.fish.audio/old.mp3?X-Amz-Date=20000101T000000Z&X-Amz-Expires=60" : "https://platform.r2.fish.audio/fresh.mp3";
             cache.Put(VoiceMetadata.FromCachedVoice(Id(1), new() { Title = "Cached", SampleAudioUrl = url }));
@@ -332,7 +334,7 @@ internal static class FavoriteVoicesSuite
             http.GetAsyncHandler = (_, _, token) => { token.Register(() => canceled = true); return detail.Task; };
             http.GetAsStreamAsyncHandler = (_, _, token) => { token.Register(() => canceled = true); return audio.Task; };
             var player = new TestPreviewAudioPlayer();
-            using var view = new SettingsViewModel(CreateContext(httpService: service, pluginSettingsDirectoryPath: directory), new Settings(), null, null,
+            using var view = new SettingsViewModel(CreateContext(httpService: service, pluginSettingsDirectoryPath: directory), new Settings { FavoriteVoiceIds = [Id(1)] }, null, null,
                 previewAudioPlayerFactory: () => player, voiceMetadataCache: cache);
             view.SearchResults = [new VoiceSearchItem { Id = Id(1), Title = "Matching search", SampleAudioUrl = url }];
             var source = view.FavoriteResults[0];

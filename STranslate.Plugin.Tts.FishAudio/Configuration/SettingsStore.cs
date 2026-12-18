@@ -1,4 +1,6 @@
 using Microsoft.Extensions.Logging;
+using System.IO;
+using System.Text.Json;
 
 namespace STranslate.Plugin.Tts.FishAudio.Configuration;
 
@@ -10,7 +12,18 @@ public static class SettingsStore
     public static Settings Load(IPluginContext context, DateTimeOffset nowUtc)
     {
         lock (Gate)
-            return LoadCore(context);
+        {
+            var settings = Load(context, out var lease);
+            try
+            {
+                Commit(context, settings, lease);
+                return lease.StorageSettings!;
+            }
+            finally
+            {
+                Retire(settings, lease);
+            }
+        }
     }
 
     internal static Settings Load(IPluginContext context, out SettingsWriteLease writeLease)
@@ -29,22 +42,29 @@ public static class SettingsStore
                 settings.NeedsCanonicalSave = true;
             }
 
-            writeLease = new SettingsWriteLease(NextWriteLease(), storageSettings);
+            if (!settings.IsReadOnly && settings.FavoriteVoiceImportPending)
+                ImportLegacyFavorites(context, settings);
+
+            writeLease = new SettingsWriteLease(NextWriteLease(), context, storageSettings);
             settings.ActiveWriteLease = writeLease.Value;
             return settings;
         }
     }
 
-    private static Settings LoadCore(IPluginContext context)
+    private static void ImportLegacyFavorites(IPluginContext context, Settings settings)
     {
-        var settings = context.LoadSettingStorage<Settings>() ?? new Settings();
-        if (SettingsNormalizer.Normalize(settings))
+        try
+        {
+            settings.FavoriteVoiceIds = FavoriteVoiceStore.ReadLegacyIds(context.MetaData?.PluginSettingsDirectoryPath);
+            settings.FavoriteVoiceImportPending = false;
             settings.NeedsCanonicalSave = true;
-
-        if (settings.NeedsCanonicalSave)
-            SaveCore(context, settings);
-
-        return settings;
+        }
+        catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException
+            or JsonException or ArgumentException or NotSupportedException or System.Security.SecurityException)
+        {
+            // Keep the marker on unrelated saves. The next initialization can retry the original file.
+            context.Logger?.LogWarning("Fish Audio favorite voice import is pending ({ErrorType})", error.GetType().Name);
+        }
     }
 
     public static void Save(IPluginContext context, Settings settings)
@@ -76,21 +96,7 @@ public static class SettingsStore
                 return false;
             }
 
-            var storageSettings = writeLease.StorageSettings!;
-            var storageSnapshot = Clone(storageSettings);
-            Copy(settings, storageSettings);
-            try
-            {
-                SaveCore(context, settings);
-                storageSettings.NeedsCanonicalSave = settings.NeedsCanonicalSave;
-            }
-            catch
-            {
-                Copy(storageSnapshot, storageSettings);
-                throw;
-            }
-
-            return true;
+            return Persist(context, settings, writeLease, settings);
         }
     }
 
@@ -104,19 +110,14 @@ public static class SettingsStore
             if (!writeLease.IsValid || settings.ActiveWriteLease != writeLease.Value)
                 throw new InvalidOperationException("The Fish Audio settings write lease is no longer active.");
 
-            var storageSettings = writeLease.StorageSettings!;
-            var storageSnapshot = Clone(storageSettings);
-            Copy(settings, storageSettings);
-            try
+            if (settings.NeedsCanonicalSave && !settings.IsReadOnly)
             {
-                if (settings.NeedsCanonicalSave)
-                    SaveCore(context, settings);
-                storageSettings.NeedsCanonicalSave = settings.NeedsCanonicalSave;
+                if (!Persist(context, settings, writeLease, settings))
+                    throw new IOException("The host did not persist the migrated Fish Audio settings.");
             }
-            catch
+            else
             {
-                Copy(storageSnapshot, storageSettings);
-                throw;
+                Copy(settings, writeLease.StorageSettings!);
             }
         }
     }
@@ -152,47 +153,102 @@ public static class SettingsStore
             }
 
             var updatedSettings = Clone(settings);
-            var storageSettings = writeLease.StorageSettings!;
-            var storageSnapshot = Clone(storageSettings);
-            try
-            {
-                if (!update(updatedSettings))
-                    return false;
+            if (!update(updatedSettings) || settings.ActiveWriteLease != writeLease.Value
+                || settings.FavoriteVoiceImportPending != updatedSettings.FavoriteVoiceImportPending
+                || settings.FavoriteVoiceImportPending && !settings.FavoriteVoiceIds.SequenceEqual(updatedSettings.FavoriteVoiceIds))
+                return false;
 
-                Copy(updatedSettings, storageSettings);
-                SaveCore(context, updatedSettings);
-                if (updatedSettings.Guide != settings.Guide)
-                {
-                    // Some hosts catch write errors. Load also replaces the object
-                    // that subsequent SaveSettingStorage calls will serialize.
-                    var persisted = context.LoadSettingStorage<Settings>();
-                    if (persisted is not null)
-                        writeLease.Rebind(persisted);
+            if (!Persist(context, settings, writeLease, updatedSettings))
+                return false;
 
-                    if (persisted is null || persisted.IsReadOnly ||
-                        persisted.Guide != updatedSettings.Guide ||
-                        persisted.ApiKey != updatedSettings.ApiKey ||
-                        persisted.VoiceId != updatedSettings.VoiceId ||
-                        persisted.SelectedModel != updatedSettings.SelectedModel ||
-                        settings.ActiveWriteLease != writeLease.Value)
-                    {
-                        Copy(storageSnapshot, storageSettings);
-                        return false;
-                    }
-                    storageSettings = persisted;
-                }
-                storageSettings.NeedsCanonicalSave = updatedSettings.NeedsCanonicalSave;
-                Copy(updatedSettings, settings, publishCredentialChange: true);
-                lock (storageSettings)
-                    storageSettings.CredentialIdentity = updatedSettings.CredentialIdentity;
-            }
-            catch
-            {
-                Copy(storageSnapshot, storageSettings);
-                throw;
-            }
-
+            Copy(updatedSettings, settings, publishCredentialChange: true);
+            var storage = writeLease.StorageSettings!;
+            lock (storage)
+                storage.CredentialIdentity = updatedSettings.CredentialIdentity;
             return true;
+        }
+    }
+
+    private static bool Persist(IPluginContext context, Settings settings, SettingsWriteLease writeLease, Settings candidate)
+    {
+        var storage = writeLease.StorageSettings!;
+        if (storage.IsReadOnly || candidate.IsReadOnly)
+            return false;
+
+        var outer = writeLease.PendingSave;
+        var before = settings.FavoriteVoiceIds;
+        var editsFavorites = !before.SequenceEqual(candidate.FavoriteVoiceIds);
+        if (outer is not null && !outer.FavoriteVoiceIds.SequenceEqual(before))
+            return false;
+
+        var verify = candidate.NeedsCanonicalSave || candidate.Guide != storage.Guide || editsFavorites ||
+            candidate.FavoriteVoiceImportPending != storage.FavoriteVoiceImportPending ||
+            !candidate.FavoriteVoiceIds.SequenceEqual(storage.FavoriteVoiceIds);
+        var snapshot = Clone(storage);
+        Copy(candidate, storage);
+        writeLease.SetPendingSave(candidate);
+        try
+        {
+            SaveCore(context, storage);
+            if (verify)
+            {
+                // A swallowed host write can return the old file. Compare its original schema,
+                // before migration or legacy import could make it resemble the staged profile.
+                var persisted = context.LoadSettingStorage<Settings>();
+                if (persisted is not null)
+                    writeLease.Rebind(persisted);
+                if (persisted is null || persisted.IsReadOnly || persisted.NeedsCanonicalSave ||
+                    persisted.SourceSchemaVersion != SettingsSchema.Current ||
+                    persisted.Guide != candidate.Guide ||
+                    persisted.FavoriteVoiceImportPending != candidate.FavoriteVoiceImportPending ||
+                    !persisted.FavoriteVoiceIds.SequenceEqual(candidate.FavoriteVoiceIds) ||
+                    persisted.ApiKey != candidate.ApiKey || persisted.VoiceId != candidate.VoiceId ||
+                    persisted.SelectedModel != candidate.SelectedModel || settings.ActiveWriteLease != writeLease.Value)
+                {
+                    // Leave a different object returned by the SDK intact, including its source version.
+                    if (!ReferenceEquals(storage, persisted))
+                        Copy(snapshot, storage);
+                    else
+                        RollBack();
+                    return false;
+                }
+            }
+            candidate.NeedsCanonicalSave = false;
+            candidate.SourceSchemaVersion = SettingsSchema.Current;
+            if (outer is not null && editsFavorites)
+            {
+                // A synchronous host callback accepted this Like before the outer save returned.
+                // Resume the outer edit with its staged fields and the latest committed list.
+                outer.FavoriteVoiceIds = [.. candidate.FavoriteVoiceIds];
+                Copy(outer, storage);
+                if (!ReferenceEquals(storage, writeLease.StorageSettings))
+                    Copy(outer, writeLease.StorageSettings!);
+            }
+            return true;
+        }
+        catch
+        {
+            RollBack();
+            throw;
+        }
+        finally
+        {
+            writeLease.SetPendingSave(outer);
+        }
+
+        void RollBack()
+        {
+            if (!before.SequenceEqual(settings.FavoriteVoiceIds))
+            {
+                // A nested save may also have rebound the lease to a new host object.
+                Copy(settings, storage);
+                if (!ReferenceEquals(storage, writeLease.StorageSettings) && !writeLease.StorageSettings!.IsReadOnly)
+                    Copy(settings, writeLease.StorageSettings!);
+            }
+            else
+            {
+                Copy(snapshot, storage);
+            }
         }
     }
 
@@ -233,7 +289,12 @@ public static class SettingsStore
             }
 
             if (previousSettings is not null && previousWriteLease.IsValid)
+            {
+                // A failed replacement can still have changed this host's active storage object.
+                if (replacementWriteLease.IsValid && ReferenceEquals(previousWriteLease.Context, replacementWriteLease.Context))
+                    previousWriteLease.Rebind(replacementWriteLease.StorageSettings!);
                 previousSettings.ActiveWriteLease = previousWriteLease.Value;
+            }
         }
     }
 
@@ -249,6 +310,7 @@ public static class SettingsStore
 
         context.SaveSettingStorage<Settings>();
         settings.NeedsCanonicalSave = false;
+        settings.SourceSchemaVersion = SettingsSchema.Current;
     }
 
     private static long NextWriteLease()
@@ -290,7 +352,10 @@ public static class SettingsStore
     private static void CopyCore(Settings source, Settings target)
     {
         target.SchemaVersion = source.SchemaVersion;
+        target.SourceSchemaVersion = source.SourceSchemaVersion;
         target.Guide = source.Guide;
+        target.FavoriteVoiceIds = [.. source.FavoriteVoiceIds];
+        target.FavoriteVoiceImportPending = source.FavoriteVoiceImportPending;
         target.ApiKey = source.ApiKey;
         target.CredentialIdentity = source.CredentialIdentity;
         target.VoiceId = source.VoiceId;
@@ -332,18 +397,23 @@ internal readonly record struct SettingsWriteLease
     private sealed class StorageBinding(Settings settings)
     {
         internal Settings Current { get; set; } = settings;
+        internal Settings? PendingSave { get; set; }
     }
 
     private readonly StorageBinding? _storage;
 
-    internal SettingsWriteLease(long value, Settings settings)
+    internal SettingsWriteLease(long value, IPluginContext context, Settings settings)
     {
         Value = value;
+        Context = context;
         _storage = new(settings);
     }
 
     internal long Value { get; }
+    internal IPluginContext? Context { get; }
     internal Settings? StorageSettings => _storage?.Current;
+    internal Settings? PendingSave => _storage?.PendingSave;
+    internal void SetPendingSave(Settings? settings) => _storage!.PendingSave = settings;
     internal void Rebind(Settings settings) => _storage!.Current = settings;
     public bool IsValid => Value != 0 && _storage is not null;
 }

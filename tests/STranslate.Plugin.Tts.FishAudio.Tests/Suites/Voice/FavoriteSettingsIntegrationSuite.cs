@@ -27,19 +27,21 @@ internal static class FavoriteSettingsIntegrationSuite
             view.ToggleFavoriteCommand.Execute(new VoiceSearchItem { Id = Id(1), Title = "Favorite metadata", CoverImage = "remote-cover-source" });
             AssertEqual(1, view.FavoriteCount, "A favorite transaction should publish its durable ID");
         }
-        using var failedStore = new FavoriteVoiceStore(directory, (_, _) => throw new IOException("Synthetic favorite file failure"));
-        using var failedView = new SettingsViewModel(context, runtime, null, null, settingsWriteLease: lease, voiceMetadataCache: cache, favoriteVoiceStore: failedStore);
-        var durableBefore = File.ReadAllText(FilePath(directory));
+        var expected = SettingsStore.CaptureSnapshot(snapshot);
+        expected.FavoriteVoiceIds = [Id(1)];
+        var persisted = JsonSerializer.Serialize(expected);
+        var proxy = (ContextProxy)(object)context;
+        proxy.OnSave = () => throw new IOException("Synthetic profile write failure");
+        using var failedView = new SettingsViewModel(context, runtime, null, null, settingsWriteLease: lease, voiceMetadataCache: cache);
         failedView.ToggleFavoriteCommand.Execute(failedView.FavoriteResults[0]);
-        AssertEqual(durableBefore, File.ReadAllText(FilePath(directory)), "Failed removal preserves the last durable ID file");
         AssertEqual(1, failedView.FavoriteCount, "Failed removal preserves the displayed favorite");
-        AssertEqual(before, JsonSerializer.Serialize(runtime), "Favorite success/failure must leave format, bitrate and all runtime settings untouched");
-        AssertEqual(before, JsonSerializer.Serialize(storage), "Favorite success/failure must not mutate host Settings");
+        AssertEqual(persisted, JsonSerializer.Serialize(runtime), "Only the ID array may change in the runtime settings");
+        AssertEqual(persisted, JsonSerializer.Serialize(storage), "The host retains the last accepted ID array and synthesis parameters");
         AssertEqual(before, JsonSerializer.Serialize(snapshot), "Captured synthesis settings must not gain favorite state");
         runtime.CachedVoice!.Title = "Later selected edit";
         AssertEqual("Selected metadata", snapshot.CachedVoice!.Title, "Existing selected metadata snapshot deep-copy behavior must remain intact");
-        AssertEqual(0, ((ContextProxy)(object)context).SaveCount, "Favorite persistence must never call host Settings Save");
-        AssertEqual(false, File.ReadAllText(FilePath(directory)).Contains("Favorite metadata", StringComparison.Ordinal), "Favorite metadata must stay out of durable ID storage");
+        AssertEqual(2, proxy.SaveCount, "One accepted and one rejected host save were attempted");
+        AssertEqual(false, JsonSerializer.Serialize(storage).Contains("Favorite metadata", StringComparison.Ordinal), "Favorite metadata must stay out of durable ID storage");
     }
 
     internal static void LegacySettingsAndFavoriteIdsRestartIndependently()
@@ -52,20 +54,25 @@ internal static class FavoriteSettingsIntegrationSuite
             CachedVoice = new CachedVoiceInfo { Title = "Saved selection", Description = "Selected description", TaskCount = 42 },
             IsS21ProFreePromoDismissed = true,
         }));
-        AssertEqual(2, legacy.SchemaVersion, "Existing schema-1 Settings still migrate to schema 2");
+        AssertEqual(3, legacy.SchemaVersion, "Schema 1 upgrades to the profile schema");
         AssertEqual("mp3", legacy.AudioFormat, "Independent favorites must not change the legacy MP3 fallback");
-        var expected = JsonSerializer.Serialize(legacy);
+        var expected = SettingsStore.CaptureSnapshot(legacy);
+        expected.FavoriteVoiceIds = [Id(1), Id(2)];
+        expected.FavoriteVoiceImportPending = false;
         var directory = CreateTempDirectory();
         File.WriteAllText(FilePath(directory), JsonSerializer.Serialize(new[] { Id(1), Id(2) }));
-        using (var view = new SettingsViewModel(CreateContext(settings: legacy, pluginSettingsDirectoryPath: directory), legacy))
+        var context = CreateContext(settings: legacy, pluginSettingsDirectoryPath: directory);
+        var migrated = SettingsStore.Load(context, DateTimeOffset.UtcNow);
+        using (var view = new SettingsViewModel(context, migrated))
         {
             AssertEqual(2, view.FavoriteCount, "Independent IDs must load alongside migrated Settings");
             AssertEqual(false, view.FavoriteResults[0].HasMetadata, "A restart without memory cache must show a removable ID placeholder");
             AssertEqual(Id(2), view.FavoriteResults[0].Title, "A cache miss displays the newest ID instead of dropping the favorite");
         }
-        AssertEqual(expected, JsonSerializer.Serialize(legacy), "Loading favorites must preserve the key, selected voice/cache and every synthesis parameter");
-        using var restarted = new SettingsViewModel(CreateContext(settings: legacy, pluginSettingsDirectoryPath: directory), legacy);
+        AssertEqual(JsonSerializer.Serialize(expected), JsonSerializer.Serialize(migrated), "Loading favorites must preserve the key, selected voice/cache and every synthesis parameter");
+        var restored = SettingsStorageSuite.DeserializeSettings(JsonSerializer.Serialize(migrated));
+        using var restarted = new SettingsViewModel(CreateContext(settings: restored, pluginSettingsDirectoryPath: directory), restored);
         AssertEqual(2, restarted.FavoriteCount, "ID persistence is independent of in-memory metadata lifetime");
-        AssertEqual(false, JsonSerializer.Serialize(legacy).Contains("FavoriteVoices", StringComparison.Ordinal), "No new settings field or unshipped settings-metadata migration should remain");
+        AssertEnumerableEqual(expected.FavoriteVoiceIds, restored.FavoriteVoiceIds, "Restoring the new profile preserves the original order");
     }
 }

@@ -95,36 +95,69 @@ public partial class SettingsViewModel
             ToggleFavoriteId(item.Id);
     }
 
+    private bool SaveFavoriteIds(string[] ids)
+    {
+        var previous = _settingsWriteLease is null ? _settings.FavoriteVoiceIds : null;
+        try
+        {
+            return UpdateSettingsAndSave(candidate => candidate.FavoriteVoiceIds = ids);
+        }
+        catch
+        {
+            // Standalone editors mutate their settings directly before saving.
+            if (previous is not null)
+                _settings.FavoriteVoiceIds = previous;
+            throw;
+        }
+    }
+
     private void ToggleFavoriteId(string voiceId)
     {
         if (_isDisposed || !SettingsValidation.IsValidVoiceIdFormat(voiceId))
             return;
+        if (_settings.IsReadOnly)
+        {
+            ShowFavoriteError("Favorites_ReadOnly");
+            return;
+        }
+        if (_settings.FavoriteVoiceImportPending)
+        {
+            ShowFavoriteError("Favorites_LoadFailed");
+            return;
+        }
         var add = !FavoriteIds.Contains(voiceId, StringComparer.Ordinal);
         var credential = CaptureFavoriteCredential();
         FavoriteVoiceSnapshot? snapshot = null;
-        VoiceMetadataObservation observation = default;
-        if (add && _voiceMetadataCache.TryGetObservation(voiceId, out var metadata, out observation, credential.Scope, includeExpired: true))
+        var sequence = 0L;
+        if (add && _voiceMetadataCache.TryGetObservation(voiceId, out var metadata, out var observation, credential.Scope, includeExpired: true))
+        {
             snapshot = CreateFavoriteSnapshot(metadata, observation.ObservedAtUtc);
+            if (snapshot is not null || metadata.IsKnownNonPublic)
+                sequence = observation.Sequence;
+        }
         FavoriteVoiceState? savedState = null;
         try
         {
-            // Lock order: VM persistence -> SettingsStore persistence authorization -> store/path.
-            // This serializes disposal/retirement with the file commit; publish UI only after release.
+            // Acquire generation authorization before the profile and cache locks.
+            // SaveFavoriteIds reenters the same SettingsStore persistence gate.
+            void Save()
+            {
+                var current = IsCurrentFavoriteCredential(credential);
+                savedState = _favoriteStore.SetFavorite(voiceId, add, current ? snapshot : null, current ? sequence : 0);
+            }
+
             lock (_favoritesPersistenceGate)
             {
                 if (_isDisposed)
                     return;
                 if (_settingsWriteLease is { } lease)
                 {
-                    if (!SettingsStore.TryExecuteWithWriteLease(_settings, lease,
-                        () => savedState = _favoriteStore.SetFavorite(voiceId, add,
-                            IsCurrentFavoriteCredential(credential) ? snapshot : null, observation.Sequence)))
+                    if (!SettingsStore.TryExecuteWithWriteLease(_settings, lease, Save))
                         return;
                 }
                 else
                 {
-                    savedState = _favoriteStore.SetFavorite(voiceId, add,
-                        IsCurrentFavoriteCredential(credential) ? snapshot : null, observation.Sequence);
+                    Save();
                 }
             }
             if (_isDisposed)
@@ -152,7 +185,9 @@ public partial class SettingsViewModel
         try
         {
             _favoriteState = _favoriteStore.ReadState(includeMetadata: IsFavoritesMode);
-            FavoritesError = null;
+            FavoritesError = _settings.IsReadOnly
+                ? _context.GetTranslation("STranslate_Plugin_Tts_FishAudio_Favorites_ReadOnly")
+                : null;
         }
         catch
         {

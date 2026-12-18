@@ -70,12 +70,12 @@ internal static class PageEntrySuite
     private static async Task CompiledFieldsConstrainWholeDraftsAsync(string name, string source)
     {
         var directory = CreateTempDirectory();
-        File.WriteAllText(Path.Combine(directory, "favorite-voices.json"), JsonSerializer.Serialize(Enumerable.Range(1, 72).Select(Id)));
+        var settings = new Settings { FavoriteVoiceIds = [.. Enumerable.Range(1, 72).Select(Id)] };
         var (service, http) = TestHttpServiceProxy.Create();
         http.GetResponseJson = Response();
-        var context = CreateContext(httpService: service, pluginSettingsDirectoryPath: directory);
+        var context = CreateContext(settings: settings, httpService: service, pluginSettingsDirectoryPath: directory);
         var storage = (ContextProxy)(object)context;
-        using var vm = new SettingsViewModel(context, new Settings());
+        using var vm = new SettingsViewModel(context, settings);
         await vm.SearchVoicesCommand.ExecuteAsync(null);
         var view = SettingsLayoutSuite.CreateThemedView(vm);
         Drain();
@@ -182,14 +182,14 @@ internal static class PageEntrySuite
     private static async Task FavoriteCommitsPreservePendingOwnerAsync()
     {
         var directory = CreateTempDirectory();
-        File.WriteAllText(Path.Combine(directory, "favorite-voices.json"), JsonSerializer.Serialize(Enumerable.Range(1, 7).Select(Id)));
+        var settings = new Settings { FavoriteVoiceIds = [.. Enumerable.Range(1, 7).Select(Id)] };
         var (service, http) = TestHttpServiceProxy.Create();
         var pending = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
         var tokens = new List<CancellationToken>();
         http.GetAsyncHandler = (_, _, token) => { tokens.Add(token); return pending.Task; };
-        var context = CreateContext(httpService: service, pluginSettingsDirectoryPath: directory);
+        var context = CreateContext(settings: settings, httpService: service, pluginSettingsDirectoryPath: directory);
         var storage = (ContextProxy)(object)context;
-        using var vm = new SettingsViewModel(context, new Settings());
+        using var vm = new SettingsViewModel(context, settings);
         var view = SettingsLayoutSuite.CreateThemedView(vm);
         var input = Field(view, "FavoritePageInputBox");
         vm.SwitchToFavoritesCommand.Execute(null); Drain();
@@ -216,6 +216,7 @@ internal static class PageEntrySuite
         AssertEqual(calls + 1, http.GetCallCount, "Changed favorite page loads once");
         AssertEqual(true, tokens.Take(6).All(token => token.IsCancellationRequested), "Changed page retires prior loads");
         AssertEqual(2, vm.FavoritePage, "Favorite page changes once");
+        AssertEqual(saves, storage.SaveCount, "Transient navigation never saves Settings");
         vm.ToggleFavoriteCommand.Execute(vm.FavoriteResults[0]); Drain();
         AssertEqual(1, vm.FavoriteTotalPages, "Removing the final-page card reduces the exact maximum");
         AssertEqual(1, vm.FavoritePage, "Removal clamps applied page");
@@ -230,7 +231,8 @@ internal static class PageEntrySuite
         AssertEqual(false, ReferenceEquals(previousCollection, vm.FavoriteResults), "Mutation rebuild is not suppressed by the input no-op guard");
         pending.SetResult("{\"title\":\"Finished offline metadata\"}");
         await Task.WhenAll(owner, secondOwner, refreshed, vm.PendingFavoriteMetadataTask);
-        AssertEqual(saves, storage.SaveCount, "Transient navigation never saves Settings");
+        AssertEqual(saves + 2, storage.SaveCount, "Only the two bookmark removals save the service");
+        AssertEqual(5, storage.Settings.FavoriteVoiceIds.Length, "The persisted service retains the remaining five voices");
     }
 
     private sealed class TestInputSource : PresentationSource

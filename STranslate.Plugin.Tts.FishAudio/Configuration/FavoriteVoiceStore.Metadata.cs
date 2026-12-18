@@ -14,93 +14,103 @@ internal sealed partial class FavoriteVoiceStore
         lock (_instanceGate)
         {
             EnsureAvailable();
-            lock (_pathGate!.Gate)
+            lock (_pathGate.Gate)
             {
                 var ids = ReadCore();
-                return CreateState(ids, includeMetadata ? ReadSnapshots() : new(StringComparer.Ordinal));
+                return CreateState(ids, includeMetadata ? ReadSnapshotFile().Snapshots : new(StringComparer.Ordinal));
             }
         }
     }
 
-    // This runs under the same active-generation authorization and path gate
-    // as bookmarks. An unlike/re-like has a different membership.
+    private FavoriteVoiceState AfterSave(IReadOnlyList<string> current, string voiceId, bool favorite,
+        FavoriteVoiceSnapshot? snapshot, long observationSequence)
+    {
+        var cache = ReadSnapshotFile();
+        // An Unlike or a Like without a visibility observation changes this profile only.
+        if (!cache.IsFutureSchema && favorite && (snapshot is not null || observationSequence > 0)
+            && ApplyObservation(cache.Snapshots, voiceId, snapshot, observationSequence))
+            SaveSnapshots(cache.Snapshots);
+        return CreateState(current, cache.Snapshots);
+    }
+
+    // Membership is local to the settings generation. Public observations and
+    // revocations are ordered across all profiles that share the cache path.
     internal IReadOnlyDictionary<string, FavoriteVoiceSnapshot> UpdateSnapshots(IEnumerable<FavoriteVoiceSnapshotUpdate> updates)
     {
         lock (_instanceGate)
         {
             EnsureAvailable();
-            lock (_pathGate!.Gate)
+            lock (_pathGate.Gate)
             {
-                var ids = ReadCore();
-                SynchronizeMemberships(ids);
+                SynchronizeMemberships(ReadCore());
                 var read = ReadSnapshotFile();
                 if (read.IsFutureSchema)
                     return read.Snapshots;
 
-                var changed = RemoveOrphanSnapshots(read.Snapshots, ids);
+                var changed = false;
                 foreach (var update in updates)
                 {
-                    var id = update.VoiceId;
-                    if (!_pathGate.Memberships.TryGetValue(id, out var current) || !ReferenceEquals(current, update.Membership))
-                        continue;
-                    if (_pathGate.Observations.TryGetValue(id, out var latest) && latest > update.ObservationSequence)
-                        continue;
-
-                    // The live order survives a removal and does not depend on wall-clock corrections.
-                    _pathGate.Observations[id] = update.ObservationSequence;
-                    if (update.Snapshot is { } snapshot)
-                    {
-                        read.Snapshots[id] = snapshot;
-                        changed = true;
-                    }
-                    else
-                    {
-                        changed |= read.Snapshots.Remove(id);
-                    }
+                    if (_memberships.TryGetValue(update.VoiceId, out var current) && ReferenceEquals(current, update.Membership))
+                        changed |= ApplyObservation(read.Snapshots, update.VoiceId, update.Snapshot, update.ObservationSequence);
                 }
                 if (changed)
                     SaveSnapshots(read.Snapshots);
-                return read.Snapshots;
+                return ProfileSnapshots(read.Snapshots);
             }
         }
+    }
+
+    private bool ApplyObservation(Dictionary<string, FavoriteVoiceSnapshot> snapshots, string id,
+        FavoriteVoiceSnapshot? snapshot, long sequence)
+    {
+        var observations = _pathGate.Observations;
+        if (observations.TryGetValue(id, out var latest)
+            ? latest > sequence
+            : _pathGate.ObservationFloor > 0 && sequence <= _pathGate.ObservationFloor)
+            return false;
+
+        // Keep the sequence even after a revocation so delayed public results
+        // cannot restore the entry, including across an Unlike and a new Like.
+        observations[id] = sequence;
+        if (observations.Count > MaximumCount)
+        {
+            // Once an ID's history is gone, only a newer observation can safely replace it.
+            var oldest = observations.MinBy(pair => pair.Value);
+            observations.Remove(oldest.Key);
+            _pathGate.ObservationFloor = oldest.Value;
+        }
+        if (snapshot is null)
+            return snapshots.Remove(id);
+        snapshots[id] = snapshot;
+        return true;
     }
 
     private FavoriteVoiceState CreateState(IReadOnlyList<string> ids, Dictionary<string, FavoriteVoiceSnapshot> snapshots)
     {
         SynchronizeMemberships(ids);
-        RemoveOrphanSnapshots(snapshots, ids);
-        return new FavoriteVoiceState(ids, snapshots, new Dictionary<string, object>(_pathGate!.Memberships, StringComparer.Ordinal));
+        return new FavoriteVoiceState(ids, ProfileSnapshots(snapshots), new Dictionary<string, object>(_memberships, StringComparer.Ordinal));
     }
 
     private void SynchronizeMemberships(IReadOnlyList<string> ids)
     {
-        var memberships = _pathGate!.Memberships;
         var current = new HashSet<string>(ids, StringComparer.Ordinal);
-        foreach (var id in memberships.Keys.Where(id => !current.Contains(id)).ToArray())
-        {
-            memberships.Remove(id);
-            _pathGate.Observations.Remove(id);
-        }
+        foreach (var id in _memberships.Keys.Where(id => !current.Contains(id)).ToArray())
+            _memberships.Remove(id);
         foreach (var id in ids)
         {
-            if (!memberships.ContainsKey(id))
-                memberships.Add(id, new object());
+            if (!_memberships.ContainsKey(id))
+                _memberships.Add(id, new object());
         }
     }
 
-    private static bool RemoveOrphanSnapshots(Dictionary<string, FavoriteVoiceSnapshot> snapshots, IReadOnlyList<string> ids)
-    {
-        var changed = false;
-        foreach (var id in snapshots.Keys.Where(id => !ids.Contains(id, StringComparer.Ordinal)).ToArray())
-            changed |= snapshots.Remove(id);
-        return changed;
-    }
-
-    private Dictionary<string, FavoriteVoiceSnapshot> ReadSnapshots() => ReadSnapshotFile().Snapshots;
+    private Dictionary<string, FavoriteVoiceSnapshot> ProfileSnapshots(Dictionary<string, FavoriteVoiceSnapshot> snapshots) =>
+        snapshots.Where(pair => _memberships.ContainsKey(pair.Key)).ToDictionary(StringComparer.Ordinal);
 
     private SnapshotRead ReadSnapshotFile()
     {
         var snapshots = new Dictionary<string, FavoriteVoiceSnapshot>(StringComparer.Ordinal);
+        if (_filePath is null)
+            return new SnapshotRead(snapshots, false);
         try
         {
             using var file = ReadDocument(GetMetadataPath(), MaximumMetadataFileBytes);
@@ -120,7 +130,7 @@ internal sealed partial class FavoriteVoiceStore
                 try
                 {
                     var snapshot = item.Deserialize<FavoriteVoiceSnapshot>();
-                    if (snapshot is not null && SettingsValidation.IsValidVoiceIdFormat(snapshot.VoiceId)
+                    if (snapshot?.VoiceId is not null && SettingsValidation.IsValidVoiceIdFormat(snapshot.VoiceId)
                         && snapshot.ObservedAtUtc != default)
                         snapshots.TryAdd(snapshot.VoiceId, snapshot.Normalize());
                 }
@@ -137,6 +147,10 @@ internal sealed partial class FavoriteVoiceStore
 
     private void SaveSnapshots(Dictionary<string, FavoriteVoiceSnapshot> snapshots)
     {
+        if (_filePath is null)
+            return;
+        while (snapshots.Count > MaximumCount)
+            snapshots.Remove(snapshots.MinBy(pair => pair.Value.ObservedAtUtc).Key);
         try
         {
             var bytes = JsonSerializer.SerializeToUtf8Bytes(new

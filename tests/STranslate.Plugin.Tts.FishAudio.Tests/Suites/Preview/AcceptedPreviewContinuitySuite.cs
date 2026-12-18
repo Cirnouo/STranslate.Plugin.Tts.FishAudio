@@ -102,7 +102,7 @@ internal static class AcceptedPreviewContinuitySuite
         scenario.View.SearchResults = [];
         scenario.View.ToggleFavoriteCommand.Execute(origin);
         AssertEqual(0, scenario.View.FavoriteCount, "Unlike persists removal of the final bookmark");
-        AssertEqual("[]", File.ReadAllText(scenario.FavoritePath), "The durable IDs reflect Unlike");
+        AssertEqual(0, scenario.Context.Settings.FavoriteVoiceIds.Length, "The durable IDs reflect Unlike");
         AssertEqual(applied ? Id : OtherId, scenario.Settings.VoiceId, "Bookmark removal never changes selection");
         AssertEqual(false, origin.IsPreviewActive, "The removed card becomes idle");
         AssertEqual(0d, origin.PreviewProgress, "The removed card releases progress");
@@ -156,9 +156,9 @@ internal static class AcceptedPreviewContinuitySuite
         scenario.View.ToggleFavoriteCommand.Execute(scenario.View.FavoriteResults.Single(item => item.Id == playingId));
         AssertEqual(1, scenario.View.FavoritePage, "Removing the final-page card clamps paging");
         AssertRetained(scenario, buffer, playingId);
-        File.WriteAllText(scenario.FavoritePath, "[]");
+        scenario.Settings.FavoriteVoiceIds = [];
         scenario.View.SwitchToFavoritesCommand.Execute(null);
-        AssertEqual(0, scenario.View.FavoriteCount, "Favorites entry reloads external bookmark changes");
+        AssertEqual(0, scenario.View.FavoriteCount, "Favorites entry reloads the current service list");
         AssertRetained(scenario, buffer, playingId);
         scenario.Player.RaiseEnded();
         AssertReleased(scenario, buffer);
@@ -348,8 +348,7 @@ internal static class AcceptedPreviewContinuitySuite
             }
             else
             {
-                File.Delete(scenario.FavoritePath);
-                Directory.CreateDirectory(scenario.FavoritePath);
+                scenario.Context.OnSave = () => throw new IOException("Synthetic favorite save failure");
                 scenario.View.ToggleFavoriteCommand.Execute(scenario.View.FavoriteResults.Single(item => item.Id == Id));
                 AssertEqual(1, scenario.View.FavoriteCount, "Failed bookmark persistence preserves displayed membership");
                 AssertEqual(true, scenario.View.FavoritesError is not null, "A failed bookmark save is reported");
@@ -417,7 +416,6 @@ internal static class AcceptedPreviewContinuitySuite
         internal TestPreviewAudioPlayer Player { get; } = new() { Duration = TimeSpan.FromSeconds(10) };
         internal SettingsViewModel View { get; }
         internal VoiceSearchItem? Card { get; }
-        internal string FavoritePath { get; }
         internal System.Windows.Threading.DispatcherTimer? AcceptedTimer { get; private set; }
         internal System.Windows.Threading.DispatcherTimer? CurrentTimer
         {
@@ -433,9 +431,7 @@ internal static class AcceptedPreviewContinuitySuite
         {
             _origin = origin;
             var directory = CreateTempDirectory();
-            FavoritePath = Path.Combine(directory, FavoriteVoiceStore.FileName);
-            File.WriteAllText(FavoritePath, JsonSerializer.Serialize(favoriteIds ?? [Id]));
-            var settings = new Settings { ApiKey = apiKey, VoiceId = origin == Origin.Selected ? Id : selectedId,
+            var settings = new Settings { FavoriteVoiceIds = favoriteIds ?? [Id], ApiKey = apiKey, VoiceId = origin == Origin.Selected ? Id : selectedId,
                 CachedVoice = new() { Title = "Accepted", SampleAudioUrl = Url } };
             var (service, http) = TestHttpServiceProxy.Create();
             Http = http;

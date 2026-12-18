@@ -16,8 +16,7 @@ internal static class CredentialDisplayPreservationSuite
     {
         var directory = CreateTempDirectory();
         var ids = Enumerable.Range(1, 6).Select(number => number.ToString("x32")).Append(Id).ToArray();
-        File.WriteAllText(Path.Combine(directory, "favorite-voices.json"), JsonSerializer.Serialize(ids));
-        var settings = new Settings { ApiKey = "accepted-a" };
+        var settings = new Settings { ApiKey = "accepted-a", FavoriteVoiceIds = ids };
         var cache = new VoiceMetadataCache();
         var (service, http) = TestHttpServiceProxy.Create();
         http.GetResponseJson = """
@@ -87,8 +86,7 @@ internal static class CredentialDisplayPreservationSuite
         foreach (var operation in new[] { "search", "by-id", "favorite", "preview" })
         {
             var directory = CreateTempDirectory();
-            File.WriteAllText(Path.Combine(directory, "favorite-voices.json"), JsonSerializer.Serialize(new[] { Id }));
-            var settings = new Settings { ApiKey = "pending-a", VoiceId = Id,
+            var settings = new Settings { FavoriteVoiceIds = [Id], ApiKey = "pending-a", VoiceId = Id,
                 CachedVoice = new() { Title = "Selected before edit", SampleAudioUrl = PreviewSuite.CreateExpiredPreviewUrl("pending.mp3") } };
             var cache = new VoiceMetadataCache();
             var (service, http) = TestHttpServiceProxy.Create();

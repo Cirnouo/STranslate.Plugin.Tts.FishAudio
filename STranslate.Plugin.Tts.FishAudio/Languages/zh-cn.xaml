@@ -132,10 +132,10 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Favorites_Expand">展开喜欢的声音</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Favorites_Collapse">收起喜欢的声音</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Favorites_Limit">最多可喜欢 300 个声音，请先取消喜欢一个声音再添加。</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Favorites_ReadOnly">喜欢的声音目前只读，请检查本地喜欢列表文件后重试。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Favorites_SaveFailed">保存喜欢的声音失败，请重试。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Voice_LoadingMetadata">正在加载声音信息…</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Favorites_LoadFailed">无法读取本地喜欢列表文件。已保存的喜欢保留，在文件可读取前无法更改。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Favorites_ReadOnly">此服务的配置为只读。请检查配置文件后再修改喜欢列表。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Favorites_LoadFailed">无法导入喜欢的声音。请确认原列表文件可读取，然后重启 STranslate 重试。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_CopyVoiceId">复制声音 ID</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_CopyVoiceId_Success">声音 ID 已复制</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_CopyVoiceId_Failed">无法复制声音 ID，请重试。</sys:String>

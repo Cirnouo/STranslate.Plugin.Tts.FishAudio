@@ -119,12 +119,12 @@ internal static class VoiceLanguageSuite
             AssertEqual(0, legacy.CachedVoice!.Languages.Count, "Missing/null/malformed/duplicate metadata safely defaults independently");
             AssertEqual("Legacy", legacy.CachedVoice.Title, "Malformed language field preserves other selected metadata");
         }
-        var parsed = JsonSerializer.Deserialize<Settings>("""{"SchemaVersion":2,"CachedVoice":{"Title":"Voice","Languages":[" EN ",null,42,"zh_CN","en","","XX_zz","ja","ko"]}}""")!;
+        var parsed = JsonSerializer.Deserialize<Settings>("""{"SchemaVersion":3,"Guide":0,"FavoriteVoiceIds":[],"CachedVoice":{"Title":"Voice","Languages":[" EN ",null,42,"zh_CN","en","","XX_zz","ja","ko"]}}""")!;
         AssertEnumerableEqual(new[] { "en", "zh-cn", "xx-zz", "ja", "ko" }, parsed.CachedVoice!.Languages, "Parser salvages valid entries in order independently of malformed entries");
         AssertEqual(true, parsed.NeedsCanonicalSave, "Malformed/normalized language metadata requests canonical cleanup");
         var reloaded = JsonSerializer.Deserialize<Settings>(JsonSerializer.Serialize(parsed))!;
         AssertEnumerableEqual(new[] { "en", "zh-cn", "xx-zz", "ja", "ko" }, reloaded.CachedVoice!.Languages, "Selected snapshot survives canonical save/reload without a display cap");
-        AssertEqual(2, reloaded.SchemaVersion, "Language metadata remains schema-2 compatible");
+        AssertEqual(SettingsSchema.Current, reloaded.SchemaVersion, "Canonical language metadata uses the current settings schema");
         var nullDto = VoiceMetadata.FromModel(new ModelEntity { Languages = null! });
         AssertEqual(0, nullDto.Languages.Count, "Explicit null provider metadata has a safe empty default");
     }

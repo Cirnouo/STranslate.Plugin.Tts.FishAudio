@@ -121,10 +121,10 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Favorites_Expand">いいねしたボイスを展開</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Favorites_Collapse">いいねしたボイスを折りたたむ</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Favorites_Limit">いいねできるボイスは最大300件です。先に1件のいいねを取り消してください。</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Favorites_ReadOnly">いいねしたボイスは現在読み取り専用です。ローカルのリストファイルを確認して再試行してください。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Favorites_SaveFailed">いいねしたボイスを保存できませんでした。再試行してください。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Voice_LoadingMetadata">音声情報を読み込み中…</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Favorites_LoadFailed">ローカルのいいねリストファイルを読み取れません。既存のいいねは保持され、読み取れるまで変更できません。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Favorites_ReadOnly">このサービスの設定は読み取り専用です。いいねを変更するには設定ファイルを確認してください。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Favorites_LoadFailed">いいねをインポートできませんでした。元の一覧ファイルを読み取れることを確認し、STranslate を再起動してください。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_CopyVoiceId">音声 ID をコピー</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_CopyVoiceId_Success">音声 ID をコピーしました</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_CopyVoiceId_Failed">音声 ID をコピーできませんでした。もう一度お試しください。</sys:String>

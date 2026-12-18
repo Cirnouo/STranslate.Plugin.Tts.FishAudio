@@ -1,3 +1,4 @@
+using System.IO;
 using System.Text.Json;
 
 namespace STranslate.Plugin.Tts.FishAudio.Configuration;
@@ -8,6 +9,8 @@ internal static class SettingsMigrator
     [
         "SchemaVersion",
         "Guide",
+        "FavoriteVoiceIds",
+        "FavoriteVoiceImportPending",
         "ApiKey",
         "VoiceId",
         "ReferenceId",
@@ -49,19 +52,10 @@ internal static class SettingsMigrator
         // Settings instance (or explicitly saved progress) enters the guide.
         var settings = new Settings { Guide = GuideProgress.Completed };
         ReadSchema(properties, settings);
-        if (!settings.IsReadOnly && settings.SchemaVersion == SettingsSchema.Current)
-        {
-            ReadInt32(properties, nameof(Settings.Guide), value =>
-            {
-                if (Enum.IsDefined((GuideProgress)value))
-                    settings.Guide = (GuideProgress)value;
-                else
-                    settings.NeedsCanonicalSave = true;
-            }, settings);
-        }
-        // Apply the source schema's format default before reading the field so
-        // missing, malformed and duplicated legacy formats all retain MP3.
-        var defaultAudioFormat = settings.SchemaVersion < SettingsSchema.Current ? "mp3" : Settings.DefaultAudioFormat;
+        settings.SourceSchemaVersion = settings.SchemaVersion;
+        ReadProfile(properties, settings);
+        // PCM became the default in schema 2. Later schema upgrades must not move this boundary.
+        var defaultAudioFormat = settings.SchemaVersion < SettingsSchema.PcmDefault ? "mp3" : Settings.DefaultAudioFormat;
         settings.AudioFormat = defaultAudioFormat;
 
         if (properties.Keys.Any(name => !KnownSettingsProperties.Contains(name)))
@@ -94,6 +88,70 @@ internal static class SettingsMigrator
         }
 
         return settings;
+    }
+
+    private static void ReadProfile(Dictionary<string, List<JsonElement>> properties, Settings settings)
+    {
+        if (!settings.IsReadOnly)
+        {
+            ReadInt32(properties, nameof(Settings.Guide), value =>
+            {
+                var progress = (GuideProgress)value;
+                if (!Enum.IsDefined(progress))
+                    settings.NeedsCanonicalSave = true;
+                else if (settings.SchemaVersion == SettingsSchema.Current || progress == GuideProgress.Skipped)
+                    settings.Guide = progress;
+            }, settings);
+
+            if (settings.SchemaVersion < SettingsSchema.Current)
+            {
+                // Each older service gets its own chance to import the shared list.
+                settings.FavoriteVoiceImportPending = true;
+                return;
+            }
+            ReadBoolean(properties, nameof(Settings.FavoriteVoiceImportPending),
+                value => settings.FavoriteVoiceImportPending = value, settings);
+            settings.NeedsCanonicalSave |= !properties.ContainsKey(nameof(Settings.Guide))
+                || !properties.ContainsKey(nameof(Settings.FavoriteVoiceIds));
+        }
+
+        var state = ReadCandidate(properties, nameof(Settings.FavoriteVoiceIds), TryReadFavoriteIds, out string[] ids, settings);
+        if (!settings.IsReadOnly && state is CandidateState.Invalid or CandidateState.Duplicate)
+        {
+            // Unlike an absent field, an unreadable list may contain durable user choices.
+            // Never replace it with an empty array on an unrelated canonical save.
+            settings.IsReadOnly = true;
+            settings.ReadOnlyReason = "FavoriteVoiceIds is invalid or duplicated";
+            settings.Guide = GuideProgress.Completed;
+        }
+        if (state == CandidateState.Valid)
+        {
+            settings.FavoriteVoiceIds = ids;
+            settings.NeedsCanonicalSave |= ids.Length != properties[nameof(Settings.FavoriteVoiceIds)][0].GetArrayLength();
+            // A populated profile already owns its list, even with a stray pending marker.
+            if (ids.Length != 0 && settings.FavoriteVoiceImportPending)
+            {
+                settings.FavoriteVoiceImportPending = false;
+                settings.NeedsCanonicalSave = true;
+            }
+        }
+    }
+
+    private static bool TryReadFavoriteIds(JsonElement element, out string[] ids)
+    {
+        try
+        {
+            ids = FavoriteVoiceStore.ParseIds(element);
+            // Legacy imports can ignore malformed strings. In a profile keep the original
+            // document protected, allowing cleanup only for repeated canonical IDs.
+            return ids.Length == element.GetArrayLength() ||
+                element.EnumerateArray().All(item => SettingsValidation.IsValidVoiceIdFormat(item.GetString()!));
+        }
+        catch (InvalidDataException)
+        {
+            ids = [];
+            return false;
+        }
     }
 
     private static Dictionary<string, List<JsonElement>> CollectProperties(JsonElement element)
