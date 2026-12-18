@@ -659,37 +659,50 @@
                         <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.CheckmarkCircle_24_Regular}" />
                     </ui:SettingsCard.HeaderIcon>
                     <ui:SettingsCard.Description>
-                        <StackPanel>
-                            <TextBlock TextWrapping="Wrap" Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Validation_Description}" />
-                            <WrapPanel Margin="0,2,0,0">
-                                <Button x:Name="ValidateButton" Style="{DynamicResource AccentButtonStyle}"
-                                        Command="{Binding RefreshCreditCommand}" Margin="0,6,8,0" MinWidth="68" Padding="8,4"
-                                        AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Validate}">
-                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                        <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Play_16_Regular}" FontSize="16" />
-                                        <TextBlock Margin="6,0,0,0" FontSize="14" Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Validate}" />
-                                    </StackPanel>
-                                </Button>
-                                <!-- Measure both localized results in one slot, even while hidden. -->
-                                <Grid Margin="0,6,0,0">
-                                    <Border x:Name="ValidationSuccess" Padding="6,4" CornerRadius="4"
-                                            Background="{DynamicResource ControlFillColorSecondaryBrush}"
-                                            Visibility="{Binding ShowValidationSuccess, Converter={StaticResource ValidationVisibility}, FallbackValue=Hidden}">
-                                        <TextBlock VerticalAlignment="Center" FontSize="12" AutomationProperties.LiveSetting="Polite"
-                                                   Foreground="{DynamicResource SystemFillColorSuccessBrush}"
-                                                   Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Validation_Success}" />
-                                    </Border>
-                                    <Border x:Name="ValidationFailure" Padding="6,4" CornerRadius="4"
-                                            Background="{DynamicResource ControlFillColorSecondaryBrush}"
-                                            Visibility="{Binding HasValidationError, Converter={StaticResource ValidationVisibility}, FallbackValue=Hidden}">
-                                        <TextBlock VerticalAlignment="Center" FontSize="12" AutomationProperties.LiveSetting="Polite"
-                                                   Foreground="{DynamicResource SystemFillColorCriticalBrush}"
-                                                   Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Validation_Error}" />
-                                    </Border>
-                                </Grid>
-                            </WrapPanel>
-                        </StackPanel>
+                        <TextBlock TextWrapping="Wrap" Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Validation_Description}" />
                     </ui:SettingsCard.Description>
+                    <DockPanel HorizontalAlignment="Left" VerticalAlignment="Center">
+                        <Grid>
+                            <Grid.Style>
+                                <Style TargetType="Grid">
+                                    <Setter Property="DockPanel.Dock" Value="Right" />
+                                    <Setter Property="Margin" Value="8,0,0,0" />
+                                    <Style.Triggers>
+                                        <!-- Both wrapped card states move the native content presenter to row 1. -->
+                                        <DataTrigger Binding="{Binding (Grid.Row), RelativeSource={RelativeSource AncestorType=ContentPresenter}}" Value="1">
+                                            <Setter Property="DockPanel.Dock" Value="Left" />
+                                            <Setter Property="Margin" Value="0,0,8,0" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Grid.Style>
+                            <Button x:Name="ValidateButton" Style="{DynamicResource AccentButtonStyle}"
+                                    Command="{Binding RefreshCreditCommand}" MinWidth="74" MinHeight="32" Padding="8,4"
+                                    AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Validate}">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Play_16_Regular}" FontSize="16" />
+                                    <TextBlock Margin="6,0,0,0" FontSize="14" Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Validate}" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+                        <!-- Measure both localized results in one slot, even while hidden. -->
+                        <Grid>
+                            <Border x:Name="ValidationSuccess" Padding="6,4" CornerRadius="4"
+                                    Background="{DynamicResource ControlFillColorSecondaryBrush}"
+                                    Visibility="{Binding ShowValidationSuccess, Converter={StaticResource ValidationVisibility}, FallbackValue=Hidden}">
+                                <TextBlock VerticalAlignment="Center" FontSize="12" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
+                                           Foreground="{DynamicResource SystemFillColorSuccessBrush}"
+                                           Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Validation_Success}" />
+                            </Border>
+                            <Border x:Name="ValidationFailure" Padding="6,4" CornerRadius="4"
+                                    Background="{DynamicResource ControlFillColorSecondaryBrush}"
+                                    Visibility="{Binding HasValidationError, Converter={StaticResource ValidationVisibility}, FallbackValue=Hidden}">
+                                <TextBlock VerticalAlignment="Center" FontSize="12" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
+                                           Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                                           Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Validation_Error}" />
+                            </Border>
+                        </Grid>
+                    </DockPanel>
                 </ui:SettingsCard>
             </ikw:SimpleStackPanel>
 

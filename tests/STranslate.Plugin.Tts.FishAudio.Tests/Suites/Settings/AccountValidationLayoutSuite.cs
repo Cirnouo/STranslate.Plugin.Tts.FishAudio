@@ -65,6 +65,37 @@ internal static class AccountValidationLayoutSuite
         vm.UserCredit = "";
     }
 
+    private static Rect Bounds(FrameworkElement element, FrameworkElement parent) =>
+        new(element.TranslatePoint(new Point(), parent), element.RenderSize);
+
+    private static void CheckPlacement(SettingsCard card, Button validate, Border result, string locale, double width)
+    {
+        var description = Bounds((FrameworkElement)card.Description, card);
+        var button = Bounds(validate, card);
+        var message = Bounds(result, card);
+        var context = $"{locale}/{width}: button {button}, result {message}, description {description}";
+        foreach (var area in new[] { button, message, description })
+        {
+            AssertEqual(true, area.Width > 0 && area.Height > 0 && area.Left >= 0 && area.Top >= 0 &&
+                area.Right <= card.ActualWidth + 1 && area.Bottom <= card.ActualHeight + 1, $"Content fits the card. {context}");
+        }
+        AssertEqual(true, Math.Abs(button.Top + button.Height / 2 - message.Top - message.Height / 2) <= 1,
+            $"Center the result beside the button. {context}");
+        if (width >= 476)
+        {
+            var icon = Bounds((FrameworkElement)card.HeaderIcon, card);
+            AssertEqual(true, description.Right <= message.Left + 1 && message.Right < button.Left,
+                $"Place the result between the description and the button. {context}");
+            AssertEqual(true, Math.Abs(button.Top + button.Height / 2 - icon.Top - icon.Height / 2) <= 1,
+                $"Align the button with the icon. {context}");
+        }
+        else
+        {
+            AssertEqual(true, button.Top >= description.Bottom && Math.Abs(button.Left - description.Left) <= 1 &&
+                button.Right < message.Left, $"Place the button under the description with the result on its right. {context}");
+        }
+    }
+
     private static async Task CheckFeedbackAsync(bool dark, string locale)
     {
         using var network = OverrideNetworkAvailability(true);
@@ -83,6 +114,10 @@ internal static class AccountValidationLayoutSuite
             Source = new Uri(FindRepoFile($"STranslate.Plugin.Tts.FishAudio/Languages/{locale}.xaml"), UriKind.Absolute),
         });
         CheckBalance(view, vm);
+        var account = (SettingsCard)view.FindName("AccountInfoCard");
+        var key = (SettingsCard)view.FindName("ApiKeyCard");
+        var amount = (TextBlock)view.FindName("CreditValue");
+        var input = (PasswordBox)view.FindName("ApiKeyInput");
         var card = (SettingsCard)view.FindName("ValidationCard");
         var validate = (Button)view.FindName("ValidateButton");
         var feedback = (Border)view.FindName("ValidationSuccess");
@@ -91,16 +126,17 @@ internal static class AccountValidationLayoutSuite
         var success = (TextBlock)feedback.Child;
         AssertEqual(null, view.FindName("ValidationLatency"), "No request timing is displayed");
 
-        (double Top, double Height, Point Button, double NextSection) Measure(double width)
+        (Rect Card, Rect Button, double NextSection) Measure(double width)
         {
             SettingsLayoutSuite.Layout(view, width);
+            account.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));
+            key.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));
             card.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));
             SettingsLayoutSuite.Layout(view, width);
-            return (card.TranslatePoint(new Point(), view).Y, card.ActualHeight,
-                validate.TranslatePoint(new Point(), view), voice.TranslatePoint(new Point(), view).Y);
+            return (Bounds(card, view), Bounds(validate, view), voice.TranslatePoint(new Point(), view).Y);
         }
 
-        var baseline = new[] { 600d, 320d }.ToDictionary(width => width, Measure);
+        var baseline = new[] { 600d, 320d, 475d, 476d }.ToDictionary(width => width, Measure);
         AssertEqual(Visibility.Hidden, feedback.Visibility, "Validation feedback starts hidden");
         AssertEqual(Visibility.Hidden, failure.Visibility, "No error before validation");
         AssertEqual(true, ReferenceEquals(vm.RefreshCreditCommand, validate.Command), "The button invokes the manual credit check");
@@ -113,28 +149,18 @@ internal static class AccountValidationLayoutSuite
             AssertEqual(view.FindResource("STranslate_Plugin_Tts_FishAudio_Validation_Success"), success.Text, "Use the localized success text");
             AssertEqual(((SolidColorBrush)view.FindResource("SystemFillColorSuccessBrush")).Color,
                 ((SolidColorBrush)success.Foreground).Color, "Use the theme success color");
-            AssertEqual(true, validate.TranslatePoint(new Point(), card).Y > ((StackPanel)card.Description).TranslatePoint(new Point(), card).Y,
-                "Validation belongs under the explanation");
-            foreach (var label in new FrameworkElement[] { validate, success })
+            CheckPlacement(card, validate, feedback, locale, width);
+            if (width >= 476)
             {
-                var start = label.TranslatePoint(new Point(), card);
-                AssertEqual(true, label.ActualWidth > 0 && start.X >= 0 && start.X + label.ActualWidth <= card.ActualWidth + 1,
-                    $"Validation content must fit at {width} DIP");
-            }
-            if (width == 600 || locale is "zh-cn" or "zh-tw")
-            {
-                var result = success.TranslatePoint(new Point(0, success.ActualHeight / 2), validate);
-                AssertEqual(true, result.X >= validate.ActualWidth,
-                    $"{locale}/{width}: success must follow the button");
-                AssertEqual(true, Math.Abs(result.Y - validate.ActualHeight / 2) <= 1,
-                    $"{locale}/{width}: button and success must be centered on the same row");
+                var edge = Bounds(validate, view).Right;
+                AssertEqual(true, Math.Abs(edge - Bounds(input, view).Right) <= 1 && Math.Abs(edge - Bounds(amount, view).Right) <= 1,
+                    $"{locale}/{width}: right edges of button ({edge}), input ({Bounds(input, view).Right}) and amount ({Bounds(amount, view).Right}) align");
             }
         }
         clock.Advance(TimeSpan.FromSeconds(4));
         foreach (var (width, geometry) in baseline)
             AssertEqual(geometry, Measure(width), $"{locale}/{width}: hiding success must not move the layout");
         AssertEqual(Visibility.Hidden, feedback.Visibility, "Success disappears after four seconds");
-        var amount = (TextBlock)view.FindName("CreditValue");
         AssertEqual(true, amount.Text.EndsWith("$0", StringComparison.Ordinal), "Keep a real zero balance after hiding feedback");
         vm.UserCredit = "0.00";
         SettingsLayoutSuite.Layout(view, 320);
@@ -151,9 +177,7 @@ internal static class AccountValidationLayoutSuite
             AssertEqual(Visibility.Hidden, feedback.Visibility, "Never overlap the two messages");
             AssertEqual(view.FindResource("STranslate_Plugin_Tts_FishAudio_Validation_Error"), ((TextBlock)failure.Child).Text,
                 "Use the localized error text");
-            var start = failure.TranslatePoint(new Point(), card);
-            AssertEqual(true, start.X >= 0 && start.X + failure.ActualWidth <= card.ActualWidth + 1,
-                $"{locale}/{width}: error must fit the card");
+            CheckPlacement(card, validate, failure, locale, width);
         }
         vm.ApiKey = "";
         foreach (var (width, geometry) in baseline)
