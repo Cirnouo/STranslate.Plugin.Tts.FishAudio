@@ -142,4 +142,31 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_CreationTime">Newest first</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Close">Close</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Voice_CreatedAt">Created</sys:String>
+    <!-- First setup -->
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Title">First setup</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Step1">Step 1 of 3</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Step2">Step 2 of 3</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Step3">Step 3 of 3</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Skip">Skip setup</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Back">Back</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Next">Next</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Finish">Finish</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountHint">Sign up and get an API Key. Paste it below and select Validate.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Site">Fish Audio website</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceApply">Apply a voice to continue.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceListen">Select an avatar to listen.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceLike">Like a voice.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_ReadingHint">Finish now or play a sample to hear your settings.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Change">Change</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Play">Play</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Stop">Stop</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Sample">A breeze passes through the treetops. Good morning!</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Text">Enter text to read aloud</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Cost">Playback with this model may incur charges.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Recommend">We recommend the free s3-pro-free model for your first try.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_SkipTitle">Skip setup?</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_SkipMessage">Your settings will be kept. Next time you will open the full settings page.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Stay">Continue setup</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Confirm">Skip setup</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_SaveFailed">Could not save setup progress. Try again.</sys:String>
 </ResourceDictionary>

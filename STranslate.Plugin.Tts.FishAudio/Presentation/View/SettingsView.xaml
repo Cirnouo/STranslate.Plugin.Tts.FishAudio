@@ -570,9 +570,80 @@
 
     <ikw:SimpleStackPanel Spacing="12">
 
+        <StackPanel x:Name="GuideHeader" Visibility="{Binding IsGuiding, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}">
+            <Grid x:Name="GuideNavigation" SizeChanged="GuideNavigation_SizeChanged">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <DockPanel x:Name="GuideHeading">
+                    <Button x:Name="SkipGuide" DockPanel.Dock="Right" VerticalAlignment="Center"
+                            BorderThickness="0" Background="Transparent" Command="{Binding RequestSkipCommand}" Content="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_Skip}" />
+                    <WrapPanel VerticalAlignment="Center">
+                        <TextBlock FontSize="16" FontWeight="SemiBold" Margin="0,0,12,0" Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_Title}" />
+                        <StackPanel VerticalAlignment="Center" TextElement.Foreground="{DynamicResource TextFillColorSecondaryBrush}">
+                            <TextBlock Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_Step1}" Visibility="{Binding IsAccountStep, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}" />
+                            <TextBlock Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_Step2}" Visibility="{Binding IsVoiceStep, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}" />
+                            <TextBlock Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_Step3}" Visibility="{Binding IsReadingStep, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}" />
+                        </StackPanel>
+                    </WrapPanel>
+                </DockPanel>
+                <StackPanel x:Name="GuideActions" Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button Width="104" Margin="0,0,8,0" Content="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_Back}" Visibility="{Binding ShowGuideBack, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}" Command="{Binding GuideBackCommand}" />
+                    <Button x:Name="GuideNext" Width="104" Command="{Binding GuideNextCommand}" Style="{DynamicResource AccentButtonStyle}">
+                        <TextBlock>
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_Next}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsReadingStep}" Value="True">
+                                            <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_Finish}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </Button>
+                </StackPanel>
+            </Grid>
+            <Border x:Name="SkipConfirmation" Visibility="{Binding IsConfirmingSkip, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}" Margin="0,8,0,0" Padding="12"
+                    Background="{DynamicResource SettingsCardBackground}" BorderThickness="1" CornerRadius="8"
+                    BorderBrush="{DynamicResource SettingsCardBorderBrush}">
+                <StackPanel KeyboardNavigation.TabNavigation="Cycle">
+                    <TextBlock FontWeight="SemiBold" Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_SkipTitle}" />
+                    <TextBlock TextWrapping="Wrap" Margin="0,4,0,8" Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_SkipMessage}" />
+                    <WrapPanel HorizontalAlignment="Right">
+                        <Button x:Name="ContinueGuide" Margin="0,0,8,0" Command="{Binding CancelSkipCommand}"
+                                Style="{DynamicResource AccentButtonStyle}" Content="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_Stay}" />
+                        <Button Command="{Binding ConfirmSkipCommand}" Content="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_Confirm}" />
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+            <WrapPanel Margin="0,8,0,0" Visibility="{Binding IsAccountStep, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}">
+                <ui:HyperlinkButton Content="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_Site}" NavigateUri="https://fish.audio/" Margin="0,0,6,0" />
+                <TextBlock TextWrapping="Wrap" VerticalAlignment="Center" Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_AccountHint}" />
+            </WrapPanel>
+            <WrapPanel x:Name="GuideVoiceHint" Margin="0,8,0,0" Visibility="{Binding IsVoiceStep, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}">
+                <StackPanel Orientation="Horizontal" Margin="0,0,6,0">
+                    <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Checkmark_16_Regular}" FontSize="16" Margin="0,0,4,0" />
+                    <TextBlock Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_VoiceApply}" />
+                </StackPanel>
+                <TextBlock Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_VoiceListen}" Margin="0,0,6,0" />
+                <StackPanel Orientation="Horizontal">
+                    <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Heart_16_Regular}" FontSize="16" Margin="0,0,4,0" />
+                    <TextBlock Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_VoiceLike}" />
+                </StackPanel>
+            </WrapPanel>
+            <TextBlock Margin="0,8,0,0" TextWrapping="Wrap" Visibility="{Binding IsReadingStep, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}" Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_ReadingHint}" />
+        </StackPanel>
+
         <!-- ════════ 账户 ════════ -->
 
-        <ikw:SimpleStackPanel x:Name="AccountSection" Spacing="12">
+        <ikw:SimpleStackPanel x:Name="AccountSection" Spacing="12" Visibility="{Binding ShowAccount, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}">
             <TextBlock
                 Margin="0,4,0,0"
                 FontSize="14"
@@ -683,14 +754,16 @@
 
         <!-- ════════ 声音 ════════ -->
 
-        <TextBlock
-            Margin="0,8,0,0"
-            FontSize="14"
-            FontWeight="SemiBold"
-            Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Group_Voice}" />
+        <DockPanel Margin="0,8,0,0" Visibility="{Binding ShowVoice, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}">
+            <Button DockPanel.Dock="Right" Background="Transparent" BorderThickness="0" Padding="6,2"
+                    Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" Command="{Binding GuideBackCommand}"
+                    Content="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_Change}" Visibility="{Binding IsReadingStep, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}" />
+            <TextBlock FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"
+                       Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Group_Voice}" />
+        </DockPanel>
 
         <!-- 展示区：已选声音 -->
-        <Border x:Name="SelectedVoiceCard" Style="{StaticResource VoiceCardSurfaceStyle}"
+        <Border x:Name="SelectedVoiceCard" Visibility="{Binding ShowVoice, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}" Style="{StaticResource VoiceCardSurfaceStyle}"
             BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
             BorderThickness="1"
             CornerRadius="8"
@@ -908,8 +981,48 @@
             </DockPanel>
         </Border>
 
+        <StackPanel x:Name="GuideReading" Visibility="{Binding IsReadingStep, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}">
+            <TextBox x:Name="GuideSample" Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_Sample}" MinLines="3" MaxLines="6" TextWrapping="Wrap"
+                     AcceptsReturn="True" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_Text}"
+                     ui:ControlHelper.PlaceholderText="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_Text}" helpers:TextBoxHelper.IsDeleteButtonVisible="False" />
+            <DockPanel LastChildFill="True" Margin="0,8,0,0">
+                <Button x:Name="GuidePlay" DockPanel.Dock="Right" Style="{DynamicResource AccentButtonStyle}"
+                        Command="{Binding GuidePlayCommand}" CommandParameter="{Binding Text, ElementName=GuideSample}">
+                    <StackPanel Orientation="Horizontal">
+                        <ui:FontIcon FontSize="16" Margin="0,0,6,0">
+                            <ui:FontIcon.Style>
+                                <Style TargetType="ui:FontIcon">
+                                    <Setter Property="Icon" Value="{x:Static ui:FluentSystemIcons.Play_16_Regular}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsGuidePlaying}" Value="True">
+                                            <Setter Property="Icon" Value="{x:Static ui:FluentSystemIcons.Stop_16_Regular}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </ui:FontIcon.Style>
+                        </ui:FontIcon>
+                        <TextBlock>
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_Play}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsGuidePlaying}" Value="True">
+                                            <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_Stop}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </StackPanel>
+                </Button>
+                <TextBlock x:Name="GuidePlaybackCost" TextWrapping="Wrap" VerticalAlignment="Center"
+                           Margin="0,0,12,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                           Visibility="{Binding ShowPlaybackCost, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}" Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_Cost}" />
+            </DockPanel>
+        </StackPanel>
+
         <!-- 选项卡栏 -->
-        <Border BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="0,0,0,1" Margin="0,4,0,0">
+        <Border Visibility="{Binding ShowVoiceBrowser, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="0,0,0,1" Margin="0,4,0,0">
             <StackPanel Orientation="Horizontal">
                 <Button x:Name="SearchTabButton" BorderThickness="0" Padding="8,6" Margin="0,0,2,0"
                         Command="{Binding SwitchToSearchCommand}">
@@ -1086,7 +1199,7 @@
             </StackPanel>
         </Border>
 
-        <Grid MinHeight="36">
+        <Grid MinHeight="36" Visibility="{Binding ShowVoiceBrowser, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}">
             <!-- 搜索面板 -->
             <ikw:SimpleStackPanel Spacing="8"
                 Visibility="{Binding IsSearchMode, Converter={StaticResource BtvConverter}}">
@@ -1323,12 +1436,13 @@
 
         <!-- ════════ 模型 ════════ -->
 
-        <TextBlock Margin="0,8,0,0" FontSize="14" FontWeight="SemiBold"
+        <TextBlock Margin="0,8,0,0" FontSize="14" FontWeight="SemiBold" Visibility="{Binding ShowModel, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}"
                    Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Group_Model}" />
 
-        <ui:SettingsCard Initialized="SettingsCard_Initialized" x:Name="SynthesisModelCard" Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_Engine}">
+        <ui:SettingsCard Initialized="SettingsCard_Initialized" x:Name="SynthesisModelCard" Visibility="{Binding ShowModel, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}" Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_Engine}">
             <ui:SettingsCard.Description>
                 <StackPanel>
+                    <TextBlock TextWrapping="Wrap" Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_Recommend}" Visibility="{Binding RecommendFreeModel, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}" />
                     <TextBlock x:Name="FreeModelNotice" TextWrapping="Wrap" FontSize="{DynamicResource SettingsCardDescriptionFontSize}"
                                Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Engine_Description}" />
                     <TextBlock TextWrapping="Wrap"
@@ -1345,187 +1459,21 @@
             <ComboBox MinWidth="120" ItemsSource="{Binding Models}" SelectedItem="{Binding SelectedAvailableModel, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
         </ui:SettingsCard>
 
-        <!-- ════════ 音频输出 ════════ -->
+        <ikw:SimpleStackPanel x:Name="FullSettings" Spacing="12"
+                              Visibility="{Binding IsFullEditor, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}">
+            <!-- ════════ 音频输出 ════════ -->
 
-        <TextBlock Margin="0,8,0,0" FontSize="14" FontWeight="SemiBold"
-                   Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Group_AudioOutput}" />
+            <TextBlock Margin="0,8,0,0" FontSize="14" FontWeight="SemiBold"
+                       Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Group_AudioOutput}" />
 
-        <ui:SettingsCard Initialized="SettingsCard_Initialized" Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_Format}">
-            <ui:SettingsCard.HeaderIcon>
-                <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.MusicNote2_24_Regular}" />
-            </ui:SettingsCard.HeaderIcon>
-            <ui:SettingsCard.Description>
-                <TextBlock Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Format_Description}" />
-            </ui:SettingsCard.Description>
-            <ComboBox MinWidth="100" ItemsSource="{Binding AudioFormats}" SelectedItem="{Binding AudioFormat}">
-                <ComboBox.ItemTemplate>
-                    <DataTemplate>
-                        <TextBlock>
-                            <TextBlock.Style>
-                                <Style TargetType="TextBlock">
-                                    <Setter Property="Text" Value="{Binding}" />
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding}" Value="pcm">
-                                            <Setter Property="Text" Value="PCM" />
-                                        </DataTrigger>
-                                        <DataTrigger Binding="{Binding}" Value="mp3">
-                                            <Setter Property="Text" Value="MP3" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </TextBlock.Style>
-                        </TextBlock>
-                    </DataTemplate>
-                </ComboBox.ItemTemplate>
-            </ComboBox>
-        </ui:SettingsCard>
-
-        <ui:SettingsCard Initialized="SettingsCard_Initialized" Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_Mp3Bitrate}"
-                         Visibility="{Binding IsMp3BitrateEnabled, Converter={StaticResource BtvConverter}}">
-            <ui:SettingsCard.HeaderIcon>
-                <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.MusicNote2_24_Regular}" />
-            </ui:SettingsCard.HeaderIcon>
-            <ComboBox MinWidth="100" ItemsSource="{Binding Mp3Bitrates}" SelectedItem="{Binding Mp3Bitrate}" />
-        </ui:SettingsCard>
-
-        <!-- ════════ 韵律 ════════ -->
-
-        <TextBlock Margin="0,8,0,0" FontSize="14" FontWeight="SemiBold"
-                   Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Group_Prosody}" />
-
-        <ui:SettingsCard Initialized="SettingsCard_Initialized" Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_Speed}">
-            <ui:SettingsCard.HeaderIcon>
-                <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.TopSpeed_24_Regular}" />
-            </ui:SettingsCard.HeaderIcon>
-            <StackPanel Orientation="Horizontal" Width="242" Height="32" HorizontalAlignment="Left">
-                <view:NumericSlider Width="180" IsMoveToPointEnabled="True" IsSnapToTickEnabled="True" Maximum="2.0" Minimum="0.5" TickFrequency="0.01" SmallChange="0.01" AutoToolTipPrecision="2" AutoToolTipPlacement="TopLeft" Value="{Binding Speed}"
-                                    AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Speed}" />
-                <TextBlock x:Name="SpeedValue" Style="{StaticResource NumericValueStyle}"
-                           Text="{Binding Speed, Mode=OneWay, StringFormat=F2, ConverterCulture={x:Static globalization:CultureInfo.CurrentCulture}}" />
-            </StackPanel>
-        </ui:SettingsCard>
-
-        <ui:SettingsCard Initialized="SettingsCard_Initialized" Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_Volume}">
-            <ui:SettingsCard.HeaderIcon>
-                <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Speaker2_24_Regular}" />
-            </ui:SettingsCard.HeaderIcon>
-            <StackPanel Orientation="Horizontal" Width="242" Height="32" HorizontalAlignment="Left">
-                <view:NumericSlider Width="180" IsMoveToPointEnabled="True" IsSnapToTickEnabled="True" Maximum="10" Minimum="-10" TickFrequency="0.01" SmallChange="0.01" AutoToolTipPrecision="2" AutoToolTipPlacement="TopLeft" Value="{Binding Volume}"
-                                    AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Volume}" />
-                <TextBlock x:Name="VolumeValue" Style="{StaticResource NumericValueStyle}"
-                           Text="{Binding Volume, Mode=OneWay, StringFormat=F2, ConverterCulture={x:Static globalization:CultureInfo.CurrentCulture}}" />
-            </StackPanel>
-        </ui:SettingsCard>
-
-        <ui:SettingsCard Initialized="SettingsCard_Initialized"
-            Visibility="{Binding IsNormalizeLoudnessEnabled, Converter={StaticResource BtvConverter}}"
-            Description="{DynamicResource STranslate_Plugin_Tts_FishAudio_NormalizeLoudness_Description}"
-            Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_NormalizeLoudness}">
-            <ui:SettingsCard.HeaderIcon>
-                <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.MusicNote2_24_Regular}" />
-            </ui:SettingsCard.HeaderIcon>
-            <ui:ToggleSwitch IsOn="{Binding NormalizeLoudness}" />
-        </ui:SettingsCard>
-
-        <!-- ════════ 生成参数 ════════ -->
-
-        <TextBlock Margin="0,8,0,0" FontSize="14" FontWeight="SemiBold"
-                   Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Group_Generation}" />
-
-        <Grid>
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
-            </Grid.RowDefinitions>
-            <Border Style="{StaticResource NoticeCardSurface}" />
-            <ui:SettingsCard Initialized="SettingsCard_Initialized" x:Name="TemperatureCard" Background="Transparent" BorderBrush="Transparent"
-                             Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_Temperature}">
-                <ui:SettingsCard.Description>
-                    <TextBlock Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Temperature_Description}" />
-                </ui:SettingsCard.Description>
+            <ui:SettingsCard Initialized="SettingsCard_Initialized" Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_Format}">
                 <ui:SettingsCard.HeaderIcon>
-                    <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Sparkle_24_Regular}" />
+                    <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.MusicNote2_24_Regular}" />
                 </ui:SettingsCard.HeaderIcon>
-                <StackPanel Orientation="Horizontal" Width="242" Height="32" HorizontalAlignment="Left" IsEnabled="{Binding IsSamplingConfigurable}">
-                    <view:NumericSlider Width="180" IsMoveToPointEnabled="True" IsSnapToTickEnabled="True" Maximum="1.0" Minimum="0" TickFrequency="0.01" SmallChange="0.01" AutoToolTipPrecision="2" AutoToolTipPlacement="TopLeft" Value="{Binding Temperature}"
-                                        AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Temperature}" />
-                    <TextBlock x:Name="TemperatureValue" Style="{StaticResource NumericValueStyle}"
-                               Text="{Binding Temperature, Mode=OneWay, StringFormat=F2, ConverterCulture={x:Static globalization:CultureInfo.CurrentCulture}}" />
-                </StackPanel>
-            </ui:SettingsCard>
-            <Border x:Name="TemperatureLimits" Style="{StaticResource SamplingFooter}">
-                <DockPanel>
-                    <ui:FontIcon Style="{StaticResource NoticeIcon}" />
-                    <TextBlock x:Name="TemperatureNotice" Style="{StaticResource NoticeText}"
-                               Tag="{DynamicResource STranslate_Plugin_Tts_FishAudio_Model_Sampling}">
-                        <TextBlock.Text>
-                            <MultiBinding Converter="{StaticResource ModelNoticeConverter}" Mode="OneWay">
-                                <Binding RelativeSource="{RelativeSource Self}" Path="Tag" />
-                                <Binding Path="SelectedModel" />
-                                <Binding ElementName="TemperatureCard" Path="Header" />
-                            </MultiBinding>
-                        </TextBlock.Text>
-                    </TextBlock>
-                </DockPanel>
-            </Border>
-        </Grid>
-
-        <Grid>
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
-            </Grid.RowDefinitions>
-            <Border Style="{StaticResource NoticeCardSurface}" />
-            <ui:SettingsCard Initialized="SettingsCard_Initialized" x:Name="TopPCard" Background="Transparent" BorderBrush="Transparent"
-                             Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_TopP}">
                 <ui:SettingsCard.Description>
-                    <TextBlock Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_TopP_Description}" />
+                    <TextBlock Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Format_Description}" />
                 </ui:SettingsCard.Description>
-                <ui:SettingsCard.HeaderIcon>
-                    <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Diversity_24_Regular}" />
-                </ui:SettingsCard.HeaderIcon>
-                <StackPanel Orientation="Horizontal" Width="242" Height="32" HorizontalAlignment="Left" IsEnabled="{Binding IsSamplingConfigurable}">
-                    <view:NumericSlider Width="180" IsMoveToPointEnabled="True" IsSnapToTickEnabled="True" Maximum="1.0" Minimum="0.05" TickFrequency="0.01" SmallChange="0.01" AutoToolTipPrecision="2" AutoToolTipPlacement="TopLeft" Value="{Binding TopP}"
-                                        AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_TopP}" />
-                    <TextBlock x:Name="TopPValue" Style="{StaticResource NumericValueStyle}"
-                               Text="{Binding TopP, Mode=OneWay, StringFormat=F2, ConverterCulture={x:Static globalization:CultureInfo.CurrentCulture}}" />
-                </StackPanel>
-            </ui:SettingsCard>
-            <Border x:Name="TopPLimits" Style="{StaticResource SamplingFooter}">
-                <DockPanel>
-                    <ui:FontIcon Style="{StaticResource NoticeIcon}" />
-                    <TextBlock x:Name="TopPNotice" Style="{StaticResource NoticeText}"
-                               Tag="{DynamicResource STranslate_Plugin_Tts_FishAudio_Model_Sampling}">
-                        <TextBlock.Text>
-                            <MultiBinding Converter="{StaticResource ModelNoticeConverter}" Mode="OneWay">
-                                <Binding RelativeSource="{RelativeSource Self}" Path="Tag" />
-                                <Binding Path="SelectedModel" />
-                                <Binding ElementName="TopPCard" Path="Header" />
-                            </MultiBinding>
-                        </TextBlock.Text>
-                    </TextBlock>
-                </DockPanel>
-            </Border>
-        </Grid>
-
-        <Grid>
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
-            </Grid.RowDefinitions>
-            <Border Style="{StaticResource NoticeCardSurface}" />
-            <ui:SettingsCard Initialized="SettingsCard_Initialized" x:Name="LatencyCard" Background="Transparent" BorderBrush="Transparent"
-                             Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_Latency}">
-                <ui:SettingsCard.Description>
-                    <TextBlock Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Latency_Description}" />
-                </ui:SettingsCard.Description>
-                <ui:SettingsCard.HeaderIcon>
-                    <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Timer_24_Regular}" />
-                </ui:SettingsCard.HeaderIcon>
-                <ComboBox MinWidth="120"
-                          ItemsSource="{Binding EffectiveLatencies, NotifyOnTargetUpdated=True}"
-                          SelectedItem="{Binding EffectiveLatency, Mode=TwoWay}"
-                          TargetUpdated="LatencyOptions_TargetUpdated">
+                <ComboBox MinWidth="100" ItemsSource="{Binding AudioFormats}" SelectedItem="{Binding AudioFormat}">
                     <ComboBox.ItemTemplate>
                         <DataTemplate>
                             <TextBlock>
@@ -1533,14 +1481,11 @@
                                     <Style TargetType="TextBlock">
                                         <Setter Property="Text" Value="{Binding}" />
                                         <Style.Triggers>
-                                            <DataTrigger Binding="{Binding}" Value="normal">
-                                                <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Latency_Normal}" />
+                                            <DataTrigger Binding="{Binding}" Value="pcm">
+                                                <Setter Property="Text" Value="PCM" />
                                             </DataTrigger>
-                                            <DataTrigger Binding="{Binding}" Value="balanced">
-                                                <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Latency_Balanced}" />
-                                            </DataTrigger>
-                                            <DataTrigger Binding="{Binding}" Value="low">
-                                                <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Latency_Low}" />
+                                            <DataTrigger Binding="{Binding}" Value="mp3">
+                                                <Setter Property="Text" Value="MP3" />
                                             </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
@@ -1550,114 +1495,285 @@
                     </ComboBox.ItemTemplate>
                 </ComboBox>
             </ui:SettingsCard>
-            <Border x:Name="LatencyLimits" Style="{StaticResource LatencyFooter}">
-                <DockPanel>
-                    <ui:FontIcon Style="{StaticResource NoticeIcon}" />
-                    <TextBlock x:Name="LatencyNotice" Style="{StaticResource LatencyNoticeText}">
-                        <TextBlock.Text>
-                            <MultiBinding Converter="{StaticResource ModelNoticeConverter}" Mode="OneWay">
-                                <Binding RelativeSource="{RelativeSource Self}" Path="Tag" />
-                                <Binding Path="SelectedModel" />
-                            </MultiBinding>
-                        </TextBlock.Text>
-                    </TextBlock>
-                </DockPanel>
-            </Border>
-        </Grid>
 
-        <ui:SettingsCard Initialized="SettingsCard_Initialized"
-            Description="{DynamicResource STranslate_Plugin_Tts_FishAudio_Normalize_Description}"
-            Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_Normalize}">
-            <ui:SettingsCard.HeaderIcon>
-                <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.TextEditStyle_24_Regular}" />
-            </ui:SettingsCard.HeaderIcon>
-            <ui:ToggleSwitch IsOn="{Binding Normalize}" />
-        </ui:SettingsCard>
+            <ui:SettingsCard Initialized="SettingsCard_Initialized" Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_Mp3Bitrate}"
+                             Visibility="{Binding IsMp3BitrateEnabled, Converter={StaticResource BtvConverter}}">
+                <ui:SettingsCard.HeaderIcon>
+                    <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.MusicNote2_24_Regular}" />
+                </ui:SettingsCard.HeaderIcon>
+                <ComboBox MinWidth="100" ItemsSource="{Binding Mp3Bitrates}" SelectedItem="{Binding Mp3Bitrate}" />
+            </ui:SettingsCard>
 
-        <ui:SettingsCard Initialized="SettingsCard_Initialized"
-            Description="{DynamicResource STranslate_Plugin_Tts_FishAudio_ConditionOnPreviousChunks_Description}"
-            Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_ConditionOnPreviousChunks}">
-            <ui:SettingsCard.HeaderIcon>
-                <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.LinkMultiple_24_Regular}" />
-            </ui:SettingsCard.HeaderIcon>
-            <ui:ToggleSwitch IsOn="{Binding ConditionOnPreviousChunks}" />
-        </ui:SettingsCard>
+            <!-- ════════ 韵律 ════════ -->
 
-        <!-- ════════ 其他 ════════ -->
+            <TextBlock Margin="0,8,0,0" FontSize="14" FontWeight="SemiBold"
+                       Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Group_Prosody}" />
 
-        <TextBlock Margin="0,8,0,0" FontSize="14" FontWeight="SemiBold"
-                   Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Group_Misc}" />
-
-        <ui:SettingsCard Initialized="SettingsCard_Initialized" Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_Cache}">
-            <ui:SettingsCard.Description>
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <TextBlock Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_CacheUsage}" />
-                    <TextBlock Margin="4,0,0,0" Text="{Binding CoverImageCacheSizeText}" />
+            <ui:SettingsCard Initialized="SettingsCard_Initialized" Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_Speed}">
+                <ui:SettingsCard.HeaderIcon>
+                    <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.TopSpeed_24_Regular}" />
+                </ui:SettingsCard.HeaderIcon>
+                <StackPanel Orientation="Horizontal" Width="242" Height="32" HorizontalAlignment="Left">
+                    <view:NumericSlider Width="180" IsMoveToPointEnabled="True" IsSnapToTickEnabled="True" Maximum="2.0" Minimum="0.5" TickFrequency="0.01" SmallChange="0.01" AutoToolTipPrecision="2" AutoToolTipPlacement="TopLeft" Value="{Binding Speed}"
+                                        AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Speed}" />
+                    <TextBlock x:Name="SpeedValue" Style="{StaticResource NumericValueStyle}"
+                               Text="{Binding Speed, Mode=OneWay, StringFormat=F2, ConverterCulture={x:Static globalization:CultureInfo.CurrentCulture}}" />
                 </StackPanel>
-            </ui:SettingsCard.Description>
-            <ui:SettingsCard.HeaderIcon>
-                <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Image_24_Regular}" />
-            </ui:SettingsCard.HeaderIcon>
-            <Button Padding="10,4"
-                    Command="{Binding ClearCoverImageCacheCommand}"
-                    ToolTip="{DynamicResource STranslate_Plugin_Tts_FishAudio_ClearCache}">
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <Grid Width="14" Height="14" Margin="0,0,6,0"
-                          RenderTransformOrigin="0.5,0.5"
-                          Visibility="{Binding IsClearingCoverImageCache, Converter={StaticResource BtvConverter}}">
-                        <Grid.RenderTransform>
-                            <RotateTransform />
-                        </Grid.RenderTransform>
-                        <Grid.Style>
-                            <Style TargetType="Grid">
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding IsClearingCoverImageCache}" Value="True">
-                                        <DataTrigger.EnterActions>
-                                            <BeginStoryboard Name="ClearCacheBusyStoryboard">
-                                                <Storyboard>
-                                                    <DoubleAnimation
-                                                        Storyboard.TargetProperty="(UIElement.RenderTransform).(RotateTransform.Angle)"
-                                                        From="0" To="360" Duration="0:0:0.9"
-                                                        RepeatBehavior="Forever" />
-                                                </Storyboard>
-                                            </BeginStoryboard>
-                                        </DataTrigger.EnterActions>
-                                        <DataTrigger.ExitActions>
-                                            <StopStoryboard BeginStoryboardName="ClearCacheBusyStoryboard" />
-                                        </DataTrigger.ExitActions>
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Grid.Style>
-                        <Ellipse Fill="Transparent"
-                                 Stroke="{DynamicResource TextFillColorSecondaryBrush}"
-                                 StrokeDashArray="2 2"
-                                 StrokeDashCap="Round"
-                                 StrokeThickness="2" />
-                    </Grid>
-                    <TextBlock Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_ClearCache}" />
+            </ui:SettingsCard>
+
+            <ui:SettingsCard Initialized="SettingsCard_Initialized" Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_Volume}">
+                <ui:SettingsCard.HeaderIcon>
+                    <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Speaker2_24_Regular}" />
+                </ui:SettingsCard.HeaderIcon>
+                <StackPanel Orientation="Horizontal" Width="242" Height="32" HorizontalAlignment="Left">
+                    <view:NumericSlider Width="180" IsMoveToPointEnabled="True" IsSnapToTickEnabled="True" Maximum="10" Minimum="-10" TickFrequency="0.01" SmallChange="0.01" AutoToolTipPrecision="2" AutoToolTipPlacement="TopLeft" Value="{Binding Volume}"
+                                        AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Volume}" />
+                    <TextBlock x:Name="VolumeValue" Style="{StaticResource NumericValueStyle}"
+                               Text="{Binding Volume, Mode=OneWay, StringFormat=F2, ConverterCulture={x:Static globalization:CultureInfo.CurrentCulture}}" />
                 </StackPanel>
-            </Button>
-        </ui:SettingsCard>
+            </ui:SettingsCard>
 
-        <ui:SettingsCard Initialized="SettingsCard_Initialized"
-            x:Name="SupportCard"
-            Description="{DynamicResource STranslate_Plugin_Tts_FishAudio_Support_Description}"
-            Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_Support}">
-            <ui:SettingsCard.HeaderIcon>
-                <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.PersonSupport_20_Regular}" />
-            </ui:SettingsCard.HeaderIcon>
-            <TextBlock x:Name="ProjectRepositoryText" VerticalAlignment="Center"
-                       Foreground="{DynamicResource TextFillColorPrimaryBrush}">
-                <InlineUIContainer BaselineAlignment="Center">
-                    <!-- GitHub Octicons mark-github-16; MIT notice: Assets/Licenses/Octicons.LICENSE.txt. -->
-                    <Path x:Name="ProjectRepositoryIcon" Width="16" Height="16" Margin="0,0,6,0" Stretch="Uniform"
-                          Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=TextBlock}}"
-                          Data="F1 M6.766 11.328c-2.063-.25-3.516-1.734-3.516-3.656 0-.781.281-1.625.75-2.188-.203-.515-.172-1.609.063-2.062.625-.078 1.468.25 1.968.703.594-.187 1.219-.281 1.985-.281.765 0 1.39.094 1.953.265.484-.437 1.344-.765 1.969-.687.218.422.25 1.515.046 2.047.5.593.766 1.39.766 2.203 0 1.922-1.453 3.375-3.547 3.64.531.344.89 1.094.89 1.954v1.625c0 .468.391.734.86.547C13.781 14.359 16 11.53 16 8.03 16 3.61 12.406 0 7.984 0 3.563 0 0 3.61 0 8.031a7.88 7.88 0 0 0 5.172 7.422c.422.156.828-.125.828-.547v-1.25c-.219.094-.5.156-.75.156-1.031 0-1.64-.562-2.078-1.609-.172-.422-.36-.672-.719-.719-.187-.015-.25-.093-.25-.187 0-.188.313-.328.625-.328.453 0 .844.281 1.25.86.313.452.64.655 1.031.655s.641-.14 1-.5c.266-.265.47-.5.657-.656" />
-                </InlineUIContainer><Hyperlink x:Name="ProjectRepositoryLink" NavigateUri="https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio"
-                           RequestNavigate="ProjectRepositoryLink_RequestNavigate">GitHub</Hyperlink>
-            </TextBlock>
-        </ui:SettingsCard>
+            <ui:SettingsCard Initialized="SettingsCard_Initialized"
+                Visibility="{Binding IsNormalizeLoudnessEnabled, Converter={StaticResource BtvConverter}}"
+                Description="{DynamicResource STranslate_Plugin_Tts_FishAudio_NormalizeLoudness_Description}"
+                Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_NormalizeLoudness}">
+                <ui:SettingsCard.HeaderIcon>
+                    <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.MusicNote2_24_Regular}" />
+                </ui:SettingsCard.HeaderIcon>
+                <ui:ToggleSwitch IsOn="{Binding NormalizeLoudness}" />
+            </ui:SettingsCard>
 
+            <!-- ════════ 生成参数 ════════ -->
+
+            <TextBlock Margin="0,8,0,0" FontSize="14" FontWeight="SemiBold"
+                       Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Group_Generation}" />
+
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Border Style="{StaticResource NoticeCardSurface}" />
+                <ui:SettingsCard Initialized="SettingsCard_Initialized" x:Name="TemperatureCard" Background="Transparent" BorderBrush="Transparent"
+                                 Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_Temperature}">
+                    <ui:SettingsCard.Description>
+                        <TextBlock Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Temperature_Description}" />
+                    </ui:SettingsCard.Description>
+                    <ui:SettingsCard.HeaderIcon>
+                        <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Sparkle_24_Regular}" />
+                    </ui:SettingsCard.HeaderIcon>
+                    <StackPanel Orientation="Horizontal" Width="242" Height="32" HorizontalAlignment="Left" IsEnabled="{Binding IsSamplingConfigurable}">
+                        <view:NumericSlider Width="180" IsMoveToPointEnabled="True" IsSnapToTickEnabled="True" Maximum="1.0" Minimum="0" TickFrequency="0.01" SmallChange="0.01" AutoToolTipPrecision="2" AutoToolTipPlacement="TopLeft" Value="{Binding Temperature}"
+                                            AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Temperature}" />
+                        <TextBlock x:Name="TemperatureValue" Style="{StaticResource NumericValueStyle}"
+                                   Text="{Binding Temperature, Mode=OneWay, StringFormat=F2, ConverterCulture={x:Static globalization:CultureInfo.CurrentCulture}}" />
+                    </StackPanel>
+                </ui:SettingsCard>
+                <Border x:Name="TemperatureLimits" Style="{StaticResource SamplingFooter}">
+                    <DockPanel>
+                        <ui:FontIcon Style="{StaticResource NoticeIcon}" />
+                        <TextBlock x:Name="TemperatureNotice" Style="{StaticResource NoticeText}"
+                                   Tag="{DynamicResource STranslate_Plugin_Tts_FishAudio_Model_Sampling}">
+                            <TextBlock.Text>
+                                <MultiBinding Converter="{StaticResource ModelNoticeConverter}" Mode="OneWay">
+                                    <Binding RelativeSource="{RelativeSource Self}" Path="Tag" />
+                                    <Binding Path="SelectedModel" />
+                                    <Binding ElementName="TemperatureCard" Path="Header" />
+                                </MultiBinding>
+                            </TextBlock.Text>
+                        </TextBlock>
+                    </DockPanel>
+                </Border>
+            </Grid>
+
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Border Style="{StaticResource NoticeCardSurface}" />
+                <ui:SettingsCard Initialized="SettingsCard_Initialized" x:Name="TopPCard" Background="Transparent" BorderBrush="Transparent"
+                                 Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_TopP}">
+                    <ui:SettingsCard.Description>
+                        <TextBlock Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_TopP_Description}" />
+                    </ui:SettingsCard.Description>
+                    <ui:SettingsCard.HeaderIcon>
+                        <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Diversity_24_Regular}" />
+                    </ui:SettingsCard.HeaderIcon>
+                    <StackPanel Orientation="Horizontal" Width="242" Height="32" HorizontalAlignment="Left" IsEnabled="{Binding IsSamplingConfigurable}">
+                        <view:NumericSlider Width="180" IsMoveToPointEnabled="True" IsSnapToTickEnabled="True" Maximum="1.0" Minimum="0.05" TickFrequency="0.01" SmallChange="0.01" AutoToolTipPrecision="2" AutoToolTipPlacement="TopLeft" Value="{Binding TopP}"
+                                            AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_TopP}" />
+                        <TextBlock x:Name="TopPValue" Style="{StaticResource NumericValueStyle}"
+                                   Text="{Binding TopP, Mode=OneWay, StringFormat=F2, ConverterCulture={x:Static globalization:CultureInfo.CurrentCulture}}" />
+                    </StackPanel>
+                </ui:SettingsCard>
+                <Border x:Name="TopPLimits" Style="{StaticResource SamplingFooter}">
+                    <DockPanel>
+                        <ui:FontIcon Style="{StaticResource NoticeIcon}" />
+                        <TextBlock x:Name="TopPNotice" Style="{StaticResource NoticeText}"
+                                   Tag="{DynamicResource STranslate_Plugin_Tts_FishAudio_Model_Sampling}">
+                            <TextBlock.Text>
+                                <MultiBinding Converter="{StaticResource ModelNoticeConverter}" Mode="OneWay">
+                                    <Binding RelativeSource="{RelativeSource Self}" Path="Tag" />
+                                    <Binding Path="SelectedModel" />
+                                    <Binding ElementName="TopPCard" Path="Header" />
+                                </MultiBinding>
+                            </TextBlock.Text>
+                        </TextBlock>
+                    </DockPanel>
+                </Border>
+            </Grid>
+
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Border Style="{StaticResource NoticeCardSurface}" />
+                <ui:SettingsCard Initialized="SettingsCard_Initialized" x:Name="LatencyCard" Background="Transparent" BorderBrush="Transparent"
+                                 Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_Latency}">
+                    <ui:SettingsCard.Description>
+                        <TextBlock Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Latency_Description}" />
+                    </ui:SettingsCard.Description>
+                    <ui:SettingsCard.HeaderIcon>
+                        <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Timer_24_Regular}" />
+                    </ui:SettingsCard.HeaderIcon>
+                    <ComboBox MinWidth="120"
+                              ItemsSource="{Binding EffectiveLatencies, NotifyOnTargetUpdated=True}"
+                              SelectedItem="{Binding EffectiveLatency, Mode=TwoWay}"
+                              TargetUpdated="LatencyOptions_TargetUpdated">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock>
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Text" Value="{Binding}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding}" Value="normal">
+                                                    <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Latency_Normal}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding}" Value="balanced">
+                                                    <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Latency_Balanced}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding}" Value="low">
+                                                    <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Latency_Low}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </ui:SettingsCard>
+                <Border x:Name="LatencyLimits" Style="{StaticResource LatencyFooter}">
+                    <DockPanel>
+                        <ui:FontIcon Style="{StaticResource NoticeIcon}" />
+                        <TextBlock x:Name="LatencyNotice" Style="{StaticResource LatencyNoticeText}">
+                            <TextBlock.Text>
+                                <MultiBinding Converter="{StaticResource ModelNoticeConverter}" Mode="OneWay">
+                                    <Binding RelativeSource="{RelativeSource Self}" Path="Tag" />
+                                    <Binding Path="SelectedModel" />
+                                </MultiBinding>
+                            </TextBlock.Text>
+                        </TextBlock>
+                    </DockPanel>
+                </Border>
+            </Grid>
+
+            <ui:SettingsCard Initialized="SettingsCard_Initialized"
+                Description="{DynamicResource STranslate_Plugin_Tts_FishAudio_Normalize_Description}"
+                Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_Normalize}">
+                <ui:SettingsCard.HeaderIcon>
+                    <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.TextEditStyle_24_Regular}" />
+                </ui:SettingsCard.HeaderIcon>
+                <ui:ToggleSwitch IsOn="{Binding Normalize}" />
+            </ui:SettingsCard>
+
+            <ui:SettingsCard Initialized="SettingsCard_Initialized"
+                Description="{DynamicResource STranslate_Plugin_Tts_FishAudio_ConditionOnPreviousChunks_Description}"
+                Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_ConditionOnPreviousChunks}">
+                <ui:SettingsCard.HeaderIcon>
+                    <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.LinkMultiple_24_Regular}" />
+                </ui:SettingsCard.HeaderIcon>
+                <ui:ToggleSwitch IsOn="{Binding ConditionOnPreviousChunks}" />
+            </ui:SettingsCard>
+
+            <!-- ════════ 其他 ════════ -->
+
+            <TextBlock Margin="0,8,0,0" FontSize="14" FontWeight="SemiBold"
+                       Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Group_Misc}" />
+
+            <ui:SettingsCard Initialized="SettingsCard_Initialized" Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_Cache}">
+                <ui:SettingsCard.Description>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_CacheUsage}" />
+                        <TextBlock Margin="4,0,0,0" Text="{Binding CoverImageCacheSizeText}" />
+                    </StackPanel>
+                </ui:SettingsCard.Description>
+                <ui:SettingsCard.HeaderIcon>
+                    <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Image_24_Regular}" />
+                </ui:SettingsCard.HeaderIcon>
+                <Button Padding="10,4"
+                        Command="{Binding ClearCoverImageCacheCommand}"
+                        ToolTip="{DynamicResource STranslate_Plugin_Tts_FishAudio_ClearCache}">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Grid Width="14" Height="14" Margin="0,0,6,0"
+                              RenderTransformOrigin="0.5,0.5"
+                              Visibility="{Binding IsClearingCoverImageCache, Converter={StaticResource BtvConverter}}">
+                            <Grid.RenderTransform>
+                                <RotateTransform />
+                            </Grid.RenderTransform>
+                            <Grid.Style>
+                                <Style TargetType="Grid">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsClearingCoverImageCache}" Value="True">
+                                            <DataTrigger.EnterActions>
+                                                <BeginStoryboard Name="ClearCacheBusyStoryboard">
+                                                    <Storyboard>
+                                                        <DoubleAnimation
+                                                            Storyboard.TargetProperty="(UIElement.RenderTransform).(RotateTransform.Angle)"
+                                                            From="0" To="360" Duration="0:0:0.9"
+                                                            RepeatBehavior="Forever" />
+                                                    </Storyboard>
+                                                </BeginStoryboard>
+                                            </DataTrigger.EnterActions>
+                                            <DataTrigger.ExitActions>
+                                                <StopStoryboard BeginStoryboardName="ClearCacheBusyStoryboard" />
+                                            </DataTrigger.ExitActions>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Grid.Style>
+                            <Ellipse Fill="Transparent"
+                                     Stroke="{DynamicResource TextFillColorSecondaryBrush}"
+                                     StrokeDashArray="2 2"
+                                     StrokeDashCap="Round"
+                                     StrokeThickness="2" />
+                        </Grid>
+                        <TextBlock Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_ClearCache}" />
+                    </StackPanel>
+                </Button>
+            </ui:SettingsCard>
+
+            <ui:SettingsCard Initialized="SettingsCard_Initialized"
+                x:Name="SupportCard"
+                Description="{DynamicResource STranslate_Plugin_Tts_FishAudio_Support_Description}"
+                Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_Support}">
+                <ui:SettingsCard.HeaderIcon>
+                    <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.PersonSupport_20_Regular}" />
+                </ui:SettingsCard.HeaderIcon>
+                <TextBlock x:Name="ProjectRepositoryText" VerticalAlignment="Center"
+                           Foreground="{DynamicResource TextFillColorPrimaryBrush}">
+                    <InlineUIContainer BaselineAlignment="Center">
+                        <!-- GitHub Octicons mark-github-16; MIT notice: Assets/Licenses/Octicons.LICENSE.txt. -->
+                        <Path x:Name="ProjectRepositoryIcon" Width="16" Height="16" Margin="0,0,6,0" Stretch="Uniform"
+                              Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=TextBlock}}"
+                              Data="F1 M6.766 11.328c-2.063-.25-3.516-1.734-3.516-3.656 0-.781.281-1.625.75-2.188-.203-.515-.172-1.609.063-2.062.625-.078 1.468.25 1.968.703.594-.187 1.219-.281 1.985-.281.765 0 1.39.094 1.953.265.484-.437 1.344-.765 1.969-.687.218.422.25 1.515.046 2.047.5.593.766 1.39.766 2.203 0 1.922-1.453 3.375-3.547 3.64.531.344.89 1.094.89 1.954v1.625c0 .468.391.734.86.547C13.781 14.359 16 11.53 16 8.03 16 3.61 12.406 0 7.984 0 3.563 0 0 3.61 0 8.031a7.88 7.88 0 0 0 5.172 7.422c.422.156.828-.125.828-.547v-1.25c-.219.094-.5.156-.75.156-1.031 0-1.64-.562-2.078-1.609-.172-.422-.36-.672-.719-.719-.187-.015-.25-.093-.25-.187 0-.188.313-.328.625-.328.453 0 .844.281 1.25.86.313.452.64.655 1.031.655s.641-.14 1-.5c.266-.265.47-.5.657-.656" />
+                    </InlineUIContainer><Hyperlink x:Name="ProjectRepositoryLink" NavigateUri="https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio"
+                               RequestNavigate="ProjectRepositoryLink_RequestNavigate">GitHub</Hyperlink>
+                </TextBlock>
+            </ui:SettingsCard>
+        </ikw:SimpleStackPanel>
     </ikw:SimpleStackPanel>
 </UserControl>
