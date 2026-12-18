@@ -22,7 +22,9 @@ The model hint offers Change only for an applied voice. It recommends the availa
 
 ## Account
 
-The shared account section presents the balance, the API Key editor with a localized link to the provider's key page, and a separate validation card. The card runs a [credit check](tts-and-credit.md#credit-and-evidence). It shows a check-circle icon and explanation above the action and its results. The endpoint is fixed and has no settings card.
+The shared account section starts with a Balance card. Its native layout places the amount to the right of the title on wide cards and below it on narrow cards. Until a balance is available for the current key, the card shows a localized placeholder. The amount preserves the provider's precision, including trailing zeros. A returned zero is a known balance. The tooltip and accessibility help text identify the currency as USD.
+
+The API Key editor links to the provider's key page. The separate validation card tests the key with a [credit check](tts-and-credit.md#credit-and-evidence). Both localized results share one slot beside the button. Hidden results retain their measured size so validation and the four-second success timeout keep the button, card and following section in place. The [account layout suite](../../tests/STranslate.Plugin.Tts.FishAudio.Tests/Suites/Settings/AccountValidationLayoutSuite.cs) covers both themes and all locales. The endpoint is fixed and has no settings card.
 
 API Key input changes, including clearing the password field, update the ViewModel and settings storage immediately before focus leaves the control. The password binding explicitly uses `TwoWay` and `PropertyChanged` to avoid deferring persistence until focus changes. Editing the key does not itself call Fish Audio or clear displayed voices; the [browsing contract](voice-browsing-and-preview.md) retains existing results and selected/favorite metadata while retiring old credential operations.
 

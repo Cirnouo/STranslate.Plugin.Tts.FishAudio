@@ -35,6 +35,8 @@
 
 在 **API Key** 卡片中点击 **获取 API Key** 可打开官网。点击 **校验** 可重新验证密钥并刷新余额，不会合成语音。「验证成功」会显示 4 秒，余额会保留。
 
+**余额** 显示「尚未查询」时，插件还没有获取到当前密钥的余额。余额为零时也会显示金额，并保留服务返回的小数位。将鼠标悬停在金额上可查看单位「美元（USD）」。
+
 手动安装可从 [Releases](https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio/releases) 下载 `STranslate.Plugin.Tts.FishAudio.spkg`，再从 **设置 → 插件 → 安装** 导入。
 
 推荐使用稳定版 STranslate，已验证兼容基线为 v2.0.10。更新后检查保存的模型、格式和网络设置，版本变化见[更新日志](../../CHANGELOG.md)。

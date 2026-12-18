@@ -11,9 +11,9 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Group_Generation">생성 매개변수</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Group_Misc">기타</sys:String>
 
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_AccountInfo">계정 정보</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit">잔액:</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_NotLoaded">잔액을 조회하지 않음</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit">잔액</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_NotLoaded">아직 조회하지 않음</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Currency">미국 달러(USD)</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_GetApiKey">API Key 받기</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validate">확인</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Description">API Key가 유효한지 확인하고 유효하면 계정 잔액을 갱신합니다</sys:String>

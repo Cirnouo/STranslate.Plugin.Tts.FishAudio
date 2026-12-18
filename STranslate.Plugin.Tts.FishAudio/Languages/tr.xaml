@@ -11,9 +11,9 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Group_Generation">Üretim</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Group_Misc">Diğer</sys:String>
 
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_AccountInfo">Hesap bilgileri</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit">Bakiye:</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_NotLoaded">Bakiye sorgulanmadı</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit">Bakiye</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_NotLoaded">Henüz sorgulanmadı</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Currency">ABD doları (USD)</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_GetApiKey">API Key al</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validate">Doğrula</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Description">API anahtarını kontrol eder ve geçerliyse hesap bakiyesini günceller</sys:String>
