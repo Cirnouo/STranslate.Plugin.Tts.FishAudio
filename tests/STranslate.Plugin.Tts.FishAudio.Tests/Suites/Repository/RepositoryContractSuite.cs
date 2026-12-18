@@ -231,7 +231,7 @@ internal static class RepositoryContractSuite
         }
     }
 
-    internal static void PackageReferenceUsesSdk1015()
+    internal static void PackageReferenceUsesSdk1016()
     {
         var project = File.ReadAllText(FindRepoFile(Path.Combine(
             "STranslate.Plugin.Tts.FishAudio",
@@ -239,8 +239,8 @@ internal static class RepositoryContractSuite
 
         AssertEqual(
             true,
-            project.Contains("<PackageReference Include=\"STranslate.Plugin\" Version=\"1.0.15\" />", StringComparison.Ordinal),
-            "Plugin project should reference STranslate.Plugin SDK 1.0.15");
+            project.Contains("<PackageReference Include=\"STranslate.Plugin\" Version=\"1.0.16\" />", StringComparison.Ordinal),
+            "Plugin project should reference STranslate.Plugin SDK 1.0.16");
     }
 
     internal static void ReleaseOutputIsIsolatedFromDebugArtifacts()

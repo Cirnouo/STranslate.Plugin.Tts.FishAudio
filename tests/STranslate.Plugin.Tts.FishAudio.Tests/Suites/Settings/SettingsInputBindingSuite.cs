@@ -75,7 +75,7 @@ internal static class SettingsInputBindingSuite
             var lostFocusCount = 0;
             passwordBox.LostFocus += (_, _) => lostFocusCount++;
 
-            // SDK 1.0.15 already defaults to TwoWay, but its LostFocus update
+            // The password binding must commit each edit. A LostFocus update
             // trigger must not defer the plugin's immediate-save contract.
             foreach (var editedKey in new[] { DraftKey, "", AppliedKey })
             {
