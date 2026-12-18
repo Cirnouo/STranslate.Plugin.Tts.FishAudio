@@ -35,6 +35,8 @@
 
 在 **API Key** 卡片按 **取得 API Key** 可開啟官網。按 **驗證** 可重新驗證金鑰並更新餘額，不會合成語音。「驗證成功」會顯示 4 秒，餘額會保留。
 
+**餘額** 顯示「尚未查詢」時，外掛尚未取得目前金鑰的餘額。餘額為零時也會顯示金額，並保留服務傳回的小數位數。將滑鼠指標停在金額上可查看單位「美元（USD）」。
+
 手動安裝可從 [Releases](https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio/releases) 下載 `STranslate.Plugin.Tts.FishAudio.spkg`，再從 **設定 → 外掛 → 安裝** 匯入。
 
 建議使用穩定版 STranslate，已驗證相容基線為 v2.0.10。更新後檢查已存模型、格式與網路設定，變更見[更新紀錄](../../CHANGELOG.md)。
