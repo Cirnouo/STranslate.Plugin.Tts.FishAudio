@@ -20,6 +20,8 @@ internal static class AccountValidationLayoutSuite
                 await RunOnStaThreadAsync(() => CheckFeedbackAsync(dark, locale));
     }
 
+    private static string DisplayText(TextBlock block) => new TextRange(block.ContentStart, block.ContentEnd).Text;
+
     private static void CheckBalance(FrameworkElement view, SettingsViewModel vm)
     {
         var card = (SettingsCard)view.FindName("AccountInfoCard");
@@ -29,8 +31,8 @@ internal static class AccountValidationLayoutSuite
         var label = (string)view.FindResource("STranslate_Plugin_Tts_FishAudio_Credit");
         AssertEqual(view.FindResource("STranslate_Plugin_Tts_FishAudio_AccountInfo"), card.Header, "Localize the account title");
         AssertEqual(Visibility.Visible, placeholder.Visibility, "An unchecked balance has a placeholder");
-        AssertEqual(true, placeholder.Text.StartsWith(label, StringComparison.Ordinal), "Identify the missing balance");
-        AssertEqual(view.FindResource("STranslate_Plugin_Tts_FishAudio_Credit_NotLoaded"), placeholder.Text[label.Length..].Trim(),
+        var notLoaded = view.FindResource("STranslate_Plugin_Tts_FishAudio_Credit_NotLoaded");
+        AssertEqual($"{label}\u2002{notLoaded}", DisplayText(placeholder),
             "Show the localized placeholder without a currency symbol");
         AssertEqual(Visibility.Collapsed, amount.Visibility, "Do not imply zero before a balance arrives");
 
@@ -45,8 +47,7 @@ internal static class AccountValidationLayoutSuite
             var value = amount.TranslatePoint(new Point(), card);
             AssertEqual(Visibility.Collapsed, placeholder.Visibility, "A balance replaces the placeholder");
             AssertEqual(Visibility.Visible, amount.Visibility, "The amount is visible");
-            AssertEqual(true, amount.Text.StartsWith(label, StringComparison.Ordinal), "The localized balance label precedes the amount");
-            AssertEqual("$24.46082500", amount.Text[label.Length..].Trim(), "Prefix the unmodified amount with a dollar sign");
+            AssertEqual($"{label}\u2002$24.46082500", DisplayText(amount), "Separate the localized label from the full dollar amount");
             var caption = amount.Inlines.OfType<Run>().First();
             var currency = amount.Inlines.OfType<Run>().Single(run => run.Text.Trim() == "$");
             AssertEqual(true, caption.FontSize < currency.FontSize && currency.FontSize < amount.FontSize,
@@ -66,7 +67,7 @@ internal static class AccountValidationLayoutSuite
     }
 
     private static Rect Bounds(FrameworkElement element, FrameworkElement parent) =>
-        new(element.TranslatePoint(new Point(), parent), element.RenderSize);
+        element.TransformToAncestor(parent).TransformBounds(new Rect(element.RenderSize));
 
     private static void CheckPlacement(SettingsCard card, Button validate, Border result, string locale, double width)
     {
@@ -87,7 +88,7 @@ internal static class AccountValidationLayoutSuite
             AssertEqual(true, description.Right <= message.Left + 1 && message.Right < button.Left,
                 $"Place the result between the description and the button. {context}");
             AssertEqual(true, Math.Abs(button.Top + button.Height / 2 - icon.Top - icon.Height / 2) <= 1,
-                $"Align the button with the icon. {context}");
+                $"Align the button with the icon {icon}. {context}");
         }
         else
         {
@@ -144,6 +145,7 @@ internal static class AccountValidationLayoutSuite
         foreach (var (width, geometry) in baseline)
         {
             AssertEqual(geometry, Measure(width), $"{locale}/{width}: success must keep the card, button and next group in place");
+            AssertEqual(true, DisplayText(amount).EndsWith("$0", StringComparison.Ordinal), "Show the balance for the checked key");
             AssertEqual(true, ((FrameworkElement)card.HeaderIcon).ActualWidth > 0, "Show the check circle");
             AssertEqual(Visibility.Visible, feedback.Visibility, "Successful validation shows the result");
             AssertEqual(view.FindResource("STranslate_Plugin_Tts_FishAudio_Validation_Success"), success.Text, "Use the localized success text");
@@ -161,10 +163,10 @@ internal static class AccountValidationLayoutSuite
         foreach (var (width, geometry) in baseline)
             AssertEqual(geometry, Measure(width), $"{locale}/{width}: hiding success must not move the layout");
         AssertEqual(Visibility.Hidden, feedback.Visibility, "Success disappears after four seconds");
-        AssertEqual(true, amount.Text.EndsWith("$0", StringComparison.Ordinal), "Keep a real zero balance after hiding feedback");
+        AssertEqual(true, DisplayText(amount).EndsWith("$0", StringComparison.Ordinal), "Keep a real zero balance after hiding feedback");
         vm.UserCredit = "0.00";
         SettingsLayoutSuite.Layout(view, 320);
-        AssertEqual(true, amount.Text.EndsWith("$0.00", StringComparison.Ordinal), "Preserve the precision of zero balances");
+        AssertEqual(true, DisplayText(amount).EndsWith("$0.00", StringComparison.Ordinal), "Preserve the precision of zero balances");
         AssertEqual(Visibility.Visible, amount.Visibility, "Zero is a known balance");
         AssertEqual(Visibility.Collapsed, ((TextBlock)view.FindName("CreditPlaceholder")).Visibility, "Zero replaces the placeholder");
 

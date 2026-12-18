@@ -588,26 +588,30 @@
                     </ui:SettingsCard.HeaderIcon>
                     <Grid MinHeight="32">
                         <Grid.Resources>
+                            <Style x:Key="BalanceLineStyle" TargetType="TextBlock">
+                                <Setter Property="VerticalAlignment" Value="Center" />
+                                <Setter Property="HorizontalAlignment" Value="{Binding HorizontalAlignment, RelativeSource={RelativeSource AncestorType=ContentPresenter}}" />
+                                <Setter Property="TextWrapping" Value="Wrap" />
+                            </Style>
                             <Style x:Key="BalanceLabelStyle" TargetType="Run">
+                                <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit}" />
                                 <Setter Property="FontWeight" Value="Normal" />
                                 <Setter Property="FontSize" Value="{DynamicResource SettingsCardDescriptionFontSize}" />
                                 <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
                             </Style>
                         </Grid.Resources>
-                        <TextBlock x:Name="CreditValue" VerticalAlignment="Center" HorizontalAlignment="Left" TextWrapping="Wrap"
+                        <TextBlock x:Name="CreditValue" Style="{StaticResource BalanceLineStyle}"
                                    FontWeight="SemiBold"
                                    FontSize="{Binding ActualWidth, ElementName=AccountInfoCard, Converter={StaticResource BalanceFontSizeConverter}}"
                                    Typography.NumeralAlignment="Tabular"
                                    ToolTip="{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit_Currency}"
                                    AutomationProperties.HelpText="{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit_Currency}"
                                    Visibility="{Binding UserCredit, Converter={StaticResource StringToVisibilityConverter}, FallbackValue=Collapsed}">
-                            <Run Style="{StaticResource BalanceLabelStyle}" Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit}" />
-                            <Run FontSize="16" Text="$" /><Run Text="{Binding UserCredit, Mode=OneWay}" />
+                            <Run Style="{StaticResource BalanceLabelStyle}" /><Run FontSize="16" Text="&#x2002;$" /><Run Text="{Binding UserCredit, Mode=OneWay}" />
                         </TextBlock>
-                        <TextBlock x:Name="CreditPlaceholder" VerticalAlignment="Center" HorizontalAlignment="Left" TextWrapping="Wrap"
-                                   FontSize="14" Foreground="{DynamicResource TextFillColorSecondaryBrush}">
+                        <TextBlock x:Name="CreditPlaceholder" FontSize="14" Foreground="{DynamicResource TextFillColorSecondaryBrush}">
                             <TextBlock.Style>
-                                <Style TargetType="TextBlock">
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource BalanceLineStyle}">
                                     <Setter Property="Visibility" Value="Collapsed" />
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding UserCredit}" Value="">
@@ -616,8 +620,7 @@
                                     </Style.Triggers>
                                 </Style>
                             </TextBlock.Style>
-                            <Run Style="{StaticResource BalanceLabelStyle}" Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit}" />
-                            <Run Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit_NotLoaded}" />
+                            <Run Style="{StaticResource BalanceLabelStyle}" /><Run FontSize="16" Text="&#x2002;" /><Run Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit_NotLoaded}" />
                         </TextBlock>
                     </Grid>
                 </ui:SettingsCard>
