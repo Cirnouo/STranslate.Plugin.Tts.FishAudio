@@ -28,14 +28,8 @@
 
 <br clear="both" />
 
-> [!TIP]
-> `.edu` のメールアドレスで登録し、学生認証を済ませると、無料の学生向けクレジットを申請できます。 [申請する](https://fish.audio/students/)
-
 > [!IMPORTANT]
 > 新規設定の既定モデルは `s3-pro-free` です。無料提供は **2026 年 12 月末** までの予定で、フェアユース制限があります。最新の条件をご確認ください。 [料金と制限](https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits)
-
-> [!IMPORTANT]
-> S1 は **2026 年 12 月 31 日** に提供を終了します。以降は `s1` を指定すると S3 Pro が同じ料金で処理します。事前に `s3-pro` に切り替えてください。 [移行ガイド](https://docs.fish.audio/developer-guide/models-pricing/migrate-from-s1)
 
 ## インストール
 

@@ -28,14 +28,8 @@
 
 <br clear="both" />
 
-> [!TIP]
-> Register with a `.edu` address and verify your student status to apply for free student credits. [Apply](https://fish.audio/students/)
-
 > [!IMPORTANT]
 > New configurations use `s3-pro-free` by default. The offer is expected to run through **December 2026**, subject to fair-use limits. Check the official terms for updates. [Pricing and limits](https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits)
-
-> [!IMPORTANT]
-> S1 retires on **December 31, 2026**. After that, S3 Pro will handle `s1` requests at the same price. Switch to `s3-pro` before then. [Migration guide](https://docs.fish.audio/developer-guide/models-pricing/migrate-from-s1)
 
 ## Installation
 

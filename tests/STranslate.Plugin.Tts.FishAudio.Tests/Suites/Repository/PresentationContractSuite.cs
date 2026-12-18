@@ -140,7 +140,6 @@ internal static class PresentationContractSuite
         {
             var readme = File.ReadAllText(FindRepoFile(relativePath));
             AssertEqual(false, readme.Contains("s2-pro-free-promo.webp", StringComparison.Ordinal), $"{relativePath} should not reference the removed README promo image");
-            AssertEqual(true, readme.Contains("> [!TIP]", StringComparison.Ordinal), $"{relativePath} should use the student credit tip callout");
             AssertEqual(false, readme.Contains("[!NOTE]", StringComparison.Ordinal), $"{relativePath} should not include the obsolete random voice note");
         }
 

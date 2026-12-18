@@ -28,14 +28,8 @@
 
 <br clear="both" />
 
-> [!TIP]
-> `.edu` uzantılı e-posta adresinizle kaydolup öğrenci durumunuzu doğrulayarak ücretsiz öğrenci kredisi için başvurabilirsiniz. [Başvur](https://fish.audio/students/)
-
 > [!IMPORTANT]
 > Yeni yapılandırmalarda varsayılan model `s3-pro-free` olur. Ücretsiz erişimin **Aralık 2026 sonuna** kadar sürmesi bekleniyor. Adil kullanım sınırları geçerlidir. Güncel koşulları kontrol edin. [Fiyatlar ve sınırlar](https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits)
-
-> [!IMPORTANT]
-> S1 desteği **31 Aralık 2026** tarihinde sona erecek. Sonrasında `s1` isteklerini S3 Pro aynı fiyatla işleyecek. Bu tarihten önce `s3-pro` modeline geçin. [Geçiş kılavuzu](https://docs.fish.audio/developer-guide/models-pricing/migrate-from-s1)
 
 ## Kurulum
 

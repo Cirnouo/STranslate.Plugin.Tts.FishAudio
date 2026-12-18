@@ -31,14 +31,8 @@
 > [!WARNING]
 > 大陆网络无法访问 `fish.audio` 服务，请参阅用户指南中的[网络与代理说明](docs/user-guide/README.md#network-and-proxy)
 
-> [!TIP]
-> 使用 `.edu` 邮箱注册 Fish Audio 并完成学生认证，即可申请免费学生额度　[申请入口](https://fish.audio/students/)
-
 > [!IMPORTANT]
 > 默认模型 `s3-pro-free` 的免费活动预计至 **2026 年 12 月底**，适用公平使用限制，期限以官方为准　[官方价格与限额](https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits)
-
-> [!IMPORTANT]
-> S1 将于 **2026-12-31** 退役，之后指定 `s1` 的请求将由 S3 Pro 按相同价格处理，请提前切换至 `s3-pro`　[官方说明](https://docs.fish.audio/developer-guide/models-pricing/migrate-from-s1)
 
 ## 安装
 
