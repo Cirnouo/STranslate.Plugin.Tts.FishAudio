@@ -18,7 +18,6 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validate">Doğrula</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Description">API bağlantısını ve ayarları doğrulayın</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Success">Doğrulandı</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Latency">Gecikme</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Failed">Doğrulama başarısız. API Key ve bağlantıyı kontrol edin.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Error">Hata</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_ApiKey">API anahtarı</sys:String>

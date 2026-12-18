@@ -709,7 +709,7 @@
                 </Grid>
             </view:ApiKeySettingsCard>
 
-            <ui:SettingsCard x:Name="ValidationCard" Initialized="SettingsCard_Initialized" SizeChanged="ValidationCard_SizeChanged"
+            <ui:SettingsCard x:Name="ValidationCard" Initialized="SettingsCard_Initialized"
                              Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_Validate}">
                 <ui:SettingsCard.HeaderIcon>
                     <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.CheckmarkCircle_24_Regular}" />
@@ -726,20 +726,13 @@
                                     <TextBlock Margin="6,0,0,0" FontSize="14" Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Validate}" />
                                 </StackPanel>
                             </Button>
-                            <WrapPanel x:Name="ValidationFeedback" VerticalAlignment="Center"
-                                       Visibility="{Binding LatencyText, Converter={StaticResource StringToVisibilityConverter}, FallbackValue=Collapsed}">
-                                <Border x:Name="ValidationSuccess" Margin="0,6,8,0" Padding="6,4" MinHeight="32" CornerRadius="4"
-                                        Background="{DynamicResource ControlFillColorSecondaryBrush}">
-                                    <TextBlock VerticalAlignment="Center" FontSize="12" AutomationProperties.LiveSetting="Polite"
-                                               Foreground="{DynamicResource SystemFillColorSuccessBrush}"
-                                               Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Validation_Success}" />
-                                </Border>
-                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,6,0,0"
-                                            TextElement.FontSize="12">
-                                    <TextBlock Foreground="{Binding LatencyBrush}" Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Validation_Latency}" />
-                                    <TextBlock x:Name="ValidationLatency" Margin="4,0,0,0" Foreground="{Binding LatencyBrush}" Text="{Binding LatencyText}" />
-                                </StackPanel>
-                            </WrapPanel>
+                            <Border x:Name="ValidationSuccess" Margin="0,6,0,0" Padding="6,4" MinHeight="32" CornerRadius="4"
+                                    Background="{DynamicResource ControlFillColorSecondaryBrush}"
+                                    Visibility="{Binding ShowValidationSuccess, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}">
+                                <TextBlock VerticalAlignment="Center" FontSize="12" AutomationProperties.LiveSetting="Polite"
+                                           Foreground="{DynamicResource SystemFillColorSuccessBrush}"
+                                           Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Validation_Success}" />
+                            </Border>
                             <Border Margin="0,6,0,0" Padding="6,4" MinHeight="32" CornerRadius="4"
                                     Background="{DynamicResource ControlFillColorSecondaryBrush}"
                                     Visibility="{Binding HasValidationError, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}">

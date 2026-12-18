@@ -11,7 +11,6 @@ using System.ComponentModel;
 using System.IO;
 using System.Threading;
 using System.Windows;
-using System.Windows.Media;
 
 namespace STranslate.Plugin.Tts.FishAudio.ViewModel;
 
@@ -67,10 +66,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     public partial bool HasValidationError { get; private set; }
 
     [ObservableProperty]
-    public partial string LatencyText { get; set; }
-
-    [ObservableProperty]
-    public partial SolidColorBrush? LatencyBrush { get; set; }
+    public partial bool ShowValidationSuccess { get; private set; }
 
     // ── 声音选择 ──
 
@@ -370,11 +366,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
             value => IsApiKeyInputLocked = value,
             value => IsLoadingCredit = value,
             value => UserCredit = value,
-            (text, brush) =>
-            {
-                LatencyText = text;
-                LatencyBrush = brush;
-            },
+            value => ShowValidationSuccess = value,
             RunOnUiThread,
             () => _isDisposed,
             value => IsApiKeyVerified = value,
@@ -451,7 +443,6 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         ConditionOnPreviousChunks = settings.ConditionOnPreviousChunks;
 
         UserCredit = "";
-        LatencyText = "";
         SearchQuery = "";
         SearchResults = [];
         SearchPage = 1;

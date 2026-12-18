@@ -419,7 +419,7 @@ internal static class RunnerContractSuite
         {
             "preview.ownership/display-preview-refreshes-cached-voice-and-plays-latest-url",
             "voice.language/run-all",
-            "settings.credit/manual-credit-refresh-success-shows-balance-and-latency",
+            "settings.credit/manual-credit-refresh-shows-balance-and-success",
             "numeric.top-p/raw-settings-cannot-send-zero-through-http-or-native-payloads",
             "cards.layout/header"
         };
@@ -428,7 +428,7 @@ internal static class RunnerContractSuite
         Require(preview.Ids.Contains("voice.language/run-all"), "A preview coordinator change retains its direct language-publication consumer.");
         Require(!preview.Ids.Contains("cards.layout/header"), "Preview ownership does not expand into unrelated layout.");
         var provider = RegressionImpact.Select(registry, ["STranslate.Plugin.Tts.FishAudio/FishAudio/FishAudioApi.cs"]);
-        Require(provider.Ids.Contains("settings.credit/manual-credit-refresh-success-shows-balance-and-latency"), "Provider changes include direct GetCredit workflow compatibility.");
+        Require(provider.Ids.Contains("settings.credit/manual-credit-refresh-shows-balance-and-success"), "Provider changes include direct GetCredit workflow compatibility.");
         Require(provider.Ids.Contains("numeric.top-p/raw-settings-cannot-send-zero-through-http-or-native-payloads"), "Provider changes include direct PostTts numeric compatibility.");
     }
 

@@ -18,7 +18,6 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validate">驗證</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Description">測試 API 連線與設定是否正確</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Success">驗證成功</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Latency">延遲</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Failed">驗證失敗，請檢查 API Key 和網路連線。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Error">驗證失敗</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_ApiKey">API Key</sys:String>

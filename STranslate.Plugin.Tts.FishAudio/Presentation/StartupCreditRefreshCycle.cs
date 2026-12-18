@@ -52,8 +52,7 @@ internal sealed class StartupCreditRefreshCycle
 
         try
         {
-            var (result, _) = await FishAudioApi.GetCreditAsync(context, apiKey, cancellationToken);
-            return result;
+            return await FishAudioApi.GetCreditAsync(context, apiKey, cancellationToken);
         }
         catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
         {

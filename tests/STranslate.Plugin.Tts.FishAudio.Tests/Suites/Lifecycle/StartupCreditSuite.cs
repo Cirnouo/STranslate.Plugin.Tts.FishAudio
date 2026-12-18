@@ -94,7 +94,7 @@ internal static class StartupCreditSuite
 
         AssertEqual("23.45", viewModel.UserCredit, "A completed startup credit result should be visible when settings first opens");
         AssertEqual(true, viewModel.IsApiKeyVerified, "Verification must match the accepted startup result");
-        AssertEqual("", viewModel.LatencyText, "Startup credit refresh should not display latency");
+        AssertEqual(false, viewModel.ShowValidationSuccess, "Startup credit refresh should not display validation feedback");
         AssertEqual(false, viewModel.IsLoadingCredit, "A completed startup credit result should not leave the refresh state busy");
     }
 
@@ -136,7 +136,7 @@ internal static class StartupCreditSuite
         AssertEqual(true, viewModel.IsApiKeyVerified, "Verification must match the accepted startup result");
         AssertEqual(false, viewModel.IsApiKeyInputLocked, "Startup credit completion should release the API Key lock");
         AssertEqual(true, viewModel.RefreshCreditCommand.CanExecute(null), "Startup credit completion should re-enable manual refresh");
-        AssertEqual("", viewModel.LatencyText, "Startup credit completion should not display latency");
+        AssertEqual(false, viewModel.ShowValidationSuccess, "Startup credit completion should not display validation feedback");
     }
 
     internal static async Task FailedStartupCreditRefreshKeepsPlaceholderWithoutSnackbarAsync()
@@ -159,7 +159,7 @@ internal static class StartupCreditSuite
 
         AssertEqual("", viewModel.UserCredit, "Failed startup credit refresh should keep the not-loaded placeholder state");
         AssertEqual(false, viewModel.IsApiKeyVerified, "Verification must match the accepted startup result");
-        AssertEqual("", viewModel.LatencyText, "Failed startup credit refresh should not display latency");
+        AssertEqual(false, viewModel.ShowValidationSuccess, "Failed startup credit refresh should not display validation feedback");
         AssertEqual(null, snackbar.LastError, "Failed startup credit refresh should not show a snackbar");
         AssertEqual(true, logger.Contains(LogLevel.Error, "Startup credit refresh failed"), "Failed startup credit refresh should be logged");
         AssertEqual(false, logger.Contains(AppliedKey), "Startup credit failure logs should not contain the API Key");

@@ -28,7 +28,7 @@ STranslate로 돌아가 **Fish Audio TTS**를 선택하고 짧은 문장을 읽�
 
 ### 선택 사항: 잔액, 수동 설치와 업데이트
 
-**API Key 받기** 를 누르면 공식 사이트가 열립니다. **확인** 을 누르면 음성 합성 없이 잔액을 조회합니다. 확인 성공과 지연 시간이 4초 동안 함께 나타나며 잔액은 계속 표시됩니다.
+**API Key 받기** 를 누르면 공식 사이트가 열립니다. **확인** 을 누르면 음성 합성 없이 잔액을 조회합니다. 확인 성공 메시지는 4초 동안 표시되며 잔액은 계속 표시됩니다.
 
 수동 설치는 [Releases](https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio/releases)에서 `STranslate.Plugin.Tts.FishAudio.spkg`를 받아 **설정 → 플러그인 → 설치**에서 가져옵니다.
 

@@ -28,7 +28,7 @@ Return to STranslate and read a short sentence with **Fish Audio TTS** selected.
 
 ### Optional: credits, manual installation and updates
 
-Use **Get API Key** to open the official site. **Validate** checks the balance without synthesizing speech. Success and latency appear together for four seconds. The balance stays visible.
+Use **Get API Key** to open the official site. **Validate** checks the balance without synthesizing speech. The success message appears for four seconds. The balance stays visible.
 
 For manual installation, download `STranslate.Plugin.Tts.FishAudio.spkg` from [Releases](https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio/releases), then import it through **Settings → Plugins → Install**.
 

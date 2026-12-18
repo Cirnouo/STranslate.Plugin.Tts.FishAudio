@@ -30,7 +30,7 @@
 
 ### 選用：餘額、手動安裝與更新
 
-在 **API Key** 卡片按 **取得 API Key** 可開啟官網。按下方的 **驗證** 查詢餘額，不會合成語音。驗證成功和延遲會同時顯示 4 秒，餘額會保留。
+在 **API Key** 卡片按 **取得 API Key** 可開啟官網。按下方的 **驗證** 查詢餘額，不會合成語音。「驗證成功」會顯示 4 秒，餘額會保留。
 
 手動安裝可從 [Releases](https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio/releases) 下載 `STranslate.Plugin.Tts.FishAudio.spkg`，再從 **設定 → 外掛 → 安裝** 匯入。
 

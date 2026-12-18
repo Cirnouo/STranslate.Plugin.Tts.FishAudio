@@ -62,8 +62,8 @@ internal static class FishAudioApi
         return await context.HttpService.PostAsBytesAsync($"{ApiBase}/v1/tts", body, option, ct);
     }
 
-    public static async Task<(WalletCreditResponse Result, long ElapsedMs)> GetCreditAsync(
-        IPluginContext context, string apiKey, CancellationToken ct, TimeProvider? clock = null)
+    public static async Task<WalletCreditResponse> GetCreditAsync(
+        IPluginContext context, string apiKey, CancellationToken ct)
     {
         var option = new Options
         {
@@ -74,14 +74,11 @@ internal static class FishAudioApi
             },
         };
 
-        clock ??= TimeProvider.System;
-        var started = clock.GetTimestamp();
         var json = await context.HttpService.GetAsync($"{ApiBase}/wallet/self/api-credit", option, ct);
-        var elapsed = clock.GetElapsedTime(started);
         var result = JsonSerializer.Deserialize<WalletCreditResponse>(json);
         if (string.IsNullOrWhiteSpace(result?.Credit))
             throw new JsonException("Missing account balance.");
-        return (result, (long)elapsed.TotalMilliseconds);
+        return result;
     }
 
     public static async Task<ModelListResponse?> SearchModelsAsync(

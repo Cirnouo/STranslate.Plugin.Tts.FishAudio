@@ -19,6 +19,7 @@ internal static class RegressionCaseAliases
 
     private static readonly IReadOnlyDictionary<string, string> Renamed = new Dictionary<string, string>(StringComparer.Ordinal)
     {
+        ["settings.credit/manual-credit-refresh-success-shows-balance-and-latency"] = "settings.credit/manual-credit-refresh-shows-balance-and-success",
         ["repository.presentation/settings-view-removes-api-key-validation-ui-and-uses-latency-bars"] = "repository.presentation/account-validation-card",
         ["repository.contract/package-reference-uses-sdk1015"] = "repository.contract/plugin-sdk-version",
     };

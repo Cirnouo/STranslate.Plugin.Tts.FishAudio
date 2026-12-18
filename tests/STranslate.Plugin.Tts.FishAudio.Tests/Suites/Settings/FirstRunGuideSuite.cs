@@ -99,7 +99,7 @@ internal static class FirstRunGuideSuite
             balance.SetResult(validKey ? "{\"credit\":\"1\"}" : "null");
             await plugin.PendingStartupTask.WaitAsync(RegressionExecution.Timeout);
             await WaitUntilAsync(() => vm.GuideStep == expected && !vm.IsLoadingCredit, "resume the verified service");
-            AssertEqual("", vm.LatencyText, "Startup cannot replay a validation hint");
+            AssertEqual(false, vm.ShowValidationSuccess, "Startup cannot replay a validation hint");
             AssertEqual(GuideProgress.Reading, copy.Guide, "Recovery does not overwrite saved progress");
             if (!validKey)
             {

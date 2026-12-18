@@ -28,7 +28,7 @@ STranslate に戻り、**Fish Audio TTS** を選んで短文を読み上げま�
 
 ### 必要に応じて：残高・手動インストール・更新
 
-**API Key を取得** で公式サイトが開きます。**確認** を押すと、音声を合成せずに残高を取得できます。確認成功と応答時間は 4 秒間表示され、残高はそのまま残ります。
+**API Key を取得** で公式サイトが開きます。**確認** を押すと、音声を合成せずに残高を取得できます。確認成功のメッセージは 4 秒間表示され、残高はそのまま残ります。
 
 手動の場合は [Releases](https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio/releases) から `STranslate.Plugin.Tts.FishAudio.spkg` を取得し、**設定 → プラグイン → インストール** で読み込みます。
 

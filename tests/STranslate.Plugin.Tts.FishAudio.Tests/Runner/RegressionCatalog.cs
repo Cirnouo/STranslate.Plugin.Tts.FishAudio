@@ -158,7 +158,7 @@ internal static class RegressionCatalog
         Add("settings.credit/validation-feedback", "core", () => CreditRefreshSuite.ValidationFeedbackTracksCurrentRequestAsync());
         Add("settings.credit/credential-replacement", "core", () => CreditRefreshSuite.ChangedCredentialRejectsLateValidationAsync());
         Add("settings.credit/manual-credit-refresh-uses-preflight-and-locks-api-key-input", "core", () => CreditRefreshSuite.ManualCreditRefreshUsesPreflightAndLocksApiKeyInputAsync());
-        Add("settings.credit/manual-credit-refresh-success-shows-balance-and-latency", "core", () => CreditRefreshSuite.ManualCreditRefreshSuccessShowsBalanceAndLatencyAsync());
+        Add("settings.credit/manual-credit-refresh-shows-balance-and-success", "core", () => CreditRefreshSuite.ManualCreditRefreshSuccessShowsBalanceAndSuccessAsync());
         Add("settings.credit/manual-credit-refresh-timeout-shows-localized-error-and-logs", "core", () => CreditRefreshSuite.ManualCreditRefreshTimeoutShowsLocalizedErrorAndLogsAsync());
         Add("settings.credit/silent-credit-refresh-preflight-and-timeout-only-log", "core", () => CreditRefreshSuite.SilentCreditRefreshPreflightAndTimeoutOnlyLogAsync());
         Add("voice.favorites/by-id-lookup-rejects-whitespace-without-request-or-selection-change", "core", () => FavoriteVoicesSuite.ByIdLookupRejectsWhitespaceWithoutRequestOrSelectionChangeAsync());

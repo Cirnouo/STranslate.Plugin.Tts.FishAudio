@@ -1,31 +1,16 @@
 using STranslate.Plugin.Tts.FishAudio.Configuration;
 using STranslate.Plugin.Tts.FishAudio.FishAudio;
 using STranslate.Plugin.Tts.FishAudio.Model;
-using System.Windows.Media;
 using Microsoft.Extensions.Logging;
 
 namespace STranslate.Plugin.Tts.FishAudio.Presentation;
 
 internal sealed class CreditRefreshCoordinator : IDisposable
 {
-    private const long LatencyGoodMs = 300;
-    private const long LatencyFairMs = 800;
-
-    private static readonly SolidColorBrush BrushGood = FrozenBrush(0x4C, 0xAF, 0x50);
-    private static readonly SolidColorBrush BrushFair = FrozenBrush(0xFF, 0x98, 0x00);
-    private static readonly SolidColorBrush BrushPoor = FrozenBrush(0xF4, 0x43, 0x36);
-
-    private static SolidColorBrush FrozenBrush(byte r, byte g, byte b)
-    {
-        var brush = new SolidColorBrush(Color.FromRgb(r, g, b));
-        brush.Freeze();
-        return brush;
-    }
-
     private readonly IPluginContext _context;
     private readonly Settings _settings;
     private readonly Action<string> _setUserCredit;
-    private readonly Action<string, SolidColorBrush?> _setLatency;
+    private readonly Action<bool> _setSuccess;
     private readonly Action<Action> _runOnUiThread;
     private readonly Func<bool> _isDisposed;
     private readonly object _operationStateGate = new();
@@ -47,7 +32,7 @@ internal sealed class CreditRefreshCoordinator : IDisposable
         Action<bool> setApiKeyInputLocked,
         Action<bool> setCreditLoading,
         Action<string> setUserCredit,
-        Action<string, SolidColorBrush?> setLatency,
+        Action<bool> setSuccess,
         Action<Action> runOnUiThread,
         Func<bool> isDisposed,
         Action<bool> setVerified,
@@ -57,7 +42,7 @@ internal sealed class CreditRefreshCoordinator : IDisposable
         _context = context;
         _settings = settings;
         _setUserCredit = setUserCredit;
-        _setLatency = setLatency;
+        _setSuccess = setSuccess;
         _runOnUiThread = runOnUiThread;
         _isDisposed = isDisposed;
         _setVerified = setVerified;
@@ -167,14 +152,14 @@ internal sealed class CreditRefreshCoordinator : IDisposable
             }
 
             var sequence = Interlocked.Increment(ref _requestSequence);
-            var (result, ms) = await FishAudioApi.GetCreditAsync(_context, apiKey, token, _clock);
+            var result = await FishAudioApi.GetCreditAsync(_context, apiKey, token);
             _runOnUiThread(() =>
             {
                 if (!IsCurrent()) return;
                 PublishBalance(sequence, result.Credit);
                 if (!manual || !IsCurrent()) return;
                 _setVerified(true);
-                if (IsCurrent()) ShowFeedback(ms);
+                if (IsCurrent()) ShowFeedback();
             });
         }
         catch (Exception ex)
@@ -225,22 +210,15 @@ internal sealed class CreditRefreshCoordinator : IDisposable
         Interlocked.Increment(ref _feedbackVersion);
         Interlocked.Exchange(ref _hideTimer, null)?.Dispose();
         _setFailure(false);
-        _setLatency("", null);
+        _setSuccess(false);
     }
 
-    private void ShowFeedback(long ms)
+    private void ShowFeedback()
     {
         var version = Volatile.Read(ref _feedbackVersion);
-        var brush = ms switch
-        {
-            <= LatencyGoodMs => BrushGood,
-            <= LatencyFairMs => BrushFair,
-            _ => BrushPoor,
-        };
-        _setLatency($"{ms} ms", brush);
+        _setSuccess(true);
 
-        // Both pieces of feedback bind to the same transient value. A tick
-        // already posted to the dispatcher cannot clear a newer result.
+        // A tick already posted to the dispatcher cannot clear a newer result.
         lock (_operationStateGate)
         {
             if (_isDisposed() || version != _feedbackVersion) return;
