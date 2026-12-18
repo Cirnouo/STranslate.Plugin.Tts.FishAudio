@@ -112,6 +112,23 @@ internal static class FirstRunLayoutSuite
             Layout();
             AssertEqual(Visibility.Collapsed, Part("GuideHeader").Visibility, "Completion closes the guide");
             AssertEqual(Visibility.Visible, Part("FullSettings").Visibility, "Completion opens the formal editor");
+            if (width == 320 && !dark)
+            {
+                vm.AudioFormat = "mp3";
+                Layout();
+                var bitrate = (ComboBox)Part("Mp3BitrateSelector");
+                bitrate.BringIntoView();
+                Layout();
+                bitrate.IsDropDownOpen = true;
+                try
+                {
+                    Layout();
+                    var item = (ComboBoxItem)bitrate.ItemContainerGenerator.ContainerFromIndex(0);
+                    AssertNotNull(item, "The previously hidden bitrate selector has a generated dropdown");
+                    ControlCursorSuite.AssertHand(item, "Late dropdowns retain the scoped action cursor after setup");
+                }
+                finally { bitrate.IsDropDownOpen = false; }
+            }
         }
         finally { source.RootVisual = null; }
     }

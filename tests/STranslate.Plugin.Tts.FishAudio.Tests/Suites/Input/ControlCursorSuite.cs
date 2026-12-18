@@ -447,7 +447,7 @@ internal static class ControlCursorSuite
         else ((ContentElement)target).RaiseEvent(args);
         return args.Cursor;
     }
-    private static void AssertHand(UIElement element, string message)
+    internal static void AssertHand(UIElement element, string message)
     {
         var hit = Hit(element); var cursor = Query(hit);
         if (cursor != Cursors.Hand)

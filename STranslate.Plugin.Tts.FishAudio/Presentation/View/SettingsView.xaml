@@ -1453,7 +1453,7 @@
         </ui:SettingsCard>
 
         <ikw:SimpleStackPanel x:Name="FullSettings" Spacing="12"
-                              Visibility="{Binding IsFullEditor, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}">
+                              Visibility="{Binding IsFullEditor, Converter={StaticResource BtvConverter}, FallbackValue=Visible}">
             <!-- ════════ 音频输出 ════════ -->
 
             <TextBlock Margin="0,8,0,0" FontSize="14" FontWeight="SemiBold"
@@ -1494,7 +1494,7 @@
                 <ui:SettingsCard.HeaderIcon>
                     <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.MusicNote2_24_Regular}" />
                 </ui:SettingsCard.HeaderIcon>
-                <ComboBox MinWidth="100" ItemsSource="{Binding Mp3Bitrates}" SelectedItem="{Binding Mp3Bitrate}" />
+                <ComboBox x:Name="Mp3BitrateSelector" MinWidth="100" ItemsSource="{Binding Mp3Bitrates}" SelectedItem="{Binding Mp3Bitrate}" />
             </ui:SettingsCard>
 
             <!-- ════════ 韵律 ════════ -->

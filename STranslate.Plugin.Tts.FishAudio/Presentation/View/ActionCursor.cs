@@ -94,6 +94,9 @@ public static class ActionCursor
         private void HookDescendants(DependencyObject root)
         {
             if (root is ComboBox combo) Hook(combo);
+            // A card hidden during setup can realize its template only after
+            // the scope has loaded. Its fixed content is already available.
+            if (root is SettingsCard { Content: ComboBox selector }) Hook(selector);
             for (var index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
                 HookDescendants(VisualTreeHelper.GetChild(root, index));
         }
