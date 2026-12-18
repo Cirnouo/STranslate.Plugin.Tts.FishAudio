@@ -19,6 +19,43 @@ internal static class AccountValidationLayoutSuite
                 await RunOnStaThreadAsync(() => CheckFeedbackAsync(dark, locale));
     }
 
+    private static void CheckBalance(FrameworkElement view, SettingsViewModel vm)
+    {
+        var card = (SettingsCard)view.FindName("AccountInfoCard");
+        var amount = (TextBlock)view.FindName("CreditValue");
+        var placeholder = (TextBlock)view.FindName("CreditPlaceholder");
+        SettingsLayoutSuite.Layout(view);
+        AssertEqual(view.FindResource("STranslate_Plugin_Tts_FishAudio_Credit"), card.Header, "Use the balance as the card title");
+        AssertEqual(Visibility.Visible, placeholder.Visibility, "An unchecked balance has a placeholder");
+        AssertEqual(view.FindResource("STranslate_Plugin_Tts_FishAudio_Credit_NotLoaded"), placeholder.Text, "Localize the placeholder");
+        AssertEqual(Visibility.Collapsed, amount.Visibility, "Do not imply zero before a balance arrives");
+
+        vm.UserCredit = "24.46082500";
+        foreach (var width in new[] { 600d, 320d, 475d, 476d })
+        {
+            SettingsLayoutSuite.Layout(view, width);
+            card.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));
+            SettingsLayoutSuite.Layout(view, width);
+            var header = AvatarPreviewSuite.Visuals(card).OfType<TextBlock>().First(block => block.Text == card.Header?.ToString());
+            var title = header.TranslatePoint(new Point(), card);
+            var value = amount.TranslatePoint(new Point(), card);
+            AssertEqual(Visibility.Collapsed, placeholder.Visibility, "A balance replaces the placeholder");
+            AssertEqual(Visibility.Visible, amount.Visibility, "The amount is visible");
+            AssertEqual("24.46082500", amount.Text, "Show the full number including trailing zeros without a currency suffix");
+            AssertEqual(view.FindResource("STranslate_Plugin_Tts_FishAudio_Credit_Currency"), amount.ToolTip, "Localize the currency on hover");
+            AssertEqual(true, amount.FontSize > header.FontSize && amount.FontSize > placeholder.FontSize, "Emphasize the amount");
+            AssertEqual(width >= 476 ? 21d : 23d, amount.FontSize, $"Use the larger amount on the wrapped row at {width} DIP");
+            AssertEqual(true, value.X >= 0 && value.X + amount.ActualWidth <= card.ActualWidth + 1, $"Balance fits at {width} DIP");
+            if (width >= 476)
+                AssertEqual(true, value.X > card.ActualWidth / 2 && value.Y < title.Y + header.ActualHeight,
+                    $"Balance shares the title row on the right at {width} DIP");
+            else
+                AssertEqual(true, value.Y >= title.Y + header.ActualHeight && Math.Abs(value.X - title.X) <= 1,
+                    $"Balance sits below the title at {width} DIP");
+        }
+        vm.UserCredit = "";
+    }
+
     private static async Task CheckFeedbackAsync(bool dark, string locale)
     {
         using var network = OverrideNetworkAvailability(true);
@@ -36,6 +73,7 @@ internal static class AccountValidationLayoutSuite
         {
             Source = new Uri(FindRepoFile($"STranslate.Plugin.Tts.FishAudio/Languages/{locale}.xaml"), UriKind.Absolute),
         });
+        CheckBalance(view, vm);
         var card = (SettingsCard)view.FindName("ValidationCard");
         var validate = (Button)view.FindName("ValidateButton");
         var feedback = (Border)view.FindName("ValidationSuccess");
@@ -75,6 +113,9 @@ internal static class AccountValidationLayoutSuite
         clock.Advance(TimeSpan.FromSeconds(4));
         SettingsLayoutSuite.Layout(view, 320);
         AssertEqual(Visibility.Collapsed, feedback.Visibility, "Success disappears after four seconds");
-        AssertEqual("0", vm.UserCredit, "Keep the balance after hiding feedback");
+        var amount = (TextBlock)view.FindName("CreditValue");
+        AssertEqual("0", amount.Text, "Keep the balance after hiding feedback");
+        AssertEqual(Visibility.Visible, amount.Visibility, "Zero is a known balance");
+        AssertEqual(Visibility.Collapsed, ((TextBlock)view.FindName("CreditPlaceholder")).Visibility, "Zero replaces the placeholder");
     }
 }

@@ -11,9 +11,9 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Group_Generation">Generation</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Group_Misc">Misc</sys:String>
 
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_AccountInfo">Account Info</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit">Credit:</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_NotLoaded">Balance not loaded</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit">Balance</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_NotLoaded">Not checked yet</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Currency">US dollars (USD)</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_GetApiKey">Get API Key</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validate">Validate</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Description">Checks your API Key and updates your balance if the key is valid</sys:String>

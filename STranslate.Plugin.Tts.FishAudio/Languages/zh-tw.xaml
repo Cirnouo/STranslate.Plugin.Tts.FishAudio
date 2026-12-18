@@ -11,9 +11,9 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Group_Generation">生成參數</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Group_Misc">其他</sys:String>
 
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_AccountInfo">帳戶資訊</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit">餘額:</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_NotLoaded">尚未查詢餘額</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit">餘額</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_NotLoaded">尚未查詢</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Currency">美元（USD）</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_GetApiKey">取得 API Key</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validate">驗證</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Description">測試 API Key 是否有效，成功後更新帳戶餘額</sys:String>

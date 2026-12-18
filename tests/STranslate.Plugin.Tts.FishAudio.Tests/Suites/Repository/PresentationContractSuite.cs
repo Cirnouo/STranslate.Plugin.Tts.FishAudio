@@ -49,7 +49,8 @@ internal static class PresentationContractSuite
             "The not-loaded credit state should use a persistent DynamicResource");
         AssertEqual(true, xaml.Contains("Binding=\"{Binding UserCredit}\" Value=\"\"", StringComparison.Ordinal), "The not-loaded placeholder should be driven by empty UserCredit state");
         AssertEqual(true, xaml.Contains("Text=\"{Binding UserCredit}\"", StringComparison.Ordinal), "Loaded credit should keep displaying the balance binding");
-        AssertEqual(true, xaml.Contains("Text=\" $\"", StringComparison.Ordinal), "Loaded credit should keep displaying the dollar symbol");
+        AssertEqual(true, xaml.Contains("ToolTip=\"{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit_Currency}\"", StringComparison.Ordinal),
+            "The currency belongs to the localized tooltip");
 
         foreach (var locale in UiLocales.All)
         {
