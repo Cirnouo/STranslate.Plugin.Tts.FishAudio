@@ -161,6 +161,26 @@ public static class SettingsStore
 
                 Copy(updatedSettings, storageSettings);
                 SaveCore(context, updatedSettings);
+                if (updatedSettings.Guide != settings.Guide)
+                {
+                    // Some hosts catch write errors. Load also replaces the object
+                    // that subsequent SaveSettingStorage calls will serialize.
+                    var persisted = context.LoadSettingStorage<Settings>();
+                    if (persisted is not null)
+                        writeLease.Rebind(persisted);
+
+                    if (persisted is null || persisted.IsReadOnly ||
+                        persisted.Guide != updatedSettings.Guide ||
+                        persisted.ApiKey != updatedSettings.ApiKey ||
+                        persisted.VoiceId != updatedSettings.VoiceId ||
+                        persisted.SelectedModel != updatedSettings.SelectedModel ||
+                        settings.ActiveWriteLease != writeLease.Value)
+                    {
+                        Copy(storageSnapshot, storageSettings);
+                        return false;
+                    }
+                    storageSettings = persisted;
+                }
                 storageSettings.NeedsCanonicalSave = updatedSettings.NeedsCanonicalSave;
                 Copy(updatedSettings, settings, publishCredentialChange: true);
                 lock (storageSettings)
@@ -270,6 +290,7 @@ public static class SettingsStore
     private static void CopyCore(Settings source, Settings target)
     {
         target.SchemaVersion = source.SchemaVersion;
+        target.Guide = source.Guide;
         target.ApiKey = source.ApiKey;
         target.CredentialIdentity = source.CredentialIdentity;
         target.VoiceId = source.VoiceId;
@@ -304,7 +325,25 @@ public static class SettingsStore
     }
 }
 
-internal readonly record struct SettingsWriteLease(long Value, Settings? StorageSettings)
+internal readonly record struct SettingsWriteLease
 {
-    public bool IsValid => Value != 0 && StorageSettings is not null;
+    // All copies of a generation's lease must follow the host's current object.
+    // Only SettingsStore accesses the binding, under its persistence gate.
+    private sealed class StorageBinding(Settings settings)
+    {
+        internal Settings Current { get; set; } = settings;
+    }
+
+    private readonly StorageBinding? _storage;
+
+    internal SettingsWriteLease(long value, Settings settings)
+    {
+        Value = value;
+        _storage = new(settings);
+    }
+
+    internal long Value { get; }
+    internal Settings? StorageSettings => _storage?.Current;
+    internal void Rebind(Settings settings) => _storage!.Current = settings;
+    public bool IsValid => Value != 0 && _storage is not null;
 }

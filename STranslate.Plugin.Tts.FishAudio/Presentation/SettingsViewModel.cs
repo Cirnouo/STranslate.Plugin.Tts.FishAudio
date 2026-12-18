@@ -11,7 +11,6 @@ using System.ComponentModel;
 using System.IO;
 using System.Threading;
 using System.Windows;
-using System.Windows.Media;
 
 namespace STranslate.Plugin.Tts.FishAudio.ViewModel;
 
@@ -67,10 +66,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     public partial bool HasValidationError { get; private set; }
 
     [ObservableProperty]
-    public partial string LatencyText { get; set; }
-
-    [ObservableProperty]
-    public partial SolidColorBrush? LatencyBrush { get; set; }
+    public partial bool ShowValidationSuccess { get; private set; }
 
     // ── 声音选择 ──
 
@@ -355,7 +351,8 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         FavoriteVoiceStore? favoriteVoiceStore = null,
         Action<string>? copyVoiceIdToClipboard = null,
         TimeProvider? discoveryTimeProvider = null,
-        TimeProvider? creditTimeProvider = null)
+        TimeProvider? creditTimeProvider = null,
+        Func<SettingsViewModel, string, CancellationToken, Task>? playGuideAudio = null)
     {
         _context = context;
         _settings = settings;
@@ -369,14 +366,11 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
             value => IsApiKeyInputLocked = value,
             value => IsLoadingCredit = value,
             value => UserCredit = value,
-            (text, brush) =>
-            {
-                LatencyText = text;
-                LatencyBrush = brush;
-            },
+            value => ShowValidationSuccess = value,
             RunOnUiThread,
             () => _isDisposed,
             value => IsApiKeyVerified = value,
+            RestoreVerifiedGuide,
             value => HasValidationError = value,
             creditTimeProvider);
         _previewPlayback = new PreviewPlaybackController(
@@ -450,7 +444,6 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         ConditionOnPreviousChunks = settings.ConditionOnPreviousChunks;
 
         UserCredit = "";
-        LatencyText = "";
         SearchQuery = "";
         SearchResults = [];
         SearchPage = 1;
@@ -464,6 +457,8 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
 
         PropertyChanged += OnPropertyChanged;
         SubscribeToVoiceMetadataUpdates();
+        _playGuideAudio = playGuideAudio;
+        InitializeGuide();
         if (startupCreditRefreshCycle is not null)
             AttachStartupCreditRefresh(startupCreditRefreshCycle);
     }
@@ -638,12 +633,15 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
 
     // ── 试听系统 ──
 
-    [RelayCommand(AllowConcurrentExecutions = true)]
-    private Task ToggleDisplayPreviewAsync() => _previewRefreshCoordinator.ToggleDisplayPreviewAsync();
+    private bool CanPreviewVoice => !_isDisposed && !IsGuidePlaying;
 
-    [RelayCommand(AllowConcurrentExecutions = true)]
-    private Task ToggleSearchItemPreviewAsync(VoiceSearchItem? item) =>
-        _previewRefreshCoordinator.ToggleSearchItemPreviewAsync(item);
+    [RelayCommand(AllowConcurrentExecutions = true, CanExecute = nameof(CanPreviewVoice))]
+    private Task ToggleDisplayPreviewAsync() => CanPreviewVoice
+        ? _previewRefreshCoordinator.ToggleDisplayPreviewAsync() : Task.CompletedTask;
+
+    [RelayCommand(AllowConcurrentExecutions = true, CanExecute = nameof(CanPreviewVoice))]
+    private Task ToggleSearchItemPreviewAsync(VoiceSearchItem? item) => CanPreviewVoice
+        ? _previewRefreshCoordinator.ToggleSearchItemPreviewAsync(item) : Task.CompletedTask;
 
     private void ApplyPreviewPlaybackState(string? voiceId, double progress)
     {
@@ -836,6 +834,9 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
 
     private void OnPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (e.PropertyName is nameof(IsApiKeyVerified) or nameof(VoiceId) or nameof(SelectedModel))
+            RefreshGuide(e.PropertyName);
+
         Action<Settings> updateSettings;
         switch (e.PropertyName)
         {
@@ -1010,6 +1011,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     {
         lock (_favoritesPersistenceGate)
             _isDisposed = true;
+        StopGuideAudio();
         CancelFavoritePageLoad();
         _voiceMetadataCache.MetadataUpdated -= _metadataUpdatedHandler;
         _favoriteStore.Dispose();

@@ -13,6 +13,12 @@ public static class SettingsNormalizer
     {
         var changed = NormalizeSelectedModel(settings);
 
+        if (!Enum.IsDefined(settings.Guide) || settings.IsReadOnly && settings.Guide is not GuideProgress.Completed)
+        {
+            settings.Guide = GuideProgress.Completed;
+            changed = true;
+        }
+
         if (!AudioFormats.Contains(settings.AudioFormat, StringComparer.Ordinal))
         {
             settings.AudioFormat = Settings.DefaultAudioFormat;

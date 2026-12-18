@@ -18,7 +18,6 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validate">Doğrula</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Description">API bağlantısını ve ayarları doğrulayın</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Success">Doğrulandı</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Latency">Gecikme</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Failed">Doğrulama başarısız. API Key ve bağlantıyı kontrol edin.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Error">Hata</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_ApiKey">API anahtarı</sys:String>
@@ -142,4 +141,31 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_CreationTime">Önce en yeniler</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Close">Kapat</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Voice_CreatedAt">Oluşturulma tarihi</sys:String>
+    <!-- First setup -->
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Title">İlk kurulum</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Step1">Adım 1 / 3</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Step2">Adım 2 / 3</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Step3">Adım 3 / 3</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Skip">Atla</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Back">Geri</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Next">İleri</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Finish">Tamamla</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountHint">Kaydolup bir API Key alın. Anahtarı yapıştırın ve Doğrula düğmesine basın.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Site">Fish Audio sitesi</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceApply">Devam etmek için bir ses uygulayın.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceListen">Dinlemek için avatara basın.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceLike">Beğenilere ekleyin.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_ReadingHint">Kurulumu tamamlayın veya bir metin dinleyerek ayarları deneyin.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Change">Değiştir</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Play">Oynat</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Stop">Durdur</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Sample">Sabah rüzgârı ağaçların arasından geçiyor. Günaydın!</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Text">Okunacak metni girin</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Cost">Bu modelle oynatma ücrete tabi olabilir.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Recommend">İlk deneme için ücretsiz s3-pro-free modelini öneririz.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_SkipTitle">Kurulumu atlamak istiyor musunuz?</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_SkipMessage">Girdiğiniz ayarlar korunur. Bir sonraki açılışta tüm ayarları görürsünüz.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Stay">Devam et</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Confirm">Atla</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_SaveFailed">Kurulum ilerlemesi kaydedilemedi. Tekrar deneyin.</sys:String>
 </ResourceDictionary>

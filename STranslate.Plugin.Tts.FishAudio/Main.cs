@@ -36,7 +36,8 @@ public class Main : ITtsPlugin
         _initializationCoordinator = new PluginInitializationCoordinator(
             viewModelFactory ?? ((context, settings, lease, creditCycle) => new SettingsViewModel(
                 context, settings, null, null, startupCreditRefreshCycle: creditCycle,
-                settingsWriteLease: lease, voiceMetadataCache: _voiceMetadataCache)),
+                settingsWriteLease: lease, voiceMetadataCache: _voiceMetadataCache,
+                playGuideAudio: (owner, text, token) => PlayAudioCoreAsync(text, token, owner))),
             startupSettingsRevisionPublished,
             initializationGenerationDeclared,
             initializationPublished,
@@ -70,9 +71,15 @@ public class Main : ITtsPlugin
         _initializationCoordinator.Dispose();
     }
 
-    public async Task PlayAudioAsync(string text, CancellationToken cancellationToken = default)
+    public Task PlayAudioAsync(string text, CancellationToken cancellationToken = default) =>
+        PlayAudioCoreAsync(text, cancellationToken, null);
+
+    private async Task PlayAudioCoreAsync(string text, CancellationToken cancellationToken, SettingsViewModel? guideOwner)
     {
-        var operation = _initializationCoordinator.CaptureOperationSnapshot();
+        var operation = guideOwner is null
+            ? _initializationCoordinator.CaptureOperationSnapshot()
+            : _initializationCoordinator.TryCaptureOperationSnapshot(guideOwner);
+        if (operation is null) return;
 
         if (string.IsNullOrWhiteSpace(text))
         {
@@ -106,7 +113,9 @@ public class Main : ITtsPlugin
         ActivePlayback? previous;
         lock (_playbackGate)
         {
+            if (_disposed && guideOwner is not null) return;
             ObjectDisposedException.ThrowIf(_disposed, this);
+            if (guideOwner is not null) cancellation.Token.ThrowIfCancellationRequested();
             previous = _activePlayback;
             _activePlayback = active;
         }

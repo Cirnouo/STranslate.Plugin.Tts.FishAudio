@@ -18,7 +18,6 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validate">確認</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Description">API 接続と設定を確認します</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Success">確認成功</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Latency">応答時間</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Failed">確認できませんでした。API Key と接続を確認してください。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Error">確認失敗</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_ApiKey">API Key</sys:String>
@@ -142,4 +141,31 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_CreationTime">新着順</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Close">閉じる</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Voice_CreatedAt">作成日時</sys:String>
+    <!-- First setup -->
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Title">初期設定</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Step1">ステップ 1 / 3</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Step2">ステップ 2 / 3</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Step3">ステップ 3 / 3</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Skip">スキップ</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Back">戻る</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Next">次へ</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Finish">設定を完了</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountHint">登録して API Key を取得し、貼り付けて「確認」を押します。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Site">Fish Audio 公式サイト</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceApply">ボイスを適用して次へ。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceListen">画像を押して試聴。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceLike">いいねに追加。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_ReadingHint">このまま設定を完了するか、文章を再生して音声を確認できます。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Change">変更</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Play">再生</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Stop">停止</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Sample">朝の風が木々を抜けます。今日も挨拶から始めましょう。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Text">読み上げるテキストを入力</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Cost">このモデルでの再生には料金がかかる場合があります。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Recommend">初めての方には無料モデル s3-pro-free がおすすめです。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_SkipTitle">初期設定をスキップしますか？</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_SkipMessage">入力済みの設定は保持され、次回から通常の設定画面が開きます。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Stay">設定を続ける</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Confirm">スキップする</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_SaveFailed">進行状況を保存できません。もう一度お試しください。</sys:String>
 </ResourceDictionary>

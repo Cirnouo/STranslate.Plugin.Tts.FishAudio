@@ -477,12 +477,14 @@ internal static class SettingsLayoutSuite
         {
             using var network = OverrideNetworkAvailability(false);
             using var plugin = new Main();
-            var settings = new Settings { SelectedModel = "s2.1-pro-free", Latency = "low", Temperature = 0.55, TopP = 0.61 };
+            var settings = new Settings { Guide = GuideProgress.Completed, SelectedModel = "s2.1-pro-free", Latency = "low", Temperature = 0.55, TopP = 0.61 };
             var snackbar = new TestSnackbar();
             var context = CreateContext(settings: settings, snackbar: snackbar);
             var storage = (ContextProxy)(object)context;
             plugin.Init(context);
-            var view = CreateThemedView(plugin.GetOrCreateSettingsViewModel());
+            var editor = plugin.GetOrCreateSettingsViewModel();
+            AssertEqual(true, editor.IsFullEditor, "Model layout requires the visible formal settings page");
+            var view = CreateThemedView(editor);
             Layout(view);
 
             var selector = BoundComboBox(view, nameof(SettingsViewModel.SelectedAvailableModel));
@@ -574,11 +576,13 @@ internal static class SettingsLayoutSuite
     {
         using var network = OverrideNetworkAvailability(false);
         using var plugin = new Main();
-        var settings = new Settings { SelectedModel = "s3-pro", Latency = savedLatency };
+        var settings = new Settings { Guide = GuideProgress.Completed, SelectedModel = "s3-pro", Latency = savedLatency };
         var context = CreateContext(settings: settings);
         var storage = (ContextProxy)(object)context;
         plugin.Init(context);
-        var view = CreateThemedView(plugin.GetOrCreateSettingsViewModel());
+        var editor = plugin.GetOrCreateSettingsViewModel();
+        AssertEqual(true, editor.IsFullEditor, "Model layout requires the visible formal settings page");
+        var view = CreateThemedView(editor);
         using var source = new HwndSource(new HwndSourceParameters("Offline latency selection fixture")
         {
             Width = 480,
@@ -709,8 +713,10 @@ internal static class SettingsLayoutSuite
         var freeOffer = (TextBlock)view.FindName("FreeModelNotice");
         var fields = new[] { "Temperature", "TopP", "Latency" };
         var cards = fields.Select(field => (SettingsCard)view.FindName(field + "Card")).ToArray();
-        AssertEqual(true, cards.All(card => ((Grid)card.Parent).Parent == modelCard.Parent),
-            "The selector is a standalone card alongside the three settings with footers");
+        var advanced = (FrameworkElement)view.FindName("FullSettings");
+        AssertEqual(Visibility.Visible, advanced.Visibility, "The full editor shows the advanced settings");
+        AssertEqual(true, advanced.Parent == modelCard.Parent && cards.All(card => ((Grid)card.Parent).Parent == advanced),
+            "The standalone model selector sits alongside the group containing all three cards with footers");
         AssertEqual(view.FindResource("SettingsCardDescriptionFontSize"), freeOffer.FontSize,
             "The free offer uses the native card description size");
 

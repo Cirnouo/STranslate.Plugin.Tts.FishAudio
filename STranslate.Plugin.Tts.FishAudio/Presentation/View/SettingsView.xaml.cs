@@ -1,3 +1,5 @@
+using System.ComponentModel;
+using System.Windows.Threading;
 using System.Diagnostics;
 using System.Windows.Documents;
 using System.Windows.Navigation;
@@ -20,23 +22,76 @@ public partial class SettingsView : UserControl
     {
         InitializeComponent();
         PreviewMouseDown += OnPreviewMouseDown;
+        DataContextChanged += (_, e) =>
+        {
+            if (e.OldValue is ViewModel.SettingsViewModel old)
+            {
+                PropertyChangedEventManager.RemoveHandler(old, GuideStateChanged, string.Empty);
+                old.LeaveGuidePage();
+            }
+            if (e.NewValue is ViewModel.SettingsViewModel current)
+                PropertyChangedEventManager.AddHandler(current, GuideStateChanged, string.Empty);
+            ResetSample();
+        };
+        Unloaded += (_, _) =>
+        {
+            if (DataContext is ViewModel.SettingsViewModel { IsGuiding: true } vm)
+            {
+                vm.LeaveGuidePage();
+                ResetSample();
+            }
+        };
+        PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Escape && DataContext is ViewModel.SettingsViewModel { IsConfirmingSkip: true } vm)
+            {
+                vm.CancelSkipCommand.Execute(null);
+                e.Handled = true;
+            }
+        };
+    }
+
+    private void ResetSample() =>
+        GuideSample.SetResourceReference(TextBox.TextProperty, "STranslate_Plugin_Tts_FishAudio_Guide_Sample");
+
+    private void GuideNavigation_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        var narrow = e.NewSize.Width < 520;
+        Grid.SetColumnSpan(GuideHeading, narrow ? 2 : 1);
+        Grid.SetRow(GuideActions, narrow ? 1 : 0);
+        Grid.SetColumn(GuideActions, narrow ? 0 : 1);
+        Grid.SetColumnSpan(GuideActions, narrow ? 2 : 1);
+        GuideActions.Margin = new Thickness(0, narrow ? 8 : 0, 0, 0);
+    }
+
+    private void GuideStateChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (sender is not ViewModel.SettingsViewModel vm) return;
+        var changedStep = e.PropertyName == nameof(vm.GuideStep);
+        var applied = e.PropertyName == nameof(vm.VoiceId) && vm.IsVoiceStep && vm.VoiceId.Length > 0;
+        var confirming = e.PropertyName == nameof(vm.IsConfirmingSkip);
+        if (!changedStep && !applied && !confirming) return;
+
+        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
+        {
+            if (!IsLoaded || !ReferenceEquals(DataContext, vm)) return;
+            if (vm.IsFullEditor)
+            {
+                ResetSample();
+                AccountSection.BringIntoView();
+                return;
+            }
+            if (confirming)
+            {
+                if (vm.IsConfirmingSkip) ContinueGuide.Focus();
+                else SkipGuide.Focus();
+            }
+            GuideHeader.BringIntoView();
+        }));
     }
 
     private void SettingsCard_Initialized(object sender, EventArgs e) =>
         SettingsCardPointerTracking.UseLocalTracking((SettingsCard)sender);
-
-    private void ValidationCard_SizeChanged(object sender, SizeChangedEventArgs e)
-    {
-        if (!e.WidthChanged) return;
-
-        // Stable hosts reserve more header space than the SDK theme. Leave
-        // room for the full timeout range before wrapping a feedback group.
-        var compact = e.NewSize.Width <= 360;
-        ValidateButton.MinWidth = compact ? 60 : 74;
-        var padding = compact ? 5 : 8;
-        ValidateButton.Padding = ValidationSuccess.Padding = new Thickness(padding, 4, padding, 4);
-        ValidateButton.Margin = ValidationSuccess.Margin = new Thickness(0, 6, compact ? 6 : 12, 0);
-    }
 
     private void OnPreviewMouseDown(object sender, MouseButtonEventArgs e)
     {

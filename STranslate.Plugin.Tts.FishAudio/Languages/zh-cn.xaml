@@ -20,7 +20,6 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validate">校验</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Description">测试 API 连接和配置是否正确</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Success">验证成功</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Latency">延迟</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Failed">校验失败，请检查 API Key 和网络连接。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Error">验证失败</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_ApiKey">API Key</sys:String>
@@ -153,4 +152,31 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_CreationTime">最新优先</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Close">关闭</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Voice_CreatedAt">创建时间</sys:String>
+    <!-- First setup -->
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Title">首次设置</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Step1">第 1 步，共 3 步</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Step2">第 2 步，共 3 步</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Step3">第 3 步，共 3 步</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Skip">跳过引导</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Back">上一步</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Next">下一步</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Finish">完成设置</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountHint">注册并获取 API Key。粘贴密钥后，点击「校验」。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Site">Fish Audio 官网</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceApply">应用声音即可继续。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceListen">点头像试听，</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceLike">加入喜欢。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_ReadingHint">可以直接完成设置，也可以先播放一段文字，听听效果。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Change">更换</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Play">播放</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Stop">停止</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Sample">清晨的风穿过树梢，今天也从一句问候开始吧。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Text">输入要朗读的文字</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Cost">使用当前模型播放可能产生费用。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Recommend">首次使用推荐免费模型 s3-pro-free。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_SkipTitle">跳过引导？</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_SkipMessage">已填写的设置会保留。下次打开时将直接进入配置页。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Stay">继续设置</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Confirm">确认跳过</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_SaveFailed">无法保存引导进度，请重试。</sys:String>
 </ResourceDictionary>

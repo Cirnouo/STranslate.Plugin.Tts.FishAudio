@@ -33,7 +33,9 @@ internal static class PresentationContractSuite
         var validation = xaml.IndexOf("x:Name=\"ValidationCard\"", StringComparison.Ordinal);
         AssertEqual(true, account >= 0 && account < key && key < validation, "Account, key and validation must appear in order");
         AssertEqual(false, xaml.Contains("https://api.fish.audio", StringComparison.Ordinal), "Omit the fixed endpoint card");
-        AssertEqual(false, xaml.Contains("LatencyBars", StringComparison.Ordinal), "Latency is displayed as text");
+        AssertEqual(false, xaml.Contains("LatencyBars", StringComparison.Ordinal), "No latency bars in account feedback");
+        AssertEqual(false, xaml.Contains("Validation_Latency", StringComparison.Ordinal) ||
+            xaml.Contains("LatencyText", StringComparison.Ordinal), "The validation card omits response times");
     }
 
     internal static void SettingsViewShowsPersistentCreditPlaceholder()

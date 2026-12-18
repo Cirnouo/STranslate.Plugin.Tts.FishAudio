@@ -16,14 +16,19 @@ In STranslate on Windows, open **Settings → Plugins → Marketplace**, search 
 
 Search, ID lookup and public-sample previews work without a Key, but still need a connection. Speech synthesis and credit queries require a valid Fish Audio API Key.
 
-1. Create a key on the [official API Key page](https://fish.audio/app/api-keys) and paste it into **API Key** in the plugin. It saves automatically. Keep it private and do not add whitespace or newlines.
-2. In **Search**, find a voice, preview it, then click **Apply**. You can also leave the voice unset for a random voice.
-3. Choose a synthesis model and check the [cost](#playback-and-cost).
-4. Return to STranslate and read a short sentence with **Fish Audio TTS** selected.
+Each new service has its own setup guide. Services created before the upgrade open the full settings page.
+
+1. Create a key on the [official API Key page](https://fish.audio/app/api-keys) and paste it into **API Key** in the plugin. It saves automatically. Keep it private and do not add whitespace or newlines. Select **Validate**. After it succeeds, select **Next**.
+2. Apply a voice. Listening to a sample from its avatar and liking the voice are optional.
+3. Check the [cost](#playback-and-cost) and select a model. We recommend `s3-pro-free` if available. Select **Finish** without playing anything, or use **Play** to synthesize the sample. Charges may apply.
+
+You can go back at any time. Closing the guide preserves your settings and step. If the service cannot verify the key on restart, validate it again. Confirm **Skip setup** to keep your edits and open the full settings page. Copied services inherit progress and save changes independently. In the full editor you can clear the voice to use a random one.
+
+Return to STranslate and read a short sentence with **Fish Audio TTS** selected.
 
 ### Optional: credits, manual installation and updates
 
-Use **Get API Key** to open the official site. **Validate** checks the balance without synthesizing speech. Success and latency appear together for four seconds. The balance stays visible.
+Use **Get API Key** to open the official site. **Validate** checks the balance without synthesizing speech. The success message appears for four seconds. The balance stays visible.
 
 For manual installation, download `STranslate.Plugin.Tts.FishAudio.spkg` from [Releases](https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio/releases), then import it through **Settings → Plugins → Install**.
 

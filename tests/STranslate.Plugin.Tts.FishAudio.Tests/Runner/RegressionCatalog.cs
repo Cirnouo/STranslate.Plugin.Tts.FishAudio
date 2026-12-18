@@ -71,6 +71,13 @@ internal static class RegressionCatalog
         AddSync("repository.build/test-selection-arguments-reach-runner", "core", () => BuildCommandSuite.TestSelectionArgumentsReachRunner());
         AddSync("repository.build/test-selection-without-test-is-rejected", "core", () => BuildCommandSuite.TestSelectionWithoutTestIsRejected());
         AddSync("repository.build/failed-selected-tests-keep-exit-code", "core", () => BuildCommandSuite.FailedSelectedTestsKeepExitCode());
+        Add("settings.guide/step-conditions", "core", () => FirstRunGuideSuite.StepConditionsAsync());
+        Add("settings.guide/resume", "core", () => FirstRunGuideSuite.RestoreAfterRestartAsync());
+        Add("settings.guide/skip-and-save-failure", "core", () => FirstRunGuideSuite.SkipAndSaveFailureAsync());
+        Add("settings.guide/silent-save-failure", "core", () => FirstRunGuideSuite.SilentSaveFailureAsync());
+        Add("settings.guide/pending-preview", "core", () => FirstRunGuideSuite.PendingPreviewAsync());
+        Add("settings.guide/playback-ownership", "core", () => FirstRunGuideSuite.PlaybackOwnershipAsync());
+        AddSync("settings.storage/service-guide-lifecycle", "core", () => GuideStorageSuite.RoundTripAndMigrate());
         AddSync("settings.storage/new-settings-serialize-current-schema-first", "core", () => SettingsStorageSuite.NewSettingsSerializeCurrentSchemaFirst());
         AddSync("settings.storage/version100-settings-migrate", "core", () => SettingsStorageSuite.Version100SettingsMigrate());
         AddSync("settings.storage/version101-settings-migrate", "core", () => SettingsStorageSuite.Version101SettingsMigrate());
@@ -153,7 +160,7 @@ internal static class RegressionCatalog
         Add("settings.credit/validation-feedback", "core", () => CreditRefreshSuite.ValidationFeedbackTracksCurrentRequestAsync());
         Add("settings.credit/credential-replacement", "core", () => CreditRefreshSuite.ChangedCredentialRejectsLateValidationAsync());
         Add("settings.credit/manual-credit-refresh-uses-preflight-and-locks-api-key-input", "core", () => CreditRefreshSuite.ManualCreditRefreshUsesPreflightAndLocksApiKeyInputAsync());
-        Add("settings.credit/manual-credit-refresh-success-shows-balance-and-latency", "core", () => CreditRefreshSuite.ManualCreditRefreshSuccessShowsBalanceAndLatencyAsync());
+        Add("settings.credit/manual-credit-refresh-shows-balance-and-success", "core", () => CreditRefreshSuite.ManualCreditRefreshSuccessShowsBalanceAndSuccessAsync());
         Add("settings.credit/manual-credit-refresh-timeout-shows-localized-error-and-logs", "core", () => CreditRefreshSuite.ManualCreditRefreshTimeoutShowsLocalizedErrorAndLogsAsync());
         Add("settings.credit/silent-credit-refresh-preflight-and-timeout-only-log", "core", () => CreditRefreshSuite.SilentCreditRefreshPreflightAndTimeoutOnlyLogAsync());
         Add("voice.favorites/by-id-lookup-rejects-whitespace-without-request-or-selection-change", "core", () => FavoriteVoicesSuite.ByIdLookupRejectsWhitespaceWithoutRequestOrSelectionChangeAsync());
@@ -293,6 +300,7 @@ internal static class RegressionCatalog
         AddSync("numeric.top-p/old-zero-canonically-rewrites-once-and-saved-floor-round-trips", "core", () => TopPCompatibilitySuite.OldZeroCanonicallyRewritesOnceAndSavedFloorRoundTrips());
         AddSync("numeric.top-p/future-and-duplicate-schemas-keep-their-read-only-protection", "core", () => TopPCompatibilitySuite.FutureAndDuplicateSchemasKeepTheirReadOnlyProtection());
         Add("numeric.top-p/raw-settings-cannot-send-zero-through-http-or-native-payloads", "core", () => TopPCompatibilitySuite.RawSettingsCannotSendZeroThroughHttpOrNativePayloadsAsync());
+        Add("settings.guide/native-navigation", "native-settings", () => FirstRunLayoutSuite.RunAsync());
         Add("settings.validation/feedback-layout", "native-settings", () => AccountValidationLayoutSuite.RunAsync());
         Add("settings.api-key-card/run-all", "native-settings", () => ApiKeySettingsCardSuite.RunAllAsync());
         Add("settings.layout/compiled-view-audio-network-and-fold-interactions", "native-settings", () => SettingsLayoutSuite.CompiledViewAudioNetworkAndFoldInteractionsAsync());

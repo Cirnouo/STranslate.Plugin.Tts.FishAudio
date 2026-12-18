@@ -30,7 +30,7 @@ See the [glossary](../glossary.md), [current behavior specs](../specs/README.md)
 | DD-003 | [API Key persistence — confirm-button-only](history/DD-003.md) | History |
 | DD-004 | [Voice search and voice-by-ID use dummy API Key when user key is invalid](history/DD-004.md) | Superseded by DD-062 |
 | DD-005 | [Auto-save on property change](current/DD-005.md) | Current |
-| DD-006 | [Latency text is shown temporarily after manual refresh](current/DD-006.md) | Current |
+| DD-006 | [Manual validation briefly confirms success](current/DD-006.md) | Current |
 | DD-007 | [Config migration for renamed fields](history/DD-007.md) | History |
 | DD-008 | [Preview state keyed by voice ID, not by UI card](current/DD-008.md) | Current |
 | DD-009 | [`condition_on_previous_chunks` and `mp3_bitrate` as user-configurable settings](current/DD-009.md) | Current |

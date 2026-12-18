@@ -274,11 +274,16 @@ internal sealed class PluginInitializationCoordinator : IDisposable
         }
     }
 
-    internal OperationSnapshot CaptureOperationSnapshot()
+    internal OperationSnapshot CaptureOperationSnapshot() => TryCaptureOperationSnapshot(null)!;
+
+    internal OperationSnapshot? TryCaptureOperationSnapshot(SettingsViewModel? guideOwner)
     {
         OperationSnapshot snapshot;
         lock (_stateGate)
         {
+            if (guideOwner is not null && !ReferenceEquals(guideOwner, _initializationState?.ViewModel))
+                return null;
+
             var state = GetRequiredInitializationState();
             snapshot = new OperationSnapshot(
                 state.Context,
