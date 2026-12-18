@@ -33,7 +33,7 @@ Each service saves your settings and progress automatically. Close settings part
 
 Use **Get API Key** to open the official site. Select **Validate** to check the key again and refresh your balance without synthesizing speech. The success message appears for four seconds. The balance stays visible.
 
-The **Balance** card shows “Not checked yet” until the plugin retrieves a balance for the current key. Even a zero balance keeps the decimal places returned by Fish Audio. Hover over the amount to see the currency in US dollars (USD).
+Under **Account Info**, **Balance** shows “Not checked yet” until the plugin retrieves the balance for the current key. The amount starts with `$` for US dollars (USD) and keeps the decimal places returned by Fish Audio, even for zero. The **Validate** button sits on the right in wide panels and below the description in narrow panels.
 
 For manual installation, download `STranslate.Plugin.Tts.FishAudio.spkg` from [Releases](https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio/releases), then import it through **Settings → Plugins → Install**.
 

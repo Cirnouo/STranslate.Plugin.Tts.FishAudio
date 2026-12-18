@@ -11,6 +11,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Group_Generation">生成パラメータ</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Group_Misc">その他</sys:String>
 
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_AccountInfo">アカウント情報</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit">残高</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_NotLoaded">未取得</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Currency">米ドル（USD）</sys:String>

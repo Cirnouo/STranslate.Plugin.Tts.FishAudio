@@ -11,6 +11,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Group_Generation">Генерация</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Group_Misc">Прочее</sys:String>
 
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_AccountInfo">Данные аккаунта</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit">Баланс</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_NotLoaded">Ещё не запрошен</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Currency">Доллары США (USD)</sys:String>

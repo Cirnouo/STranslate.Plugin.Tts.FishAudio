@@ -13,6 +13,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Group_Misc">其他</sys:String>
 
     <!-- 账户 -->
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_AccountInfo">账户信息</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit">余额</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_NotLoaded">尚未查询</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Currency">美元（USD）</sys:String>
