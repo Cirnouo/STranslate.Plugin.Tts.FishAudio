@@ -46,7 +46,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_RandomVoice">Случайный голос</sys:String>
 
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Engine">Модель синтеза</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Engine_Description">Бесплатный доступ к s3-pro-free ожидается до конца декабря 2026 года.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Engine_Description">Бесплатный доступ к s3-pro-free завершится 31 декабря 2026 года.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Retired">Модель, сохранённая в текущих настройках, недоступна.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Pricing">Официальные цены и лимиты</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Sampling">Для модели {0} сервер автоматически регулирует параметр «{1}». Ваше значение сохраняется.</sys:String>

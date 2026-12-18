@@ -32,7 +32,7 @@
 > 大陆网络无法访问 `fish.audio` 服务，请参阅用户指南中的[网络与代理说明](docs/user-guide/README.md#network-and-proxy)
 
 > [!IMPORTANT]
-> 默认模型 `s3-pro-free` 的免费活动预计至 **2026 年 12 月底**，适用公平使用限制，期限以官方为准　[官方价格与限额](https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits)
+> 默认模型 `s3-pro-free` 的免费活动截止日期为 **2026 年 12 月 31 日**，适用公平使用限制，期限以官方为准　[官方价格与限额](https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits)
 
 ## 安装
 

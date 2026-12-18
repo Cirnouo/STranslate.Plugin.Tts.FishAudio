@@ -29,7 +29,7 @@
 <br clear="both" />
 
 > [!IMPORTANT]
-> 新規設定の既定モデルは `s3-pro-free` です。無料提供は **2026 年 12 月末** までの予定で、フェアユース制限があります。最新の条件をご確認ください。 [料金と制限](https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits)
+> 新規設定の既定モデルは `s3-pro-free` です。無料提供は **2026 年 12 月 31 日** に終了します。フェアユース制限があります。最新の条件をご確認ください。 [料金と制限](https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits)
 
 ## インストール
 
