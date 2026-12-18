@@ -25,6 +25,19 @@ public partial class SettingsView : UserControl
     private void SettingsCard_Initialized(object sender, EventArgs e) =>
         SettingsCardPointerTracking.UseLocalTracking((SettingsCard)sender);
 
+    private void ValidationCard_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (!e.WidthChanged) return;
+
+        // Stable hosts reserve more header space than the SDK theme. Leave
+        // room for the full timeout range before wrapping a feedback group.
+        var compact = e.NewSize.Width <= 360;
+        ValidateButton.MinWidth = compact ? 60 : 74;
+        var padding = compact ? 5 : 8;
+        ValidateButton.Padding = ValidationSuccess.Padding = new Thickness(padding, 4, padding, 4);
+        ValidateButton.Margin = ValidationSuccess.Margin = new Thickness(0, 6, compact ? 6 : 12, 0);
+    }
+
     private void OnPreviewMouseDown(object sender, MouseButtonEventArgs e)
     {
         if (Keyboard.FocusedElement is not TextBox) return;

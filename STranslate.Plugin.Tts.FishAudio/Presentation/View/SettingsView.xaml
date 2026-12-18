@@ -638,7 +638,7 @@
                 </Grid>
             </view:ApiKeySettingsCard>
 
-            <ui:SettingsCard x:Name="ValidationCard" Initialized="SettingsCard_Initialized"
+            <ui:SettingsCard x:Name="ValidationCard" Initialized="SettingsCard_Initialized" SizeChanged="ValidationCard_SizeChanged"
                              Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_Validate}">
                 <ui:SettingsCard.HeaderIcon>
                     <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.CheckmarkCircle_24_Regular}" />
@@ -657,7 +657,7 @@
                             </Button>
                             <WrapPanel x:Name="ValidationFeedback" VerticalAlignment="Center"
                                        Visibility="{Binding LatencyText, Converter={StaticResource StringToVisibilityConverter}, FallbackValue=Collapsed}">
-                                <Border Margin="0,6,8,0" Padding="6,4" MinHeight="32" CornerRadius="4"
+                                <Border x:Name="ValidationSuccess" Margin="0,6,8,0" Padding="6,4" MinHeight="32" CornerRadius="4"
                                         Background="{DynamicResource ControlFillColorSecondaryBrush}">
                                     <TextBlock VerticalAlignment="Center" FontSize="12" AutomationProperties.LiveSetting="Polite"
                                                Foreground="{DynamicResource SystemFillColorSuccessBrush}"
