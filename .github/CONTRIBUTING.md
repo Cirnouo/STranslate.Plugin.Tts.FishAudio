@@ -23,7 +23,7 @@ Apply the canonical policies rather than copying their rules into a new contribu
 
 | Policy | Use it for |
 |---|---|
-| [C# maintenance](../docs/policies/csharp.md) | Ownership, cancellation, concurrency, settings I/O, localization and diagnostics. |
+| [C# maintenance](../docs/policies/csharp.md) | Ownership, cancellation, concurrency, settings I/O, [settings schema versioning](../docs/policies/csharp.md#settings-schema-versioning), localization and diagnostics. |
 | [Documentation](../docs/policies/documentation.md) | Document roles, language, links, ADR amendments and historical releases. |
 | [Verification](../docs/policies/verification.md) | Meaningful tests, final-state checks and distributable dependencies. |
 | [Versions and releases](../docs/policies/releases.md) | Published stable baseline, net changelog categories, release notes and guarded tag publication. |
@@ -107,7 +107,7 @@ Follow the [code of conduct](CODE_OF_CONDUCT.md). Use [SUPPORT.md](SUPPORT.md) f
 
 ## Report an issue
 
-Search [existing issues](https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio/issues) first. A useful report includes plugin and STranslate versions, Windows version, concrete reproduction steps, expected/actual behavior and whether the problem involves search, preview or formal speech. Include the model, audio format, relevant system-network conditions and output device. Formal speech always uses the system default proxy; there is no plugin proxy mode/address UI. Obsolete stored proxy fields are ignored and canonically removed within schema 2, without another version bump.
+Search [existing issues](https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio/issues) first. A useful report includes plugin and STranslate versions, Windows version, concrete reproduction steps, expected/actual behavior and whether the problem involves search, preview or formal speech. Include the model, audio format, relevant system-network conditions and output device. Formal speech always uses the system default proxy; there is no plugin proxy mode/address UI. The plugin ignores obsolete proxy fields and removes them when it rewrites a writable profile.
 
 Sanitize diagnostics before posting. Do not include API Keys, Authorization headers, proxy passwords, full signed URLs, private voice text or account identifiers. A successful search does not prove the streaming route works; a network audio event does not establish audible output. State what you observed and how.
 

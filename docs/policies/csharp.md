@@ -27,3 +27,19 @@ See [verification](verification.md), [API evidence](api-evidence.md) and the [ar
 Numeric display precision, pointer interaction steps and provider validity are separate contracts. Keep edit drafts separate from persisted values, and verify that a valid off-tick value survives the complete UI/save/reload path. Do not silently quantize precise input merely because a slider uses coarser ticks.
 
 Validate the complete proposed input draft, including selection replacement, before accepting composition or clipboard paste. Do not rely on MaxLength to truncate malformed clipboard data into a different valid value. Retain independent commit/domain validation, and keep lexical editing constraints separate from final numeric bounds or complete identifier requirements.
+
+## Settings schema versioning
+
+Before changing the settings format, check how the new plugin reads existing profiles and how an older plugin would save the new format. [`SettingsSchema.Current`](../../STranslate.Plugin.Tts.FishAudio/Configuration/SettingsSchema.cs) sets the integer written as `SchemaVersion`. Plugin releases, SDK upgrades and metadata cache formats have independent versions.
+
+| Decision | When it applies | Example |
+|---|---|---|
+| Advance by one | The reader needs the source version to interpret a missing or changed value, transfer ownership or run a one-time migration. | [Schema 2](../adr/current/DD-053.md) introduced PCM defaults while preserving MP3 for older profiles. [Schema 3](../adr/current/DD-038.md#schema-3-amendment) moved likes into each service and distinguished existing services from new ones. |
+| Advance by one | An older writer could silently discard or reinterpret durable user choices. | Older builds with the future-version guard open newer schemas read-only, protecting unknown fields from cleanup. |
+| Keep the version | Existing and new documents have the same meaning, and an older writer can safely omit the change. | An optional cached creation date can be fetched again. Removing obsolete proxy fields needs no version-specific conversion. |
+
+For a schema change, keep the migration, compatibility tests and [settings specification](../specs/settings-and-model-policy.md) together. Record the decision and its rationale in the relevant ADR.
+
+1. Capture the input version in `SourceSchemaVersion` before upgrading in memory. Keep historical cutoffs fixed as `Current` advances. For example, `PcmDefault` stays at 2. Before advancing beyond 3, update [`ReadProfile`](../../STranslate.Plugin.Tts.FishAudio/Configuration/SettingsMigrator.cs) to preserve guide progress and likes in writable profiles from schema 3 onward. Only versions below 3 start the legacy import automatically. An empty migrated list stays empty unless an import is explicitly pending.
+2. Write `SchemaVersion` first. Save through the active `SettingsStore` lease and verify the stored source version on readback. A failed save must leave the migration retryable.
+3. Cover fresh settings, direct upgrades from each supported version, failed saves and a second load after saving in the [`settings.storage` regressions](../../tests/STranslate.Plugin.Tts.FishAudio.Tests/Runner/RegressionCatalog.cs). Check that one-time work does not repeat, explicit preferences survive, and duplicate or future version markers prevent writes.
