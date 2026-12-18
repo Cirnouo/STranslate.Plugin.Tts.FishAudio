@@ -157,6 +157,40 @@ internal static class FirstRunGuideSuite
         AssertEqual(1, fresh.GetOrCreateSettingsViewModel().GuideStep, "A second new service has independent progress");
     }
 
+    internal static async Task SilentSaveFailureAsync()
+    {
+        using var network = OverrideNetworkAvailability(false);
+        var snackbar = new TestSnackbar();
+        var context = CreateContext(snackbar);
+        var proxy = (ContextProxy)(object)context;
+        var disk = new Settings();
+        var dropSave = false;
+        proxy.LoadSettings = () => SettingsStore.CaptureSnapshot(disk);
+        proxy.SaveSettings = value =>
+        {
+            if (!dropSave) disk = SettingsStore.CaptureSnapshot(value);
+        };
+        using var plugin = new Main();
+        plugin.Init(context);
+        await plugin.PendingStartupTask.WaitAsync(RegressionExecution.Timeout);
+        var vm = plugin.GetOrCreateSettingsViewModel();
+        vm.ApiKey = AppliedKey;
+        vm.RequestSkipCommand.Execute(null);
+        dropSave = true;
+        vm.ConfirmSkipCommand.Execute(null);
+        AssertEqual(1, vm.GuideStep, "A swallowed host write failure keeps setup open");
+        AssertEqual(GuideProgress.Account, disk.Guide, "The saved step remains unchanged");
+        AssertEqual("STranslate_Plugin_Tts_FishAudio_Guide_SaveFailed", snackbar.LastError, "Report the missing write");
+
+        dropSave = false;
+        vm.ConfirmSkipCommand.Execute(null);
+        AssertEqual(true, vm.IsFullEditor, "Successful retry opens the full editor");
+        AssertEqual(GuideProgress.Skipped, disk.Guide, "Retry saves through the replacement host object");
+        vm.ApiKey = DraftKey;
+        AssertEqual(DraftKey, disk.ApiKey, "Later edits follow the host object after a successful read-back");
+        AssertEqual(GuideProgress.Skipped, disk.Guide, "Later edits retain the confirmed skip");
+    }
+
     internal static async Task PlaybackOwnershipAsync()
     {
         using var network = OverrideNetworkAvailability(true);
