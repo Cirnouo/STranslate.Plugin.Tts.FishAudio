@@ -68,7 +68,7 @@ The card shows the first nonblank line of the voice description. A trailing `…
 
 Each Fish Audio service has its own Likes list. Existing services keep a copy of your previous likes when you upgrade. Adding a service starts an empty list. Duplicating a saved service copies its likes, and you can then edit the two lists independently.
 
-Likes are saved on this computer, survive restart and are independent of your Fish Audio account. You can save up to 300. Remove one before adding another at the limit. Cached public voice cards can appear right after restart, and the plugin refreshes the current page when needed. To preview a voice, click Play to fetch its sample over the network. A failed lookup leaves the liked voice saved.
+Likes are saved on this computer, survive restart and are independent of your Fish Audio account. You can save up to 300. Remove one before adding another at the limit. Cached public voice cards can appear right after restart. After an upgrade or a full plugin cache clear, some cards may show only a Voice ID while offline. Open Likes when back online to refresh the current page as needed. To preview a voice, click Play to fetch its sample over the network. A failed lookup leaves the liked voice saved.
 
 Newly liked voices appear first. Unlike and like a voice again to return it to the front; the order survives restart. Adding a Like from a later page keeps you on that page. Return to page one to see the newest addition.
 
