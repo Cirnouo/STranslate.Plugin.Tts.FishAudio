@@ -109,11 +109,11 @@ internal sealed partial class FavoriteVoiceStore
     private SnapshotRead ReadSnapshotFile()
     {
         var snapshots = new Dictionary<string, FavoriteVoiceSnapshot>(StringComparer.Ordinal);
-        if (_filePath is null)
+        if (_metadataPath is null)
             return new SnapshotRead(snapshots, false);
         try
         {
-            using var file = ReadDocument(GetMetadataPath(), MaximumMetadataFileBytes);
+            using var file = ReadDocument(_metadataPath, MaximumMetadataFileBytes);
             var root = file?.RootElement;
             if (root is not { ValueKind: JsonValueKind.Object } obj
                 || !obj.TryGetProperty("SchemaVersion", out var schema)
@@ -147,7 +147,7 @@ internal sealed partial class FavoriteVoiceStore
 
     private void SaveSnapshots(Dictionary<string, FavoriteVoiceSnapshot> snapshots)
     {
-        if (_filePath is null)
+        if (_metadataPath is null)
             return;
         while (snapshots.Count > MaximumCount)
             snapshots.Remove(snapshots.MinBy(pair => pair.Value.ObservedAtUtc).Key);
@@ -159,15 +159,13 @@ internal sealed partial class FavoriteVoiceStore
                 Entries = snapshots.Values,
             });
             if (bytes.Length <= MaximumMetadataFileBytes)
-                WriteFile(GetMetadataPath(), bytes);
+                WriteFile(_metadataPath, bytes);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException)
         {
             // The accepted bookmark or in-memory observation is still usable.
         }
     }
-
-    private string GetMetadataPath() => Path.Combine(Path.GetDirectoryName(_filePath!)!, MetadataFileName);
 
     private sealed record SnapshotRead(Dictionary<string, FavoriteVoiceSnapshot> Snapshots, bool IsFutureSchema);
 }

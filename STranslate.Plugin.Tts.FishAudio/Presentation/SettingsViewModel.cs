@@ -358,7 +358,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         _settingsWriteLease = settingsWriteLease;
         _copyVoiceIdToClipboard = copyVoiceIdToClipboard ?? Clipboard.SetText;
         _voiceMetadataCache = voiceMetadataCache ?? new VoiceMetadataCache();
-        _favoriteStore = new FavoriteVoiceStore(context.MetaData?.PluginSettingsDirectoryPath, settings, SaveFavoriteIds);
+        _favoriteStore = new FavoriteVoiceStore(context.MetaData?.PluginCacheDirectoryPath, settings, SaveFavoriteIds);
         _creditRefreshCoordinator = new CreditRefreshCoordinator(
             context,
             settings,

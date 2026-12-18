@@ -5,6 +5,8 @@ namespace STranslate.Plugin.Tts.FishAudio.Configuration;
 
 internal sealed partial class FavoriteVoiceStore
 {
+    internal const string FileName = "favorite-voices.json";
+
     internal static string[] ReadLegacyIds(string? pluginSettingsDirectoryPath)
     {
         if (string.IsNullOrWhiteSpace(pluginSettingsDirectoryPath) || !Path.IsPathFullyQualified(pluginSettingsDirectoryPath))

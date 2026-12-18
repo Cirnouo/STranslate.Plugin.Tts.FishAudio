@@ -60,8 +60,10 @@ internal static class FavoriteSettingsIntegrationSuite
         expected.FavoriteVoiceIds = [Id(1), Id(2)];
         expected.FavoriteVoiceImportPending = false;
         var directory = CreateTempDirectory();
+        var cacheDirectory = CreateTempDirectory();
         File.WriteAllText(FilePath(directory), JsonSerializer.Serialize(new[] { Id(1), Id(2) }));
-        var context = CreateContext(settings: legacy, pluginSettingsDirectoryPath: directory);
+        File.WriteAllText(FilePath(cacheDirectory), JsonSerializer.Serialize(new[] { Id(3) }));
+        var context = CreateContext(settings: legacy, pluginSettingsDirectoryPath: directory, pluginCacheDirectoryPath: cacheDirectory);
         var migrated = SettingsStore.Load(context, DateTimeOffset.UtcNow);
         using (var view = new SettingsViewModel(context, migrated))
         {
@@ -71,7 +73,8 @@ internal static class FavoriteSettingsIntegrationSuite
         }
         AssertEqual(JsonSerializer.Serialize(expected), JsonSerializer.Serialize(migrated), "Loading favorites must preserve the key, selected voice/cache and every synthesis parameter");
         var restored = SettingsStorageSuite.DeserializeSettings(JsonSerializer.Serialize(migrated));
-        using var restarted = new SettingsViewModel(CreateContext(settings: restored, pluginSettingsDirectoryPath: directory), restored);
+        using var restarted = new SettingsViewModel(CreateContext(settings: restored, pluginSettingsDirectoryPath: directory,
+            pluginCacheDirectoryPath: cacheDirectory), restored);
         AssertEqual(2, restarted.FavoriteCount, "ID persistence is independent of in-memory metadata lifetime");
         AssertEnumerableEqual(expected.FavoriteVoiceIds, restored.FavoriteVoiceIds, "Restoring the new profile preserves the original order");
     }
