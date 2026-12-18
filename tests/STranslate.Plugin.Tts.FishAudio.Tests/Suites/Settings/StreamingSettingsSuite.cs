@@ -12,18 +12,18 @@ internal static class StreamingSettingsSuite
         var context = CreateContext();
         ((ContextProxy)context).LoadSettings = () => null!;
         var settings = SettingsStore.Load(context, out _);
-        AssertEqual(2, settings.SchemaVersion, "Missing configuration starts at schema 2");
+        AssertEqual(3, settings.SchemaVersion, "Missing configuration starts at schema 3");
         AssertEqual("pcm", settings.AudioFormat, "Missing configuration starts with PCM");
     }
 
     internal static void LegacyFormatsMigrateAndCurrentDefaultsUsePcm()
     {
-        AssertEqual(2, SettingsSchema.Current, "Streaming settings use schema 2");
+        AssertEqual(3, SettingsSchema.Current, "Streaming settings use schema 3");
         AssertEqual("pcm", new Settings().AudioFormat, "New settings use PCM");
         foreach (var schema in new[] { "", "\"SchemaVersion\":0,", "\"SchemaVersion\":1," })
         {
             var settings = Read("{" + schema + "\"ApiKey\":\"legacy-key\",\"VoiceId\":\"voice\",\"SelectedModel\":\"s2-pro\",\"Mp3Bitrate\":128}");
-            AssertEqual(2, settings.SchemaVersion, "Legacy schema upgrades to 2");
+            AssertEqual(3, settings.SchemaVersion, "Legacy schema upgrades to 3");
             AssertEqual("mp3", settings.AudioFormat, "Missing legacy format remains MP3");
             AssertEqual(128, settings.Mp3Bitrate, "Legacy bitrate remains intact");
             AssertEqual("legacy-key", settings.ApiKey, "Migration preserves key");
@@ -32,18 +32,27 @@ internal static class StreamingSettingsSuite
             AssertEqual(true, settings.NeedsCanonicalSave, "Legacy schema needs canonical save");
         }
 
-        var current = Read("{\"SchemaVersion\":2}");
-        AssertEqual("pcm", current.AudioFormat, "Missing schema 2 format uses PCM");
+        var previous = Read("{\"SchemaVersion\":2}");
+        AssertEqual("pcm", previous.AudioFormat, "Missing schema 2 format uses PCM");
+        AssertEqual(true, previous.NeedsCanonicalSave, "A schema 2 profile still needs migration");
+        var current = Read("""{"SchemaVersion":3,"Guide":0,"FavoriteVoiceIds":[]}""");
+        AssertEqual("pcm", current.AudioFormat, "Missing schema 3 format uses PCM");
         AssertEqual(false, current.NeedsCanonicalSave, "Current sparse settings retain existing canonical-save semantics");
 
         AssertEqual("pcm", Read("{\"SchemaVersion\":1,\"AudioFormat\":\"pcm\"}").AudioFormat, "Explicit valid legacy format is preserved");
         AssertEqual("mp3", Read("{\"SchemaVersion\":2,\"AudioFormat\":\"mp3\"}").AudioFormat, "Explicit current MP3 format is preserved");
 
-        foreach (var schema in new[] { 0, 1, 2 })
+        foreach (var schema in new[] { 0, 1, 2, 3 })
         {
+            foreach (var valid in new[] { "mp3", "pcm" })
+            {
+                var settings = Read($$"""{"SchemaVersion":{{schema}},"AudioFormat":"{{valid}}","Mp3Bitrate":128}""");
+                AssertEqual(valid, settings.AudioFormat, "Every supported schema keeps an explicit format");
+                AssertEqual(128, settings.Mp3Bitrate, "Every supported schema keeps a valid bitrate");
+            }
             foreach (var invalid in new[] { "\"wav\"", "17", "null", "\"PCM\"", "\"pcm\",\"AudioFormat\":\"mp3\"" })
             {
-                var settings = Read($"{{\"SchemaVersion\":{schema},\"AudioFormat\":{invalid},\"Mp3Bitrate\":64}}");
+                var settings = Read($"{{\"SchemaVersion\":{schema},\"Guide\":0,\"FavoriteVoiceIds\":[],\"AudioFormat\":{invalid},\"Mp3Bitrate\":64}}");
                 AssertEqual(schema < 2 ? "mp3" : "pcm", settings.AudioFormat, "Invalid or duplicate format uses its source schema default");
                 AssertEqual(64, settings.Mp3Bitrate, "Invalid format preserves bitrate");
                 AssertEqual(true, settings.NeedsCanonicalSave, "Invalid format requires cleanup");
@@ -79,7 +88,7 @@ internal static class StreamingSettingsSuite
             "\"AudioFormat\":\"mp3\",\"AudioFormat\":\"pcm\",\"StreamingProxyMode\":\"custom\",\"StreamingProxyMode\":\"direct\",\"StreamingProxyAddress\":\"one\",\"StreamingProxyAddress\":\"two\"",
         })
         {
-            var settings = Read("{\"SchemaVersion\":2,\"ApiKey\":\"preserved\",\"Mp3Bitrate\":128," + fields + "}");
+            var settings = Read("{\"SchemaVersion\":3,\"Guide\":0,\"FavoriteVoiceIds\":[],\"ApiKey\":\"preserved\",\"Mp3Bitrate\":128," + fields + "}");
             AssertEqual("pcm", settings.AudioFormat, "Malformed or duplicate format uses PCM");
             AssertEqual("preserved", settings.ApiKey, "Bad streaming fields preserve existing settings");
             AssertEqual(128, settings.Mp3Bitrate, "Bad streaming fields preserve MP3 bitrate");
@@ -98,6 +107,7 @@ internal static class StreamingSettingsSuite
         original.AudioFormat = "pcm";
         original.CachedVoice!.Title = "changed";
         AssertEqual("mp3", snapshot.AudioFormat, "Snapshot format is detached");
+        AssertEqual(false, ReferenceEquals(original.FavoriteVoiceIds, snapshot.FavoriteVoiceIds), "Snapshots detach the ordered favorite list");
         AssertEqual("Saved voice", snapshot.CachedVoice!.Title, "Snapshot deep-copies cached metadata");
     }
 
@@ -193,7 +203,7 @@ internal static class StreamingSettingsSuite
     private static Settings CreatePopulatedSettings() => new()
     {
         ApiKey = AppliedKey, VoiceId = "0123456789abcdef0123456789abcdef", SelectedModel = "s2-pro",
-        AudioFormat = "mp3",
+        AudioFormat = "mp3", FavoriteVoiceIds = ["0123456789abcdef0123456789abcdef"],
         Mp3Bitrate = 64, Speed = 1.25, Volume = -1.3, NormalizeLoudness = true,
         Temperature = 0.4, TopP = 0.8, Latency = "low", Normalize = true, ConditionOnPreviousChunks = false,
         CachedVoice = new CachedVoiceInfo { Title = "Saved voice", Description = "Description", CoverImage = "", AuthorName = "Author", TaskCount = 42, SampleAudioUrl = null },

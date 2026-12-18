@@ -27,6 +27,8 @@ public sealed class Settings
 
     public int SchemaVersion { get; internal set; } = SettingsSchema.Current;
     internal GuideProgress Guide { get; set; } = GuideProgress.Account;
+    internal string[] FavoriteVoiceIds { get; set; } = [];
+    internal bool FavoriteVoiceImportPending { get; set; }
     public string ApiKey { get; set; } = "";
     public string VoiceId { get; set; } = "";
     public string SelectedModel { get; set; } = FishAudioModelPolicy.DefaultModel;
@@ -42,6 +44,8 @@ public sealed class Settings
     public bool ConditionOnPreviousChunks { get; set; } = DefaultConditionOnPreviousChunks;
     public CachedVoiceInfo? CachedVoice { get; set; }
 
+    // Migration changes SchemaVersion in memory. Keep the original version for host read-back.
+    internal int SourceSchemaVersion { get; set; } = SettingsSchema.Current;
     internal bool IsReadOnly { get; set; }
     internal bool NeedsCanonicalSave { get; set; }
     internal string ReadOnlyReason { get; set; } = "";

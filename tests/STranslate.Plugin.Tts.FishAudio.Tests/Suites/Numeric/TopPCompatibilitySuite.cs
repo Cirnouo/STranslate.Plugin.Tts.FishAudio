@@ -25,16 +25,16 @@ internal static class TopPCompatibilitySuite
 
     internal static void OldZeroCanonicallyRewritesOnceAndSavedFloorRoundTrips()
     {
-        foreach (var schema in new[] { 1, 2 })
+        foreach (var schema in new[] { 1, 2, 3 })
         {
             var legacy = JsonSerializer.Deserialize<Settings>($$"""
-                {"SchemaVersion":{{schema}},"ApiKey":"{{AppliedKey}}","VoiceId":"0123456789abcdef0123456789abcdef","SelectedModel":"s2-pro","TopP":0,"Temperature":0,"Mp3Bitrate":128,"Speed":1.25}
+                {"SchemaVersion":{{schema}},"Guide":0,"FavoriteVoiceIds":[],"ApiKey":"{{AppliedKey}}","VoiceId":"0123456789abcdef0123456789abcdef","SelectedModel":"s2-pro","TopP":0,"Temperature":0,"Mp3Bitrate":128,"Speed":1.25}
                 """)!;
             var context = CreateContext(settings: legacy);
             var loaded = SettingsStore.Load(context, PolicyTime);
             AssertEqual(0.05, loaded.TopP, "A supported old zero must load at the client compatibility floor");
             AssertEqual(1, ((ContextProxy)(object)context).SaveCount, "A changed old zero must be canonically saved once");
-            AssertEqual(2, loaded.SchemaVersion, "Numeric compatibility does not advance settings schema 2");
+            AssertEqual(SettingsSchema.Current, loaded.SchemaVersion, "Numeric cleanup uses the current settings schema");
             AssertEqual(AppliedKey, loaded.ApiKey, "Canonical numeric cleanup preserves the saved key");
             AssertEqual(1.25, loaded.Speed, "Canonical numeric cleanup preserves other synthesis parameters");
             AssertEqual(128, loaded.Mp3Bitrate, "Canonical numeric cleanup preserves remembered bitrate");

@@ -55,9 +55,9 @@ internal static class SystemProxyAndSelectedFavoritesSuite
                 var loaded = SettingsStore.Load(context, DateTimeOffset.UtcNow);
                 var canonical = JsonSerializer.Serialize(loaded);
                 AssertEqual(false, canonical.Contains("StreamingProxy", StringComparison.Ordinal),
-                    "An ordinary canonical save must discard retired proxy settings without a schema bump");
+                    "An ordinary canonical save must discard retired proxy settings");
                 AssertEqual(1, ((ContextProxy)(object)context).SaveCount, "Retired fields require one canonical cleanup save");
-                AssertEqual(2, loaded.SchemaVersion, "Proxy removal retains settings schema 2");
+                AssertEqual(SettingsSchema.Current, loaded.SchemaVersion, "Proxy removal keeps the migrated schema");
                 AssertEqual(64, loaded.Mp3Bitrate, "Discarding proxy fields must preserve remembered bitrate");
                 AssertEqual(1.25, loaded.Speed, "Discarding proxy fields must preserve synthesis parameters");
                 using var socket = new FishAudioSocket(new SynthesisRequest(SettingsStore.CaptureSnapshot(loaded)));

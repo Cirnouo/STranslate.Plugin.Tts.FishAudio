@@ -16,6 +16,10 @@ public sealed class SettingsJsonConverter : JsonConverter<Settings>
         writer.WriteStartObject();
         writer.WriteNumber(nameof(Settings.SchemaVersion), SettingsSchema.Current);
         writer.WriteNumber(nameof(Settings.Guide), (int)value.Guide);
+        writer.WritePropertyName(nameof(Settings.FavoriteVoiceIds));
+        JsonSerializer.Serialize(writer, value.FavoriteVoiceIds, options);
+        if (value.FavoriteVoiceImportPending)
+            writer.WriteBoolean(nameof(Settings.FavoriteVoiceImportPending), true);
         writer.WriteString(nameof(Settings.ApiKey), value.ApiKey);
         writer.WriteString(nameof(Settings.VoiceId), value.VoiceId);
         writer.WriteString(nameof(Settings.SelectedModel), value.SelectedModel);

@@ -78,6 +78,10 @@ internal static class RegressionCatalog
         Add("settings.guide/pending-preview", "core", () => FirstRunGuideSuite.PendingPreviewAsync());
         Add("settings.guide/playback-ownership", "core", () => FirstRunGuideSuite.PlaybackOwnershipAsync());
         AddSync("settings.storage/service-guide-lifecycle", "core", () => GuideStorageSuite.RoundTripAndMigrate());
+        AddSync("settings.storage/favorite-import-per-profile", "core", () => ProfileFavoritesStorageSuite.EachProfileImportsOnce());
+        AddSync("settings.storage/favorite-import-recovery", "core", () => ProfileFavoritesStorageSuite.FailedImportCanRecover());
+        AddSync("settings.storage/favorite-dropped-writes", "core", () => ProfileFavoritesStorageSuite.DroppedWritesDoNotPublish());
+        AddSync("settings.storage/favorite-protected-profiles", "core", () => ProfileFavoritesStorageSuite.ProtectedProfilesCannotImportOrSave());
         AddSync("settings.storage/new-settings-serialize-current-schema-first", "core", () => SettingsStorageSuite.NewSettingsSerializeCurrentSchemaFirst());
         AddSync("settings.storage/version100-settings-migrate", "core", () => SettingsStorageSuite.Version100SettingsMigrate());
         AddSync("settings.storage/version101-settings-migrate", "core", () => SettingsStorageSuite.Version101SettingsMigrate());
