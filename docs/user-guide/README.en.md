@@ -16,19 +16,22 @@ In STranslate on Windows, open **Settings → Plugins → Marketplace**, search 
 
 Search, ID lookup and public-sample previews work without a Key, but still need a connection. Speech synthesis and credit queries require a valid Fish Audio API Key.
 
-Each new service has its own setup guide. Services created before the upgrade open the full settings page.
+When you first open settings for a new service, a six-step guide highlights each section in turn. Edit the highlighted settings directly and collapse or expand the tips as needed. You can go back, move on or finish without entering a key or choosing a voice.
 
-1. Create a key on the [official API Key page](https://fish.audio/app/api-keys) and paste it into **API Key** in the plugin. It saves automatically. Keep it private and do not add whitespace or newlines. Select **Validate** to check the connection and balance.
-2. Apply a voice. Listening to a sample from its avatar and liking the voice are optional.
-3. Check your voice, choose a model and review the [cost](#playback-and-cost). We recommend `s3-pro-free` when available. Select **Finish** to open the full settings page.
-
-You can go back, move on or finish without entering a key or choosing a voice. If you close the guide, your edits and current step are saved. **Skip setup** asks for confirmation. Duplicating a service copies its saved progress. The two services then save changes independently. Clear the voice in the full editor to use a random one.
+1. Create a key on the [official API Key page](https://fish.audio/app/api-keys) and paste it into **API Key** under **Account**. Keep it private and avoid extra spaces or line breaks. Select **Validate** to check the key. A successful check updates your balance.
+2. Search under **Voice**. Select an avatar to hear a sample and the check mark to apply the voice. For a random voice, leave the selection empty or clear it.
+3. Choose a **Synthesis Model** and review the [cost](#playback-and-cost). We recommend `s3-pro-free` when available. If you applied a voice, select **Change** next to its name in the tip to return to voice selection.
+4. Under **Audio Output**, keep the default PCM format or switch to MP3 to reduce data use on a slow connection.
+5. Under **Prosody**, adjust speed and volume. The defaults of 1.00 and 0.00 dB keep the original speed and volume.
+6. Under **Generation**, review latency mode, text normalization and context conditioning. You can keep the defaults for your first reading. Select **Finish**.
 
 Return to STranslate and read a short sentence with **Fish Audio TTS** selected.
 
+Each service saves your settings and progress automatically. Close settings partway through and the guide resumes at the same step next time. To skip the guide and keep your edits, select **Skip setup** and confirm. Services with a finished or skipped guide open directly in settings, as do older services with no guide history. Duplicating a service copies its saved progress. The two services then save changes independently.
+
 ### Optional: credits, manual installation and updates
 
-Use **Get API Key** to open the official site. **Validate** checks the balance without synthesizing speech. The success message appears for four seconds. The balance stays visible.
+Use **Get API Key** to open the official site. Select **Validate** to check the key again and refresh your balance without synthesizing speech. The success message appears for four seconds. The balance stays visible.
 
 For manual installation, download `STranslate.Plugin.Tts.FishAudio.spkg` from [Releases](https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio/releases), then import it through **Settings → Plugins → Install**.
 

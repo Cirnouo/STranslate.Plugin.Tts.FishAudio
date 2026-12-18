@@ -96,12 +96,18 @@ The examples combine Fish Audio community listings in a custom order. Language t
 
 ### Read aloud with the selected voice
 
-Each new service opens a three-step guide. You can move between steps and finish with the key and voice left blank. You can resume it later or confirm that you want to skip it. Existing services open the full settings page.
+When you first open settings for a new service, a six-step guide highlights each section in turn. You can edit the highlighted settings directly and collapse the tips.
 
-1. Enter your [Fish Audio API Key](https://fish.audio/app/api-keys) under **Account**. Select **Validate** to check the connection and balance.
-2. Apply the voice you want to use. Previewing and liking it are optional.
-3. Review the selected model and check [model access and costs](user-guide/README.en.md#playback-and-cost). Paid models require sufficient API credits. Select **Finish**.
-4. Choose **Fish Audio TTS** in STranslate to read the original or the translation. Settings are saved automatically and apply to the next reading.
+You can move between steps and finish without a key or voice. Close settings to resume later, or skip the guide after confirmation. Reading aloud requires a valid API key.
+
+1. Paste your [Fish Audio API Key](https://fish.audio/app/api-keys) under **Account**. Select **Validate** to check the key. A successful check updates your balance.
+2. Under **Voice**, select the check mark to apply a voice. Previewing and liking it are optional.
+3. Choose a **Synthesis Model** and check [model access and costs](user-guide/README.en.md#playback-and-cost). Paid models require sufficient API credits.
+4. Under **Audio Output**, keep the default PCM format or try MP3 on slower connections.
+5. Under **Prosody**, adjust speed and volume if needed.
+6. Review latency mode and other options under **Generation**, then select **Finish**.
+
+Choose **Fish Audio TTS** in STranslate to read the original or the translation. Settings are saved automatically and apply to the next reading.
 
 **Stopping playback may still incur charges.** A new reading cancels the previous one. The plugin does not retry or switch models automatically after a disconnection.
 
