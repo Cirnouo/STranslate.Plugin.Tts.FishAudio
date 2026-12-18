@@ -1,6 +1,6 @@
 # Build, package and release behavior
 
-Status: current implementation with v1.2.2 release metadata. The plugin targets .NET 10 Windows/WPF and references STranslate.Plugin 1.0.15. The distributable version is owned by `STranslate.Plugin.Tts.FishAudio/plugin.json`, independently of the SDK version and settings schema. The verified host baseline is STranslate v2.0.10.
+Status: current implementation with v1.2.2 release metadata. The plugin targets .NET 10 Windows/WPF and references STranslate.Plugin 1.0.16. The distributable version is owned by `STranslate.Plugin.Tts.FishAudio/plugin.json`, independently of the SDK version and settings schema. The host compatibility baseline is STranslate v2.0.10.
 
 When run from the repository root or a subdirectory, the .NET CLI uses [global.json](../../global.json) to select the exact SDK (`rollForward` is `disable`). [mise.toml](../../mise.toml) enables [mise's .NET version file support](https://mise.jdx.dev/lang/dotnet.html#version-files) to read the same version. The project tasks use this SDK for every managed entry point.
 
