@@ -46,6 +46,8 @@ internal static class RegressionImpactSuite
             AssertEqual(true, !scope.ConservativeFallback && scope.Ids.Contains(consumer),
                 "Model, language preset and request policy changes reach their cross-suite consumers");
         }
+        Select(Product + "Presentation/Converters/AvatarPreviewGlyphSizeConverter.cs", "cards.avatar", "preview",
+            "repository.presentation", "settings.alignment", "cards.ink");
         Select(Product + "Presentation/View/PopupViewport.cs", "popup", "input.cursor", "voice.search-adjustment", "repository.presentation");
         Select(Product + "Presentation/View/NumericSlider.cs", "numeric", "input.settings", "input.cursor", "settings.storage",
             "settings.layout", "settings.binding", "settings.alignment", "repository.presentation");

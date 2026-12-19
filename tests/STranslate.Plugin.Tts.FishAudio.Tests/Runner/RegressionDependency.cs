@@ -39,7 +39,8 @@ internal sealed record RegressionDependency(string Rule, string[] Groups, string
                 "settings.guide"], ["settings.guide/pending-preview"]),
         "Presentation/Converters/AvatarPreviewGlyphSizeConverter.cs" or "Presentation/Converters/AvatarPreviewRingConverter.cs" or
         "Presentation/Converters/ProgressToDashOffsetConverter.cs" =>
-            new("avatar-presentation", ["cards.avatar", "preview", "repository.presentation"], []),
+            new("avatar-presentation", ["cards.avatar", "preview", "repository.presentation", "settings.alignment", "cards.ink"],
+                ["settings.alignment/run-all"]),
         "Presentation/View/VoiceHeaderPanel.cs" or "Presentation/View/VoiceDescriptionLine.cs" or
         "Presentation/Converters/VoiceDescriptionVisibilityConverter.cs" =>
             new("card-header-description", ["cards.layout", "cards.description", "cards.like", "cards.avatar",
