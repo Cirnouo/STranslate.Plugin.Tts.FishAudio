@@ -16,7 +16,7 @@ internal sealed class PushCheck(RepositoryLayout repo, IProcessRunner processes)
         var folder = $".scratch/push/{attempt}";
         if (Path.Exists(repo.OwnedPath(folder))) throw new InvalidOperationException("Push attempt already exists.");
         Directory.CreateDirectory(repo.OwnedPath(folder));
-        using var claim = new FileStream(repo.OwnedPath($"{folder}/claim"), FileMode.CreateNew, FileAccess.Write, FileShare.None);
+        using (new FileStream(repo.OwnedPath($"{folder}/claim"), FileMode.CreateNew, FileAccess.Write, FileShare.None)) { }
         var report = repo.OwnedPath($"{folder}/run.json");
         var input = await InspectAsync();
         var result = await new BuildPipeline(repo, processes).RunAsync(new("Release", false, true,
@@ -31,7 +31,6 @@ internal sealed class PushCheck(RepositoryLayout repo, IProcessRunner processes)
             await stream.WriteAsync(System.Text.Encoding.ASCII.GetBytes(receipt), cancellation);
         cancellation.ThrowIfCancellationRequested();
         File.Move(pending, repo.OwnedPath($"{folder}/verified"));
-        Console.WriteLine($"Verified push input. Keep {folder}/verified with this attempt's evidence.");
         return 0;
 
         async Task<(string Ref, string Tree, string Baseline)> InspectAsync()

@@ -24,6 +24,8 @@ internal sealed record RegressionPush(string Head, string Tree, string Baseline,
     {
         // The canonical JSON can lag its durable generations. Validate this execution,
         // never a report chosen by the caller for replay.
+        if (!File.Exists(RegressionReport.GenerationPath(Report, run.RunId, run.Generation)))
+            throw new RegressionSelectionException("push-generation-missing");
         var latest = RegressionReport.Read(Report);
         if (latest.RunId != run.RunId || latest.Generation != run.Generation || !latest.Complete ||
             latest.FinishedUtc is null || latest.Source.Commit != Head || latest.Source.Tree != Tree ||

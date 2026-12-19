@@ -38,4 +38,51 @@ internal static class PushScopeSuite
         AssertEqual(false, RegressionSource.MatchesSnapshot(source, merged, source, merged with { PreviousTip = null }),
             "Changing the previous remote tip invalidates content proofs");
     }
+
+    internal static void Completion()
+    {
+        using var fixture = new ManagedBuildSuite.Fixture();
+        var path = fixture.Repo.At("push.json");
+        var head = new string('a', 40);
+        var tree = new string('b', 40);
+        var bytes = System.Text.Encoding.UTF8.GetBytes($"{head}\n{tree}\n");
+        var source = new RegressionSourceIdentity
+        {
+            Available = true, Commit = head, Tree = tree,
+            Fingerprint = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(bytes))
+        };
+        var push = new RegressionPush(head, tree, new string('c', 40), null, path);
+        RegressionCase[] plan = [new("fixture/one", "core", () => Task.CompletedTask)];
+        var report = new RegressionReport
+        {
+            Source = source, Configuration = "Release",
+            Cases = [new() { Id = plan[0].Id, Partition = plan[0].Partition }]
+        };
+        report.Create(path);
+        Rejected(() => push.RequireCompletion(report, plan));
+        var original = File.ReadAllBytes(path);
+        report.Cases[0].Outcome = "passed";
+        report.Complete = true;
+        report.FinishedUtc = DateTimeOffset.UtcNow;
+        report.Write(path);
+        var passed = File.ReadAllBytes(path);
+        File.WriteAllBytes(path, original);
+        push.RequireCompletion(report, plan);
+        Rejected(() => (push with { Tree = head }).RequireCompletion(report, plan));
+        Rejected(() => push.RequireCompletion(report, [plan[0] with { Id = "fixture/other" }]));
+        report.Cases[0].Outcome = "failed";
+        report.Complete = false;
+        report.Write(path);
+        File.WriteAllBytes(path, passed);
+        Rejected(() => push.RequireCompletion(report, plan));
+        File.Delete(RegressionReport.GenerationPath(path, report.RunId, report.Generation));
+        Rejected(() => push.RequireCompletion(report, plan));
+
+        static void Rejected(Action read)
+        {
+            try { read(); }
+            catch (RegressionSelectionException) { return; }
+            throw new InvalidOperationException("Unverified or incomplete push report accepted.");
+        }
+    }
 }
