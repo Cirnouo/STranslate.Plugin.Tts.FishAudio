@@ -12,6 +12,30 @@ internal static class RegressionImpactSuite
     private const string GuideCase = "settings.guide/pending-preview";
     private const string TopPCase = "numeric.top-p/raw-settings-cannot-send-zero-through-http-or-native-payloads";
 
+    private static void OfflineStartupRequiresModelLayout(IReadOnlyList<RegressionCase> registry)
+    {
+        const string policy = Product + "FishAudio/FishAudioRequestPolicy.cs";
+        const string controls = "settings.layout/s3-model-controls-follow-capabilities";
+        const string latency = "settings.layout/s3-free-latency-remains-visible-after-model-switch";
+        var head = new string('a', 40);
+        var changes = new RegressionChanges(head, [new(policy, 'M', "100644", "100644")]);
+        var selected = RegressionImpact.SelectPushChanges(registry, changes);
+        AssertEqual(true, !selected.ConservativeFallback && selected.Ids.Contains(controls) && selected.Ids.Contains(latency),
+            "Both offline S3 layout hosts run startup preflight even without a credit request");
+        foreach (var id in new[] { controls, latency })
+            AssertEqual(true, RegressionImpact.SelectPushChanges(registry.Where(item => item.Id != id).ToArray(), changes).ConservativeFallback,
+                "Another account or layout case cannot replace a missing preflight caller");
+
+        var previous = new RegressionSourceIdentity
+        {
+            Available = true, Dirty = true, Commit = head, DirtyScopeRecorded = true,
+            DirtyRuleIds = ["impact-v13", "voice-provider-cache"],
+            DirtyAffectedIds = selected.Ids.Except([controls, latency]).ToArray()
+        };
+        AssertEqual(true, RegressionImpact.Recover(registry, previous, new(head, [])).ConservativeFallback,
+            "A reverted request policy edit cannot reuse a dirty scope that omitted the two startup paths");
+    }
+
     private static void GitChangesPreserveBothSides()
     {
         var id = new string('a', 40);
@@ -111,6 +135,7 @@ internal static class RegressionImpactSuite
         AssertEqual(true, RegressionImpact.Select(registry.Where(item => item.Id != restoredCover).ToArray(),
             [Product + "FishAudio/FishAudioApi.cs"]).ConservativeFallback,
             "Other cover consumers cannot mask the restored settings case");
+        OfflineStartupRequiresModelLayout(registry);
         foreach (var file in new[] { "FishAudioApi.cs", "Models/WalletCreditResponse.cs", "FishAudioRequestPolicy.cs" })
         {
             var path = Product + "FishAudio/" + file;

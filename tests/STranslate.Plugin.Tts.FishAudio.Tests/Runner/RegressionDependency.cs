@@ -42,6 +42,15 @@ internal sealed record RegressionDependency(string Rule, string[] Groups, string
                 RequiredIds = [.. dependency.RequiredIds, "settings.streaming/view-model-format-and-model-toggles-preserve-settings"]
             };
         }
+        // Both model layout hosts initialize the plugin offline. Startup credit preflight still runs.
+        if (path == Product + "FishAudio/FishAudioRequestPolicy.cs")
+        {
+            dependency = dependency with
+            {
+                RequiredIds = [.. dependency.RequiredIds, "settings.layout/s3-model-controls-follow-capabilities",
+                    "settings.layout/s3-free-latency-remains-visible-after-model-switch"]
+            };
+        }
         // The storage contract recursively reads product C# even when no code calls it.
         return path.EndsWith(".cs", StringComparison.Ordinal)
             ? dependency with { RequiredIds = [.. dependency.RequiredIds, StorageReader] }
