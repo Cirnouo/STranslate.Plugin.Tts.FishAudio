@@ -184,6 +184,7 @@ internal static class FavoriteStorageCacheSuite
 
         AssertEqual("Public favorite", initialTitle, "A favorite must display its persisted public title before a detail response can complete");
         AssertEqual(true, initialHasMetadata, "A fresh public snapshot must open as metadata, not a bare ID placeholder");
+        AssertEqual(false, displayed.HasPreviewSample, "A public snapshot without a sample must not offer preview after restart");
         AssertEqual(0, restartedHttp.GetCallCount, "A public snapshot younger than fifteen minutes must suppress its detail GET");
     }
 
