@@ -70,8 +70,10 @@ internal sealed record RegressionDependency(string Rule, string[] Groups, string
         "FishAudio/FishAudioRequestPolicy.cs" or "FishAudio/Models/ModelEntity.cs" or
         "FishAudio/Models/WalletCreditResponse.cs" or "FishAudio/VoiceSearchCriteria.cs" =>
             new("voice-provider-cache", ["voice", "preview", "streaming", "playback", "settings.api-key", "settings.credit",
-                "numeric.top-p", "lifecycle", "cards.avatar", "repository.architecture", "settings.guide", "input.settings/native/copy"],
-                ["input.settings/native/empty-favorites", "settings.guide/favorite-page", NativeTopP]),
+                "numeric.top-p", "lifecycle", "cards.avatar", "repository.architecture", "settings.guide", "input.settings/native/copy",
+                "settings.proxy", "popup", "cards.creation-date"],
+                ["input.settings/native/empty-favorites", "settings.guide/favorite-page", NativeTopP, "cards.creation-date/run-all",
+                 "settings.proxy/retired-proxy-inputs-cannot-block-formal-reading", "popup.direction/run"]),
         _ => null
     };
 

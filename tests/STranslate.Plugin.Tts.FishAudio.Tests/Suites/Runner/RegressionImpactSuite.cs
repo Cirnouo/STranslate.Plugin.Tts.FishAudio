@@ -35,6 +35,17 @@ internal static class RegressionImpactSuite
         AssertEqual(true, !provider.ConservativeFallback && provider.Ids.Contains("settings.credit/manual-credit-refresh-shows-balance-and-success") &&
             provider.Ids.Contains(TopPCase) && provider.Ids.Contains("settings.guide/favorite-page") &&
             provider.Ids.Contains("input.settings/native/empty-favorites"), "Provider changes retain credit, requests and favorites");
+        foreach (var (file, consumer) in new[]
+        {
+            ("Models/ModelEntity.cs", "cards.creation-date/run-all"),
+            ("VoiceSearchCriteria.cs", "popup.direction/run"),
+            ("FishAudioRequestPolicy.cs", "settings.proxy/retired-proxy-inputs-cannot-block-formal-reading")
+        })
+        {
+            var scope = RegressionImpact.Select(registry, [Product + "FishAudio/" + file]);
+            AssertEqual(true, !scope.ConservativeFallback && scope.Ids.Contains(consumer),
+                "Model, language preset and request policy changes reach their cross-suite consumers");
+        }
         Select(Product + "Presentation/View/PopupViewport.cs", "popup", "input.cursor", "voice.search-adjustment", "repository.presentation");
         Select(Product + "Presentation/View/NumericSlider.cs", "numeric", "input.settings", "input.cursor", "settings.storage",
             "settings.layout", "settings.binding", "settings.alignment", "repository.presentation");
