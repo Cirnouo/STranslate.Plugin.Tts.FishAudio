@@ -5,10 +5,12 @@ internal static class RegressionImpact
 {
     internal const string ScopeVersion = "impact-v5";
 
+    internal static RegressionImpactSelection SelectPushChanges(IReadOnlyList<RegressionCase> registry, RegressionChanges? changes) =>
+        changes is { Files.Length: 0 } ? All(registry, "empty-push-comparison") : SelectChanges(registry, changes);
+
     internal static RegressionImpactSelection SelectChanges(IReadOnlyList<RegressionCase> registry, RegressionChanges? changes)
     {
         if (changes is null) return All(registry, "source-unavailable-or-changed");
-        if (changes is { PreviousTip: not null, Files.Length: 0 }) return All(registry, "empty-push-comparison");
         if (changes.Files.Any(file => !file.IsRegularEdit)) return All(registry, "file-identity-changed");
         return Resolve(registry, changes.Files.Select(file =>
             file.Path == ManifestImpact.FileName

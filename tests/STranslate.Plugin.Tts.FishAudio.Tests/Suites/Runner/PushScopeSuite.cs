@@ -25,8 +25,8 @@ internal static class PushScopeSuite
         foreach (var changed in new[] { version with { Content = RegressionContent.Unknown }, doc with { Status = 'D' } })
             AssertEqual(true, RegressionImpact.SelectChanges(registry, versions.WithPrevious(new(remote, [changed]))).ConservativeFallback,
                 "One proof cannot hide an unknown edit or a deletion relative to the remote tip");
-        foreach (var empty in new[] { branch.WithPrevious(new(remote, [])), new RegressionChanges(baseline, []).WithPrevious(prior) })
-            AssertEqual(true, RegressionImpact.SelectChanges(registry, empty).ConservativeFallback, "Empty comparisons remain unresolved");
+        foreach (var empty in new[] { new RegressionChanges(baseline, []), branch.WithPrevious(new(remote, [])), new RegressionChanges(baseline, []).WithPrevious(prior) })
+            AssertEqual(true, RegressionImpact.SelectPushChanges(registry, empty).ConservativeFallback, "Empty comparisons remain unresolved");
         var source = new RegressionSourceIdentity { Available = true, Commit = new string('c', 40), Tree = new string('d', 40), Fingerprint = "fixed" };
         AssertEqual(false, RegressionSource.MatchesSnapshot(source, merged, source, merged with { PreviousTip = null }),
             "Changing the previous remote tip invalidates content proofs");

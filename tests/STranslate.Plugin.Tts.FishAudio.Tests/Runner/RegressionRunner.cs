@@ -21,7 +21,8 @@ internal static class RegressionRunner
             var impacts = new List<RegressionImpactSelection>();
             var changes = options.Affected ? await source!.ChangesAsync(options.BaseRef, push?.PreviousTip) : null;
             push?.RequireInput(source!.Identity, changes, ci is not null);
-            if (options.Affected) impacts.Add(RegressionImpact.SelectChanges(cases, changes));
+            if (push is not null) impacts.Add(RegressionImpact.SelectPushChanges(cases, changes));
+            else if (options.Affected) impacts.Add(RegressionImpact.SelectChanges(cases, changes));
             if (changedSource)
             {
                 var repairs = await source!.ChangesSinceCommitAsync(previous!.Source.Commit);
