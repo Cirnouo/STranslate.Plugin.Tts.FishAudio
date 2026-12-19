@@ -4,9 +4,11 @@
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-12-19
+
 ### Fixed
 
-- 修复 Fish Audio 新签发的 `sk-fish-` 前缀加 49 位字符的 API Key 被误报“格式不正确”的问题。前缀密钥的后缀长度放宽为 43 至 128 位合法字符，旧版 32 位小写十六进制 API Key 仍然兼容。
+- 修复插件将带有 `sk-fish-` 前缀和 49 位后缀的 Fish Audio API Key 误报为“格式不正确”，导致无法查询余额或朗读的问题。现在支持 43 至 128 位合法后缀，旧版 32 位小写十六进制 API Key 仍可使用。感谢 [@javierv-dev](https://github.com/javierv-dev) 发现问题并提交修复（[#98](https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio/pull/98)）。
 
 ## [1.4.0] - 2026-12-19
 
