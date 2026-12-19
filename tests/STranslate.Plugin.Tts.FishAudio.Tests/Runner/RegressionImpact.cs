@@ -3,14 +3,18 @@ internal sealed record RegressionImpactSelection(HashSet<string> Ids, bool Conse
 
 internal static class RegressionImpact
 {
-    internal const string ScopeVersion = "impact-v3";
+    internal const string ScopeVersion = "impact-v4";
 
     internal static RegressionImpactSelection SelectChanges(IReadOnlyList<RegressionCase> registry, RegressionChanges? changes)
     {
         if (changes is null) return All(registry, "source-unavailable-or-changed");
         if (changes.Files.Any(file => !file.IsRegularEdit)) return All(registry, "file-identity-changed");
         return Resolve(registry, changes.Files.Select(file =>
-            DocumentImpact.ForEdit(file.Path) ?? RegressionDependency.Analyze(file.Path)));
+            file.Path == ManifestImpact.FileName
+                ? changes.ManifestVersionOnly
+                    ? new RegressionDependency("manifest-version", [], ["repository.contract/manifest-version"])
+                    : new RegressionDependency("manifest-change-unresolved", [], [])
+                : DocumentImpact.ForEdit(file.Path) ?? RegressionDependency.Analyze(file.Path)));
     }
 
     internal static RegressionImpactSelection Select(IReadOnlyList<RegressionCase> registry, IReadOnlyList<string>? changedPaths)

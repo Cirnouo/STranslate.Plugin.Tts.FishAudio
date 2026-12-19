@@ -101,7 +101,33 @@ internal sealed class RegressionSource
         var mergeBaseBytes = await CommandAsync(Root, "git", ["merge-base", "HEAD", baseRef]);
         var mergeBase = mergeBaseBytes is null ? null : SafeHash(mergeBaseBytes);
         if (mergeBase is null) return null;
-        return await ChangesSinceCommitAsync(mergeBase);
+        var changes = await ChangesSinceCommitAsync(mergeBase);
+        if (changes is null || !changes.Files.Any(file => file is { IsRegularEdit: true, Path: ManifestImpact.FileName }))
+            return changes;
+        // Previous dirty scopes and replay comparisons without content evidence remain conservative.
+        return changes with { ManifestVersionOnly = await VersionOnlyAsync(Root, mergeBase) };
+    }
+
+    private static async Task<bool> VersionOnlyAsync(string root, string commit)
+    {
+        var revision = commit + ":" + ManifestImpact.FileName;
+        var size = await CommandAsync(root, "git", ["cat-file", "-s", revision]);
+        if (size is null || !int.TryParse(Encoding.ASCII.GetString(size), out var length) ||
+            length is <= 0 or > ManifestImpact.Limit) return false;
+        var before = await CommandAsync(root, "git", ["cat-file", "blob", revision]);
+        if (before?.Length != length) return false;
+        try
+        {
+            var path = Path.Combine(root, ManifestImpact.FileName);
+            if (File.GetAttributes(Path.GetDirectoryName(path)!).HasFlag(FileAttributes.ReparsePoint) ||
+                File.GetAttributes(path).HasFlag(FileAttributes.ReparsePoint)) return false;
+            using var input = File.OpenRead(path);
+            if (input.Length is <= 0 or > ManifestImpact.Limit) return false;
+            var after = new byte[(int)input.Length];
+            await input.ReadExactlyAsync(after);
+            return input.ReadByte() == -1 && ManifestImpact.VersionOnly(before, after);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException) { return false; }
     }
 
     internal async Task<RegressionChanges?> ChangesSinceCommitAsync(string? commit)
@@ -127,7 +153,8 @@ internal sealed class RegressionSource
         original.Available && current.Available && original.Commit is not null && original.Commit == current.Commit &&
         original.Tree is not null && original.Tree == current.Tree && original.Fingerprint.Length != 0 &&
         original.Fingerprint == current.Fingerprint && expected.Files.Length != 0 && observed is not null &&
-        expected.BaseCommit == observed.BaseCommit && expected.Files.SequenceEqual(observed.Files);
+        expected.BaseCommit == observed.BaseCommit && expected.ManifestVersionOnly == observed.ManifestVersionOnly &&
+        expected.Files.SequenceEqual(observed.Files);
 
     private static Task<byte[]?> RawDiffAsync(string root, string commit) =>
         CommandAsync(root, "git", ["diff", "--raw", "--no-abbrev", "--no-renames", "--no-ext-diff",

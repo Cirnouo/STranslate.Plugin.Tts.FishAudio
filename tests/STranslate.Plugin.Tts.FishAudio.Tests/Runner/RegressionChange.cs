@@ -42,4 +42,4 @@ internal sealed record RegressionChange(string Path, char Status, string OldMode
     }
 }
 
-internal sealed record RegressionChanges(string BaseCommit, RegressionChange[] Files);
+internal sealed record RegressionChanges(string BaseCommit, RegressionChange[] Files, bool ManifestVersionOnly = false);
