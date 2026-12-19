@@ -19,12 +19,12 @@ internal sealed class RegressionSource
 {
     internal string? Root { get; private init; }
     internal RegressionSourceIdentity Identity { get; private init; } = new();
-    private string[]? DirtyPaths { get; init; }
+    private RegressionChange[]? DirtyFiles { get; init; }
 
     internal void RecordDirtyScope(IReadOnlyList<RegressionCase> registry)
     {
-        if (!Identity.Available || !Identity.Dirty || DirtyPaths is null) return;
-        var impact = RegressionImpact.Select(registry, DirtyPaths);
+        if (!Identity.Available || !Identity.Dirty || DirtyFiles is null || Identity.Commit is null) return;
+        var impact = RegressionImpact.SelectChanges(registry, new(Identity.Commit, DirtyFiles));
         Identity.DirtyScopeRecorded = true;
         Identity.DirtyAffectedIds = impact.Ids.Order(StringComparer.Ordinal).ToArray();
         Identity.DirtyRuleIds = [RegressionImpact.ScopeVersion, .. impact.RuleIds];
@@ -66,12 +66,11 @@ internal sealed class RegressionSource
         {
             return new RegressionSource { Root = root, Identity = new() { Fingerprint = Convert.ToHexStringLower(SHA256.HashData("unavailable"u8)) } };
         }
-        var dirtyNames = diff.Length == 0 ? [] : await CommandAsync(root, "git", ["diff", "--no-renames", "--name-only", "-z", "HEAD", "--"]);
+        var dirtyNames = diff.Length == 0 ? [] : await RawDiffAsync(root, "HEAD");
         return new RegressionSource
         {
             Root = root,
-            DirtyPaths = dirtyNames is null ? null : Encoding.UTF8.GetString(dirtyNames).Split('\0', StringSplitOptions.RemoveEmptyEntries)
-                .Concat(Encoding.UTF8.GetString(others).Split('\0', StringSplitOptions.RemoveEmptyEntries)).Distinct(StringComparer.Ordinal).ToArray(),
+            DirtyFiles = dirtyNames is null ? null : RegressionChange.Parse(dirtyNames, others),
             Identity = new()
             {
                 Commit = SafeHash(head), Tree = SafeHash(tree), Fingerprint = Convert.ToHexStringLower(hash.GetHashAndReset()),
@@ -96,26 +95,30 @@ internal sealed class RegressionSource
         return null;
     }
 
-    internal async Task<string[]?> ChangedPathsAsync(string baseRef)
+    internal async Task<RegressionChanges?> ChangesAsync(string baseRef)
     {
         if (Root is null || !Identity.Available) return null;
         var mergeBaseBytes = await CommandAsync(Root, "git", ["merge-base", "HEAD", baseRef]);
         var mergeBase = mergeBaseBytes is null ? null : SafeHash(mergeBaseBytes);
         if (mergeBase is null) return null;
-        return await ChangedPathsSinceCommitAsync(mergeBase);
+        return await ChangesSinceCommitAsync(mergeBase);
     }
 
-    internal async Task<string[]?> ChangedPathsSinceCommitAsync(string? commit)
+    internal async Task<RegressionChanges?> ChangesSinceCommitAsync(string? commit)
     {
         if (Root is null || !Identity.Available || commit is null || commit.Length is not (40 or 64) || !commit.All(Uri.IsHexDigit)) return null;
         // A direct previous-commit comparison also includes current staged/unstaged work;
         // disabling rename detection preserves both old and new dependency boundaries.
-        var diff = await CommandAsync(Root, "git", ["diff", "--no-renames", "--name-only", "-z", commit, "--"]);
+        var diff = await RawDiffAsync(Root, commit);
         var others = await CommandAsync(Root, "git", ["ls-files", "--others", "--exclude-standard", "-z"]);
         if (diff is null || others is null) return null;
-        return Encoding.UTF8.GetString(diff).Split('\0', StringSplitOptions.RemoveEmptyEntries)
-            .Concat(Encoding.UTF8.GetString(others).Split('\0', StringSplitOptions.RemoveEmptyEntries)).Distinct(StringComparer.Ordinal).ToArray();
+        var files = RegressionChange.Parse(diff, others);
+        return files is null ? null : new(commit, files);
     }
+
+    private static Task<byte[]?> RawDiffAsync(string root, string commit) =>
+        CommandAsync(root, "git", ["diff", "--raw", "--no-abbrev", "--no-renames", "--no-ext-diff",
+            "--no-textconv", "--ignore-submodules=none", "-z", commit, "--"]);
 
     private static string? SafeHash(byte[] bytes)
     {

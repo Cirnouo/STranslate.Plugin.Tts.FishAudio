@@ -369,7 +369,8 @@ internal static class RunnerContractSuite
     {
         var registry = RegressionCatalog.Create();
         var clean = CleanSourceFixture();
-        var repair = RegressionImpact.Recover(registry, clean, ["STranslate.Plugin.Tts.FishAudio/Presentation/PreviewPlaybackController.cs"]);
+        var repair = RegressionImpact.Recover(registry, clean, new(clean.Commit!,
+            [new("STranslate.Plugin.Tts.FishAudio/Presentation/PreviewPlaybackController.cs", 'M', "100644", "100644")]));
         Require(!repair.ConservativeFallback && repair.Ids.Contains("settings.guide/pending-preview") &&
             repair.Ids.Any(id => id.StartsWith("cards.avatar/", StringComparison.Ordinal)) &&
             !repair.Ids.Any(id => id.StartsWith("cards.layout/", StringComparison.Ordinal)),
@@ -380,24 +381,24 @@ internal static class RunnerContractSuite
             DirtyRuleIds = [RegressionImpact.ScopeVersion, "preview-ownership"],
             DirtyAffectedIds = repair.Ids.ToArray()
         };
-        var reverted = RegressionImpact.Recover(registry, dirty, []);
+        var reverted = RegressionImpact.Recover(registry, dirty, new(dirty.Commit!, []));
         Require(reverted.Ids.SetEquals(repair.Ids), "Reverted dirty preview edits retain the previous affected scope even when the current tree matches its commit.");
         dirty.DirtyRuleIds = ["preview-ownership"];
-        Require(RegressionImpact.Recover(registry, dirty, []).ConservativeFallback,
+        Require(RegressionImpact.Recover(registry, dirty, new(dirty.Commit!, [])).ConservativeFallback,
             "A dirty report from a selector that missed cross-suite dependencies cannot narrow recovery.");
         dirty.DirtyScopeRecorded = false;
-        Require(RegressionImpact.Recover(registry, dirty, []).ConservativeFallback, "Old dirty reports without scope metadata fall back to all coverage.");
+        Require(RegressionImpact.Recover(registry, dirty, new(dirty.Commit!, [])).ConservativeFallback, "Old dirty reports without scope metadata fall back to all coverage.");
     }
 
     private static void CleanSourceIdentityConsistencyDoesNotDependOnCallerState()
     {
         var registry = Registry([]);
         var consistent = CleanSourceFixture();
-        var unchanged = RegressionImpact.Recover(registry, consistent, []);
+        var unchanged = RegressionImpact.Recover(registry, consistent, new(consistent.Commit!, []));
         Require(unchanged.Ids.Count == 0 && !unchanged.ConservativeFallback, "A consistent clean identity can retain unchanged successful coverage.");
         var tampered = CleanSourceFixture();
         tampered.Fingerprint = new string('0', 64);
-        var inconsistent = RegressionImpact.Recover(registry, tampered, []);
+        var inconsistent = RegressionImpact.Recover(registry, tampered, new(tampered.Commit!, []));
         Require(inconsistent.ConservativeFallback && inconsistent.Ids.Count == registry.Length,
             "An inconsistent clean commit/tree/fingerprint cannot retain prior successes even with an empty changed-path set.");
     }
@@ -524,14 +525,14 @@ internal static class RunnerContractSuite
             var expected = await RegressionSource.CaptureAsync();
             Require(expected.Identity.Available, "The runner fixture is bound to its source checkout.");
             var registry = Registry([]);
-            var expectedScope = RegressionImpact.Select(registry, await expected.ChangedPathsAsync("HEAD"));
+            var expectedScope = RegressionImpact.SelectChanges(registry, await expected.ChangesAsync("HEAD"));
             Environment.CurrentDirectory = fixture.DirectoryPath;
             Require(string.Equals(Path.GetFullPath(expected.Root!), RegressionSource.FindSourceRoot(), StringComparison.OrdinalIgnoreCase),
                 "Default popup proofs and source capture share the executable's checkout.");
             var actual = await RegressionSource.CaptureAsync();
             Require(string.Equals(expected.Root, actual.Root, StringComparison.OrdinalIgnoreCase) && expected.Identity.Commit == actual.Identity.Commit,
                 "A foreign checkout as current directory cannot replace the executable's source provenance.");
-            var actualScope = RegressionImpact.Select(registry, await actual.ChangedPathsAsync("HEAD"));
+            var actualScope = RegressionImpact.SelectChanges(registry, await actual.ChangesAsync("HEAD"));
             Require(actualScope.Ids.SetEquals(expectedScope.Ids) && actualScope.ConservativeFallback == expectedScope.ConservativeFallback,
                 "Affected selection follows the executable's checkout rather than foreign documentation changes.");
         }, () => { Environment.CurrentDirectory = originalDirectory; return Task.CompletedTask; },

@@ -17,8 +17,13 @@ internal static class RegressionRunner
             var changedSource = previous is not null && (!previous.Source.Available || source is null || !source.Identity.Available || previous.Source.Fingerprint != source.Identity.Fingerprint);
             var changedBuild = previous is not null && (previous.Configuration != RegressionReport.BuildMetadata("RegressionBuildConfiguration") || previous.Sdk != RegressionReport.BuildMetadata("RegressionBuildSdk"));
             var impacts = new List<RegressionImpactSelection>();
-            if (options.Affected) impacts.Add(RegressionImpact.Select(cases, await source!.ChangedPathsAsync(options.BaseRef)));
-            if (changedSource) impacts.Add(RegressionImpact.Recover(cases, previous!.Source, await source!.ChangedPathsSinceCommitAsync(previous.Source.Commit)));
+            var changes = options.Affected ? await source!.ChangesAsync(options.BaseRef) : null;
+            if (options.Affected) impacts.Add(RegressionImpact.SelectChanges(cases, changes));
+            if (changedSource)
+            {
+                var repairs = await source!.ChangesSinceCommitAsync(previous!.Source.Commit);
+                impacts.Add(RegressionImpact.Recover(cases, previous.Source, repairs));
+            }
             if (changedBuild) impacts.Add(RegressionImpact.Select(cases, null));
 
             var plan = RegressionPlan.Create(cases, options, previous, impacts, changedBuild);

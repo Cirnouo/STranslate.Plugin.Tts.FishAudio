@@ -2,7 +2,14 @@ internal sealed record RegressionImpactSelection(HashSet<string> Ids, bool Conse
 
 internal static class RegressionImpact
 {
-    internal const string ScopeVersion = "impact-v2";
+    internal const string ScopeVersion = "impact-v3";
+
+    internal static RegressionImpactSelection SelectChanges(IReadOnlyList<RegressionCase> registry, RegressionChanges? changes)
+    {
+        if (changes is null) return All(registry, "source-unavailable-or-changed");
+        if (changes.Files.Any(file => !file.IsRegularEdit)) return All(registry, "file-identity-changed");
+        return Select(registry, changes.Files.Select(file => file.Path).ToArray());
+    }
 
     internal static RegressionImpactSelection Select(IReadOnlyList<RegressionCase> registry, IReadOnlyList<string>? changedPaths)
     {
@@ -38,12 +45,12 @@ internal static class RegressionImpact
         return new(ids, false, ruleIds.Order(StringComparer.Ordinal).ToArray(), groups.Order(StringComparer.Ordinal).ToArray());
     }
 
-    internal static RegressionImpactSelection Recover(IReadOnlyList<RegressionCase> registry, RegressionSourceIdentity previous, IReadOnlyList<string>? changedPaths)
+    internal static RegressionImpactSelection Recover(IReadOnlyList<RegressionCase> registry, RegressionSourceIdentity previous, RegressionChanges? changes)
     {
-        if (!previous.Available || changedPaths is null) return All(registry, "previous-source-baseline-unavailable");
+        if (!previous.Available || changes is null || previous.Commit != changes.BaseCommit) return All(registry, "previous-source-baseline-unavailable");
         if (!previous.Dirty && !RegressionSource.HasConsistentCleanIdentity(previous))
             return All(registry, "previous-clean-identity-inconsistent");
-        var current = Select(registry, changedPaths);
+        var current = SelectChanges(registry, changes);
         if (!previous.Dirty) return current;
         if (!previous.DirtyScopeRecorded || previous.DirtyRuleIds is not [ScopeVersion, ..] ||
             previous.DirtyAffectedIds is not { Length: > 0 } ||

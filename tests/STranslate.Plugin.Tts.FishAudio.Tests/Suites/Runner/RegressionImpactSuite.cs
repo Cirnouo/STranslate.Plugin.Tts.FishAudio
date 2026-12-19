@@ -11,8 +11,24 @@ internal static class RegressionImpactSuite
     private const string GuideCase = "settings.guide/pending-preview";
     private const string TopPCase = "numeric.top-p/raw-settings-cannot-send-zero-through-http-or-native-payloads";
 
+    private static void GitChangesPreserveBothSides()
+    {
+        var id = new string('a', 40);
+        var zero = new string('0', 40);
+        var changed = RegressionChange.Parse(System.Text.Encoding.UTF8.GetBytes(
+            $":100644 100644 {id} {zero} M\0docs/a\n中文.md\0:100644 000000 {id} {zero} D\0old.md\0" +
+            $":000000 100644 {zero} {id} A\0new.md\0:100644 100755 {id} {id} M\0mode.md\0"), "extra.md\0"u8.ToArray());
+        AssertEqual(true, changed is [{ IsRegularEdit: true, Path: "docs/a\n中文.md" }, { Status: 'D', IsRegularEdit: false },
+            { Status: 'A', IsRegularEdit: false }, { IsRegularEdit: false }, { Status: '?', IsRegularEdit: false }],
+            "Raw Git paths retain newlines, non-ASCII text, both sides of a rename, mode changes and untracked inputs");
+        AssertEqual(true, RegressionChange.Parse([], []) is [] && RegressionChange.Parse("truncated"u8.ToArray(), []) is null &&
+            RegressionChange.Parse([], [255, 0]) is null && RegressionChange.Parse([], "a\0a\0"u8.ToArray()) is null,
+            "Malformed evidence is distinct from an unchanged tree");
+    }
+
     internal static void Verify()
     {
+        GitChangesPreserveBothSides();
         var registry = RegressionCatalog.Create();
         var preview = Select(Preview, "preview", "cards.avatar", "voice.favorites", "voice.credentials", "voice.credential-display",
             "voice.language", "lifecycle.activity-dispatcher", "repository.architecture", "settings.guide");

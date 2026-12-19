@@ -1,0 +1,42 @@
+using System.Text;
+
+// A path alone cannot prove that both sides are ordinary files. Keep modes and status until analysis.
+internal sealed record RegressionChange(string Path, char Status, string OldMode, string NewMode)
+{
+    internal bool IsRegularEdit => Status == 'M' && OldMode == "100644" && NewMode == OldMode;
+
+    internal static RegressionChange[]? Parse(byte[] raw, byte[] untracked)
+    {
+        var encoding = new UTF8Encoding(false, true);
+        if ((raw.Length != 0 && raw[^1] != 0) || (untracked.Length != 0 && untracked[^1] != 0)) return null;
+        try
+        {
+            var fields = encoding.GetString(raw).Split('\0');
+            if (fields.Length % 2 != 1) return null;
+            var changes = new List<RegressionChange>();
+            var paths = new HashSet<string>(StringComparer.Ordinal);
+            for (var index = 0; index < fields.Length - 1; index += 2)
+            {
+                var header = fields[index].Split(' ');
+                var path = fields[index + 1];
+                if (header.Length != 5 || header[0].Length != 7 || !header[0].StartsWith(':') ||
+                    header[1].Length != 6 || header[2].Length is not (40 or 64) || header[3].Length != header[2].Length ||
+                    !header[2].All(Uri.IsHexDigit) || !header[3].All(Uri.IsHexDigit) ||
+                    header[4] is not ("M" or "A" or "D" or "T") || !Accept(path)) return null;
+                changes.Add(new(path, header[4][0], header[0][1..], header[1]));
+            }
+            var others = encoding.GetString(untracked).Split('\0');
+            for (var index = 0; index < others.Length - 1; index++)
+            {
+                if (!Accept(others[index])) return null;
+                changes.Add(new(others[index], '?', "", ""));
+            }
+            return changes.ToArray();
+
+            bool Accept(string path) => path.Length != 0 && !path.Contains('\\') && paths.Add(path);
+        }
+        catch (DecoderFallbackException) { return null; }
+    }
+}
+
+internal sealed record RegressionChanges(string BaseCommit, RegressionChange[] Files);
