@@ -68,10 +68,12 @@ internal sealed record RegressionDependency(string Rule, string[] Groups, string
         "Caching/CoverImageCacheService.cs" or "Caching/VoiceMetadataCache.cs" or "FishAudio/FishAudioApi.cs" or
         "FishAudio/FishAudioRequestPolicy.cs" or "FishAudio/Models/ModelEntity.cs" or
         "FishAudio/Models/WalletCreditResponse.cs" or "FishAudio/VoiceSearchCriteria.cs" =>
+            // Account layout cases issue credit requests, including a zero balance returned as "0.00".
             new("voice-provider-cache", ["voice", "preview", "streaming", "playback", "settings.api-key", "settings.credit",
-                "numeric.top-p", "lifecycle", "cards.avatar", "repository.architecture", "settings.guide", "input.settings/native/copy",
-                "settings.proxy", "popup", "cards.creation-date", "input.clear", "input.page-entry"],
-                ["input.settings/native/empty-favorites", "settings.guide/favorite-page", NativeTopP, "cards.creation-date/run-all",
+                "settings.validation", "numeric.top-p", "lifecycle", "cards.avatar", "repository.architecture", "settings.guide",
+                "input.settings/native/copy", "settings.proxy", "popup", "cards.creation-date", "input.clear", "input.page-entry"],
+                ["settings.validation/feedback-layout", "settings.validation/narrow-host",
+                 "input.settings/native/empty-favorites", "settings.guide/favorite-page", NativeTopP, "cards.creation-date/run-all",
                  "settings.proxy/retired-proxy-inputs-cannot-block-formal-reading", "popup.direction/run",
                  "popup.search-adjustment/native/drafts-apply-tile-input", "input.clear/run-requests", "input.page-entry/run-all"]),
         _ => null

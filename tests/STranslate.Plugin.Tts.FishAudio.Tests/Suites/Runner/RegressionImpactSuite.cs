@@ -93,6 +93,18 @@ internal static class RegressionImpactSuite
             provider.Ids.Contains("input.settings/native/empty-favorites") && provider.Ids.Contains("input.clear/run-requests") &&
             provider.Ids.Contains("input.page-entry/run-all") && provider.Ids.Contains("popup.search-adjustment/native/drafts-apply-tile-input"),
             "Provider changes retain credit, search requests, pagination and favorites");
+        foreach (var file in new[] { "FishAudioApi.cs", "Models/WalletCreditResponse.cs", "FishAudioRequestPolicy.cs" })
+        {
+            var path = Product + "FishAudio/" + file;
+            var credit = RegressionImpact.Select(registry, [path]);
+            foreach (var id in new[] { "settings.validation/feedback-layout", "settings.validation/narrow-host" })
+            {
+                AssertEqual(true, !credit.ConservativeFallback && credit.Ids.Contains(id),
+                    "Account feedback exercises real credit parsing and request policy with a fake service");
+                AssertEqual(true, RegressionImpact.Select(registry.Where(item => item.Id != id).ToArray(),
+                    [path]).ConservativeFallback, "Other credit cases cannot replace either account host");
+            }
+        }
         foreach (var (file, consumer) in new[]
         {
             ("Models/ModelEntity.cs", "cards.creation-date/run-all"),
