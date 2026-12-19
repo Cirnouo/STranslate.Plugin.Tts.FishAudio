@@ -37,7 +37,8 @@ internal static class ManagedBuildSuite
             }
             throw new InvalidOperationException($"Accepted {failure} output.");
         }
-        await RejectAssetAsync("wrong-icon-path", "Unexpected plugin identity.");
+        foreach (var fault in new[] { "wrong-icon-path", "duplicate-icon-path", "ambiguous-icon-path" })
+            await RejectAssetAsync(fault, "Unexpected plugin identity.");
         foreach (var name in new[] { "icon.png", "Assets/Licenses/Octicons.LICENSE.txt",
             "Assets/Licenses/flag-icons.LICENSE.txt", "Languages/ru.xaml", "Languages/tr.json" })
         {
@@ -164,7 +165,13 @@ internal static class ManagedBuildSuite
             var output = Repo.At($".artifacts/{configuration}");
             var plugins = Directory.CreateDirectory(Path.Combine(output, "plugins")).FullName;
             Directory.CreateDirectory(Repo.At(RepositoryLayout.Plugin));
-            var manifest = Fault == "wrong-icon-path" ? Manifest.Replace("icon.png", "wrong.png") : Manifest;
+            var manifest = Fault switch
+            {
+                "wrong-icon-path" => Manifest.Replace("icon.png", "wrong.png"),
+                "duplicate-icon-path" => Manifest.Replace("{", "{\"IconPath\":\"wrong.png\","),
+                "ambiguous-icon-path" => Manifest.Replace("}", ",\"iconpath\":\"wrong.png\"}"),
+                _ => Manifest
+            };
             File.WriteAllText(Repo.At($"{RepositoryLayout.Plugin}/plugin.json"), manifest);
             File.WriteAllText(Path.Combine(output, "plugin.json"), Fault == "wrong-manifest" ? "{}" : manifest);
             File.WriteAllText(Path.Combine(output, dll), Fault == "wrong-dll" ? "other" : "payload");

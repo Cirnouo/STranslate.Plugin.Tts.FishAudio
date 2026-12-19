@@ -50,6 +50,7 @@ internal static class PackageVerifier
         using var json = JsonDocument.Parse(manifest);
         if (json.RootElement.GetProperty("PluginID").GetString() != "f1183ad1f848454dad5c4a770a68f36a" ||
             json.RootElement.GetProperty("ExecuteFileName").GetString() != Assembly ||
+            json.RootElement.EnumerateObject().Count(property => property.Name.Equals("IconPath", StringComparison.OrdinalIgnoreCase)) != 1 ||
             !json.RootElement.TryGetProperty("IconPath", out var icon) || icon.ValueKind != JsonValueKind.String || !icon.ValueEquals(Icon))
             throw new InvalidDataException("Unexpected plugin identity.");
 
