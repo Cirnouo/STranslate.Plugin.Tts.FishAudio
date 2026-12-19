@@ -16,7 +16,7 @@ internal sealed record RegressionPush(string Head, string Tree, string Baseline,
     {
         if (isCi || RegressionReport.BuildMetadata("RegressionBuildConfiguration") != "Release" ||
             !RegressionSource.HasConsistentCleanIdentity(source) || source.Commit != Head || source.Tree != Tree ||
-            changes?.BaseCommit != Baseline || changes.PreviousTip != PreviousTip)
+            changes?.BaseCommit != Baseline || changes.PushHead != Head || changes.PreviousTip != PreviousTip)
             throw new RegressionSelectionException("push-checkout-mismatch");
     }
 

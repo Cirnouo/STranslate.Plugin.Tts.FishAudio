@@ -22,6 +22,13 @@ internal static class PushScopeSuite
         AssertEqual(true, RegressionImpact.SelectChanges(registry, branch.WithPrevious(new(remote, [doc]))).NoTestsSelected,
             "Both comparisons proved documentation content only");
         var versions = new RegressionChanges(baseline, [version]);
+        var both = RegressionImpact.SelectPushChanges(registry, versions.WithPrevious(prior));
+        AssertEqual(true, both.Ids.Contains("repository.contract/manifest-version") &&
+            both.Ids.Contains("settings.proxy/retired-proxy-inputs-are-discarded-and-socket-uses-system-proxy"),
+            "Keep distinct obligations from both comparisons");
+        var unresolved = version with { Content = RegressionContent.Unknown };
+        AssertEqual(true, RegressionImpact.SelectPushChanges(registry, new RegressionChanges(baseline, [unresolved])
+            .WithPrevious(new(remote, [version]))).ConservativeFallback, "A remote proof cannot replace a branch proof");
         foreach (var changed in new[] { version with { Content = RegressionContent.Unknown }, doc with { Status = 'D' } })
             AssertEqual(true, RegressionImpact.SelectChanges(registry, versions.WithPrevious(new(remote, [changed]))).ConservativeFallback,
                 "One proof cannot hide an unknown edit or a deletion relative to the remote tip");

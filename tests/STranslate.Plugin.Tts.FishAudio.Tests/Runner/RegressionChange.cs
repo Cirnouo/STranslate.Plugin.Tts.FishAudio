@@ -49,13 +49,17 @@ internal sealed record RegressionChange(string Path, char Status, string OldMode
 
 internal sealed record RegressionChanges(string BaseCommit, RegressionChange[] Files)
 {
+    internal string? PushHead { get; init; }
     internal string? PreviousTip { get; init; }
 
     // Keep both sides of a regular edit even when they have the same path.
     // A proof relative to main says nothing about the previous remote tip.
     internal RegressionChanges WithPrevious(RegressionChanges update) =>
-        new(BaseCommit, Files.Length == 0 || update.Files.Length == 0 ? [] : [.. Files, .. update.Files])
-        { PreviousTip = update.BaseCommit };
+        this with
+        {
+            Files = Files.Length == 0 || update.Files.Length == 0 ? [] : [.. Files, .. update.Files],
+            PreviousTip = update.BaseCommit
+        };
 
     internal bool HasContentProof => Files.Any(file => file.Content != RegressionContent.Unknown);
 }

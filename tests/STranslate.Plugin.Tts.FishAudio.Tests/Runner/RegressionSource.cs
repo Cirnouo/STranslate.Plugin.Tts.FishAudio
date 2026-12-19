@@ -95,43 +95,56 @@ internal sealed class RegressionSource
         return null;
     }
 
-    internal async Task<RegressionChanges?> ChangesAsync(string baseRef, string? previousTip = null)
+    internal async Task<RegressionChanges?> ChangesAsync(string baseRef, string? previousTip = null, string? pushHead = null)
     {
-        var branch = await CompareAsync(baseRef);
+        var branch = await CompareAsync(baseRef, pushHead);
         if (branch is null || previousTip is null) return branch;
-        var update = await CompareAsync(previousTip);
+        var update = await CompareAsync(previousTip, pushHead);
         return update?.BaseCommit == previousTip ? branch.WithPrevious(update) : null;
     }
 
-    private async Task<RegressionChanges?> CompareAsync(string baseRef)
+    private async Task<RegressionChanges?> CompareAsync(string baseRef, string? pushHead)
     {
         if (Root is null || !Identity.Available) return null;
-        var mergeBaseBytes = await CommandAsync(Root, "git", ["merge-base", "HEAD", baseRef]);
+        if (pushHead is not null && (Identity.Dirty || Identity.Commit != pushHead)) return null;
+        var mergeBaseBytes = await CommandAsync(Root, "git", ["merge-base", pushHead ?? "HEAD", baseRef]);
         var mergeBase = mergeBaseBytes is null ? null : SafeHash(mergeBaseBytes);
         if (mergeBase is null) return null;
-        var changes = await ChangesSinceCommitAsync(mergeBase);
+        var changes = await ChangesSinceCommitAsync(mergeBase, pushHead);
         if (changes is null) return null;
         // Only the affected comparison uses content proofs. Recovery without them stays conservative.
         for (var index = 0; index < changes.Files.Length; index++)
         {
             var file = changes.Files[index];
             if (!file.IsRegularEdit) continue;
-            if (file.Path == ManifestImpact.FileName && await MatchesContentAsync(Root, mergeBase, file.Path, ManifestImpact.VersionOnly))
+            if (file.Path == ManifestImpact.FileName && await MatchesContentAsync(Root, mergeBase, pushHead, file.Path, ManifestImpact.VersionOnly))
                 changes.Files[index] = file with { Content = RegressionContent.ManifestVersion };
-            else if (LanguageImpact.IsDictionary(file.Path) && await MatchesContentAsync(Root, mergeBase, file.Path, LanguageImpact.OnlyNoticeChanged))
+            else if (LanguageImpact.IsDictionary(file.Path) && await MatchesContentAsync(Root, mergeBase, pushHead, file.Path, LanguageImpact.OnlyNoticeChanged))
                 changes.Files[index] = file with { Content = RegressionContent.ModelNotice };
         }
         return changes;
     }
 
-    private static async Task<bool> MatchesContentAsync(string root, string commit, string relativePath, Func<byte[]?, byte[]?, bool> matches)
+    private static async Task<byte[]?> ReadBlobAsync(string root, string commit, string relativePath)
     {
         var revision = commit + ":" + relativePath;
         var size = await CommandAsync(root, "git", ["cat-file", "-s", revision]);
         if (size is null || !int.TryParse(Encoding.ASCII.GetString(size), out var length) ||
-            length is <= 0 or > RegressionChange.MaxContentBytes) return false;
-        var before = await CommandAsync(root, "git", ["cat-file", "blob", revision]);
-        if (before?.Length != length) return false;
+            length is <= 0 or > RegressionChange.MaxContentBytes) return null;
+        var blob = await CommandAsync(root, "git", ["cat-file", "blob", revision]);
+        return blob?.Length == length ? blob : null;
+    }
+
+    private static async Task<bool> MatchesContentAsync(string root, string commit, string? pushHead,
+        string relativePath, Func<byte[]?, byte[]?, bool> matches)
+    {
+        var before = await ReadBlobAsync(root, commit, relativePath);
+        if (before is null) return false;
+        if (pushHead is not null)
+        {
+            var committed = await ReadBlobAsync(root, pushHead, relativePath);
+            return committed is not null && matches(before, committed);
+        }
         try
         {
             var path = root;
@@ -149,22 +162,24 @@ internal sealed class RegressionSource
         catch (Exception error) when (error is IOException or UnauthorizedAccessException) { return false; }
     }
 
-    internal async Task<RegressionChanges?> ChangesSinceCommitAsync(string? commit)
+    internal async Task<RegressionChanges?> ChangesSinceCommitAsync(string? commit, string? pushHead = null)
     {
         if (Root is null || !Identity.Available || commit is null || commit.Length is not (40 or 64) || !commit.All(Uri.IsHexDigit)) return null;
-        // A direct previous-commit comparison also includes current staged/unstaged work;
-        // disabling rename detection preserves both old and new dependency boundaries.
-        var diff = await RawDiffAsync(Root, commit);
-        var others = await CommandAsync(Root, "git", ["ls-files", "--others", "--exclude-standard", "-z"]);
+        // Only ordinary local checks include working-tree edits. Pushes compare two
+        // immutable commits even if an editor happens to touch this checkout.
+        if (pushHead is not null && pushHead != Identity.Commit) return null;
+        var diff = await RawDiffAsync(Root, commit, pushHead);
+        byte[]? others = pushHead is not null ? [] :
+            await CommandAsync(Root, "git", ["ls-files", "--others", "--exclude-standard", "-z"]);
         if (diff is null || others is null) return null;
         var files = RegressionChange.Parse(diff, others);
-        return files is null ? null : new(commit, files);
+        return files is null ? null : new(commit, files) { PushHead = pushHead };
     }
 
     internal async Task<bool> StillMatchesAsync(string baseRef, RegressionChanges expected)
     {
         var current = await CaptureAsync();
-        return MatchesSnapshot(Identity, expected, current.Identity, await current.ChangesAsync(baseRef, expected.PreviousTip));
+        return MatchesSnapshot(Identity, expected, current.Identity, await current.ChangesAsync(baseRef, expected.PreviousTip, expected.PushHead));
     }
 
     internal static bool MatchesSnapshot(RegressionSourceIdentity original, RegressionChanges expected,
@@ -172,12 +187,15 @@ internal sealed class RegressionSource
         original.Available && current.Available && original.Commit is not null && original.Commit == current.Commit &&
         original.Tree is not null && original.Tree == current.Tree && original.Fingerprint.Length != 0 &&
         original.Fingerprint == current.Fingerprint && expected.Files.Length != 0 && observed is not null &&
-        expected.BaseCommit == observed.BaseCommit && expected.PreviousTip == observed.PreviousTip &&
+        expected.BaseCommit == observed.BaseCommit && expected.PreviousTip == observed.PreviousTip && expected.PushHead == observed.PushHead &&
         expected.Files.SequenceEqual(observed.Files);
 
-    private static Task<byte[]?> RawDiffAsync(string root, string commit) =>
-        CommandAsync(root, "git", ["diff", "--raw", "--no-abbrev", "--no-renames", "--no-ext-diff",
-            "--no-textconv", "--ignore-submodules=none", "-z", commit, "--"]);
+    private static Task<byte[]?> RawDiffAsync(string root, string commit, string? pushHead = null)
+    {
+        string[] revisions = pushHead is null ? [commit] : [commit, pushHead];
+        return CommandAsync(root, "git", ["diff", "--raw", "--no-abbrev", "--no-renames", "--no-ext-diff",
+            "--no-textconv", "--ignore-submodules=none", "-z", .. revisions, "--"]);
+    }
 
     private static string? SafeHash(byte[] bytes)
     {
