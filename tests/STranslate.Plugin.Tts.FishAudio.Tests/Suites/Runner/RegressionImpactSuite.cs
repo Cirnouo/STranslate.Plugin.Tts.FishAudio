@@ -1,0 +1,81 @@
+using static TestAssertions;
+
+internal static class RegressionImpactSuite
+{
+    private const string Product = "STranslate.Plugin.Tts.FishAudio/";
+    private const string Suites = "tests/STranslate.Plugin.Tts.FishAudio.Tests/Suites/";
+    private const string Storage = "settings.storage/production-uses-settings-store-for-context-storage";
+    private const string Preview = Product + "Presentation/PreviewRefreshCoordinator.cs";
+    private const string Socket = Product + "Streaming/FishAudioSocket.cs";
+    private const string ProxyCase = "settings.proxy/retired-proxy-inputs-are-discarded-and-socket-uses-system-proxy";
+    private const string GuideCase = "settings.guide/pending-preview";
+    private const string TopPCase = "numeric.top-p/raw-settings-cannot-send-zero-through-http-or-native-payloads";
+
+    internal static void Verify()
+    {
+        var registry = RegressionCatalog.Create();
+        var preview = Select(Preview, "preview", "cards.avatar", "voice.favorites", "voice.credentials", "voice.credential-display",
+            "voice.language", "lifecycle.activity-dispatcher", "repository.architecture", "settings.guide");
+        AssertEqual(true, preview.RuleIds.SequenceEqual(["preview-ownership"]) &&
+            preview.RecommendedGroups.Contains("cards.avatar") && preview.Ids.Contains(GuideCase) &&
+            preview.Ids.Contains("voice.language/run-all"), "Preview retains the guide cancellation and language consumers");
+        var socket = Select(Socket, "streaming", "playback", "settings.streaming", "repository.architecture", "settings.proxy",
+            "numeric.top-p", "settings.api-key", "settings.guide", "lifecycle.activity-dispatcher");
+        AssertEqual(true, socket.Ids.Contains(ProxyCase), "The socket depends on the system proxy contract in Settings");
+        foreach (var file in new[] { "SynthesisRequest.cs", "FishAudioStreamingProtocol.cs" })
+        {
+            var request = RegressionImpact.Select(registry, [Product + "Streaming/" + file]);
+            AssertEqual(true, !request.ConservativeFallback && request.Ids.Contains(TopPCase) &&
+                request.Ids.Contains("settings.guide/playback-ownership") &&
+                request.Ids.Contains("settings.api-key/request-paths-preserve-preflight-and-bearer"),
+                "Native request changes retain payload, guide and API preflight assertions");
+        }
+
+        var provider = RegressionImpact.Select(registry, [Product + "FishAudio/FishAudioApi.cs"]);
+        AssertEqual(true, !provider.ConservativeFallback && provider.Ids.Contains("settings.credit/manual-credit-refresh-shows-balance-and-success") &&
+            provider.Ids.Contains(TopPCase) && provider.Ids.Contains("settings.guide/favorite-page") &&
+            provider.Ids.Contains("input.settings/native/empty-favorites"), "Provider changes retain credit, requests and favorites");
+        Select(Product + "Presentation/View/PopupViewport.cs", "popup", "input.cursor", "voice.search-adjustment", "repository.presentation");
+        Select(Product + "Presentation/View/NumericSlider.cs", "numeric", "input.settings", "input.cursor", "settings.storage",
+            "settings.layout", "settings.binding", "settings.alignment", "repository.presentation");
+        foreach (var leaf in new[] { "VoiceHeaderPanel.cs", "VoiceDescriptionLine.cs" })
+            Select(Product + "Presentation/View/" + leaf, "cards.layout", "cards.description", "cards.like", "cards.avatar",
+                "input.settings/native/copy", "input.cursor", "repository.presentation");
+
+        var keyboard = RegressionImpact.Select(registry, [Suites + "Popups/NativeKeyboardStateSuite.cs"]);
+        AssertEqual(true, !keyboard.ConservativeFallback && keyboard.Ids.Contains("popup.keyboard-state/run") &&
+            keyboard.Ids.Contains("repository.ci/managed-entrypoints") && keyboard.Ids.Contains("runner.contracts/catalog"),
+            "Test source selection includes tooling and catalog readers");
+        var mixed = RegressionImpact.Select(registry, [Socket, Preview.Replace('/', '\\'), Socket]);
+        AssertEqual(true, mixed.Ids.SetEquals(socket.Ids.Union(preview.Ids)), "Inputs combine without duplicates or lost obligations");
+        foreach (var path in new[] { Product + "Streaming/Directory.Build.props", Product + "Streaming/Unknown.cs",
+            Product + "Presentation/View/SettingsView.xaml", Product + "Presentation/Nested/PreviewRefreshCoordinator.cs",
+            Suites + "Popups/SearchAdjustmentControlSuite.cs", Suites + "Cards/AvatarPreviewSuite.cs" })
+        {
+            var full = RegressionImpact.Select(registry, [Preview, path]);
+            AssertEqual(true, full.ConservativeFallback && full.Ids.Count == registry.Count,
+                "Unknown, shared and same-named leaves cannot inherit a selective match");
+        }
+
+        foreach (var missing in new[] { ProxyCase, GuideCase, Storage, TopPCase })
+        {
+            var incomplete = registry.Where(item => item.Id != missing).ToArray();
+            var full = RegressionImpact.Select(incomplete, [Preview, Socket]);
+            AssertEqual(true, full.ConservativeFallback && full.Ids.Count == incomplete.Length,
+                "Other matched groups cannot mask a missing required ID");
+        }
+        var withoutCursor = registry.Where(item => !item.Id.StartsWith("input.cursor/", StringComparison.Ordinal)).ToArray();
+        AssertEqual(true, RegressionImpact.Select(withoutCursor, [Preview, Product + "Presentation/View/PopupViewport.cs"]).ConservativeFallback,
+            "Other matched groups cannot mask a missing dependency group");
+
+        RegressionImpactSelection Select(string path, params string[] expectedGroups)
+        {
+            var result = RegressionImpact.Select(registry, [path]);
+            var expected = registry.Where(item => expectedGroups.Any(group => RegressionSelection.MatchesGroup(item.Id, group)))
+                .Select(item => item.Id).Append(Storage);
+            AssertEqual(true, !result.ConservativeFallback && result.Ids.SetEquals(expected),
+                "Each narrow product rule retains all expected groups and the storage reader without unrelated cases");
+            return result;
+        }
+    }
+}

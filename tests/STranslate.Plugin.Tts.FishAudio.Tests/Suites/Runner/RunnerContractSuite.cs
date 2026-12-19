@@ -19,9 +19,7 @@ internal static class RunnerContractSuite
         await RunStageAsync("durable-replay", FailureIsDurableAndReplayDoesNotRewriteItAsync);
         await RunStageAsync("incremental-results", IncrementalResultsPrecedeDelegatesAsync);
         RunStage("shared-impact", ImpactSelectionKeepsSharedAndUnknownDependenciesConservative);
-        RunStage("leaf-impact", LeafImpactRulesAvoidUnrelatedLayoutAndExplainSharedExpansion);
         RunStage("scoped-recovery", RecoveryMapsCleanRepairsAndRetainsRevertedDirtyScope);
-        RunStage("direct-consumers", ProviderAndPreviewLeafRulesRetainDirectConsumers);
         await RunStageAsync("source-checkout-owner", SourceIdentityAndAffectedScopeIgnoreForeignWorkingDirectoryAsync);
     }
 
@@ -367,45 +365,26 @@ internal static class RunnerContractSuite
         Require(staleMap.ConservativeFallback && staleMap.Ids.Count == 3, "A matched documentation path cannot hide an unmatched later rule category.");
     }
 
-    private static void LeafImpactRulesAvoidUnrelatedLayoutAndExplainSharedExpansion()
-    {
-        var ids = new[] { "preview.ownership/failure", "preview.search-retention/selection", "preview.accepted-continuity/owner", "cards.avatar/ring", "cards.layout/header", "cards.description/text", "popup.direction/placement", "input.cursor/hand", "numeric.geometry/value", "input.settings/drag", "input.settings/native/copy/en", "settings.storage/precision" };
-        var registry = ids.Select(id => new RegressionCase(id, "core", () => Task.CompletedTask)).ToArray();
-        var preview = RegressionImpact.Select(registry, ["STranslate.Plugin.Tts.FishAudio/Presentation/PreviewPlaybackController.cs"]);
-        Require(preview.Ids.SetEquals(["preview.ownership/failure", "preview.search-retention/selection", "preview.accepted-continuity/owner", "cards.avatar/ring"]), "A preview ownership leaf includes retained/accepted avatar compatibility without unrelated card layout.");
-        Require(preview.RuleIds.SequenceEqual(["preview-ownership"]) && preview.RecommendedGroups.Contains("cards.avatar", StringComparer.Ordinal), "A leaf recommendation carries a fixed safe rule and logical groups.");
-        var popup = RegressionImpact.Select(registry, ["STranslate.Plugin.Tts.FishAudio/Presentation/View/PopupViewport.cs"]);
-        Require(popup.Ids.SetEquals(["popup.direction/placement", "input.cursor/hand"]), "A shared popup helper expands to cursor compatibility.");
-        var numeric = RegressionImpact.Select(registry, ["STranslate.Plugin.Tts.FishAudio/Presentation/View/NumericSlider.cs"]);
-        Require(numeric.Ids.SetEquals(["numeric.geometry/value", "input.settings/drag", "input.settings/native/copy/en", "input.cursor/hand", "settings.storage/precision"]), "Slider changes retain passive display, input, cursor and precision coverage.");
-        var header = RegressionImpact.Select(registry, ["STranslate.Plugin.Tts.FishAudio/Presentation/View/VoiceHeaderPanel.cs"]);
-        Require(header.Ids.SetEquals(["cards.layout/header", "cards.description/text", "cards.avatar/ring", "input.settings/native/copy/en", "input.cursor/hand"]),
-            "Header layout includes copy targets, cursor routing, avatar independence and description compatibility without unrelated slider tests.");
-        var description = RegressionImpact.Select(registry, ["STranslate.Plugin.Tts.FishAudio/Presentation/View/VoiceDescriptionLine.cs"]);
-        Require(!description.ConservativeFallback && description.Ids.SetEquals(header.Ids),
-            "Description measurement selects native cards and their input compatibility checks.");
-        var shared = RegressionImpact.Select(registry, ["STranslate.Plugin.Tts.FishAudio/Presentation/View/SettingsView.xaml"]);
-        Require(shared.Ids.Count == ids.Length && shared.RuleIds.SequenceEqual(["shared-input"]), "The shared compiled settings root conservatively expands to all partitions.");
-    }
-
     private static void RecoveryMapsCleanRepairsAndRetainsRevertedDirtyScope()
     {
-        var registry = new[]
-        {
-            new RegressionCase("preview.ownership/failure", "core", () => Task.CompletedTask),
-            new RegressionCase("cards.avatar/ring", "native-cards", () => Task.CompletedTask),
-            new RegressionCase("cards.layout/header", "native-cards", () => Task.CompletedTask)
-        };
+        var registry = RegressionCatalog.Create();
         var clean = CleanSourceFixture();
         var repair = RegressionImpact.Recover(registry, clean, ["STranslate.Plugin.Tts.FishAudio/Presentation/PreviewPlaybackController.cs"]);
-        Require(repair.Ids.SetEquals(["preview.ownership/failure", "cards.avatar/ring"]) && !repair.ConservativeFallback, "A clean-baseline preview repair adds its ownership/compatibility groups without unrelated layout.");
+        Require(!repair.ConservativeFallback && repair.Ids.Contains("settings.guide/pending-preview") &&
+            repair.Ids.Any(id => id.StartsWith("cards.avatar/", StringComparison.Ordinal)) &&
+            !repair.Ids.Any(id => id.StartsWith("cards.layout/", StringComparison.Ordinal)),
+            "Clean recovery includes the preview's guide and avatar consumers without unrelated layout.");
         var dirty = new RegressionSourceIdentity
         {
             Available = true, Commit = new string('a', 40), Dirty = true, DirtyScopeRecorded = true,
-            DirtyAffectedIds = ["preview.ownership/failure", "cards.avatar/ring"]
+            DirtyRuleIds = [RegressionImpact.ScopeVersion, "preview-ownership"],
+            DirtyAffectedIds = repair.Ids.ToArray()
         };
         var reverted = RegressionImpact.Recover(registry, dirty, []);
-        Require(reverted.Ids.SetEquals(["preview.ownership/failure", "cards.avatar/ring"]), "Reverted dirty preview edits retain the previous affected scope even when the current tree matches its commit.");
+        Require(reverted.Ids.SetEquals(repair.Ids), "Reverted dirty preview edits retain the previous affected scope even when the current tree matches its commit.");
+        dirty.DirtyRuleIds = ["preview-ownership"];
+        Require(RegressionImpact.Recover(registry, dirty, []).ConservativeFallback,
+            "A dirty report from a selector that missed cross-suite dependencies cannot narrow recovery.");
         dirty.DirtyScopeRecorded = false;
         Require(RegressionImpact.Recover(registry, dirty, []).ConservativeFallback, "Old dirty reports without scope metadata fall back to all coverage.");
     }
@@ -429,26 +408,6 @@ internal static class RunnerContractSuite
         // Independently captured SHA-256 of the two canonical Git hash lines, with no dirty bytes.
         Fingerprint = "63bdfe090637cf9ff5d40017247b9958fa898fc5c95978a0d28594eb745d27a5"
     };
-
-    private static void ProviderAndPreviewLeafRulesRetainDirectConsumers()
-    {
-        // These are the actual catalog owners of direct PreviewRefreshCoordinator/GetCredit/PostTts consumers.
-        var ids = new[]
-        {
-            "preview.ownership/display-preview-refreshes-cached-voice-and-plays-latest-url",
-            "voice.language/run-all",
-            "settings.credit/manual-credit-refresh-shows-balance-and-success",
-            "numeric.top-p/raw-settings-cannot-send-zero-through-http-or-native-payloads",
-            "cards.layout/header"
-        };
-        var registry = ids.Select(id => new RegressionCase(id, "core", () => Task.CompletedTask)).ToArray();
-        var preview = RegressionImpact.Select(registry, ["STranslate.Plugin.Tts.FishAudio/Presentation/PreviewRefreshCoordinator.cs"]);
-        Require(preview.Ids.Contains("voice.language/run-all"), "A preview coordinator change retains its direct language-publication consumer.");
-        Require(!preview.Ids.Contains("cards.layout/header"), "Preview ownership does not expand into unrelated layout.");
-        var provider = RegressionImpact.Select(registry, ["STranslate.Plugin.Tts.FishAudio/FishAudio/FishAudioApi.cs"]);
-        Require(provider.Ids.Contains("settings.credit/manual-credit-refresh-shows-balance-and-success"), "Provider changes include direct GetCredit workflow compatibility.");
-        Require(provider.Ids.Contains("numeric.top-p/raw-settings-cannot-send-zero-through-http-or-native-payloads"), "Provider changes include direct PostTts numeric compatibility.");
-    }
 
     internal const string GitFixtureMode = "--regression-git-fixture";
 

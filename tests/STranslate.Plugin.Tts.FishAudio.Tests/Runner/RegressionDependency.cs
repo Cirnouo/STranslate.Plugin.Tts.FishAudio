@@ -1,0 +1,87 @@
+// Impact analysis identifies responsibilities. Only the selector resolves them against the current catalog.
+internal sealed record RegressionDependency(string Rule, string[] Groups, string[] RequiredIds)
+{
+    private const string Product = "STranslate.Plugin.Tts.FishAudio/";
+    private const string StorageReader = "settings.storage/production-uses-settings-store-for-context-storage";
+    private const string NativeTopP = "numeric.top-p/raw-settings-cannot-send-zero-through-http-or-native-payloads";
+
+    internal static RegressionDependency Analyze(string path)
+    {
+        if (IsSharedInput(path)) return new("shared-input", [], []);
+        if (path.StartsWith("docs/", StringComparison.Ordinal) || path.EndsWith(".md", StringComparison.OrdinalIgnoreCase))
+            return new("documentation-contracts", ["repository"], []);
+
+        // Most suite files also supply helpers, generated cases or fixtures to other suites.
+        // Keep those at full scope until their consumers are known.
+        if (path == "tests/STranslate.Plugin.Tts.FishAudio.Tests/Suites/Popups/NativeKeyboardStateSuite.cs")
+            return new("popup-shared", PopupGroups(),
+                ["popup.keyboard-state/run", "repository.ci/managed-entrypoints", "runner.contracts/catalog"]);
+        if (!path.StartsWith(Product, StringComparison.Ordinal)) return new("unclassified-path", [], []);
+
+        var dependency = AnalyzeProduct(path[Product.Length..]);
+        if (dependency is null) return new("unclassified-path", [], []);
+        // The storage contract recursively reads product C# even when no code calls it.
+        return path.EndsWith(".cs", StringComparison.Ordinal)
+            ? dependency with { RequiredIds = [.. dependency.RequiredIds, StorageReader] }
+            : dependency;
+    }
+
+    private static string[] PopupGroups() => ["popup", "input.cursor", "voice.search-adjustment", "repository.presentation"];
+
+    // Full relative paths prevent a new file, nested build input or same-named leaf inheriting an exemption.
+    private static RegressionDependency? AnalyzeProduct(string path) => path switch
+    {
+        "Presentation/PreviewAudioDownloader.cs" or "Presentation/PreviewAudioUrlPolicy.cs" or
+        "Presentation/PreviewPlaybackController.cs" or "Presentation/PreviewRefreshCoordinator.cs" or
+        "Presentation/NAudioPreviewAudioPlayer.cs" =>
+            new("preview-ownership", ["preview", "cards.avatar", "voice.favorites", "voice.credentials",
+                "voice.credential-display", "voice.language", "lifecycle.activity-dispatcher", "repository.architecture",
+                "settings.guide"], ["settings.guide/pending-preview"]),
+        "Presentation/Converters/AvatarPreviewGlyphSizeConverter.cs" or "Presentation/Converters/AvatarPreviewRingConverter.cs" or
+        "Presentation/Converters/ProgressToDashOffsetConverter.cs" =>
+            new("avatar-presentation", ["cards.avatar", "preview", "repository.presentation"], []),
+        "Presentation/View/VoiceHeaderPanel.cs" or "Presentation/View/VoiceDescriptionLine.cs" or
+        "Presentation/Converters/VoiceDescriptionVisibilityConverter.cs" =>
+            new("card-header-description", ["cards.layout", "cards.description", "cards.like", "cards.avatar",
+                "input.settings/native/copy", "input.cursor", "repository.presentation"], []),
+        "Presentation/View/NumericSlider.cs" =>
+            new("numeric-input", ["numeric", "input.settings", "input.cursor", "settings.storage", "settings.layout",
+                "settings.binding", "settings.alignment", "repository.presentation"], []),
+        "Presentation/View/PopupMaterial.cs" or "Presentation/View/PopupNativeHeading.cs" or
+        "Presentation/View/PopupScrollbarLane.cs" or "Presentation/View/PopupViewport.cs" or
+        "Presentation/View/SearchAdjustmentControl.xaml" or "Presentation/View/SearchAdjustmentControl.xaml.cs" =>
+            new("popup-shared", PopupGroups(), []),
+        "Presentation/View/VoiceLanguageTags.xaml" or "Presentation/View/VoiceLanguageTags.xaml.cs" or
+        "Presentation/View/VoiceLanguagePresentation.cs" or "Presentation/View/LanguageMoreButton.cs" or
+        "Presentation/View/LanguageWrapPanel.cs" =>
+            new("language-tags", ["popup", "input.cursor", "voice.language", "cards.layout", "cards.description",
+                "cards.like", "repository.presentation"], []),
+        "Streaming/FishAudioSocket.cs" or "Streaming/FishAudioStreamingProtocol.cs" or "Streaming/NativeStreamingTtsSession.cs" or
+        "Streaming/StreamingActivity.cs" or "Streaming/StreamingContracts.cs" or "Streaming/StreamingTextReader.cs" or
+        "Streaming/SynthesisRequest.cs" or "Playback/IncrementalMp3Decoder.cs" or "Playback/PcmStreamingDecoder.cs" or
+        "Playback/StreamingAudioContracts.cs" or "Playback/StreamingAudioPlayer.cs" or "Playback/StreamingPcmBuffer.cs" or
+        "Playback/WaveOutStreamingAudioOutput.cs" =>
+            new("streaming-runtime", ["streaming", "playback", "settings.streaming", "repository.architecture", "settings.proxy",
+                "settings.guide", "settings.api-key", "lifecycle.activity-dispatcher", "numeric.top-p"],
+                ["settings.proxy/retired-proxy-inputs-are-discarded-and-socket-uses-system-proxy",
+                 "settings.proxy/retired-proxy-inputs-cannot-block-formal-reading", NativeTopP,
+                 "settings.guide/playback-ownership", "settings.api-key/request-paths-preserve-preflight-and-bearer"]),
+        "Caching/CoverImageCacheService.cs" or "Caching/VoiceMetadataCache.cs" or "FishAudio/FishAudioApi.cs" or
+        "FishAudio/FishAudioRequestPolicy.cs" or "FishAudio/Models/ModelEntity.cs" or
+        "FishAudio/Models/WalletCreditResponse.cs" or "FishAudio/VoiceSearchCriteria.cs" =>
+            new("voice-provider-cache", ["voice", "preview", "streaming", "playback", "settings.api-key", "settings.credit",
+                "numeric.top-p", "lifecycle", "cards.avatar", "repository.architecture", "settings.guide", "input.settings/native/copy"],
+                ["input.settings/native/empty-favorites", "settings.guide/favorite-page", NativeTopP]),
+        _ => null
+    };
+
+    private static bool IsSharedInput(string path) => path.StartsWith("tests/STranslate.Plugin.Tts.FishAudio.Tests/TestInfrastructure/", StringComparison.Ordinal) ||
+        path.StartsWith("tests/STranslate.Plugin.Tts.FishAudio.Tests/Runner/", StringComparison.Ordinal) ||
+        path.StartsWith("STranslate.Plugin.Tts.FishAudio/Configuration/", StringComparison.Ordinal) ||
+        path.StartsWith("STranslate.Plugin.Tts.FishAudio/Lifecycle/", StringComparison.Ordinal) ||
+        path.StartsWith("STranslate.Plugin.Tts.FishAudio/Languages/", StringComparison.Ordinal) ||
+        path.EndsWith("SettingsView.xaml", StringComparison.Ordinal) || path.EndsWith("SettingsViewModel.cs", StringComparison.Ordinal) ||
+        path.EndsWith(".csproj", StringComparison.Ordinal) || path.StartsWith("tools/FishAudioBuild/", StringComparison.Ordinal) ||
+        path.StartsWith(".github/workflows/", StringComparison.Ordinal) ||
+        path is "mise.toml" or "global.json" or "Directory.Build.props" or "Directory.Build.targets";
+}

@@ -27,7 +27,7 @@ internal sealed class RegressionSource
         var impact = RegressionImpact.Select(registry, DirtyPaths);
         Identity.DirtyScopeRecorded = true;
         Identity.DirtyAffectedIds = impact.Ids.Order(StringComparer.Ordinal).ToArray();
-        Identity.DirtyRuleIds = impact.RuleIds;
+        Identity.DirtyRuleIds = [RegressionImpact.ScopeVersion, .. impact.RuleIds];
         Identity.DirtyRecommendedGroups = impact.RecommendedGroups;
     }
 
