@@ -72,9 +72,10 @@ internal sealed record RegressionDependency(string Rule, string[] Groups, string
         "FishAudio/Models/WalletCreditResponse.cs" or "FishAudio/VoiceSearchCriteria.cs" =>
             new("voice-provider-cache", ["voice", "preview", "streaming", "playback", "settings.api-key", "settings.credit",
                 "numeric.top-p", "lifecycle", "cards.avatar", "repository.architecture", "settings.guide", "input.settings/native/copy",
-                "settings.proxy", "popup", "cards.creation-date"],
+                "settings.proxy", "popup", "cards.creation-date", "input.clear", "input.page-entry"],
                 ["input.settings/native/empty-favorites", "settings.guide/favorite-page", NativeTopP, "cards.creation-date/run-all",
-                 "settings.proxy/retired-proxy-inputs-cannot-block-formal-reading", "popup.direction/run"]),
+                 "settings.proxy/retired-proxy-inputs-cannot-block-formal-reading", "popup.direction/run",
+                 "popup.search-adjustment/native/drafts-apply-tile-input", "input.clear/run-requests", "input.page-entry/run-all"]),
         _ => null
     };
 

@@ -34,7 +34,9 @@ internal static class RegressionImpactSuite
         var provider = RegressionImpact.Select(registry, [Product + "FishAudio/FishAudioApi.cs"]);
         AssertEqual(true, !provider.ConservativeFallback && provider.Ids.Contains("settings.credit/manual-credit-refresh-shows-balance-and-success") &&
             provider.Ids.Contains(TopPCase) && provider.Ids.Contains("settings.guide/favorite-page") &&
-            provider.Ids.Contains("input.settings/native/empty-favorites"), "Provider changes retain credit, requests and favorites");
+            provider.Ids.Contains("input.settings/native/empty-favorites") && provider.Ids.Contains("input.clear/run-requests") &&
+            provider.Ids.Contains("input.page-entry/run-all") && provider.Ids.Contains("popup.search-adjustment/native/drafts-apply-tile-input"),
+            "Provider changes retain credit, search requests, pagination and favorites");
         foreach (var (file, consumer) in new[]
         {
             ("Models/ModelEntity.cs", "cards.creation-date/run-all"),
