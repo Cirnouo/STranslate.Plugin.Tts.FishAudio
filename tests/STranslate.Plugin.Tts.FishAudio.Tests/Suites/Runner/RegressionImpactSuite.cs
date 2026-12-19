@@ -68,6 +68,16 @@ internal static class RegressionImpactSuite
         var socket = Select(Socket, "streaming", "playback", "settings.streaming", "repository.architecture", "settings.proxy",
             "numeric.top-p", "settings.api-key", "settings.guide", "lifecycle.activity-dispatcher");
         AssertEqual(true, socket.Ids.Contains(ProxyCase), "The socket depends on the system proxy contract in Settings");
+        const string process = "runner.process/run-all";
+        foreach (var leaf in new[] { "Playback/StreamingAudioPlayer.cs", "Playback/StreamingPcmBuffer.cs",
+            "Playback/StreamingAudioContracts.cs", "Streaming/StreamingActivity.cs", "Streaming/StreamingContracts.cs" })
+        {
+            var playback = RegressionImpact.Select(registry, [Product + leaf]);
+            AssertEqual(true, !playback.ConservativeFallback && playback.Ids.SetEquals(socket.Ids.Append(process)),
+                "The process guard exercises the playback stall baseline and single-stop cleanup");
+            AssertEqual(true, RegressionImpact.Select(registry.Where(item => item.Id != process).ToArray(),
+                [Product + leaf, Socket]).ConservativeFallback, "Streaming cases cannot mask a missing playback guard");
+        }
         foreach (var file in new[] { "SynthesisRequest.cs", "FishAudioStreamingProtocol.cs" })
         {
             var request = RegressionImpact.Select(registry, [Product + "Streaming/" + file]);

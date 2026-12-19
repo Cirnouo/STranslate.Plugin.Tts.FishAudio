@@ -61,15 +61,10 @@ internal sealed record RegressionDependency(string Rule, string[] Groups, string
             new("language-tags", ["popup", "input.cursor", "voice.language", "cards.layout", "cards.description",
                 "cards.like", "repository.presentation"], []),
         "Streaming/FishAudioSocket.cs" or "Streaming/FishAudioStreamingProtocol.cs" or "Streaming/NativeStreamingTtsSession.cs" or
-        "Streaming/StreamingActivity.cs" or "Streaming/StreamingContracts.cs" or "Streaming/StreamingTextReader.cs" or
-        "Streaming/SynthesisRequest.cs" or "Playback/IncrementalMp3Decoder.cs" or "Playback/PcmStreamingDecoder.cs" or
-        "Playback/StreamingAudioContracts.cs" or "Playback/StreamingAudioPlayer.cs" or "Playback/StreamingPcmBuffer.cs" or
-        "Playback/WaveOutStreamingAudioOutput.cs" =>
-            new("streaming-runtime", ["streaming", "playback", "settings.streaming", "repository.architecture", "settings.proxy",
-                "settings.guide", "settings.api-key", "lifecycle.activity-dispatcher", "numeric.top-p"],
-                ["settings.proxy/retired-proxy-inputs-are-discarded-and-socket-uses-system-proxy",
-                 "settings.proxy/retired-proxy-inputs-cannot-block-formal-reading", NativeTopP,
-                 "settings.guide/playback-ownership", "settings.api-key/request-paths-preserve-preflight-and-bearer"]),
+        "Streaming/StreamingTextReader.cs" or "Streaming/SynthesisRequest.cs" => StreamingRuntime(),
+        "Streaming/StreamingActivity.cs" or "Streaming/StreamingContracts.cs" or "Playback/IncrementalMp3Decoder.cs" or
+        "Playback/PcmStreamingDecoder.cs" or "Playback/StreamingAudioContracts.cs" or "Playback/StreamingAudioPlayer.cs" or
+        "Playback/StreamingPcmBuffer.cs" or "Playback/WaveOutStreamingAudioOutput.cs" => PlaybackRuntime(),
         "Caching/CoverImageCacheService.cs" or "Caching/VoiceMetadataCache.cs" or "FishAudio/FishAudioApi.cs" or
         "FishAudio/FishAudioRequestPolicy.cs" or "FishAudio/Models/ModelEntity.cs" or
         "FishAudio/Models/WalletCreditResponse.cs" or "FishAudio/VoiceSearchCriteria.cs" =>
@@ -81,6 +76,20 @@ internal sealed record RegressionDependency(string Rule, string[] Groups, string
                  "popup.search-adjustment/native/drafts-apply-tile-input", "input.clear/run-requests", "input.page-entry/run-all"]),
         _ => null
     };
+
+    private static RegressionDependency StreamingRuntime() =>
+        new("streaming-runtime", ["streaming", "playback", "settings.streaming", "repository.architecture", "settings.proxy",
+            "settings.guide", "settings.api-key", "lifecycle.activity-dispatcher", "numeric.top-p"],
+            ["settings.proxy/retired-proxy-inputs-are-discarded-and-socket-uses-system-proxy",
+             "settings.proxy/retired-proxy-inputs-cannot-block-formal-reading", NativeTopP,
+             "settings.guide/playback-ownership", "settings.api-key/request-paths-preserve-preflight-and-bearer"]);
+
+    // The runner's timeout guard drives a real player with a fake clock and output.
+    private static RegressionDependency PlaybackRuntime()
+    {
+        var dependency = StreamingRuntime();
+        return dependency with { RequiredIds = [.. dependency.RequiredIds, "runner.process/run-all"] };
+    }
 
     // View-model construction and cleanup reach both controllers even in cases that never start playback.
     private static bool IsSharedInput(string path) =>
