@@ -32,7 +32,6 @@ internal sealed record RegressionDependency(string Rule, string[] Groups, string
     private static RegressionDependency? AnalyzeProduct(string path) => path switch
     {
         "Presentation/PreviewAudioDownloader.cs" or "Presentation/PreviewAudioUrlPolicy.cs" or
-        "Presentation/PreviewPlaybackController.cs" or "Presentation/PreviewRefreshCoordinator.cs" or
         "Presentation/NAudioPreviewAudioPlayer.cs" =>
             new("preview-ownership", ["preview", "cards.avatar", "voice.favorites", "voice.credentials",
                 "voice.credential-display", "voice.language", "lifecycle.activity-dispatcher", "repository.architecture",
@@ -79,7 +78,10 @@ internal sealed record RegressionDependency(string Rule, string[] Groups, string
         _ => null
     };
 
-    private static bool IsSharedInput(string path) => path.StartsWith("tests/STranslate.Plugin.Tts.FishAudio.Tests/TestInfrastructure/", StringComparison.Ordinal) ||
+    // View-model construction and cleanup reach both controllers even in cases that never start playback.
+    private static bool IsSharedInput(string path) =>
+        path == Product + "Presentation/PreviewRefreshCoordinator.cs" || path == Product + "Presentation/PreviewPlaybackController.cs" ||
+        path.StartsWith("tests/STranslate.Plugin.Tts.FishAudio.Tests/TestInfrastructure/", StringComparison.Ordinal) ||
         path.StartsWith("tests/STranslate.Plugin.Tts.FishAudio.Tests/Runner/", StringComparison.Ordinal) ||
         path.StartsWith("STranslate.Plugin.Tts.FishAudio/Configuration/", StringComparison.Ordinal) ||
         path.StartsWith("STranslate.Plugin.Tts.FishAudio/Lifecycle/", StringComparison.Ordinal) ||

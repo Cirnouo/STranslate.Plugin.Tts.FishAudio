@@ -361,7 +361,7 @@ internal static class RunnerContractSuite
         Require(docs.Ids.SetEquals(["repository.contract/readme"]) && !docs.ConservativeFallback, "Documentation maps to repository contracts without invoking native delegates.");
         Require(RegressionImpact.Select(registry, []).Ids.Count == 0, "An unchanged source set selects no affected cases.");
         Require(RegressionImpact.Select(registry, null).Ids.Count == 3, "Unavailable Git/base evidence conservatively selects all cases.");
-        var staleMap = RegressionImpact.Select(registry, ["docs/specs/build-and-release.md", "STranslate.Plugin.Tts.FishAudio/Presentation/PreviewPlaybackController.cs"]);
+        var staleMap = RegressionImpact.Select(registry, ["docs/specs/build-and-release.md", "STranslate.Plugin.Tts.FishAudio/Presentation/PreviewAudioDownloader.cs"]);
         Require(staleMap.ConservativeFallback && staleMap.Ids.Count == 3, "A matched documentation path cannot hide an unmatched later rule category.");
     }
 
@@ -369,8 +369,15 @@ internal static class RunnerContractSuite
     {
         var registry = RegressionCatalog.Create();
         var clean = CleanSourceFixture();
+        foreach (var file in new[] { "PreviewRefreshCoordinator.cs", "PreviewPlaybackController.cs" })
+        {
+            var owner = RegressionImpact.Recover(registry, clean, new(clean.Commit!,
+                [new("STranslate.Plugin.Tts.FishAudio/Presentation/" + file, 'M', "100644", "100644")]));
+            Require(owner.ConservativeFallback && owner.Ids.Count == registry.Count,
+                "A clean recovery must include shared preview consumers even if the earlier run was focused.");
+        }
         var repair = RegressionImpact.Recover(registry, clean, new(clean.Commit!,
-            [new("STranslate.Plugin.Tts.FishAudio/Presentation/PreviewPlaybackController.cs", 'M', "100644", "100644")]));
+            [new("STranslate.Plugin.Tts.FishAudio/Presentation/PreviewAudioDownloader.cs", 'M', "100644", "100644")]));
         Require(!repair.ConservativeFallback && repair.Ids.Contains("settings.guide/pending-preview") &&
             repair.Ids.Any(id => id.StartsWith("cards.avatar/", StringComparison.Ordinal)) &&
             !repair.Ids.Any(id => id.StartsWith("cards.layout/", StringComparison.Ordinal)),
@@ -383,6 +390,9 @@ internal static class RunnerContractSuite
         };
         var reverted = RegressionImpact.Recover(registry, dirty, new(dirty.Commit!, []));
         Require(reverted.Ids.SetEquals(repair.Ids), "Reverted dirty preview edits retain the previous affected scope even when the current tree matches its commit.");
+        dirty.DirtyRuleIds = ["impact-v5", "preview-ownership"];
+        Require(RegressionImpact.Recover(registry, dirty, new(dirty.Commit!, [])).ConservativeFallback,
+            "A previous preview selection cannot exclude shared consumers after a revert.");
         dirty.DirtyRuleIds = ["preview-ownership"];
         Require(RegressionImpact.Recover(registry, dirty, new(dirty.Commit!, [])).ConservativeFallback,
             "A dirty report from a selector that missed cross-suite dependencies cannot narrow recovery.");

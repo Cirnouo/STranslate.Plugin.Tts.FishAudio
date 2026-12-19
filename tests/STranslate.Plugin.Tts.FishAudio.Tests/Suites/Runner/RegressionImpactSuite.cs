@@ -5,7 +5,7 @@ internal static class RegressionImpactSuite
     private const string Product = "STranslate.Plugin.Tts.FishAudio/";
     private const string Suites = "tests/STranslate.Plugin.Tts.FishAudio.Tests/Suites/";
     private const string Storage = "settings.storage/production-uses-settings-store-for-context-storage";
-    private const string Preview = Product + "Presentation/PreviewRefreshCoordinator.cs";
+    private const string Preview = Product + "Presentation/PreviewAudioDownloader.cs";
     private const string Socket = Product + "Streaming/FishAudioSocket.cs";
     private const string ProxyCase = "settings.proxy/retired-proxy-inputs-are-discarded-and-socket-uses-system-proxy";
     private const string GuideCase = "settings.guide/pending-preview";
@@ -41,6 +41,19 @@ internal static class RegressionImpactSuite
         AssertEqual(true, preview.RuleIds.SequenceEqual(["preview-ownership"]) &&
             preview.RecommendedGroups.Contains("cards.avatar") && preview.Ids.Contains(GuideCase) &&
             preview.Ids.Contains("voice.language/run-all"), "Preview retains the guide cancellation and language consumers");
+        foreach (var file in new[] { "PreviewRefreshCoordinator.cs", "PreviewPlaybackController.cs" })
+        {
+            var path = Product + "Presentation/" + file;
+            var change = new RegressionChange(path, 'M', "100644", "100644");
+            var branch = new RegressionChanges(new string('a', 40), [change]);
+            var docs = new RegressionChanges(new string('b', 40), [change with { Path = "docs/glossary.md" }]);
+            foreach (var impact in new[] { RegressionImpact.Select(registry, [path]), RegressionImpact.SelectChanges(registry, branch),
+                RegressionImpact.SelectPushChanges(registry, docs.WithPrevious(branch)) })
+                AssertEqual(true, impact.ConservativeFallback && impact.RuleIds.Contains("shared-input") &&
+                    impact.Ids.SetEquals(registry.Select(item => item.Id)) && impact.Ids.Contains("input.clear/run-requests") &&
+                    impact.Ids.Contains("input.settings/native/copy/en/width-400/search"),
+                    "Shared preview ownership includes input edits and view-model cleanup outside preview groups");
+        }
         var socket = Select(Socket, "streaming", "playback", "settings.streaming", "repository.architecture", "settings.proxy",
             "numeric.top-p", "settings.api-key", "settings.guide", "lifecycle.activity-dispatcher");
         AssertEqual(true, socket.Ids.Contains(ProxyCase), "The socket depends on the system proxy contract in Settings");
@@ -86,7 +99,7 @@ internal static class RegressionImpactSuite
         var mixed = RegressionImpact.Select(registry, [Socket, Preview.Replace('/', '\\'), Socket]);
         AssertEqual(true, mixed.Ids.SetEquals(socket.Ids.Union(preview.Ids)), "Inputs combine without duplicates or lost obligations");
         foreach (var path in new[] { Product + "Streaming/Directory.Build.props", Product + "Streaming/Unknown.cs",
-            Product + "Presentation/View/SettingsView.xaml", Product + "Presentation/Nested/PreviewRefreshCoordinator.cs",
+            Product + "Presentation/View/SettingsView.xaml", Product + "Presentation/Nested/PreviewAudioDownloader.cs",
             Suites + "Popups/SearchAdjustmentControlSuite.cs", Suites + "Cards/AvatarPreviewSuite.cs" })
         {
             var full = RegressionImpact.Select(registry, [Preview, path]);
