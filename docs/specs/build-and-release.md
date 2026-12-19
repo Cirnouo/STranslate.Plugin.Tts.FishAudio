@@ -14,7 +14,7 @@ The managed [build tool](../../tools/FishAudioBuild/) owns the build sequence un
 
 `mise run build` defaults to Debug and invokes the SDK's PackageAsSpkg target explicitly. `mise run build:release` and `mise run build -- --release` use automatic Release packaging. Both isolate output by configuration. Add `--test` to run regressions after successful package verification.
 
-Ordinary builds clean the root, plugin and runner intermediates first. The `--clean` flag defers cleanup until the build and tests have finished, including on failure. `mise run clean` performs only the ordinary cleanup. `mise run clean:all` also removes bin and obj in the maintained .NET tools. Keep report inputs and outputs outside these directories. Use `mise run verify:package` for a read-only inspection of the retained root package, with optional `--package <file>` and `--against-output <directory>`. Only an explicit output comparison verifies identity against that directory.
+Ordinary builds clean the root, plugin and runner intermediates first. The `--clean` flag defers cleanup until the build and tests have finished, including on failure. `mise run clean` performs only the ordinary cleanup. `mise run clean:all` also removes bin and obj in the maintained .NET tools. Keep report inputs and outputs outside these directories. Use `mise run verify:package` for a read-only inspection of the retained root package, with optional `--package <file>` and `--against-output <directory>`. An explicit output comparison verifies the manifest, plugin assembly and all 14 language files against that directory.
 
 Run `mise run test` for combined Release verification and deferred cleanup. [Program.cs](../../tests/STranslate.Plugin.Tts.FishAudio.Tests/Program.cs) dispatches the explicit [regression catalog](../../tests/STranslate.Plugin.Tts.FishAudio.Tests/Runner/RegressionCatalog.cs); metadata listing does not construct fixtures. Normal tests are offline and require no Fish Audio credential or synthesis request.
 
@@ -29,6 +29,14 @@ Only content edits to the contributor guide, C# policy, settings and model polic
 ### Manifest selection
 
 A regular edit to the [plugin manifest](../../STranslate.Plugin.Tts.FishAudio/plugin.json) can select `repository.contract/manifest-version` alone when both versions have the eight known string fields and only the value of `Version` changes. This contract checks the working copy against the [publisher's version rules](../policies/releases.md#version-ownership-and-host-compatibility). The build still verifies the current package, plugin identity and manifest bytes. Other changed files retain their own checks. Editing the changelog alongside the version adds three historical release contracts. Missing content evidence, ambiguous fields or other manifest edits require full coverage. Source drift during classification rejects the decision.
+
+### Local language selection
+
+A regular edit to a registered locale’s JSON metadata selects the [resource and metadata contract](../../tests/STranslate.Plugin.Tts.FishAudio.Tests/Suites/Repository/RepositoryContractSuite.cs). The build verifies language files even when the regression scope is small.
+
+For a registered XAML dictionary, the [language analyzer](../../tests/STranslate.Plugin.Tts.FishAudio.Tests/Runner/LanguageImpact.cs) recognizes a change confined to the plain text of `Engine_Description`. Both values must be single lines of at most 128 UTF-16 code units. The comparison checks XML structure and requires identical surrounding source after CRLF normalization. Each changed dictionary needs independent evidence. Other keys, ambiguous XML, file identity changes and missing evidence keep full coverage.
+
+The model notice can affect line wrapping, scrolling and whole-page text searches. Its selection retains the native settings and input cases, the language-tag text lookup, and the repository, streaming and guide readers. Explicit and unfinished cases remain additive.
 
 ### Runner selection and recovery
 

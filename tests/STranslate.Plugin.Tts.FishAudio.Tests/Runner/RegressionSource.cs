@@ -110,6 +110,8 @@ internal sealed class RegressionSource
             if (!file.IsRegularEdit) continue;
             if (file.Path == ManifestImpact.FileName && await MatchesContentAsync(Root, mergeBase, file.Path, ManifestImpact.VersionOnly))
                 changes.Files[index] = file with { Content = RegressionContent.ManifestVersion };
+            else if (LanguageImpact.IsDictionary(file.Path) && await MatchesContentAsync(Root, mergeBase, file.Path, LanguageImpact.OnlyNoticeChanged))
+                changes.Files[index] = file with { Content = RegressionContent.ModelNotice };
         }
         return changes;
     }

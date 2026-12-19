@@ -359,6 +359,7 @@ internal static class RegressionCatalog
         AddCases(SearchPreviewRetentionSuite.CreateCases(), "native-cards");
         AddCases(AcceptedPreviewContinuitySuite.CreateCases(), "native-cards");
         Add("runner.contracts/selection", "core", RunnerContractSuite.RunAsync);
+        AddSync("runner.contracts/language-impact", "core", LanguageImpactSuite.Verify);
         AddSync("runner.contracts/manifest-impact", "core", ManifestImpactSuite.Verify);
         AddSync("runner.contracts/document-impact", "core", DocumentImpactSuite.Verify);
         AddSync("runner.contracts/impact", "core", RegressionImpactSuite.Verify);

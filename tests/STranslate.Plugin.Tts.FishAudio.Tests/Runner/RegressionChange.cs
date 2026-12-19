@@ -1,6 +1,6 @@
 using System.Text;
 
-internal enum RegressionContent { Unknown, ManifestVersion }
+internal enum RegressionContent { Unknown, ManifestVersion, ModelNotice }
 
 // A path alone cannot prove that both sides are ordinary files. Keep modes and status until analysis.
 internal sealed record RegressionChange(string Path, char Status, string OldMode, string NewMode,
