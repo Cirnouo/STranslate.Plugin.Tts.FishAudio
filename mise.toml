@@ -43,6 +43,12 @@ shell = "{{ vars.build_host }}"
 raw_args = true
 run = "check"
 
+[tasks."check:push"]
+description = "Verify one exact branch update from a clean checkout"
+shell = "{{ vars.build_host }}"
+raw_args = true
+run = "check:push"
+
 [tasks."test"]
 description = "Build Release, run regressions and clean after completion"
 shell = "{{ vars.build_host }}"

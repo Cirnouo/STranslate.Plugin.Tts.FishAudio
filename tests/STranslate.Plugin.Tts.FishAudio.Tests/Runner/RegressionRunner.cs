@@ -10,14 +10,17 @@ internal static class RegressionRunner
             if (cases.Count == 0 || cases.Any(item => item is null || !RegressionSelection.IsSafeId(item.Id) || !RegressionSelection.IsSafeId(item.Partition) || item.Run is null) ||
                 cases.Select(item => item.Id).Distinct(StringComparer.Ordinal).Count() != cases.Count)
                 throw new RegressionSelectionException("invalid-registry");
-            var options = RegressionSelection.Parse(args);
+            var push = RegressionPush.Parse(args);
+            var options = RegressionSelection.Parse(push is null ? args :
+                ["--affected", "--base", push.Baseline, "--results", push.Report]);
             var previous = options.RerunPath is null ? null : RegressionReport.Read(options.RerunPath);
             var source = !options.List || options.Affected || previous is not null ? await RegressionSource.CaptureAsync() : null;
             source?.RecordDirtyScope(cases);
             var changedSource = previous is not null && (!previous.Source.Available || source is null || !source.Identity.Available || previous.Source.Fingerprint != source.Identity.Fingerprint);
             var changedBuild = previous is not null && (previous.Configuration != RegressionReport.BuildMetadata("RegressionBuildConfiguration") || previous.Sdk != RegressionReport.BuildMetadata("RegressionBuildSdk"));
             var impacts = new List<RegressionImpactSelection>();
-            var changes = options.Affected ? await source!.ChangesAsync(options.BaseRef) : null;
+            var changes = options.Affected ? await source!.ChangesAsync(options.BaseRef, push?.PreviousTip) : null;
+            push?.RequireInput(source!.Identity, changes, ci is not null);
             if (options.Affected) impacts.Add(RegressionImpact.SelectChanges(cases, changes));
             if (changedSource)
             {
@@ -126,6 +129,7 @@ internal static class RegressionRunner
             SafeWriteLine($"{passed}/{selected.Length} passed; {report.Cases.Count(item => item.Outcome == "failed")} failed; {report.Cases.Count(item => item.Outcome == "timed-out")} timed out; {report.Cases.Count(item => item.Outcome == "not-run")} not run; {report.ElapsedMilliseconds} ms.");
             foreach (var item in report.Cases.Where(item => item.Outcome != "not-run").OrderByDescending(item => item.ElapsedMilliseconds).Take(5))
                 SafeWriteLine($"Slow: {item.Id} {item.ElapsedMilliseconds} ms ({item.Outcome}).");
+            if (report.Complete) push?.RequireCompletion(report, selected);
             return report.Complete ? 0 : 1;
         }
         catch (RegressionSelectionException error)
