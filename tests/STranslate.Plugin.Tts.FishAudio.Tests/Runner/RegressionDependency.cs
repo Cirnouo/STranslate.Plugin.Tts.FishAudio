@@ -33,6 +33,15 @@ internal sealed record RegressionDependency(string Rule, string[] Groups, string
                     "lifecycle.initialization/reinitialized-settings-view-uses-new-context-and-settings"]
             };
         }
+        // Constructing cards and restoring populated settings call BuildCoverUrl without an HTTP request.
+        if (path == Product + "FishAudio/FishAudioApi.cs")
+        {
+            dependency = dependency with
+            {
+                RequiresNativeViews = true,
+                RequiredIds = [.. dependency.RequiredIds, "settings.streaming/view-model-format-and-model-toggles-preserve-settings"]
+            };
+        }
         // The storage contract recursively reads product C# even when no code calls it.
         return path.EndsWith(".cs", StringComparison.Ordinal)
             ? dependency with { RequiredIds = [.. dependency.RequiredIds, StorageReader] }

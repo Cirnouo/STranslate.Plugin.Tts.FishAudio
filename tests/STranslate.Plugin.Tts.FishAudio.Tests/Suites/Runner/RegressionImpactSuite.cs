@@ -104,6 +104,13 @@ internal static class RegressionImpactSuite
             provider.Ids.Contains("input.settings/native/empty-favorites") && provider.Ids.Contains("input.clear/run-requests") &&
             provider.Ids.Contains("input.page-entry/run-all") && provider.Ids.Contains("popup.search-adjustment/native/drafts-apply-tile-input"),
             "Provider changes retain credit, search requests, pagination and favorites");
+        const string restoredCover = "settings.streaming/view-model-format-and-model-toggles-preserve-settings";
+        AssertEqual(true, provider.Ids.Contains(restoredCover) &&
+            registry.Where(item => item.Partition != "core").All(item => provider.Ids.Contains(item.Id)),
+            "Cover URL construction reaches populated settings and card hosts even when no HTTP request runs");
+        AssertEqual(true, RegressionImpact.Select(registry.Where(item => item.Id != restoredCover).ToArray(),
+            [Product + "FishAudio/FishAudioApi.cs"]).ConservativeFallback,
+            "Other cover consumers cannot mask the restored settings case");
         foreach (var file in new[] { "FishAudioApi.cs", "Models/WalletCreditResponse.cs", "FishAudioRequestPolicy.cs" })
         {
             var path = Product + "FishAudio/" + file;
