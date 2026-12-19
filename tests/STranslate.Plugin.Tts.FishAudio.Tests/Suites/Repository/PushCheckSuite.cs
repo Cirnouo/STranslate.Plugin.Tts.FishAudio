@@ -78,8 +78,8 @@ internal static class PushCheckSuite
                 ["ls-files", "-v", "-z"] => fault == "hidden" ? "h file\0" : "H file\0",
                 ["merge-base", "--all", var head, var other] when head == Head && other == Main =>
                     fault == "ambiguous" ? Base + "\n" + Remote : Base,
-                ["merge-base", "--all", var head, var other] when head == Head && other == Remote =>
-                    fault == "rewind" ? Base : Remote,
+                ["merge-base", "--all", var head, var other] when head == Head && (other == Remote || other == Base) =>
+                    fault == "rewind" ? Base : other,
                 _ => throw new InvalidOperationException("Unexpected Git query.")
             };
             return new(0, value);
