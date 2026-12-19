@@ -20,6 +20,7 @@
         </AssemblyAttribute>
         <ProjectReference Include="..\..\STranslate.Plugin.Tts.FishAudio\STranslate.Plugin.Tts.FishAudio.csproj" />
         <ProjectReference Include="..\..\tools\FishAudioBuild\FishAudioBuild.csproj" />
+        <Compile Include="..\..\tools\FishAudioRelease\Protocol.cs" Link="Release\Protocol.cs" />
         <Content Include="Fixtures\*.mp3" CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
 

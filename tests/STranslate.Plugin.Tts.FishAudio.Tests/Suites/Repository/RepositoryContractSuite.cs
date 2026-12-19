@@ -231,6 +231,18 @@ internal static class RepositoryContractSuite
         }
     }
 
+    internal static void ManifestVersion()
+    {
+        var root = RegressionSource.FindSourceRoot() ?? throw new InvalidOperationException("Source checkout unavailable");
+        var path = Path.Combine(root, "STranslate.Plugin.Tts.FishAudio", "plugin.json");
+        using var manifest = JsonDocument.Parse(File.ReadAllBytes(path));
+        var version = manifest.RootElement.EnumerateObject()
+            .Single(property => property.Name.Equals("Version", StringComparison.OrdinalIgnoreCase));
+        AssertEqual("Version", version.Name, "The manifest uses the host's exact version key");
+        // Use the same canonical three-component syntax and Int32 limits as the release publisher.
+        FishAudioRelease.Protocol.Version("v" + version.Value.GetString());
+    }
+
     internal static void PackageReferenceUsesSupportedSdk()
     {
         var project = File.ReadAllText(FindRepoFile(Path.Combine(
