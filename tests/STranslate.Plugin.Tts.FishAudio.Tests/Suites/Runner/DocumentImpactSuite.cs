@@ -91,6 +91,12 @@ internal static class DocumentImpactSuite
         var scope = RegressionImpact.SelectChanges(registry, batch);
         AssertEqual(true, !scope.NoTestsSelected && !scope.ConservativeFallback && scope.Ids.SetEquals([reader]),
             "An indexed provider update retains the consumer of new paths");
+        var leap = Added(new string('0', 64), new string('c', 64), path: "docs/references/provider-changes-2028-02-29.md");
+        AssertEqual(true, RegressionImpact.SelectChanges(registry, new(new string('d', 64), [leap])).Ids.SetEquals([reader]),
+            "Recognize a new calendar date with full SHA-256 object IDs");
+        var samePath = new RegressionChanges(new string('e', 40), [Edit(note)]);
+        AssertEqual(true, RegressionImpact.SelectPushChanges(registry, batch.WithPrevious(samePath)).Ids.SetEquals([reader]),
+            "A same-path prose modification on the other comparison cannot waive the addition");
         var remote = new RegressionChanges(new string('b', 40), [Edit(Decision)]);
         AssertEqual(true, RegressionImpact.SelectPushChanges(registry, remote.WithPrevious(batch)).Ids.SetEquals([reader, Release112]),
             "Adding a provider update cannot remove a remote release obligation");
