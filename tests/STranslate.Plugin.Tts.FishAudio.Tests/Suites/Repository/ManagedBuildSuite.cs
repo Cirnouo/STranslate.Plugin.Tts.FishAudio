@@ -37,22 +37,26 @@ internal static class ManagedBuildSuite
             }
             throw new InvalidOperationException($"Accepted {failure} output.");
         }
-        foreach (var (fault, expected) in new[]
+        await RejectAssetAsync("wrong-icon-path", "Unexpected plugin identity.");
+        foreach (var name in new[] { "icon.png", "Assets/Licenses/Octicons.LICENSE.txt",
+            "Assets/Licenses/flag-icons.LICENSE.txt", "Languages/ru.xaml", "Languages/tr.json" })
         {
-            ("wrong-icon-path", "Unexpected plugin identity."),
-            ("stale-language-package", "Package does not match output: Languages/ru.xaml"),
-            ("stale-language-build", "Package does not match source: Languages/tr.json")
-        })
+            await RejectAssetAsync("package/" + name, $"Package does not match output: {name}");
+            await RejectAssetAsync("source/" + name, $"Package does not match source: {name}");
+        }
+
+        async Task RejectAssetAsync(string fault, string expected)
         {
             fixture.Fault = fault;
             try { await fixture.Pipeline.RunAsync(release); }
             catch (InvalidDataException error) when (error.Message == expected)
             {
                 AssertEqual("last good package", File.ReadAllText(package), "Invalid package resources cannot replace verified output");
-                continue;
+                return;
             }
             throw new InvalidOperationException($"Accepted {fault}.");
         }
+
         fixture.Fault = "";
         AssertEqual(0, await fixture.Pipeline.RunAsync(release), "Release verifies fresh output before post-clean");
         PackageVerifier.Verify(package, null);
@@ -168,27 +172,27 @@ internal static class ManagedBuildSuite
             if (Fault == "duplicate") File.WriteAllText(Path.Combine(plugins, "extra.spkg"), "other");
             File.Delete(path);
             using var zip = ZipFile.Open(path, ZipArchiveMode.Create);
-            var names = new List<string> { dll, "plugin.json", "icon.png", "NAudio.Core.dll", "NAudio.WinMM.dll",
-                "MessagePack.dll", "MessagePack.Annotations.dll", "Microsoft.NET.StringTools.dll",
-                "Assets/Licenses/Octicons.LICENSE.txt", "Assets/Licenses/flag-icons.LICENSE.txt" };
-            var sourceLanguages = Directory.CreateDirectory(Repo.At($"{RepositoryLayout.Plugin}/Languages")).FullName;
-            var builtLanguages = Directory.CreateDirectory(Path.Combine(output, "Languages")).FullName;
+            var names = new List<string> { dll, "plugin.json", "NAudio.Core.dll", "NAudio.WinMM.dll",
+                "MessagePack.dll", "MessagePack.Annotations.dll", "Microsoft.NET.StringTools.dll" };
+            var assets = new List<string> { "icon.png", "Assets/Licenses/Octicons.LICENSE.txt", "Assets/Licenses/flag-icons.LICENSE.txt" };
             foreach (var language in new[] { "en", "zh-cn", "zh-tw", "ja", "ko", "ru", "tr" })
+                assets.AddRange([$"Languages/{language}.json", $"Languages/{language}.xaml"]);
+            foreach (var name in assets)
             {
-                foreach (var file in new[] { $"{language}.json", $"{language}.xaml" })
-                {
-                    names.Add($"Languages/{file}");
-                    File.WriteAllText(Path.Combine(sourceLanguages, file),
-                        Fault == "stale-language-build" && file == "tr.json" ? "changed" : "payload");
-                    File.WriteAllText(Path.Combine(builtLanguages, file), "payload");
-                }
+                var source = Repo.At($"{RepositoryLayout.Plugin}/{name}");
+                var built = Path.Combine(output, name);
+                Directory.CreateDirectory(Path.GetDirectoryName(source)!);
+                Directory.CreateDirectory(Path.GetDirectoryName(built)!);
+                File.WriteAllText(source, Fault == "source/" + name ? "changed" : "payload");
+                File.WriteAllText(built, "payload");
             }
+            names.AddRange(assets);
             if (extra is not null) names.Add(extra);
             foreach (var name in names.Where(name => name != Omit))
             {
                 using var writer = new StreamWriter(zip.CreateEntry(name).Open());
                 writer.Write(name == "plugin.json" ? manifest :
-                    Fault == "stale-language-package" && name == "Languages/ru.xaml" ? "stale" : "payload");
+                    Fault == "package/" + name ? "stale" : "payload");
             }
             return path;
         }

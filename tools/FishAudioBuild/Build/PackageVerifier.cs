@@ -10,14 +10,16 @@ internal static class PackageVerifier
     private const string Manifest = "plugin.json";
     private const string Icon = "icon.png";
     private static readonly string[] Languages = ["en", "zh-cn", "zh-tw", "ja", "ko", "ru", "tr"];
-    private static readonly string[] LanguageFiles = Languages
-        .SelectMany(locale => new[] { $"Languages/{locale}.xaml", $"Languages/{locale}.json" }).ToArray();
+    private static readonly string[] CopiedAssets =
+    [
+        Icon, "Assets/Licenses/Octicons.LICENSE.txt", "Assets/Licenses/flag-icons.LICENSE.txt",
+        .. Languages.SelectMany(locale => new[] { $"Languages/{locale}.xaml", $"Languages/{locale}.json" })
+    ];
     private static readonly string[] Required =
     [
-        Manifest, Assembly, Icon, "NAudio.Core.dll", "NAudio.WinMM.dll", "MessagePack.dll",
+        Manifest, Assembly, "NAudio.Core.dll", "NAudio.WinMM.dll", "MessagePack.dll",
         "MessagePack.Annotations.dll", "Microsoft.NET.StringTools.dll",
-        "Assets/Licenses/Octicons.LICENSE.txt", "Assets/Licenses/flag-icons.LICENSE.txt",
-        .. LanguageFiles
+        .. CopiedAssets
     ];
 
     internal static void Verify(string package, string? output, string? pluginSource = null)
@@ -53,7 +55,7 @@ internal static class PackageVerifier
 
         if (output is null) return;
         foreach (var name in new[] { Manifest, Assembly }) Compare(name, compareSource: false);
-        foreach (var name in LanguageFiles) Compare(name, compareSource: pluginSource is not null);
+        foreach (var name in CopiedAssets) Compare(name, compareSource: pluginSource is not null);
 
         void Compare(string name, bool compareSource)
         {
