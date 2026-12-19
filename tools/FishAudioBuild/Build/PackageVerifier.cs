@@ -8,16 +8,18 @@ internal static class PackageVerifier
 {
     private const string Assembly = RepositoryLayout.Plugin + ".dll";
     private const string Manifest = "plugin.json";
+    private static readonly string[] Languages = ["en", "zh-cn", "zh-tw", "ja", "ko", "ru", "tr"];
+    private static readonly string[] LanguageFiles = Languages
+        .SelectMany(locale => new[] { $"Languages/{locale}.xaml", $"Languages/{locale}.json" }).ToArray();
     private static readonly string[] Required =
     [
         Manifest, Assembly, "NAudio.Core.dll", "NAudio.WinMM.dll", "MessagePack.dll",
         "MessagePack.Annotations.dll", "Microsoft.NET.StringTools.dll",
         "Assets/Licenses/Octicons.LICENSE.txt", "Assets/Licenses/flag-icons.LICENSE.txt",
-        .. new[] { "en", "zh-cn", "zh-tw", "ja", "ko", "ru", "tr" }
-            .SelectMany(locale => new[] { $"Languages/{locale}.xaml", $"Languages/{locale}.json" })
+        .. LanguageFiles
     ];
 
-    internal static void Verify(string package, string? output)
+    internal static void Verify(string package, string? output, string? pluginSource = null)
     {
         using var zip = ZipFile.OpenRead(package);
         var entries = new Dictionary<string, ZipArchiveEntry>(StringComparer.OrdinalIgnoreCase);
@@ -48,12 +50,21 @@ internal static class PackageVerifier
             throw new InvalidDataException("Unexpected plugin identity.");
 
         if (output is null) return;
-        foreach (var name in new[] { Manifest, Assembly })
+        foreach (var name in new[] { Manifest, Assembly }) Compare(name, compareSource: false);
+        if (pluginSource is not null)
+            foreach (var name in LanguageFiles) Compare(name, compareSource: true);
+
+        void Compare(string name, bool compareSource)
         {
             using var payload = entries[name].Open();
             using var built = File.OpenRead(Path.Combine(output, name));
-            if (!SHA256.HashData(payload).AsSpan().SequenceEqual(SHA256.HashData(built)))
+            var digest = SHA256.HashData(payload);
+            if (!digest.AsSpan().SequenceEqual(SHA256.HashData(built)))
                 throw new InvalidDataException($"Package does not match output: {name}");
+            if (!compareSource) return;
+            using var source = File.OpenRead(Path.Combine(pluginSource!, name));
+            if (!digest.AsSpan().SequenceEqual(SHA256.HashData(source)))
+                throw new InvalidDataException($"Package does not match source: {name}");
         }
     }
 }

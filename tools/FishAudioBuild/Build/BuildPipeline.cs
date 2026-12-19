@@ -64,7 +64,7 @@ internal sealed class BuildPipeline(RepositoryLayout repo, IProcessRunner proces
         try
         {
             File.Copy(candidate, temporary);
-            PackageVerifier.Verify(temporary, output);
+            PackageVerifier.Verify(temporary, output, repo.At(RepositoryLayout.Plugin));
             if (!File.ReadAllBytes(repo.At($"{RepositoryLayout.Plugin}/plugin.json")).AsSpan()
                 .SequenceEqual(File.ReadAllBytes(Path.Combine(output, "plugin.json"))))
                 throw new InvalidDataException("Built manifest differs from the checkout.");

@@ -37,6 +37,21 @@ internal static class ManagedBuildSuite
             }
             throw new InvalidOperationException($"Accepted {failure} output.");
         }
+        foreach (var (fault, expected) in new[]
+        {
+            ("stale-language-package", "Package does not match output: Languages/ru.xaml"),
+            ("stale-language-build", "Package does not match source: Languages/tr.json")
+        })
+        {
+            fixture.Fault = fault;
+            try { await fixture.Pipeline.RunAsync(release); }
+            catch (InvalidDataException error) when (error.Message == expected)
+            {
+                AssertEqual("last good package", File.ReadAllText(package), "Stale locale bytes cannot replace verified output");
+                continue;
+            }
+            throw new InvalidOperationException($"Accepted {fault}.");
+        }
         fixture.Fault = "";
         AssertEqual(0, await fixture.Pipeline.RunAsync(release), "Release verifies fresh output before post-clean");
         PackageVerifier.Verify(package, null);
@@ -151,16 +166,24 @@ internal static class ManagedBuildSuite
             var names = new List<string> { dll, "plugin.json", "icon.png", "NAudio.Core.dll", "NAudio.WinMM.dll",
                 "MessagePack.dll", "MessagePack.Annotations.dll", "Microsoft.NET.StringTools.dll",
                 "Assets/Licenses/Octicons.LICENSE.txt", "Assets/Licenses/flag-icons.LICENSE.txt" };
+            var sourceLanguages = Directory.CreateDirectory(Repo.At($"{RepositoryLayout.Plugin}/Languages")).FullName;
+            var builtLanguages = Directory.CreateDirectory(Path.Combine(output, "Languages")).FullName;
             foreach (var language in new[] { "en", "zh-cn", "zh-tw", "ja", "ko", "ru", "tr" })
             {
-                names.Add($"Languages/{language}.json");
-                names.Add($"Languages/{language}.xaml");
+                foreach (var file in new[] { $"{language}.json", $"{language}.xaml" })
+                {
+                    names.Add($"Languages/{file}");
+                    File.WriteAllText(Path.Combine(sourceLanguages, file),
+                        Fault == "stale-language-build" && file == "tr.json" ? "changed" : "payload");
+                    File.WriteAllText(Path.Combine(builtLanguages, file), "payload");
+                }
             }
             if (extra is not null) names.Add(extra);
             foreach (var name in names.Where(name => name != Omit))
             {
                 using var writer = new StreamWriter(zip.CreateEntry(name).Open());
-                writer.Write(name == "plugin.json" ? Manifest : "payload");
+                writer.Write(name == "plugin.json" ? Manifest :
+                    Fault == "stale-language-package" && name == "Languages/ru.xaml" ? "stale" : "payload");
             }
             return path;
         }
