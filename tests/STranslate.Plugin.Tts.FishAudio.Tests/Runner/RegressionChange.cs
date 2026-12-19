@@ -8,6 +8,8 @@ internal sealed record RegressionChange(string Path, char Status, string OldMode
 {
     internal const int MaxContentBytes = 1024 * 1024;
 
+    private bool AddedObject { get; init; }
+    internal bool IsRegularAddition => Status == 'A' && OldMode == "000000" && NewMode == "100644" && AddedObject;
     internal bool IsRegularEdit => Status == 'M' && OldMode == "100644" && NewMode == OldMode;
 
     internal static RegressionChange[]? Parse(byte[] raw, byte[] untracked)
@@ -30,7 +32,11 @@ internal sealed record RegressionChange(string Path, char Status, string OldMode
                     !IsMode(header[0][1..]) || !IsMode(header[1]) ||
                     (header[4] == "M" && header[2].All(c => c == '0')) ||
                     header[4] is not ("M" or "A" or "D" or "T") || !Accept(path)) return null;
-                changes.Add(new(path, header[4][0], header[0][1..], header[1]));
+                changes.Add(new(path, header[4][0], header[0][1..], header[1])
+                {
+                    // The working-tree side can have a zero object ID even for a tracked path.
+                    AddedObject = header[4] == "A" && header[2].All(c => c == '0') && header[3].Any(c => c != '0')
+                });
             }
             var others = encoding.GetString(untracked).Split('\0');
             for (var index = 0; index < others.Length - 1; index++)

@@ -9,6 +9,7 @@ internal static class DocumentImpactSuite
     internal static void Verify()
     {
         var registry = RegressionCatalog.Create();
+        AddedProviderUpdate(registry);
         RegressionImpactSelection Select(params RegressionChange[] changes) =>
             RegressionImpact.SelectChanges(registry, new(new string('a', 40), changes));
 
@@ -74,6 +75,40 @@ internal static class DocumentImpactSuite
         foreach (var file in new[] { Edit(Decision) with { Status = 'D' }, Edit(Decision) with { Status = 'A' },
             Edit(Decision) with { Status = '?' }, Edit(Decision) with { NewMode = "120000" }, Edit("global.json") })
             AssertEqual(true, Select(Edit("README.md"), file).ConservativeFallback, "Structural or shared changes prevent narrowing");
+    }
+
+    private static void AddedProviderUpdate(IReadOnlyList<RegressionCase> registry)
+    {
+        const string note = "docs/references/provider-changes-2026-12-02.md";
+        const string reader = "repository.ci/managed-entrypoints";
+        var before = new string('a', 40);
+        var zero = new string('0', 40);
+        RegressionChange Added(string oldId, string newId, string mode = "100644", string path = note) =>
+            RegressionChange.Parse(System.Text.Encoding.UTF8.GetBytes($":000000 {mode} {oldId} {newId} A\0{path}\0"), [])!.Single();
+        var added = Added(zero, before);
+        var batch = new RegressionChanges(before, [Edit("docs/references/README.md"), Edit("docs/references/tts-fields.md"),
+            Edit("docs/references/tts-websocket.md"), Edit("docs/references/voices-list.md"), added]);
+        var scope = RegressionImpact.SelectChanges(registry, batch);
+        AssertEqual(true, !scope.NoTestsSelected && !scope.ConservativeFallback && scope.Ids.SetEquals([reader]),
+            "An indexed provider update retains the consumer of new paths");
+        var remote = new RegressionChanges(new string('b', 40), [Edit(Decision)]);
+        AssertEqual(true, RegressionImpact.SelectPushChanges(registry, remote.WithPrevious(batch)).Ids.SetEquals([reader, Release112]),
+            "Adding a provider update cannot remove a remote release obligation");
+        AssertEqual(true, RegressionImpact.SelectChanges(registry.Where(item => item.Id != reader).ToArray(), batch).ConservativeFallback,
+            "A missing tooling reader forces all cases");
+        foreach (var other in new[]
+        {
+            Added(before, before), Added(zero, zero), Added(zero, before, "100755"), Added(zero, before, "120000"),
+            new RegressionChange(note, 'A', "000000", "100644"), added with { Status = '?' }, added with { Status = 'D' },
+            added with { OldMode = "100644" }, added with { Path = note.Replace("2026-12-02", "2026-02-29") },
+            added with { Path = note.Replace("docs/", "DOCS/") }, added with { Path = note.Replace("references/", "references/extra/") },
+            added with { Path = "docs/references/new.md" }, added with { Path = "AGENTS.md" }, added with { Path = "global.json" }
+        })
+        {
+            var changed = new RegressionChanges(before, [other]);
+            AssertEqual(true, RegressionImpact.SelectPushChanges(registry, batch.WithPrevious(changed)).ConservativeFallback,
+                "An addition cannot hide a deletion, alias, unsupported input or unresolved object");
+        }
     }
 
     private static RegressionChange Edit(string path) => new(path, 'M', "100644", "100644");

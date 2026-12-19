@@ -11,13 +11,22 @@ internal static class RegressionImpact
     internal static RegressionImpactSelection SelectChanges(IReadOnlyList<RegressionCase> registry, RegressionChanges? changes)
     {
         if (changes is null) return All(registry, "source-unavailable-or-changed");
-        if (changes.Files.Any(file => !file.IsRegularEdit)) return All(registry, "file-identity-changed");
-        return Resolve(registry, changes.Files.Select(file =>
-            file.Path == ManifestImpact.FileName
+        var dependencies = new List<RegressionDependency>();
+        foreach (var file in changes.Files)
+        {
+            if (!file.IsRegularEdit)
+            {
+                if (DocumentImpact.ForAddition(file) is not { } addition) return All(registry, "file-identity-changed");
+                dependencies.Add(addition);
+                continue;
+            }
+            dependencies.Add(file.Path == ManifestImpact.FileName
                 ? file.Content == RegressionContent.ManifestVersion
                     ? new RegressionDependency("manifest-version", [], ["repository.contract/manifest-version"])
                     : new RegressionDependency("manifest-change-unresolved", [], [])
-                : LanguageImpact.ForEdit(file) ?? DocumentImpact.ForEdit(file.Path) ?? RegressionDependency.Analyze(file.Path)));
+                : LanguageImpact.ForEdit(file) ?? DocumentImpact.ForEdit(file.Path) ?? RegressionDependency.Analyze(file.Path));
+        }
+        return Resolve(registry, dependencies);
     }
 
     internal static RegressionImpactSelection Select(IReadOnlyList<RegressionCase> registry, IReadOnlyList<string>? changedPaths)

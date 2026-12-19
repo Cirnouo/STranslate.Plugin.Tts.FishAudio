@@ -1,5 +1,6 @@
-// Only used for same-mode modifications to tracked regular files. Keep this map next to the selector
-// and verify it against the real consumers in RepositoryContractSuite and PresentationContractSuite.
+using System.Globalization;
+
+// Keep this map aligned with repository, presentation and tooling consumers.
 internal static class DocumentImpact
 {
     private const string Release110 = "repository.contract/release110-metadata-is-complete";
@@ -7,6 +8,17 @@ internal static class DocumentImpact
     private const string Release112 = "repository.contract/release112-metadata-is-complete";
     private const string ReleaseSwitch = "repository.contract/release-build-uses-single-release-switch";
     private const string Translations = "repository.presentation/translated-readmes-match-current-source-and-control-names";
+
+    internal static RegressionDependency? ForAddition(RegressionChange file)
+    {
+        const string prefix = "docs/references/provider-changes-";
+        if (!file.IsRegularAddition || file.Path.Length != prefix.Length + 13 ||
+            !file.Path.StartsWith(prefix, StringComparison.Ordinal) || !file.Path.EndsWith(".md", StringComparison.Ordinal) ||
+            !DateOnly.TryParseExact(file.Path.AsSpan(prefix.Length, 10), "yyyy-MM-dd", CultureInfo.InvariantCulture,
+                DateTimeStyles.None, out _)) return null;
+        // The managed entrypoint contract enumerates the new path. This is never a zero-case decision.
+        return new("provider-update-added", [], ["repository.ci/managed-entrypoints"]);
+    }
 
     internal static RegressionDependency? ForEdit(string path) => path switch
     {
