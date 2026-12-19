@@ -3,7 +3,7 @@ internal sealed record RegressionImpactSelection(HashSet<string> Ids, bool Conse
 
 internal static class RegressionImpact
 {
-    internal const string ScopeVersion = "impact-v12";
+    internal const string ScopeVersion = "impact-v13";
 
     internal static RegressionImpactSelection SelectPushChanges(IReadOnlyList<RegressionCase> registry, RegressionChanges? changes) =>
         changes is { Files.Length: 0 } ? All(registry, "empty-push-comparison") : SelectChanges(registry, changes);
@@ -24,7 +24,8 @@ internal static class RegressionImpact
                 ? file.Content == RegressionContent.ManifestVersion
                     ? new RegressionDependency("manifest-version", [], ["repository.contract/manifest-version"])
                     : new RegressionDependency("manifest-change-unresolved", [], [])
-                : LanguageImpact.ForEdit(file) ?? DocumentImpact.ForEdit(file.Path) ?? RegressionDependency.Analyze(file.Path));
+                : LanguageImpact.ForEdit(file) ?? DocumentImpact.ForEdit(file.Path) ??
+                  RepositorySuiteImpact.ForEdit(file) ?? RegressionDependency.Analyze(file.Path));
         }
         return Resolve(registry, dependencies);
     }

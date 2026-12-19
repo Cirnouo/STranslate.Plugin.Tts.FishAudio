@@ -365,6 +365,7 @@ internal static class RegressionCatalog
         AddSync("runner.contracts/language-impact", "core", LanguageImpactSuite.Verify);
         AddSync("runner.contracts/manifest-impact", "core", ManifestImpactSuite.Verify);
         AddSync("runner.contracts/document-impact", "core", DocumentImpactSuite.Verify);
+        AddSync("runner.contracts/repository-suite-impact", "core", RepositorySuiteImpactSuite.Verify);
         AddSync("runner.contracts/impact", "core", RegressionImpactSuite.Verify);
         Add("runner.contracts/catalog", "core", RegressionCatalogSuite.RunAsync);
         Add("runner.process/run-all", "core", RegressionProcessSuite.RunAsync);
