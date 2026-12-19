@@ -8,7 +8,8 @@ internal static class RegressionImpact
     {
         if (changes is null) return All(registry, "source-unavailable-or-changed");
         if (changes.Files.Any(file => !file.IsRegularEdit)) return All(registry, "file-identity-changed");
-        return Select(registry, changes.Files.Select(file => file.Path).ToArray());
+        return Resolve(registry, changes.Files.Select(file =>
+            DocumentImpact.ForEdit(file.Path) ?? RegressionDependency.Analyze(file.Path)));
     }
 
     internal static RegressionImpactSelection Select(IReadOnlyList<RegressionCase> registry, IReadOnlyList<string>? changedPaths)
