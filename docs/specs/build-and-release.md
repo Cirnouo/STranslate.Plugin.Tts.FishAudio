@@ -22,7 +22,7 @@ Use `mise run check` for working-tree feedback. It builds and verifies Release b
 
 Preview refresh and playback controllers are shared inputs. Even a settings view that never plays audio constructs and releases both owners, and cleanup publishes card state. The downloader and native player retain focused selections. The URL policy additionally selects favorite cache contracts because public snapshots retain the availability of a sample across restarts. Recovery expands dirty scopes captured before these dependencies were recorded.
 
-The view model constructs both caches and the default search options before any request. Their source files are shared inputs. Reviewed view and converter changes retain all four native partitions, the two release scenarios and the core case that rebinds the same settings view. The API helper also reaches native views and restored settings through cover URL construction. Account feedback hosts exercise credit parsing and request policy. Playback changes keep the runner process guard that verifies device cleanup after a stall.
+Settings initialization uses both caches and creates the default search options before any request. The plugin supplies the metadata cache, with a fallback for callers that omit it. Their source files are shared inputs. Reviewed view and converter changes retain all four native partitions, the two release scenarios and the core case that rebinds the same settings view. The API helper also reaches native views and restored settings through cover URL construction. Account feedback hosts exercise credit parsing and request policy. Playback changes keep the runner process guard that verifies device cleanup after a stall.
 
 ### Verifying a branch update
 

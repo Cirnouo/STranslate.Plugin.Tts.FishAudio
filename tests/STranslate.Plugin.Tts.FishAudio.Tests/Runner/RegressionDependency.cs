@@ -114,8 +114,8 @@ internal sealed record RegressionDependency(string Rule, string[] Groups, string
         return dependency with { RequiredIds = [.. dependency.RequiredIds, "runner.process/run-all"] };
     }
 
-    // The view model also creates both caches and the discovery coordinator's default VoiceSearchOptions.
-    // These lifetimes reach consumers before any preview or search request.
+    // Settings initialization uses both caches and creates default VoiceSearchOptions before any request.
+    // The host can supply the metadata cache or the view model can create one.
     private static bool IsSharedInput(string path) =>
         path == Product + "Presentation/PreviewRefreshCoordinator.cs" || path == Product + "Presentation/PreviewPlaybackController.cs" ||
         path == Product + "Caching/CoverImageCacheService.cs" || path == Product + "Caching/VoiceMetadataCache.cs" ||
