@@ -14,7 +14,12 @@ internal static class ApiKeyCompatibilitySuite
 
     internal static void ApiKeyFormatAcceptsLegacyAndPrefixedKeys()
     {
-        foreach (var key in new[] { AppliedKey, DraftKey, PrefixedKey, "sk-fish-" + new string('A', 43) })
+        foreach (var key in new[]
+                 {
+                     AppliedKey, DraftKey, PrefixedKey, "sk-fish-" + new string('A', 43),
+                     "sk-fish-" + new string('A', 49), "sk-fish-" + PrefixedKey[8..] + "Ab0_-A",
+                     "sk-fish-" + new string('A', 128),
+                 })
         {
             AssertEqual(true, SettingsValidation.IsValidApiKeyFormat(key),
                 "Both legacy and prefixed API Key formats should be accepted");
@@ -27,7 +32,7 @@ internal static class ApiKeyCompatibilitySuite
         [
             "", " ", "\t", "\r\n", "ABC",
             AppliedKey[..31], AppliedKey + "0", AppliedKey.ToUpperInvariant(),
-            "sk-fish-", "sk-fish-" + new string('A', 42), "sk-fish-" + new string('A', 44),
+            "sk-fish-", "sk-fish-" + new string('A', 42), "sk-fish-" + new string('A', 129),
             "SK-fish-" + new string('A', 43), "sk-FISH-" + new string('A', 43),
             "sk-other-" + new string('A', 43),
         ];
