@@ -78,9 +78,8 @@ internal sealed record RegressionDependency(string Rule, string[] Groups, string
         "Streaming/StreamingActivity.cs" or "Streaming/StreamingContracts.cs" or "Playback/IncrementalMp3Decoder.cs" or
         "Playback/PcmStreamingDecoder.cs" or "Playback/StreamingAudioContracts.cs" or "Playback/StreamingAudioPlayer.cs" or
         "Playback/StreamingPcmBuffer.cs" or "Playback/WaveOutStreamingAudioOutput.cs" => PlaybackRuntime(),
-        "Caching/CoverImageCacheService.cs" or "Caching/VoiceMetadataCache.cs" or "FishAudio/FishAudioApi.cs" or
-        "FishAudio/FishAudioRequestPolicy.cs" or "FishAudio/Models/ModelEntity.cs" or
-        "FishAudio/Models/WalletCreditResponse.cs" or "FishAudio/VoiceSearchCriteria.cs" =>
+        "FishAudio/FishAudioApi.cs" or "FishAudio/FishAudioRequestPolicy.cs" or "FishAudio/Models/ModelEntity.cs" or
+        "FishAudio/Models/WalletCreditResponse.cs" =>
             // Account layout cases issue credit requests, including a zero balance returned as "0.00".
             new("voice-provider-cache", ["voice", "preview", "streaming", "playback", "settings.api-key", "settings.credit",
                 "settings.validation", "numeric.top-p", "lifecycle", "cards.avatar", "repository.architecture", "settings.guide",
@@ -106,9 +105,12 @@ internal sealed record RegressionDependency(string Rule, string[] Groups, string
         return dependency with { RequiredIds = [.. dependency.RequiredIds, "runner.process/run-all"] };
     }
 
-    // View-model construction and cleanup reach both controllers even in cases that never start playback.
+    // The view model also creates both caches and the discovery coordinator's default VoiceSearchOptions.
+    // These lifetimes reach consumers before any preview or search request.
     private static bool IsSharedInput(string path) =>
         path == Product + "Presentation/PreviewRefreshCoordinator.cs" || path == Product + "Presentation/PreviewPlaybackController.cs" ||
+        path == Product + "Caching/CoverImageCacheService.cs" || path == Product + "Caching/VoiceMetadataCache.cs" ||
+        path == Product + "FishAudio/VoiceSearchCriteria.cs" ||
         path.StartsWith("tests/STranslate.Plugin.Tts.FishAudio.Tests/TestInfrastructure/", StringComparison.Ordinal) ||
         path.StartsWith("tests/STranslate.Plugin.Tts.FishAudio.Tests/Runner/", StringComparison.Ordinal) ||
         path.StartsWith("STranslate.Plugin.Tts.FishAudio/Configuration/", StringComparison.Ordinal) ||

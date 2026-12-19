@@ -88,6 +88,16 @@ internal static class RegressionImpactSuite
                 "Native request changes retain payload, guide and API preflight assertions");
         }
 
+        foreach (var file in new[] { "Caching/CoverImageCacheService.cs", "Caching/VoiceMetadataCache.cs",
+            "FishAudio/VoiceSearchCriteria.cs" })
+        {
+            var change = new RegressionChange(Product + file, 'M', "100644", "100644");
+            var affected = RegressionImpact.SelectChanges(registry, new(new string('a', 40), [change]));
+            AssertEqual(true, affected.ConservativeFallback && affected.RuleIds.Contains("shared-input") &&
+                affected.Ids.SetEquals(registry.Select(item => item.Id)),
+                "The view model initializes both caches and default search options without a request");
+        }
+
         var provider = RegressionImpact.Select(registry, [Product + "FishAudio/FishAudioApi.cs"]);
         AssertEqual(true, !provider.ConservativeFallback && provider.Ids.Contains("settings.credit/manual-credit-refresh-shows-balance-and-success") &&
             provider.Ids.Contains(TopPCase) && provider.Ids.Contains("settings.guide/favorite-page") &&
@@ -109,13 +119,12 @@ internal static class RegressionImpactSuite
         foreach (var (file, consumer) in new[]
         {
             ("Models/ModelEntity.cs", "cards.creation-date/run-all"),
-            ("VoiceSearchCriteria.cs", "popup.direction/run"),
             ("FishAudioRequestPolicy.cs", "settings.proxy/retired-proxy-inputs-cannot-block-formal-reading")
         })
         {
             var scope = RegressionImpact.Select(registry, [Product + "FishAudio/" + file]);
             AssertEqual(true, !scope.ConservativeFallback && scope.Ids.Contains(consumer),
-                "Model, language preset and request policy changes reach their cross-suite consumers");
+                "Model and request policy changes reach their cross-suite consumers");
         }
         Select(Product + "Presentation/Converters/AvatarPreviewGlyphSizeConverter.cs", "cards.avatar", "preview",
             "repository.presentation", "settings.alignment", "cards.ink");
