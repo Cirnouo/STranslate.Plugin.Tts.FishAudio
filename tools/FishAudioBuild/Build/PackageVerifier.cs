@@ -8,12 +8,13 @@ internal static class PackageVerifier
 {
     private const string Assembly = RepositoryLayout.Plugin + ".dll";
     private const string Manifest = "plugin.json";
+    private const string Icon = "icon.png";
     private static readonly string[] Languages = ["en", "zh-cn", "zh-tw", "ja", "ko", "ru", "tr"];
     private static readonly string[] LanguageFiles = Languages
         .SelectMany(locale => new[] { $"Languages/{locale}.xaml", $"Languages/{locale}.json" }).ToArray();
     private static readonly string[] Required =
     [
-        Manifest, Assembly, "NAudio.Core.dll", "NAudio.WinMM.dll", "MessagePack.dll",
+        Manifest, Assembly, Icon, "NAudio.Core.dll", "NAudio.WinMM.dll", "MessagePack.dll",
         "MessagePack.Annotations.dll", "Microsoft.NET.StringTools.dll",
         "Assets/Licenses/Octicons.LICENSE.txt", "Assets/Licenses/flag-icons.LICENSE.txt",
         .. LanguageFiles
@@ -46,7 +47,8 @@ internal static class PackageVerifier
         using var manifest = entries[Manifest].Open();
         using var json = JsonDocument.Parse(manifest);
         if (json.RootElement.GetProperty("PluginID").GetString() != "f1183ad1f848454dad5c4a770a68f36a" ||
-            json.RootElement.GetProperty("ExecuteFileName").GetString() != Assembly)
+            json.RootElement.GetProperty("ExecuteFileName").GetString() != Assembly ||
+            !json.RootElement.TryGetProperty("IconPath", out var icon) || icon.ValueKind != JsonValueKind.String || !icon.ValueEquals(Icon))
             throw new InvalidDataException("Unexpected plugin identity.");
 
         if (output is null) return;

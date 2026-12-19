@@ -39,6 +39,7 @@ internal static class ManagedBuildSuite
         }
         foreach (var (fault, expected) in new[]
         {
+            ("wrong-icon-path", "Unexpected plugin identity."),
             ("stale-language-package", "Package does not match output: Languages/ru.xaml"),
             ("stale-language-build", "Package does not match source: Languages/tr.json")
         })
@@ -47,7 +48,7 @@ internal static class ManagedBuildSuite
             try { await fixture.Pipeline.RunAsync(release); }
             catch (InvalidDataException error) when (error.Message == expected)
             {
-                AssertEqual("last good package", File.ReadAllText(package), "Stale locale bytes cannot replace verified output");
+                AssertEqual("last good package", File.ReadAllText(package), "Invalid package resources cannot replace verified output");
                 continue;
             }
             throw new InvalidOperationException($"Accepted {fault}.");
@@ -131,7 +132,7 @@ internal static class ManagedBuildSuite
 
     internal sealed class Fixture : IProcessRunner, IDisposable
     {
-        private const string Manifest = """{"PluginID":"f1183ad1f848454dad5c4a770a68f36a","ExecuteFileName":"STranslate.Plugin.Tts.FishAudio.dll"}""";
+        private const string Manifest = """{"PluginID":"f1183ad1f848454dad5c4a770a68f36a","ExecuteFileName":"STranslate.Plugin.Tts.FishAudio.dll","IconPath":"icon.png"}""";
         internal RepositoryLayout Repo { get; } = new(Directory.CreateTempSubdirectory("Fish build 测试 ").FullName);
         internal BuildPipeline Pipeline => new(Repo, this);
         internal string Fault { get; set; } = "";
@@ -159,8 +160,9 @@ internal static class ManagedBuildSuite
             var output = Repo.At($".artifacts/{configuration}");
             var plugins = Directory.CreateDirectory(Path.Combine(output, "plugins")).FullName;
             Directory.CreateDirectory(Repo.At(RepositoryLayout.Plugin));
-            File.WriteAllText(Repo.At($"{RepositoryLayout.Plugin}/plugin.json"), Manifest);
-            File.WriteAllText(Path.Combine(output, "plugin.json"), Fault == "wrong-manifest" ? "{}" : Manifest);
+            var manifest = Fault == "wrong-icon-path" ? Manifest.Replace("icon.png", "wrong.png") : Manifest;
+            File.WriteAllText(Repo.At($"{RepositoryLayout.Plugin}/plugin.json"), manifest);
+            File.WriteAllText(Path.Combine(output, "plugin.json"), Fault == "wrong-manifest" ? "{}" : manifest);
             File.WriteAllText(Path.Combine(output, dll), Fault == "wrong-dll" ? "other" : "payload");
             var path = Path.Combine(plugins, Fault == "wrong-name" ? "other.spkg" : RepositoryLayout.Package);
             if (Fault == "duplicate") File.WriteAllText(Path.Combine(plugins, "extra.spkg"), "other");
@@ -185,7 +187,7 @@ internal static class ManagedBuildSuite
             foreach (var name in names.Where(name => name != Omit))
             {
                 using var writer = new StreamWriter(zip.CreateEntry(name).Open());
-                writer.Write(name == "plugin.json" ? Manifest :
+                writer.Write(name == "plugin.json" ? manifest :
                     Fault == "stale-language-package" && name == "Languages/ru.xaml" ? "stale" : "payload");
             }
             return path;
