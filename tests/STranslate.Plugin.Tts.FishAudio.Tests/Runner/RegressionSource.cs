@@ -95,7 +95,15 @@ internal sealed class RegressionSource
         return null;
     }
 
-    internal async Task<RegressionChanges?> ChangesAsync(string baseRef)
+    internal async Task<RegressionChanges?> ChangesAsync(string baseRef, string? previousTip = null)
+    {
+        var branch = await CompareAsync(baseRef);
+        if (branch is null || previousTip is null) return branch;
+        var update = await CompareAsync(previousTip);
+        return update?.BaseCommit == previousTip ? branch.WithPrevious(update) : null;
+    }
+
+    private async Task<RegressionChanges?> CompareAsync(string baseRef)
     {
         if (Root is null || !Identity.Available) return null;
         var mergeBaseBytes = await CommandAsync(Root, "git", ["merge-base", "HEAD", baseRef]);
@@ -156,7 +164,7 @@ internal sealed class RegressionSource
     internal async Task<bool> StillMatchesAsync(string baseRef, RegressionChanges expected)
     {
         var current = await CaptureAsync();
-        return MatchesSnapshot(Identity, expected, current.Identity, await current.ChangesAsync(baseRef));
+        return MatchesSnapshot(Identity, expected, current.Identity, await current.ChangesAsync(baseRef, expected.PreviousTip));
     }
 
     internal static bool MatchesSnapshot(RegressionSourceIdentity original, RegressionChanges expected,
@@ -164,7 +172,8 @@ internal sealed class RegressionSource
         original.Available && current.Available && original.Commit is not null && original.Commit == current.Commit &&
         original.Tree is not null && original.Tree == current.Tree && original.Fingerprint.Length != 0 &&
         original.Fingerprint == current.Fingerprint && expected.Files.Length != 0 && observed is not null &&
-        expected.BaseCommit == observed.BaseCommit && expected.Files.SequenceEqual(observed.Files);
+        expected.BaseCommit == observed.BaseCommit && expected.PreviousTip == observed.PreviousTip &&
+        expected.Files.SequenceEqual(observed.Files);
 
     private static Task<byte[]?> RawDiffAsync(string root, string commit) =>
         CommandAsync(root, "git", ["diff", "--raw", "--no-abbrev", "--no-renames", "--no-ext-diff",

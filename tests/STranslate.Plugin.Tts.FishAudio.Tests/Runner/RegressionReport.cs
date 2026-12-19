@@ -89,7 +89,8 @@ internal sealed class RegressionReport
         var decision = new
         {
             Kind = "regression-exemption-v1", Outcome = "NoTestsSelected", RegressionImpact.ScopeVersion,
-            changes.BaseCommit, Source = source, ChangedFileCount = changes.Files.Length, Reasons = reasons,
+            changes.BaseCommit, changes.PreviousTip, Source = source,
+            ChangedFileCount = changes.Files.Select(file => file.Path).Distinct(StringComparer.Ordinal).Count(), Reasons = reasons,
             Configuration = BuildMetadata("RegressionBuildConfiguration"), Sdk = BuildMetadata("RegressionBuildSdk")
         };
         Directory.CreateDirectory(Path.GetDirectoryName(fullPath)!);
