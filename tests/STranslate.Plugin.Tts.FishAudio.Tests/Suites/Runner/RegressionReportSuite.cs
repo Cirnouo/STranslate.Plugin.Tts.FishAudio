@@ -18,6 +18,7 @@ internal static class RegressionReportSuite
         CanonicalAndLatestGenerationTamperingCannotAuthorizeReuse();
         UnreadableOrMissingCanonicalRecoveryIsConservative();
         BareSchemaOneReportsRemainCompatible();
+        DocumentEvidenceRequiresMatchingGenerations();
         ExemptionsAreBoundToSourceAndCannotBeReplayed();
     }
 
@@ -364,6 +365,33 @@ internal static class RegressionReportSuite
         ExpectRejected(Write, "A decision cannot overwrite existing evidence");
         ExpectRejected(() => RegressionReport.Read(fixture.Path), "A decision is not a replayable regression report");
         AssertEqual(true, bytes.SequenceEqual(File.ReadAllBytes(fixture.Path)), "A rejected write preserves the first decision");
+    }
+
+    private static void DocumentEvidenceRequiresMatchingGenerations()
+    {
+        using var fixture = new ReportFixture();
+        var report = fixture.Report();
+        report.DirtyDocumentEdits = ["docs/glossary.md"];
+        report.Create(fixture.Path);
+        report.Write(fixture.Path);
+        var projection = File.ReadAllBytes(fixture.Path);
+        var middle = RegressionReport.GenerationPath(fixture.Path, report.RunId, report.Generation);
+        report.Write(fixture.Path);
+        File.WriteAllBytes(fixture.Path, projection);
+        var recovered = RegressionReport.Read(fixture.Path);
+        AssertEqual(true, recovered.Generation == 2 && recovered.VerifiedDocumentEdits is ["docs/glossary.md"],
+            "A stale projection with a matching identity retains the latest document evidence");
+        var bare = fixture.Path + ".copy";
+        File.WriteAllBytes(bare, projection);
+        AssertEqual(true, RegressionReport.Read(bare).VerifiedDocumentEdits is null,
+            "A copied projection cannot authenticate a previous empty scope");
+        var node = JsonNode.Parse(projection)!;
+        node["dirtyDocumentEdits"]![0] = "AGENTS.md";
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(node);
+        File.WriteAllBytes(middle, bytes);
+        File.WriteAllBytes(fixture.Path, bytes);
+        ExpectRejected(() => RegressionReport.Read(fixture.Path),
+            "A matching intermediate projection and sidecar must still agree with the run owner");
     }
 
     private static void BareSchemaOneReportsRemainCompatible()

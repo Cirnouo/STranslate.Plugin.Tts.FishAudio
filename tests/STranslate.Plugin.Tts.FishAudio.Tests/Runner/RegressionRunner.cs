@@ -64,6 +64,7 @@ internal static class RegressionRunner
             var report = new RegressionReport
             {
                 Source = source!.Identity, Ci = ci,
+                DirtyDocumentEdits = await source.ReviewedDocumentEditsAsync(),
                 Invocation = options.SafeInvocation.ToArray(),
                 PreviousRunId = previous?.RunId,
                 SourceChangedSincePreviousRun = changedSource,

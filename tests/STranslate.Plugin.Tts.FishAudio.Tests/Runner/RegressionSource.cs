@@ -31,6 +31,19 @@ internal sealed class RegressionSource
         Identity.DirtyRecommendedGroups = impact.RecommendedGroups;
     }
 
+    // A run can have explicit or unfinished cases even when its working-tree edits are all prose.
+    // Persist only reviewed repository paths after independently checking the same HEAD and diff.
+    internal async Task<string[]?> ReviewedDocumentEditsAsync()
+    {
+        if (!Identity.DirtyScopeRecorded || Identity.Commit is not { } head || Identity.DirtyAffectedIds.Length != 0 ||
+            DirtyFiles is not { Length: > 0 } ||
+            DirtyFiles.Any(file => !file.IsRegularEdit || DocumentImpact.ForEdit(file.Path) is not { Exempt: true }))
+            return null;
+        return await StillMatchesAsync(head, new(head, DirtyFiles))
+            ? DirtyFiles.Select(file => file.Path).Order(StringComparer.Ordinal).ToArray()
+            : null;
+    }
+
     internal static async Task<RegressionSource> CaptureAsync()
     {
         var sourceRoot = FindSourceRoot();

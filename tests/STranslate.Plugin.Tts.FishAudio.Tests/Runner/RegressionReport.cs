@@ -17,6 +17,8 @@ internal sealed class RegressionReport
     public DateTimeOffset StartedUtc { get; set; } = DateTimeOffset.UtcNow;
     public DateTimeOffset? FinishedUtc { get; set; }
     public RegressionSourceIdentity Source { get; set; } = new();
+    public string[]? DirtyDocumentEdits { get; set; }
+    internal string[]? VerifiedDocumentEdits { get; private set; }
     public string Configuration { get; set; } = BuildMetadata("RegressionBuildConfiguration");
     public string Sdk { get; set; } = BuildMetadata("RegressionBuildSdk");
     public string Runtime { get; set; } = Environment.Version.ToString();
@@ -63,8 +65,10 @@ internal sealed class RegressionReport
         if (!Directory.Exists(GenerationsRoot(fullPath))) return canonical;
         var generations = ReadGenerations(fullPath, canonical.RunId);
         var projectedPath = GenerationPath(fullPath, canonical.RunId, canonical.Generation);
-        if (!File.Exists(projectedPath) || !canonicalBytes.AsSpan().SequenceEqual(ReadBytes(projectedPath)))
+        if (!File.Exists(projectedPath) || !canonicalBytes.AsSpan().SequenceEqual(ReadBytes(projectedPath)) ||
+            Identity(canonical) != Identity(generations.Latest))
             throw new RegressionSelectionException("report-projection-mismatch");
+        generations.Latest.VerifiedDocumentEdits = generations.Latest.DirtyDocumentEdits;
         return generations.Latest;
     }
 
@@ -177,7 +181,7 @@ internal sealed class RegressionReport
 
     internal static string Identity(RegressionReport report) => JsonSerializer.Serialize(new
     {
-        report.SchemaVersion, report.RunId, report.StartedUtc, report.Source, report.Configuration, report.Sdk, report.Runtime, report.Ci,
+        report.SchemaVersion, report.RunId, report.StartedUtc, report.Source, report.DirtyDocumentEdits, report.Configuration, report.Sdk, report.Runtime, report.Ci,
         report.Invocation, report.PreviousRunId, report.SourceChangedSincePreviousRun, report.BuildChangedSincePreviousRun,
         report.ConservativeAffectedFallback, report.SelectionReasons, report.RecommendedGroups,
         Cases = report.Cases.Select(item => new { item.Id, item.Partition }).ToArray()
