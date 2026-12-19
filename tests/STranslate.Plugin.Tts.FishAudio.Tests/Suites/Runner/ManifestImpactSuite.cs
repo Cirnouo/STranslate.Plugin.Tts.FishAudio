@@ -16,7 +16,8 @@ internal static class ManifestImpactSuite
         var registry = RegressionCatalog.Create();
         var manifest = new RegressionChange(ManifestImpact.FileName, 'M', "100644", "100644");
         RegressionImpactSelection Select(bool proof, params RegressionChange[] files) =>
-            RegressionImpact.SelectChanges(registry, new(new string('a', 40), files, proof));
+            RegressionImpact.SelectChanges(registry, new(new string('a', 40), files.Select(file =>
+                proof && file.Path == ManifestImpact.FileName ? file with { Content = RegressionContent.ManifestVersion } : file).ToArray()));
 
         var proof = ManifestImpact.VersionOnly(original, updated);
         AssertEqual(true, proof && Select(proof, manifest).Ids.SetEquals([id]), "A version edit retains its real contract");
@@ -28,7 +29,7 @@ internal static class ManifestImpactSuite
             Select(true, manifest with { Status = 'A' }).ConservativeFallback &&
             Select(true, manifest, manifest with { Path = "unknown" }).ConservativeFallback &&
             RegressionImpact.SelectChanges(registry.Where(item => item.Id != id).ToArray(),
-                new(new string('a', 40), [manifest], true)).ConservativeFallback,
+                new(new string('a', 40), [manifest with { Content = RegressionContent.ManifestVersion }])).ConservativeFallback,
             "Missing proof, structural edits, unknown inputs or a missing contract prevent narrowing");
         foreach (var other in new[]
         {

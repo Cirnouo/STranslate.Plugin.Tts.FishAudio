@@ -3,7 +3,6 @@ using System.Text.Json;
 internal static class ManifestImpact
 {
     internal const string FileName = "STranslate.Plugin.Tts.FishAudio/plugin.json";
-    internal const int Limit = 1024 * 1024;
     private static readonly string[] Keys =
         ["PluginID", "Name", "Description", "Author", "Version", "Website", "ExecuteFileName", "IconPath"];
 
@@ -18,7 +17,7 @@ internal static class ManifestImpact
 
     private static Dictionary<string, string>? Fields(byte[]? bytes)
     {
-        if (bytes is not { Length: > 0 and <= Limit }) return null;
+        if (bytes is not { Length: > 0 and <= RegressionChange.MaxContentBytes }) return null;
         try
         {
             using var document = JsonDocument.Parse(bytes);

@@ -1,8 +1,13 @@
 using System.Text;
 
+internal enum RegressionContent { Unknown, ManifestVersion }
+
 // A path alone cannot prove that both sides are ordinary files. Keep modes and status until analysis.
-internal sealed record RegressionChange(string Path, char Status, string OldMode, string NewMode)
+internal sealed record RegressionChange(string Path, char Status, string OldMode, string NewMode,
+    RegressionContent Content = RegressionContent.Unknown)
 {
+    internal const int MaxContentBytes = 1024 * 1024;
+
     internal bool IsRegularEdit => Status == 'M' && OldMode == "100644" && NewMode == OldMode;
 
     internal static RegressionChange[]? Parse(byte[] raw, byte[] untracked)
@@ -42,4 +47,7 @@ internal sealed record RegressionChange(string Path, char Status, string OldMode
     }
 }
 
-internal sealed record RegressionChanges(string BaseCommit, RegressionChange[] Files, bool ManifestVersionOnly = false);
+internal sealed record RegressionChanges(string BaseCommit, RegressionChange[] Files)
+{
+    internal bool HasContentProof => Files.Any(file => file.Content != RegressionContent.Unknown);
+}

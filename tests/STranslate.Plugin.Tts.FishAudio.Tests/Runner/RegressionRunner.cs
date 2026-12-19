@@ -33,8 +33,8 @@ internal static class RegressionRunner
                 SafeWriteLine($"Affected rules: {string.Join(", ", plan.Reasons)}; recommended groups: {string.Join(", ", plan.RecommendedGroups)}.");
                 if (changedSource) SafeWriteLine("Source differs from the previous run; mapped recovery coverage was added.");
             }
-            if (changes is { ManifestVersionOnly: true } && !await source!.StillMatchesAsync(options.BaseRef, changes))
-                throw new RegressionSelectionException("manifest-input-changed");
+            if (changes is { HasContentProof: true } && !await source!.StillMatchesAsync(options.BaseRef, changes))
+                throw new RegressionSelectionException("content-input-changed");
             if (plan.NoTestsSelected)
             {
                 if (changes is null || source is null ||

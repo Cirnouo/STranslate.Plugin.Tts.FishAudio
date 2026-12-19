@@ -11,7 +11,7 @@ internal static class RegressionImpact
         if (changes.Files.Any(file => !file.IsRegularEdit)) return All(registry, "file-identity-changed");
         return Resolve(registry, changes.Files.Select(file =>
             file.Path == ManifestImpact.FileName
-                ? changes.ManifestVersionOnly
+                ? file.Content == RegressionContent.ManifestVersion
                     ? new RegressionDependency("manifest-version", [], ["repository.contract/manifest-version"])
                     : new RegressionDependency("manifest-change-unresolved", [], [])
                 : DocumentImpact.ForEdit(file.Path) ?? RegressionDependency.Analyze(file.Path)));
