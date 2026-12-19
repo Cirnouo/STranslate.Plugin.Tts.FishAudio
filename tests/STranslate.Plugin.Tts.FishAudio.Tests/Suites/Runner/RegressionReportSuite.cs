@@ -371,16 +371,24 @@ internal static class RegressionReportSuite
     {
         using var fixture = new ReportFixture();
         var report = fixture.Report();
+        report.Source.Dirty = true;
+        report.Source.DirtyScopeRecorded = true;
+        report.Source.DirtyRuleIds = [RegressionImpact.ScopeVersion, "glossary-prose"];
+        report.Cases[0].Id = "repository.ci/managed-entrypoints";
         report.DirtyDocumentEdits = ["docs/glossary.md"];
         report.Create(fixture.Path);
         report.Write(fixture.Path);
-        var projection = File.ReadAllBytes(fixture.Path);
         var middle = RegressionReport.GenerationPath(fixture.Path, report.RunId, report.Generation);
+        var projection = File.ReadAllBytes(middle);
         report.Write(fixture.Path);
         File.WriteAllBytes(fixture.Path, projection);
         var recovered = RegressionReport.Read(fixture.Path);
         AssertEqual(true, recovered.Generation == 2 && recovered.VerifiedDocumentEdits is ["docs/glossary.md"],
             "A stale projection with a matching identity retains the latest document evidence");
+        var repair = RegressionImpact.Recover(RegressionCatalog.Create(), recovered.Source,
+            new(recovered.Source.Commit!, []), recovered.VerifiedDocumentEdits);
+        AssertEqual(true, !repair.ConservativeFallback && repair.Ids.Count == 0 && !repair.NoTestsSelected,
+            "A verified empty repair defers to the replay planner without granting an exemption");
         var bare = fixture.Path + ".copy";
         File.WriteAllBytes(bare, projection);
         AssertEqual(true, RegressionReport.Read(bare).VerifiedDocumentEdits is null,

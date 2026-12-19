@@ -77,15 +77,19 @@ internal static class RegressionImpact
             NoTestsSelected: ids.Count == 0 && ruleIds.Count != 0);
     }
 
-    internal static RegressionImpactSelection Recover(IReadOnlyList<RegressionCase> registry, RegressionSourceIdentity previous, RegressionChanges? changes)
+    internal static RegressionImpactSelection Recover(IReadOnlyList<RegressionCase> registry, RegressionSourceIdentity previous,
+        RegressionChanges? changes, string[]? verifiedDocumentEdits = null)
     {
         if (!previous.Available || changes is null || previous.Commit != changes.BaseCommit) return All(registry, "previous-source-baseline-unavailable");
         if (!previous.Dirty && !RegressionSource.HasConsistentCleanIdentity(previous))
             return All(registry, "previous-clean-identity-inconsistent");
         var current = SelectChanges(registry, changes);
         if (!previous.Dirty) return current;
-        if (!previous.DirtyScopeRecorded || previous.DirtyRuleIds is not [ScopeVersion, ..] ||
-            previous.DirtyAffectedIds is not { Length: > 0 } ||
+        if (!previous.DirtyScopeRecorded || previous.DirtyRuleIds is not [ScopeVersion, ..])
+            return All(registry, "previous-dirty-scope-unavailable");
+        if (DocumentImpact.MatchesEmptyScope(previous, verifiedDocumentEdits))
+            return current with { NoTestsSelected = false, RuleIds = [.. current.RuleIds, "previous-reviewed-documents"] };
+        if (previous.DirtyAffectedIds is not { Length: > 0 } ||
             previous.DirtyAffectedIds.Any(id => !registry.Any(item => item.Id == id)))
             return All(registry, "previous-dirty-scope-unavailable");
         current.Ids.UnionWith(previous.DirtyAffectedIds);

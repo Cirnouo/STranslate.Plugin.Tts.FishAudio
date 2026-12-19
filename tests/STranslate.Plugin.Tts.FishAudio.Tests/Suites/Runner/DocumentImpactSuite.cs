@@ -10,6 +10,7 @@ internal static class DocumentImpactSuite
     {
         var registry = RegressionCatalog.Create();
         AddedProviderUpdate(registry);
+        RecoverReviewedEdits(registry);
         RegressionImpactSelection Select(params RegressionChange[] changes) =>
             RegressionImpact.SelectChanges(registry, new(new string('a', 40), changes));
 
@@ -75,6 +76,53 @@ internal static class DocumentImpactSuite
         foreach (var file in new[] { Edit(Decision) with { Status = 'D' }, Edit(Decision) with { Status = 'A' },
             Edit(Decision) with { Status = '?' }, Edit(Decision) with { NewMode = "120000" }, Edit("global.json") })
             AssertEqual(true, Select(Edit("README.md"), file).ConservativeFallback, "Structural or shared changes prevent narrowing");
+    }
+
+    private static void RecoverReviewedEdits(IReadOnlyList<RegressionCase> registry)
+    {
+        const string glossary = "docs/glossary.md";
+        const string guide = "docs/references/README.md";
+        const string fields = "docs/references/tts-fields.md";
+        const string managed = "repository.ci/managed-entrypoints";
+        var previous = new RegressionSourceIdentity
+        {
+            Available = true, Dirty = true, DirtyScopeRecorded = true,
+            Commit = new string('b', 40), Tree = new string('c', 40), Fingerprint = new string('a', 64),
+            DirtyRuleIds = [RegressionImpact.ScopeVersion, "glossary-prose", "provider-reference-prose"]
+        };
+        string[] proof = [glossary, guide, fields];
+        RegressionImpactSelection Repair(string[]? paths, params RegressionChange[] changes) =>
+            RegressionImpact.Recover(registry, previous, new(previous.Commit!, changes), paths);
+
+        var old = new RegressionReport
+        {
+            Source = previous,
+            Cases = [new() { Id = managed, Partition = "core", Outcome = "passed" },
+                     new() { Id = Translations, Partition = "core", Outcome = "not-run" }]
+        };
+        var replay = RegressionSelection.Parse(["--rerun-failed", "previous.json"]);
+        foreach (var repair in new[] { Repair(proof), Repair(proof, Edit(glossary)) })
+        {
+            var plan = RegressionPlan.Create(registry, replay, old, [repair], false);
+            AssertEqual(true, !repair.NoTestsSelected && !plan.ConservativeFallback && plan.Cases is [{ Id: Translations }],
+                "Editing or reverting reviewed prose preserves unfinished cases without repeating unrelated checks");
+        }
+        var combined = RegressionPlan.Create(registry, RegressionSelection.Parse(["--case", managed, "--rerun-failed", "previous.json"]),
+            old, [Repair(proof, Edit(Decision))], false);
+        AssertEqual(true, combined.Cases.Select(item => item.Id).ToHashSet().SetEquals([Translations, Release112, managed]),
+            "Recovery includes the final repair, explicit selection and earlier outstanding coverage");
+        AssertEqual(true, Repair(proof, Edit("global.json")).ConservativeFallback, "A shared repair still requires every case");
+
+        foreach (var invalid in new string[]?[] { null, [], [glossary], [guide, glossary], [glossary, guide, guide],
+            [glossary, "docs/references/MISSING.md"], [glossary, guide, "global.json"] })
+            AssertEqual(true, Repair(invalid).ConservativeFallback, "An empty scope requires matching reviewed edits");
+        previous.DirtyRuleIds[0] = "impact-v1";
+        AssertEqual(true, Repair(proof).ConservativeFallback, "A superseded scope cannot justify an empty repair");
+        previous.DirtyRuleIds[0] = RegressionImpact.ScopeVersion;
+        old.Cases[1].Outcome = "passed";
+        try { RegressionPlan.Create(registry, replay, old, [Repair(proof)], false); }
+        catch (RegressionSelectionException error) when (error.Message == "empty-selection") { return; }
+        throw new InvalidOperationException("Reviewed edits cannot make an empty replay successful.");
     }
 
     private static void AddedProviderUpdate(IReadOnlyList<RegressionCase> registry)

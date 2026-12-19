@@ -9,6 +9,26 @@ internal static class DocumentImpact
     private const string ReleaseSwitch = "repository.contract/release-build-uses-single-release-switch";
     private const string Translations = "repository.presentation/translated-readmes-match-current-source-and-control-names";
 
+    // Re-evaluate the recorded repository names in memory. Never read paths supplied by a report.
+    internal static bool MatchesEmptyScope(RegressionSourceIdentity previous, string[]? edits)
+    {
+        if (edits is not { Length: > 0 } || previous.DirtyAffectedIds is not [] || previous.DirtyRecommendedGroups is not [] ||
+            previous.Commit is not { Length: 40 or 64 } commit || !commit.All(Uri.IsHexDigit) ||
+            previous.Tree is not { } tree || tree.Length != commit.Length || !tree.All(Uri.IsHexDigit) ||
+            previous.Fingerprint is not { Length: 64 } hash || !hash.All(Uri.IsHexDigit))
+            return false;
+
+        var rules = new SortedSet<string>(StringComparer.Ordinal);
+        string? prior = null;
+        foreach (var path in edits)
+        {
+            if (string.CompareOrdinal(prior, path) >= 0 || ForEdit(path) is not { Exempt: true } reviewed) return false;
+            rules.Add(reviewed.Rule);
+            prior = path;
+        }
+        return previous.DirtyRuleIds.Skip(1).SequenceEqual(rules);
+    }
+
     internal static RegressionDependency? ForAddition(RegressionChange file)
     {
         const string prefix = "docs/references/provider-changes-";

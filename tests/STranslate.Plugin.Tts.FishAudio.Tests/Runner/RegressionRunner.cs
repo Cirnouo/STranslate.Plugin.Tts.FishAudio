@@ -26,7 +26,7 @@ internal static class RegressionRunner
             if (changedSource)
             {
                 var repairs = await source!.ChangesSinceCommitAsync(previous!.Source.Commit);
-                impacts.Add(RegressionImpact.Recover(cases, previous.Source, repairs));
+                impacts.Add(RegressionImpact.Recover(cases, previous.Source, repairs, previous.VerifiedDocumentEdits));
             }
             if (changedBuild) impacts.Add(RegressionImpact.Select(cases, null));
 
