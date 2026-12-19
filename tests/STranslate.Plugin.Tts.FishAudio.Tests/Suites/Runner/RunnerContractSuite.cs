@@ -11,6 +11,7 @@ internal static class RunnerContractSuite
         await RunStageAsync("streaming-owner-aliases", StreamingOwnerAliasesPreserveSelectionAndReplayAsync);
         await RunStageAsync("safe-final-failures", FinalFailureSummaryIncludesEveryFailedOwnerAsync);
         await RunStageAsync("durable-report-generations", RegressionReportSuite.RunAsync);
+        RunStage("selection-plan", PlanCombinesIndependentObligationsBeforeFiltering);
         await RunStageAsync("selection-union", SelectionUnionsInCatalogOrderAndConstrainsPartitionsAsync);
         await RunStageAsync("invalid-selection", InvalidAndEmptySelectionsCannotExecuteAsync);
         await RunStageAsync("metadata-list", ListingNeverExecutesAsync);
@@ -40,6 +41,23 @@ internal static class RunnerContractSuite
     {
         try { Console.Error.WriteLine($"Runner contract stage failed: {stage}."); }
         catch { /* Failure-only safe metadata cannot replace the original exception. */ }
+    }
+
+    private static void PlanCombinesIndependentObligationsBeforeFiltering()
+    {
+        var calls = new List<string>();
+        var registry = Registry(calls);
+        var previous = new RegressionReport
+        {
+            Cases = [new() { Id = "settings.storage/write", Partition = "core", Outcome = "not-run" }]
+        };
+        var options = RegressionSelection.Parse(["--affected", "--case", "cards.layout/basic", "--partition", "core"]);
+        var affected = new RegressionImpactSelection(["settings.storage/read"], false, ["storage-rule"], ["settings.storage"]);
+        var plan = RegressionPlan.Create(registry, options, previous, [affected, affected], false);
+        Require(plan.Cases.Select(item => item.Id).SequenceEqual(["settings.storage/read", "settings.storage/write"]) &&
+            plan.RecommendedGroups.SequenceEqual(["settings.storage"]) && !plan.ConservativeFallback,
+            "Affected and unfinished responsibilities survive deduplication before the partition filter.");
+        Require(calls.Count == 0, "Computing a plan never executes a fixture.");
     }
 
     private static async Task SelectionUnionsInCatalogOrderAndConstrainsPartitionsAsync()

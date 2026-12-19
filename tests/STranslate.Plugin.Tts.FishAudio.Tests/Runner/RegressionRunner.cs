@@ -11,50 +11,23 @@ internal static class RegressionRunner
                 cases.Select(item => item.Id).Distinct(StringComparer.Ordinal).Count() != cases.Count)
                 throw new RegressionSelectionException("invalid-registry");
             var options = RegressionSelection.Parse(args);
-            var selectedIds = options.ExplicitIds(cases);
-            RegressionReport? previous = null;
-            if (options.RerunPath is not null)
-            {
-                previous = RegressionReport.Read(options.RerunPath);
-                foreach (var item in previous.Cases.Where(item => item.Outcome != "passed"))
-                {
-                    selectedIds.UnionWith(RegressionCaseAliases.Resolve(item.Id, cases, "replay-case-removed"));
-                }
-            }
+            var previous = options.RerunPath is null ? null : RegressionReport.Read(options.RerunPath);
             var source = !options.List || options.Affected || previous is not null ? await RegressionSource.CaptureAsync() : null;
             source?.RecordDirtyScope(cases);
             var changedSource = previous is not null && (!previous.Source.Available || source is null || !source.Identity.Available || previous.Source.Fingerprint != source.Identity.Fingerprint);
             var changedBuild = previous is not null && (previous.Configuration != RegressionReport.BuildMetadata("RegressionBuildConfiguration") || previous.Sdk != RegressionReport.BuildMetadata("RegressionBuildSdk"));
-            var conservative = false;
-            var reasons = new List<string>();
-            var recommendedGroups = Array.Empty<string>();
-            if (options.Groups.Count != 0 || options.Cases.Count != 0) reasons.Add("explicit-selection");
-            if (previous is not null) reasons.Add("replay-incomplete");
-            if (options.Partitions.Count != 0) reasons.Add("partition-filter");
-            if (options.Affected || changedSource || changedBuild)
+            var impacts = new List<RegressionImpactSelection>();
+            if (options.Affected) impacts.Add(RegressionImpact.Select(cases, await source!.ChangedPathsAsync(options.BaseRef)));
+            if (changedSource) impacts.Add(RegressionImpact.Recover(cases, previous!.Source, await source!.ChangedPathsSinceCommitAsync(previous.Source.Commit)));
+            if (changedBuild) impacts.Add(RegressionImpact.Select(cases, null));
+
+            var plan = RegressionPlan.Create(cases, options, previous, impacts, changedBuild);
+            var selected = plan.Cases;
+            if (impacts.Count != 0)
             {
-                var impacts = new List<RegressionImpactSelection>();
-                if (options.Affected) impacts.Add(RegressionImpact.Select(cases, await source!.ChangedPathsAsync(options.BaseRef)));
-                if (changedSource) impacts.Add(RegressionImpact.Recover(cases, previous!.Source, await source!.ChangedPathsSinceCommitAsync(previous.Source.Commit)));
-                if (changedBuild) impacts.Add(RegressionImpact.Select(cases, null));
-                foreach (var impact in impacts)
-                {
-                    selectedIds.UnionWith(impact.Ids);
-                    conservative |= impact.ConservativeFallback;
-                    reasons.AddRange(impact.RuleIds);
-                }
-                recommendedGroups = impacts.SelectMany(impact => impact.RecommendedGroups).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray();
-                SafeWriteLine($"Affected rules: {string.Join(", ", reasons)}; recommended groups: {string.Join(", ", recommendedGroups)}.");
+                SafeWriteLine($"Affected rules: {string.Join(", ", plan.Reasons)}; recommended groups: {string.Join(", ", plan.RecommendedGroups)}.");
                 if (changedSource) SafeWriteLine("Source differs from the previous run; mapped recovery coverage was added.");
-                if (changedBuild) reasons.Add("build-configuration-or-sdk-changed");
             }
-            if (options.Groups.Count == 0 && options.Cases.Count == 0 && !options.Affected && previous is null)
-            {
-                selectedIds.UnionWith(cases.Select(item => item.Id));
-                reasons.Add("default-all");
-            }
-            var selected = cases.Where(item => selectedIds.Contains(item.Id) && (options.Partitions.Count == 0 || options.Partitions.Contains(item.Partition, StringComparer.Ordinal))).ToArray();
-            if (selected.Length == 0) throw new RegressionSelectionException("empty-selection");
             if (options.List)
             {
                 foreach (var item in selected) SafeWriteLine($"{item.Id}\t{item.Partition}");
@@ -72,9 +45,9 @@ internal static class RegressionRunner
                 PreviousRunId = previous?.RunId,
                 SourceChangedSincePreviousRun = changedSource,
                 BuildChangedSincePreviousRun = changedBuild,
-                ConservativeAffectedFallback = conservative,
-                SelectionReasons = reasons.ToArray(),
-                RecommendedGroups = recommendedGroups,
+                ConservativeAffectedFallback = plan.ConservativeFallback,
+                SelectionReasons = plan.Reasons,
+                RecommendedGroups = plan.RecommendedGroups,
                 Cases = selected.Select(item => new RegressionCaseResult { Id = item.Id, Partition = item.Partition }).ToList()
             };
             var runClock = Stopwatch.StartNew();
