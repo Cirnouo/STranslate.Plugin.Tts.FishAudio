@@ -14,6 +14,12 @@ internal static class DocumentImpact
         ".github/CONTRIBUTING.md" => new("contributor-prose", [], [], Exempt: true),
         "docs/policies/csharp.md" => new("csharp-policy-prose", [], [], Exempt: true),
         "docs/specs/settings-and-model-policy.md" => new("settings-spec-prose", [], [], Exempt: true),
+        "AGENTS.md" => new("contributor-instructions", [], [], Exempt: true),
+        "docs/references/README.md" or "docs/references/audio-formats.md" or "docs/references/engine-catalog.md" or
+        "docs/references/preview-assets.md" or "docs/references/provider-changes-2026-12-02.md" or
+        "docs/references/tts-fields.md" or "docs/references/tts-http.md" or "docs/references/tts-websocket.md" or
+        "docs/references/voices-detail.md" or "docs/references/voices-list.md" or "docs/references/wallet-credit.md" =>
+            new("provider-reference-prose", [], [], Exempt: true),
         "docs/glossary.md" => new("glossary-prose", [], [], Exempt: true),
         "CHANGELOG.md" => new("release-history", [], [Release110, Release111, Release112]),
         "docs/adr/current/DD-046.md" => new("release112-decision", [], [Release112]),

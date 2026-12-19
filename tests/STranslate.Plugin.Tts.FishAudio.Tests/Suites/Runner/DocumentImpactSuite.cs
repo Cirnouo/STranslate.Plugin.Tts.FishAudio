@@ -16,6 +16,18 @@ internal static class DocumentImpactSuite
             Edit("docs/specs/settings-and-model-policy.md"), Edit("docs/glossary.md"));
         AssertEqual(true, exempt.NoTestsSelected && exempt.Ids.Count == 0 && exempt.RuleIds.Length == 4,
             "Only a nonempty set of verified document edits is exempt");
+        AssertEqual(true, Select(Edit("AGENTS.md")).NoTestsSelected, "Contributor instruction prose has no regression reader");
+        foreach (var name in new[] { "README", "audio-formats", "engine-catalog", "preview-assets", "provider-changes-2026-12-02",
+            "tts-fields", "tts-http", "tts-websocket", "voices-detail", "voices-list", "wallet-credit" })
+        {
+            var file = Edit($"docs/references/{name}.md");
+            AssertEqual(true, Select(file).NoTestsSelected, "Reviewed provider prose can qualify for a local exemption");
+            AssertEqual(true, Select(file, Edit(Decision)).Ids.SetEquals([Release112]), "Keep release obligations");
+            AssertEqual(true, Select(file with { Status = '?' }).ConservativeFallback, "Untracked references remain unresolved");
+        }
+        foreach (var path in new[] { "docs/AGENTS.md", "agents.md", "docs/references/readme.md",
+            "docs/references/unreviewed.md", "docs/references/archive/tts-http.md", "docs/evidences/tts-http.md" })
+            AssertEqual(false, Select(Edit(path)).NoTestsSelected, "Review applies only to exact document paths");
         var affected = RegressionSelection.Parse(["--affected"]);
         AssertEqual(true, RegressionPlan.Create(registry, affected, null, [exempt], false).NoTestsSelected,
             "The affected-only invocation can consume an exemption");
