@@ -1,0 +1,38 @@
+#!/bin/sh
+# Enable only for a verified checkout. This hook never starts a build or edits Git configuration.
+set -eu
+reject() {
+    echo "Push blocked. Verify one branch update with a fresh check:push attempt." >&2
+    exit 1
+}
+[ "$#" = 2 ] && [ "$1" = origin ] || reject
+attempt=${FISHAUDIO_PUSH_ATTEMPT-}
+case "$attempt" in ''|*[!0-9a-f]*) reject ;; esac
+[ "${#attempt}" = 32 ] || reject
+dir=.scratch/push/$attempt
+for path in .scratch .scratch/push "$dir" "$dir/verified"
+do
+    [ ! -L "$path" ] || reject
+done
+[ -f "$dir/verified" ] || reject
+
+# Consume the complete update list before any Git subprocess can inherit it.
+IFS=' ' read -r source head target previous extra || reject
+[ -z "$extra" ] && [ -n "$previous" ] && [ "$source" = "$target" ] || reject
+more=
+if IFS= read -r more || [ -n "$more" ]; then reject; fi
+case "$target" in refs/heads/[Mm][Aa][Ii][Nn]) reject ;; refs/heads/*) ;; *) reject ;; esac
+[ "$(git symbolic-ref --quiet HEAD)" = "$source" ] || reject
+[ "$(git rev-parse --verify HEAD)" = "$head" ] || reject
+[ "$(git remote get-url --push --all origin)" = "$2" ] || reject
+tree=$(git rev-parse --verify 'HEAD^{tree}') || reject
+advertised=$(git ls-remote --exit-code --refs -- "$2" refs/heads/main 2>/dev/null) || reject
+main=${advertised%%[[:space:]]*}
+[ "$advertised" = "$(printf '%s\trefs/heads/main' "$main")" ] || reject
+base=$(git merge-base --all "$head" "$main") || reject
+case "$base" in ''|*[!0-9a-f]*) reject ;; esac
+case "$previous" in *[!0]*) git merge-base --is-ancestor "$previous" "$head" || reject ;; esac
+printf 'fish-push-v1 %s %s %s %s %s %s %s\n' "$attempt" "$target" "$head" "$tree" "$main" "$base" "$previous" |
+    cmp -s - "$dir/verified" || reject
+# Even an interrupted transfer needs a new check. Only one concurrent push can claim it.
+mkdir "$dir/consumed" 2>/dev/null || reject

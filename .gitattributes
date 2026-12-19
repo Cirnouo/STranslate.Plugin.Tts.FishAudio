@@ -5,3 +5,5 @@ docs/evidences/**/*.pcm binary
 # Preserve the copied upstream license bytes in Windows checkouts and packages.
 STranslate.Plugin.Tts.FishAudio/Assets/Licenses/Octicons.LICENSE.txt -text
 STranslate.Plugin.Tts.FishAudio/Assets/Licenses/flag-icons.LICENSE.txt -text
+# Git for Windows invokes the verification hook through its POSIX shell.
+.githooks/pre-push text eol=lf
