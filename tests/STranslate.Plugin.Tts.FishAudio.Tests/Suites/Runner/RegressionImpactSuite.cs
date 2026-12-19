@@ -54,6 +54,9 @@ internal static class RegressionImpactSuite
                     impact.Ids.Contains("input.settings/native/copy/en/width-400/search"),
                     "Shared preview ownership includes input edits and view-model cleanup outside preview groups");
         }
+        var player = RegressionImpact.Select(registry, [Product + "Presentation/NAudioPreviewAudioPlayer.cs"]);
+        AssertEqual(true, !player.ConservativeFallback && player.Ids.SetEquals(preview.Ids),
+            "The native player is created on playback and keeps the downloader scope");
         const string urlPolicy = Product + "Presentation/PreviewAudioUrlPolicy.cs";
         const string snapshot = "voice.favorite-cache/favorite-snapshots-persist-only-public-display-metadata";
         var url = RegressionImpact.Select(registry, [urlPolicy]);

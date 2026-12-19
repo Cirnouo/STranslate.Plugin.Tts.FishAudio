@@ -391,7 +391,8 @@ internal static class RunnerContractSuite
         var reverted = RegressionImpact.Recover(registry, dirty, new(dirty.Commit!, []));
         Require(reverted.Ids.SetEquals(repair.Ids), "Reverted dirty preview edits retain the previous affected scope even when the current tree matches its commit.");
         dirty.DirtyRuleIds = ["impact-v5", "preview-ownership"];
-        Require(RegressionImpact.Recover(registry, dirty, new(dirty.Commit!, [])).ConservativeFallback,
+        var incompatible = RegressionImpact.Recover(registry, dirty, new(dirty.Commit!, []));
+        Require(incompatible.ConservativeFallback && incompatible.Ids.SetEquals(registry.Select(item => item.Id)),
             "A previous preview selection cannot exclude shared consumers after a revert.");
         dirty.DirtyRuleIds = ["preview-ownership"];
         Require(RegressionImpact.Recover(registry, dirty, new(dirty.Commit!, [])).ConservativeFallback,
