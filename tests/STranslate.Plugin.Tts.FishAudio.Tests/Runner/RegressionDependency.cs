@@ -28,14 +28,18 @@ internal sealed record RegressionDependency(string Rule, string[] Groups, string
 
     private static string[] PopupGroups() => ["popup", "input.cursor", "voice.search-adjustment", "repository.presentation"];
 
+    private static string[] PreviewGroups() => ["preview", "cards.avatar", "voice.favorites", "voice.credentials",
+        "voice.credential-display", "voice.language", "lifecycle.activity-dispatcher", "repository.architecture", "settings.guide"];
+
     // Full relative paths prevent a new file, nested build input or same-named leaf inheriting an exemption.
     private static RegressionDependency? AnalyzeProduct(string path) => path switch
     {
-        "Presentation/PreviewAudioDownloader.cs" or "Presentation/PreviewAudioUrlPolicy.cs" or
-        "Presentation/NAudioPreviewAudioPlayer.cs" =>
-            new("preview-ownership", ["preview", "cards.avatar", "voice.favorites", "voice.credentials",
-                "voice.credential-display", "voice.language", "lifecycle.activity-dispatcher", "repository.architecture",
-                "settings.guide"], ["settings.guide/pending-preview"]),
+        "Presentation/PreviewAudioDownloader.cs" or "Presentation/NAudioPreviewAudioPlayer.cs" =>
+            new("preview-ownership", PreviewGroups(), ["settings.guide/pending-preview"]),
+        // Persisting a public favorite uses the URL policy to remember whether a preview is available.
+        "Presentation/PreviewAudioUrlPolicy.cs" =>
+            new("preview-url", [.. PreviewGroups(), "voice.favorite-cache"],
+                ["settings.guide/pending-preview", "voice.favorite-cache/favorite-snapshots-persist-only-public-display-metadata"]),
         "Presentation/Converters/AvatarPreviewGlyphSizeConverter.cs" or "Presentation/Converters/AvatarPreviewRingConverter.cs" or
         "Presentation/Converters/ProgressToDashOffsetConverter.cs" =>
             new("avatar-presentation", ["cards.avatar", "preview", "repository.presentation", "settings.alignment", "cards.ink"],

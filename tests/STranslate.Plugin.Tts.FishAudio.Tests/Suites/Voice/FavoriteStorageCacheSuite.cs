@@ -314,6 +314,7 @@ internal static class FavoriteStorageCacheSuite
         await restarted.PendingFavoriteMetadataTask.WaitAsync(RegressionExecution.Timeout);
         var publicCard = restarted.FavoriteResults.Single(card => card.Id == Id(1));
         AssertEqual(publicTitle, publicCard.Title, "A fresh public snapshot displays after restart with a different credential");
+        AssertEqual(true, publicCard.HasPreviewSample, "The public snapshot keeps its preview affordance across restart");
         AssertEqual<string?>(null, publicCard.SampleAudioUrl, "A restarted card must not have a stale preview URL");
         AssertEnumerableEqual(new[] { Id(2), Id(3) }, restartedHttp.GetUrls.Select(RequestedVoiceId).Order(StringComparer.Ordinal),
             "Only the two non-public snapshots must retrieve new metadata");

@@ -54,6 +54,14 @@ internal static class RegressionImpactSuite
                     impact.Ids.Contains("input.settings/native/copy/en/width-400/search"),
                     "Shared preview ownership includes input edits and view-model cleanup outside preview groups");
         }
+        const string urlPolicy = Product + "Presentation/PreviewAudioUrlPolicy.cs";
+        const string snapshot = "voice.favorite-cache/favorite-snapshots-persist-only-public-display-metadata";
+        var url = RegressionImpact.Select(registry, [urlPolicy]);
+        AssertEqual(true, !url.ConservativeFallback && url.Ids.Contains(snapshot) &&
+            url.Ids.SetEquals(preview.Ids.Union(registry.Where(item => item.Id.StartsWith("voice.favorite-cache/", StringComparison.Ordinal))
+                .Select(item => item.Id))), "URL validation also governs public favorite display snapshots");
+        AssertEqual(true, RegressionImpact.Select(registry.Where(item => item.Id != snapshot).ToArray(), [urlPolicy]).ConservativeFallback,
+            "Other cache tests cannot replace the public snapshot contract");
         var socket = Select(Socket, "streaming", "playback", "settings.streaming", "repository.architecture", "settings.proxy",
             "numeric.top-p", "settings.api-key", "settings.guide", "lifecycle.activity-dispatcher");
         AssertEqual(true, socket.Ids.Contains(ProxyCase), "The socket depends on the system proxy contract in Settings");
