@@ -3,7 +3,7 @@ internal sealed record RegressionImpactSelection(HashSet<string> Ids, bool Conse
 
 internal static class RegressionImpact
 {
-    internal const string ScopeVersion = "impact-v9";
+    internal const string ScopeVersion = "impact-v10";
 
     internal static RegressionImpactSelection SelectPushChanges(IReadOnlyList<RegressionCase> registry, RegressionChanges? changes) =>
         changes is { Files.Length: 0 } ? All(registry, "empty-push-comparison") : SelectChanges(registry, changes);
@@ -41,10 +41,12 @@ internal static class RegressionImpact
         var ruleIds = new HashSet<string>(StringComparer.Ordinal);
         var groups = new HashSet<string>(StringComparer.Ordinal);
         var ids = new HashSet<string>(StringComparer.Ordinal);
+        var nativeViews = false;
         foreach (var dependency in dependencies)
         {
             if (!dependency.Exempt && dependency.Groups.Length == 0 && dependency.RequiredIds.Length == 0)
                 return All(registry, dependency.Rule);
+            nativeViews |= dependency.RequiresNativeViews;
             groups.UnionWith(dependency.Groups);
             ids.UnionWith(dependency.RequiredIds);
             ruleIds.Add(dependency.Rule);
@@ -52,6 +54,16 @@ internal static class RegressionImpact
 
         // Validate each obligation independently. A sibling group or a source reader cannot mask a stale mapping.
         if (!ids.IsSubsetOf(registry.Select(item => item.Id))) return All(registry, "unmatched-required-case");
+        if (nativeViews)
+        {
+            foreach (var partition in RegressionProcessProtocol.Partitions.Where(name => name != "core"))
+            {
+                var matches = registry.Where(item => item.Partition == partition).ToArray();
+                if (matches.Length == 0) return All(registry, "unmatched-view-partition");
+                ids.UnionWith(matches.Select(item => item.Id));
+            }
+            ruleIds.Add("compiled-settings-view");
+        }
         var exactGroups = ids.Select(id => id.Split('/')[0]).ToArray();
         foreach (var group in groups)
         {

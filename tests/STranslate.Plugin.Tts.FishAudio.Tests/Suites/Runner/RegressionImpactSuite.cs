@@ -4,6 +4,7 @@ internal static class RegressionImpactSuite
 {
     private const string Product = "STranslate.Plugin.Tts.FishAudio/";
     private const string Suites = "tests/STranslate.Plugin.Tts.FishAudio.Tests/Suites/";
+    private const string Reinitialize = "lifecycle.initialization/reinitialized-settings-view-uses-new-context-and-settings";
     private const string Storage = "settings.storage/production-uses-settings-store-for-context-storage";
     private const string Preview = Product + "Presentation/PreviewAudioDownloader.cs";
     private const string Socket = Product + "Streaming/FishAudioSocket.cs";
@@ -125,6 +126,27 @@ internal static class RegressionImpactSuite
             Select(Product + "Presentation/View/" + leaf, "cards.layout", "cards.description", "cards.like", "cards.avatar",
                 "input.settings/native/copy", "input.cursor", "repository.presentation");
 
+        foreach (var file in new[] { "SearchAdjustmentControl.xaml", "SearchAdjustmentControl.xaml.cs", "NumericSlider.cs",
+            "VoiceLanguageTags.xaml", "VoiceLanguageTags.xaml.cs", "VoiceHeaderPanel.cs", "VoiceDescriptionLine.cs" })
+        {
+            var control = Product + "Presentation/View/" + file;
+            var edit = new RegressionChange(control, 'M', "100644", "100644");
+            var branch = new RegressionChanges(new string('a', 40), [edit with { Path = "docs/glossary.md" }]);
+            var combined = branch.WithPrevious(new(new string('b', 40), [edit]));
+            var view = RegressionImpact.SelectPushChanges(registry, combined);
+            AssertEqual(true, !view.ConservativeFallback && view.RuleIds.Contains("compiled-settings-view") &&
+                registry.Where(item => item.Partition != "core").All(item => view.Ids.Contains(item.Id)) && view.Ids.Contains(Reinitialize) &&
+                view.Ids.Contains(Storage) == control.EndsWith(".cs", StringComparison.Ordinal),
+                "A reverted control edit retains compiled view consumers and applicable source readers");
+            foreach (var id in new[] { "settings.cards/release-unhosted-view", "settings.cards/release-hosted-view", Reinitialize })
+                AssertEqual(true, RegressionImpact.Select(registry.Where(item => item.Id != id).ToArray(),
+                    [control]).ConservativeFallback, "Other view tests cannot replace lifetime or rebinding contracts");
+        }
+        var withoutInput = registry.Where(item => item.Partition != "native-input").ToArray();
+        var incompleteView = RegressionImpact.Select(withoutInput, [Product + "Presentation/View/NumericSlider.cs"]);
+        AssertEqual(true, incompleteView.ConservativeFallback && incompleteView.RuleIds.Contains("unmatched-view-partition"),
+            "Every native owner is required before a view edit can be narrowed");
+
         var keyboard = RegressionImpact.Select(registry, [Suites + "Popups/NativeKeyboardStateSuite.cs"]);
         AssertEqual(true, !keyboard.ConservativeFallback && keyboard.Ids.Contains("popup.keyboard-state/run") &&
             keyboard.Ids.Contains("repository.ci/managed-entrypoints") && keyboard.Ids.Contains("runner.contracts/catalog"),
@@ -154,10 +176,13 @@ internal static class RegressionImpactSuite
         RegressionImpactSelection Select(string path, params string[] expectedGroups)
         {
             var result = RegressionImpact.Select(registry, [path]);
-            var expected = registry.Where(item => expectedGroups.Any(group => RegressionSelection.MatchesGroup(item.Id, group)))
+            var view = path.StartsWith(Product + "Presentation/View/", StringComparison.Ordinal) ||
+                path.StartsWith(Product + "Presentation/Converters/", StringComparison.Ordinal);
+            var expected = registry.Where(item => (view && (item.Partition != "core" || item.Id == Reinitialize)) ||
+                expectedGroups.Any(group => RegressionSelection.MatchesGroup(item.Id, group)))
                 .Select(item => item.Id).Append(Storage);
             AssertEqual(true, !result.ConservativeFallback && result.Ids.SetEquals(expected),
-                "Each narrow product rule retains all expected groups and the storage reader without unrelated cases");
+                "Product rules retain expected groups, compiled view owners where applicable and the storage reader");
             return result;
         }
     }

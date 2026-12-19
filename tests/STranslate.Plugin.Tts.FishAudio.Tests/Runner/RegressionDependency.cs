@@ -1,6 +1,8 @@
 // Impact analysis identifies responsibilities. Only the selector resolves them against the current catalog.
 internal sealed record RegressionDependency(string Rule, string[] Groups, string[] RequiredIds, bool Exempt = false)
 {
+    internal bool RequiresNativeViews { get; private init; }
+
     private const string Product = "STranslate.Plugin.Tts.FishAudio/";
     private const string StorageReader = "settings.storage/production-uses-settings-store-for-context-storage";
     private const string NativeTopP = "numeric.top-p/raw-settings-cannot-send-zero-through-http-or-native-payloads";
@@ -20,6 +22,17 @@ internal sealed record RegressionDependency(string Rule, string[] Groups, string
 
         var dependency = AnalyzeProduct(path[Product.Length..]);
         if (dependency is null) return new("unclassified-path", [], []);
+        // A compiled settings view constructs controls from other features, including on inactive pages.
+        if (path.StartsWith(Product + "Presentation/View/", StringComparison.Ordinal) ||
+            path.StartsWith(Product + "Presentation/Converters/", StringComparison.Ordinal))
+        {
+            dependency = dependency with
+            {
+                RequiresNativeViews = true,
+                RequiredIds = [.. dependency.RequiredIds, "settings.cards/release-unhosted-view", "settings.cards/release-hosted-view",
+                    "lifecycle.initialization/reinitialized-settings-view-uses-new-context-and-settings"]
+            };
+        }
         // The storage contract recursively reads product C# even when no code calls it.
         return path.EndsWith(".cs", StringComparison.Ordinal)
             ? dependency with { RequiredIds = [.. dependency.RequiredIds, StorageReader] }
