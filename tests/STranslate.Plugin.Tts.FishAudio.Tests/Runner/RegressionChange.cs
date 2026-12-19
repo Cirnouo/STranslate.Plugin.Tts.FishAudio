@@ -22,6 +22,8 @@ internal sealed record RegressionChange(string Path, char Status, string OldMode
                 if (header.Length != 5 || header[0].Length != 7 || !header[0].StartsWith(':') ||
                     header[1].Length != 6 || header[2].Length is not (40 or 64) || header[3].Length != header[2].Length ||
                     !header[2].All(Uri.IsHexDigit) || !header[3].All(Uri.IsHexDigit) ||
+                    !IsMode(header[0][1..]) || !IsMode(header[1]) ||
+                    (header[4] == "M" && header[2].All(c => c == '0')) ||
                     header[4] is not ("M" or "A" or "D" or "T") || !Accept(path)) return null;
                 changes.Add(new(path, header[4][0], header[0][1..], header[1]));
             }
@@ -33,6 +35,7 @@ internal sealed record RegressionChange(string Path, char Status, string OldMode
             }
             return changes.ToArray();
 
+            static bool IsMode(string mode) => mode is "000000" or "100644" or "100755" or "120000" or "160000";
             bool Accept(string path) => path.Length != 0 && !path.Contains('\\') && paths.Add(path);
         }
         catch (DecoderFallbackException) { return null; }

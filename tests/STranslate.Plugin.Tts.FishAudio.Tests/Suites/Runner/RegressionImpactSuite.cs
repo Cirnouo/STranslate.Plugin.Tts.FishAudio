@@ -24,6 +24,12 @@ internal static class RegressionImpactSuite
         AssertEqual(true, RegressionChange.Parse([], []) is [] && RegressionChange.Parse("truncated"u8.ToArray(), []) is null &&
             RegressionChange.Parse([], [255, 0]) is null && RegressionChange.Parse([], "a\0a\0"u8.ToArray()) is null,
             "Malformed evidence is distinct from an unchanged tree");
+        static byte[] Record(string oldId, string mode = "100644") => System.Text.Encoding.UTF8.GetBytes(
+            $":{mode} 100644 {oldId} {new string('0', oldId.Length)} M\0docs/glossary.md\0");
+        AssertEqual(true, RegressionChange.Parse(Record(new string('b', 64)), []) is [{ IsRegularEdit: true }] &&
+            RegressionChange.Parse(Record(zero), []) is null && RegressionChange.Parse(Record(id, "123456"), []) is null &&
+            RegressionChange.Parse(Record(id), "docs/glossary.md\0"u8.ToArray()) is null,
+            "An edit needs a real old object, valid modes and a unique path, including in SHA-256 repositories");
     }
 
     internal static void Verify()
