@@ -73,6 +73,9 @@ internal static class ManagedBuildSuite
         AssertEqual(true, contents.Output.Contains("No build output compared."), "Contents-only result is explicit");
         var compared = await process.RunAsync("dotnet", [.. command, "--against-output", fixture.Repo.At(".artifacts/Release")], true);
         AssertEqual(0, compared.ExitCode, "CLI checks actual files in the supplied directory");
+        File.WriteAllText(fixture.Repo.At(".artifacts/Release/Languages/ru.xaml"), "stale");
+        var stale = await process.RunAsync("dotnet", [.. command, "--against-output", fixture.Repo.At(".artifacts/Release")], true);
+        AssertEqual(true, stale.ExitCode != 0, "Explicit output comparison must detect mismatched language bytes");
         var missing = await process.RunAsync("dotnet", [.. command, "--against-output", fixture.Repo.At("missing")], true);
         AssertEqual(true, missing.ExitCode != 0, "Explicit comparison never falls back to contents-only verification");
     }

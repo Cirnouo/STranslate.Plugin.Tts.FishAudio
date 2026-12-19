@@ -51,8 +51,7 @@ internal static class PackageVerifier
 
         if (output is null) return;
         foreach (var name in new[] { Manifest, Assembly }) Compare(name, compareSource: false);
-        if (pluginSource is not null)
-            foreach (var name in LanguageFiles) Compare(name, compareSource: true);
+        foreach (var name in LanguageFiles) Compare(name, compareSource: pluginSource is not null);
 
         void Compare(string name, bool compareSource)
         {
