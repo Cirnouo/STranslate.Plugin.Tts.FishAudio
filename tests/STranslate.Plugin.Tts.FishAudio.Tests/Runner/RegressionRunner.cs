@@ -26,12 +26,19 @@ internal static class RegressionRunner
             }
             if (changedBuild) impacts.Add(RegressionImpact.Select(cases, null));
 
-            var plan = RegressionPlan.Create(cases, options, previous, impacts, changedBuild);
+            var plan = RegressionPlan.Create(cases, options, previous, impacts, changedBuild, isCi: ci is not null);
             var selected = plan.Cases;
             if (impacts.Count != 0)
             {
                 SafeWriteLine($"Affected rules: {string.Join(", ", plan.Reasons)}; recommended groups: {string.Join(", ", plan.RecommendedGroups)}.");
                 if (changedSource) SafeWriteLine("Source differs from the previous run; mapped recovery coverage was added.");
+            }
+            if (plan.NoTestsSelected)
+            {
+                if (changes is null || source is null ||
+                    !await source.StillMatchesAsync(options.BaseRef, changes))
+                    throw new RegressionSelectionException("unverified-exemption");
+                SafeWriteLine("NoTestsSelected: reviewed documentation content only. No regression cases executed.");
             }
             if (options.List)
             {
@@ -43,6 +50,11 @@ internal static class RegressionRunner
             if (File.Exists(path)) throw new RegressionSelectionException("results-already-exist");
             if (options.RerunPath is not null && string.Equals(path, Path.GetFullPath(options.RerunPath), StringComparison.OrdinalIgnoreCase))
                 throw new RegressionSelectionException("results-overwrite-replay");
+            if (plan.NoTestsSelected)
+            {
+                RegressionReport.WriteExemption(path, source!.Identity, changes!, plan.Reasons);
+                return 0;
+            }
             var report = new RegressionReport
             {
                 Source = source!.Identity, Ci = ci,

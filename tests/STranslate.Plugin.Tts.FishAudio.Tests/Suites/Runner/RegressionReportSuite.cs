@@ -18,6 +18,7 @@ internal static class RegressionReportSuite
         CanonicalAndLatestGenerationTamperingCannotAuthorizeReuse();
         UnreadableOrMissingCanonicalRecoveryIsConservative();
         BareSchemaOneReportsRemainCompatible();
+        ExemptionsAreBoundToSourceAndCannotBeReplayed();
     }
 
     private static void HeldCanonicalCannotFailDurableUpdatesOrRepeatActions()
@@ -337,6 +338,32 @@ internal static class RegressionReportSuite
         AssertEqual(false, RegressionReport.Read(fixture.Path).Source.Available, "A missing projection recovers only conservative coverage from its unique validated owner");
         Directory.CreateDirectory(RegressionReport.RunDirectory(fixture.Path, Guid.NewGuid().ToString("N")));
         ExpectRejected(() => RegressionReport.Read(fixture.Path), "An unreadable canonical cannot choose between multiple sidecar owners");
+    }
+
+    private static void ExemptionsAreBoundToSourceAndCannotBeReplayed()
+    {
+        using var fixture = new ReportFixture();
+        var source = fixture.Report().Source;
+        var current = fixture.Report().Source;
+        var changes = new RegressionChanges(new string('d', 40), [new("docs/glossary.md", 'M', "100644", "100644")]);
+        bool Matches(RegressionChanges? observed) => RegressionSource.MatchesSnapshot(source, changes, current, observed);
+        AssertEqual(true, Matches(changes) && !Matches(null) && !Matches(changes with { Files = [] }) &&
+            !Matches(changes with { BaseCommit = new string('e', 40) }), "An exemption requires the same diff and resolved base");
+        current.Fingerprint = new string('f', 64);
+        AssertEqual(false, Matches(changes), "Changes to the same file invalidate the original decision");
+
+        void Write() => RegressionReport.WriteExemption(fixture.Path, source, changes, ["prose"]);
+        Write();
+        var bytes = File.ReadAllBytes(fixture.Path);
+        var decision = JsonNode.Parse(bytes)!.AsObject();
+        AssertEqual(true, decision["kind"]!.GetValue<string>() == "regression-exemption-v1" &&
+            decision["outcome"]!.GetValue<string>() == "NoTestsSelected" &&
+            decision["baseCommit"]!.GetValue<string>() == changes.BaseCommit &&
+            !decision.ContainsKey("cases") && !decision.ContainsKey("complete"),
+            "A local exemption records a decision without claiming a completed run");
+        ExpectRejected(Write, "A decision cannot overwrite existing evidence");
+        ExpectRejected(() => RegressionReport.Read(fixture.Path), "A decision is not a replayable regression report");
+        AssertEqual(true, bytes.SequenceEqual(File.ReadAllBytes(fixture.Path)), "A rejected write preserves the first decision");
     }
 
     private static void BareSchemaOneReportsRemainCompatible()

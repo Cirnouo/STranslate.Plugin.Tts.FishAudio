@@ -116,6 +116,19 @@ internal sealed class RegressionSource
         return files is null ? null : new(commit, files);
     }
 
+    internal async Task<bool> StillMatchesAsync(string baseRef, RegressionChanges expected)
+    {
+        var current = await CaptureAsync();
+        return MatchesSnapshot(Identity, expected, current.Identity, await current.ChangesAsync(baseRef));
+    }
+
+    internal static bool MatchesSnapshot(RegressionSourceIdentity original, RegressionChanges expected,
+        RegressionSourceIdentity current, RegressionChanges? observed) =>
+        original.Available && current.Available && original.Commit is not null && original.Commit == current.Commit &&
+        original.Tree is not null && original.Tree == current.Tree && original.Fingerprint.Length != 0 &&
+        original.Fingerprint == current.Fingerprint && expected.Files.Length != 0 && observed is not null &&
+        expected.BaseCommit == observed.BaseCommit && expected.Files.SequenceEqual(observed.Files);
+
     private static Task<byte[]?> RawDiffAsync(string root, string commit) =>
         CommandAsync(root, "git", ["diff", "--raw", "--no-abbrev", "--no-renames", "--no-ext-diff",
             "--no-textconv", "--ignore-submodules=none", "-z", commit, "--"]);

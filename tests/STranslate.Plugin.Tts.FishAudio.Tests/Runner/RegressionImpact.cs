@@ -1,4 +1,5 @@
-internal sealed record RegressionImpactSelection(HashSet<string> Ids, bool ConservativeFallback, string[] RuleIds, string[] RecommendedGroups);
+internal sealed record RegressionImpactSelection(HashSet<string> Ids, bool ConservativeFallback, string[] RuleIds, string[] RecommendedGroups,
+    bool NoTestsSelected = false);
 
 internal static class RegressionImpact
 {
@@ -26,7 +27,7 @@ internal static class RegressionImpact
         var ids = new HashSet<string>(StringComparer.Ordinal);
         foreach (var dependency in dependencies)
         {
-            if (dependency.Groups.Length == 0 && dependency.RequiredIds.Length == 0)
+            if (!dependency.Exempt && dependency.Groups.Length == 0 && dependency.RequiredIds.Length == 0)
                 return All(registry, dependency.Rule);
             groups.UnionWith(dependency.Groups);
             ids.UnionWith(dependency.RequiredIds);
@@ -43,7 +44,8 @@ internal static class RegressionImpact
             ids.UnionWith(matches.Select(item => item.Id));
         }
         groups.UnionWith(exactGroups);
-        return new(ids, false, ruleIds.Order(StringComparer.Ordinal).ToArray(), groups.Order(StringComparer.Ordinal).ToArray());
+        return new(ids, false, ruleIds.Order(StringComparer.Ordinal).ToArray(), groups.Order(StringComparer.Ordinal).ToArray(),
+            NoTestsSelected: ids.Count == 0 && ruleIds.Count != 0);
     }
 
     internal static RegressionImpactSelection Recover(IReadOnlyList<RegressionCase> registry, RegressionSourceIdentity previous, RegressionChanges? changes)
@@ -62,6 +64,7 @@ internal static class RegressionImpact
         var previousGroups = previous.DirtyAffectedIds.Select(id => id.Split('/')[0]);
         return current with
         {
+            NoTestsSelected = false,
             RuleIds = [.. current.RuleIds, "previous-dirty-scope"],
             RecommendedGroups = current.RecommendedGroups.Concat(previousGroups).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray()
         };

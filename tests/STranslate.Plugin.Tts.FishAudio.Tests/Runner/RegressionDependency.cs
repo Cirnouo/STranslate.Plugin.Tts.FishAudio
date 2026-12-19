@@ -1,5 +1,5 @@
 // Impact analysis identifies responsibilities. Only the selector resolves them against the current catalog.
-internal sealed record RegressionDependency(string Rule, string[] Groups, string[] RequiredIds)
+internal sealed record RegressionDependency(string Rule, string[] Groups, string[] RequiredIds, bool Exempt = false)
 {
     private const string Product = "STranslate.Plugin.Tts.FishAudio/";
     private const string StorageReader = "settings.storage/production-uses-settings-store-for-context-storage";

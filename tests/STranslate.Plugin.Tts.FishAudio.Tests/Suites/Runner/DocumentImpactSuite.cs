@@ -12,6 +12,37 @@ internal static class DocumentImpactSuite
         RegressionImpactSelection Select(params RegressionChange[] changes) =>
             RegressionImpact.SelectChanges(registry, new(new string('a', 40), changes));
 
+        var exempt = Select(Edit(".github/CONTRIBUTING.md"), Edit("docs/policies/csharp.md"),
+            Edit("docs/specs/settings-and-model-policy.md"), Edit("docs/glossary.md"));
+        AssertEqual(true, exempt.NoTestsSelected && exempt.Ids.Count == 0 && exempt.RuleIds.Length == 4,
+            "Only a nonempty set of verified document edits is exempt");
+        var affected = RegressionSelection.Parse(["--affected"]);
+        AssertEqual(true, RegressionPlan.Create(registry, affected, null, [exempt], false).NoTestsSelected,
+            "The affected-only invocation can consume an exemption");
+        AssertEqual(false, Select().NoTestsSelected, "An empty diff is not a reviewed change");
+        AssertEqual(true, Select(Edit("docs/glossary.md"), Edit(Decision)).Ids.SetEquals([Release112]),
+            "A prose exemption cannot remove another document's contract");
+        AssertEqual(true, Select(Edit("docs/glossary.md"), Edit("unknown-input")).ConservativeFallback,
+            "Unclassified inputs cannot be hidden by an exemption");
+        AssertEqual(false, Select(Edit("DOCS/glossary.md")).NoTestsSelected, "An alias by case is not approved");
+        AssertEqual(true, Select(Edit("docs/glossary.md") with { Status = '?' }).ConservativeFallback,
+            "An untracked file with a reviewed name cannot waive coverage");
+        var pending = new RegressionReport { Cases = [new() { Id = Release112, Partition = "core", Outcome = "not-run" }] };
+        var replay = RegressionPlan.Create(registry, affected, pending, [exempt], false);
+        AssertEqual(true, replay.Cases is [{ Id: Release112 }], "Unfinished work survives exempt document changes");
+        var explicitSelection = RegressionSelection.Parse(["--affected", "--case", Release112]);
+        AssertEqual(true, RegressionPlan.Create(registry, explicitSelection, null, [exempt], false).Cases is [{ Id: Release112 }],
+            "Explicit cases are never waived");
+        RejectEmpty(affected, Select());
+        RejectEmpty(affected, exempt, isCi: true);
+        RejectEmpty(RegressionSelection.Parse(["--affected", "--partition", "core"]), exempt);
+        void RejectEmpty(RegressionSelection options, RegressionImpactSelection impact, bool isCi = false)
+        {
+            try { RegressionPlan.Create(registry, options, null, [impact], false, isCi); }
+            catch (RegressionSelectionException error) when (error.Message == "empty-selection") { return; }
+            throw new InvalidOperationException("CI, empty diffs and partition filters cannot use an exemption.");
+        }
+
         var decision = Select(Edit(Decision));
         AssertEqual(true, decision.Ids.SetEquals([Release112]), "The current DD-046 edit selects its exact metadata reader");
         var history = Select(Edit("CHANGELOG.md"), Edit(Decision));

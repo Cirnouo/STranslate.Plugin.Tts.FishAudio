@@ -80,6 +80,22 @@ internal sealed class RegressionReport
         return report;
     }
 
+    // A local exemption is a selection decision. It cannot be replayed or submitted as a completed case report.
+    internal static void WriteExemption(string path, RegressionSourceIdentity source, RegressionChanges changes, string[] reasons)
+    {
+        var fullPath = Path.GetFullPath(path);
+        if (File.Exists(fullPath) || Directory.Exists(GenerationsRoot(fullPath)))
+            throw new RegressionSelectionException("results-already-exist");
+        var decision = new
+        {
+            Kind = "regression-exemption-v1", Outcome = "NoTestsSelected", RegressionImpact.ScopeVersion,
+            changes.BaseCommit, Source = source, ChangedFileCount = changes.Files.Length, Reasons = reasons,
+            Configuration = BuildMetadata("RegressionBuildConfiguration"), Sdk = BuildMetadata("RegressionBuildSdk")
+        };
+        Directory.CreateDirectory(Path.GetDirectoryName(fullPath)!);
+        PublishNew(fullPath, JsonSerializer.SerializeToUtf8Bytes(decision, JsonOptions));
+    }
+
     internal void Create(string path)
     {
         var fullPath = Path.GetFullPath(path);

@@ -10,6 +10,11 @@ internal static class DocumentImpact
 
     internal static RegressionDependency? ForEdit(string path) => path switch
     {
+        // The repository entrypoint check observes names and file types, not the text of these files.
+        ".github/CONTRIBUTING.md" => new("contributor-prose", [], [], Exempt: true),
+        "docs/policies/csharp.md" => new("csharp-policy-prose", [], [], Exempt: true),
+        "docs/specs/settings-and-model-policy.md" => new("settings-spec-prose", [], [], Exempt: true),
+        "docs/glossary.md" => new("glossary-prose", [], [], Exempt: true),
         "CHANGELOG.md" => new("release-history", [], [Release110, Release111, Release112]),
         "docs/adr/current/DD-046.md" => new("release112-decision", [], [Release112]),
         "docs/adr/current/DD-044.md" or "docs/adr/history/DD-045.md" => new("release111-decision", [], [Release111]),
