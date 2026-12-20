@@ -376,6 +376,11 @@ internal static class RegressionCatalog
         AddSync("runner.contracts/push-completion", "core", PushScopeSuite.Completion);
         Add("runner.contracts/selection", "core", RunnerContractSuite.RunAsync);
         Add("runner.contracts/mp3-case-alias", "core", RunnerContractSuite.SplitMp3AliasAsync);
+        AddSync("runner.contracts/input-trees", "core", RegressionInputSuite.CompareTrees);
+        AddSync("runner.contracts/invalid-input-trees", "core", RegressionInputSuite.RejectMalformedTrees);
+        AddSync("runner.contracts/input-readers", "core", RegressionInputSuite.Readers);
+        AddSync("runner.contracts/input-endpoints", "core", RegressionInputSuite.EndpointEvidence);
+        Add("runner.contracts/input-replay", "core", RegressionInputSuite.CommittedObservationAsync);
         AddSync("runner.contracts/language-impact", "core", LanguageImpactSuite.Verify);
         AddSync("runner.contracts/manifest-impact", "core", ManifestImpactSuite.Verify);
         AddSync("runner.contracts/document-impact", "core", DocumentImpactSuite.Verify);
