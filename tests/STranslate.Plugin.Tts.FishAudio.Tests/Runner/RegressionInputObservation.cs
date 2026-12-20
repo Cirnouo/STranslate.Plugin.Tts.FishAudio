@@ -70,17 +70,23 @@ internal static class RegressionInputObservation
         ProjectInputEvidence? Load(int index, RegressionTree endpoint) =>
             options.Projects is null ? null : ProjectInputEvidence.Load(location, options.Projects[index], endpoint);
         // Complete all reads before emitting the document. Missing evidence stays local to its endpoint.
+        var left = await options.LoadBindingsAsync(location, 0, baseline);
+        var right = await options.LoadBindingsAsync(location, 1, target);
+        var prior = previous is null ? null : await options.LoadBindingsAsync(location, 2, previous);
+        var baselineMethods = left is null || right is null ? null :
+            await new MethodInspection(root).CompareAsync(baseline, target, left, right);
+        var previousMethods = previous is null || prior is null || right is null ? null :
+            await new MethodInspection(root).CompareAsync(previous, target, prior, right);
         await output.WriteLineAsync(Describe(baseline, target, previous, registry, Load(0, baseline), Load(1, target),
-            previous is null ? null : Load(2, previous),
-            await options.LoadBindingsAsync(location, 0, baseline), await options.LoadBindingsAsync(location, 1, target),
-            previous is null ? null : await options.LoadBindingsAsync(location, 2, previous)));
+            previous is null ? null : Load(2, previous), left, right, prior, baselineMethods, previousMethods));
         return 0;
     }
 
     internal static string Describe(RegressionTree baseline, RegressionTree target, RegressionTree? previous,
         IReadOnlyList<RegressionCase> registry, ProjectInputEvidence? baselineEvidence = null,
         ProjectInputEvidence? targetEvidence = null, ProjectInputEvidence? previousEvidence = null,
-        BindingEvidence? baselineBindings = null, BindingEvidence? targetBindings = null, BindingEvidence? previousBindings = null)
+        BindingEvidence? baselineBindings = null, BindingEvidence? targetBindings = null, BindingEvidence? previousBindings = null,
+        MethodImpact? baselineMethods = null, MethodImpact? previousMethods = null)
     {
         var catalog = registry.Select(item => item.Id).ToHashSet(StringComparer.Ordinal);
 
@@ -107,7 +113,7 @@ internal static class RegressionInputObservation
             };
         }
 
-        object Compare(RegressionTree before, ProjectInputEvidence? evidence, BindingEvidence? bindings)
+        object Compare(RegressionTree before, ProjectInputEvidence? evidence, BindingEvidence? bindings, MethodImpact? methods)
         {
             var changes = before.Compare(target).ToArray();
             var paths = changes.Select(change => change.Path).ToHashSet(StringComparer.Ordinal);
@@ -115,6 +121,7 @@ internal static class RegressionInputObservation
             {
                 before.Commit, before.Tree, before.Count,
                 Evidence = evidence?.Summary(), Bindings = bindings?.Summary(),
+                MethodChanges = methods,
                 BindingChanges = bindings is null || targetBindings is null ? null : BindingDelta.Compare(bindings, targetBindings),
                 Changes = changes.Select(change => Explain(change, evidence)),
                 // An edit to project rules can change roles of unchanged files.
@@ -153,8 +160,8 @@ internal static class RegressionInputObservation
                 ? new[] { "worktree", "complete-import-closure", "regeneration", "historical-case-bindings", "other-readers", "execution" }
                 : new[] { "worktree", "complete-import-closure", "regeneration", "other-readers", "execution" },
             Target = new { target.Commit, target.Tree, target.Count, Evidence = targetEvidence?.Summary(), Bindings = targetBindings?.Summary() },
-            Baseline = Compare(baseline, baselineEvidence, baselineBindings),
-            Previous = previous is null ? null : Compare(previous, previousEvidence, previousBindings)
+            Baseline = Compare(baseline, baselineEvidence, baselineBindings, baselineMethods),
+            Previous = previous is null ? null : Compare(previous, previousEvidence, previousBindings, previousMethods)
         });
     }
 }

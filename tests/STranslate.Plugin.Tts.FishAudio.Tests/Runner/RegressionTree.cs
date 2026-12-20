@@ -19,6 +19,9 @@ internal sealed class RegressionTree
 {
     private readonly Dictionary<string, RegressionTreeEntry> entries = new(StringComparer.Ordinal);
 
+    private readonly Dictionary<string, long> sizes = new(StringComparer.Ordinal);
+    internal long BlobSize(string path) => sizes[path];
+
     internal string Commit { get; }
     internal string Tree { get; }
     internal int Count => entries.Count;
@@ -75,6 +78,7 @@ internal sealed class RegressionTree
             var path = line[(tab + 1)..];
             RegisterPath(path, windows);
             if (!result.entries.TryAdd(path, new(mode, id))) throw new InvalidDataException();
+            if (type == "blob") result.sizes.Add(path, long.Parse(size, CultureInfo.InvariantCulture));
         }
         return result;
     }
