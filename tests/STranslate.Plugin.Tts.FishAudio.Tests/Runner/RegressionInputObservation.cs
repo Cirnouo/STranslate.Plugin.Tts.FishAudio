@@ -1,4 +1,5 @@
 using System.Text.Json;
+using FishAudioBuild;
 
 internal sealed record RegressionInputReader(string CaseId, string Read);
 
@@ -45,25 +46,32 @@ internal static class RegressionInputObservation
 
     internal static async Task<int> RunAsync(string[] args, string? root, IReadOnlyList<RegressionCase> registry, TextWriter output)
     {
-        if (root is null || args is not (["--inspect-inputs", _, _] or ["--inspect-inputs", _, _, _]))
-            throw new InvalidDataException();
+        var split = Array.IndexOf(args, "--projects");
+        var count = split < 0 ? args.Length : split;
+        if (root is null || count is not (3 or 4) || args[0] != "--inspect-inputs" ||
+            (split >= 0 && args.Length != count * 2)) throw new InvalidDataException();
         var top = await RegressionSource.ReadGitObjectsAsync(root, ["rev-parse", "--show-toplevel"]);
         if (top is null || !string.Equals(Path.GetFullPath(System.Text.Encoding.UTF8.GetString(top).TrimEnd('\r', '\n')),
             Path.GetFullPath(root), StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException();
         var baseline = await RegressionTree.ReadAsync(root, args[1]);
         var target = await RegressionTree.ReadAsync(root, args[2]);
-        var previous = args.Length == 4 ? await RegressionTree.ReadAsync(root, args[3]) : null;
-        // A failed read must never leave a successful partial document.
-        await output.WriteLineAsync(Describe(baseline, target, previous, registry));
+        var previous = count == 4 ? await RegressionTree.ReadAsync(root, args[3]) : null;
+        var location = new RepositoryLayout(root);
+        ProjectInputEvidence? Load(int index, RegressionTree endpoint) =>
+            split < 0 ? null : ProjectInputEvidence.Load(location, args[split + index], endpoint);
+        // Complete all reads before emitting the document. Missing evidence stays local to its endpoint.
+        await output.WriteLineAsync(Describe(baseline, target, previous, registry, Load(1, baseline), Load(2, target),
+            previous is null ? null : Load(3, previous)));
         return 0;
     }
 
     internal static string Describe(RegressionTree baseline, RegressionTree target, RegressionTree? previous,
-        IReadOnlyList<RegressionCase> registry)
+        IReadOnlyList<RegressionCase> registry, ProjectInputEvidence? baselineEvidence = null,
+        ProjectInputEvidence? targetEvidence = null, ProjectInputEvidence? previousEvidence = null)
     {
         var catalog = registry.Select(item => item.Id).ToHashSet(StringComparer.Ordinal);
 
-        object Explain(RegressionTreeChange change)
+        object Explain(RegressionTreeChange change, ProjectInputEvidence? evidence)
         {
             var special = change.Before is { Kind: not "file" } || change.After is { Kind: not "file" };
             var known = Readers(change).ToArray();
@@ -72,6 +80,8 @@ internal static class RegressionInputObservation
             return new
             {
                 change.Path, change.Before, change.After,
+                BeforeItems = change.Before?.Kind == "file" ? evidence?.For(change.Path) : null,
+                AfterItems = change.After?.Kind == "file" ? targetEvidence?.For(change.Path) : null,
                 Readers = known.Select(reader => new
                 {
                     reader.CaseId, reader.Read, Registered = catalog.Contains(reader.CaseId)
@@ -80,24 +90,40 @@ internal static class RegressionInputObservation
             };
         }
 
-        object Compare(RegressionTree before) => new
+        object Compare(RegressionTree before, ProjectInputEvidence? evidence)
         {
-            before.Commit, before.Tree, before.Count,
-            Changes = before.Compare(target).Select(Explain)
-        };
+            var changes = before.Compare(target).ToArray();
+            var paths = changes.Select(change => change.Path).ToHashSet(StringComparer.Ordinal);
+            return new
+            {
+                before.Commit, before.Tree, before.Count,
+                Evidence = evidence?.Summary(),
+                Changes = changes.Select(change => Explain(change, evidence)),
+                // An edit to project rules can change roles of unchanged files.
+                OtherItemChanges = evidence?.Manifest is null || targetEvidence?.Manifest is null ? null :
+                    evidence.ChangedRoles(targetEvidence).Where(path => !paths.Contains(path))
+                        .Select(path => new { Path = path, BeforeItems = evidence.For(path), AfterItems = targetEvidence.For(path) })
+            };
+        }
 
         string[] replay = previous is null
             ? ["--inspect-inputs", baseline.Commit, target.Commit]
             : ["--inspect-inputs", baseline.Commit, target.Commit, previous.Commit];
+        if (targetEvidence is not null)
+        {
+            replay = [.. replay, "--projects", baselineEvidence!.Digest, targetEvidence.Digest];
+            if (previous is not null) replay = [.. replay, previousEvidence!.Digest];
+        }
         return JsonSerializer.Serialize(new
         {
-            Observation = "committed-path-readers-v1",
+            Observation = "committed-path-readers-v2",
             Scope = "partial",
             Replay = replay,
-            NotEvaluated = new[] { "worktree", "project-items", "generated-inputs", "other-readers", "execution" },
-            Target = new { target.Commit, target.Tree, target.Count },
-            Baseline = Compare(baseline),
-            Previous = previous is null ? null : Compare(previous)
+            ProjectScope = targetEvidence is null ? "not-requested" : "recorded-evaluation-only",
+            NotEvaluated = new[] { "worktree", "complete-import-closure", "generated-inputs", "other-readers", "execution" },
+            Target = new { target.Commit, target.Tree, target.Count, Evidence = targetEvidence?.Summary() },
+            Baseline = Compare(baseline, baselineEvidence),
+            Previous = previous is null ? null : Compare(previous, previousEvidence)
         });
     }
 }
