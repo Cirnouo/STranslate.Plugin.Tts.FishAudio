@@ -23,7 +23,7 @@ internal sealed record RegressionImpactSelection(HashSet<string> Ids, bool Conse
 
 internal static class RegressionImpact
 {
-    internal const string ScopeVersion = "impact-v14";
+    internal const string ScopeVersion = "impact-v15";
 
     internal static RegressionImpactSelection SelectPushChanges(IReadOnlyList<RegressionCase> registry, RegressionChanges? changes) =>
         changes is { Files.Length: 0 } ? All(registry, "empty-push-comparison") : SelectChanges(registry, changes);
@@ -31,6 +31,7 @@ internal static class RegressionImpact
     internal static RegressionImpactSelection SelectChanges(IReadOnlyList<RegressionCase> registry, RegressionChanges? changes)
     {
         if (changes is null) return All(registry, "source-unavailable-or-changed");
+        if (PlaybackFixtureReaders.ForContentEdits(registry, changes.Files) is { } fixtures) return Resolve(registry, fixtures);
         var dependencies = new List<RegressionDependency>();
         foreach (var file in changes.Files)
         {
