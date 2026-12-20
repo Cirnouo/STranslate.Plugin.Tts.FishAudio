@@ -440,6 +440,11 @@ internal static class RegressionCatalog
         Add("runner.process/boundary/active-suffix", "core", () => RegressionProcessSuite.AssertionEvidenceAsync("active-suffix"));
         Add("runner.process/boundary/parent-fields", "core", () => RegressionProcessSuite.AssertionEvidenceAsync("parent-fields"));
         Add("runner.process/boundary/early-fields", "core", () => RegressionProcessSuite.AssertionEvidenceAsync("early-fields"));
+        Add("runner.process/resume/independent", "core", () => RegressionProcessSuite.ContinueIndependentAsync("independent"));
+        Add("runner.process/resume/all-blocked", "core", () => RegressionProcessSuite.ContinueIndependentAsync("all-blocked"));
+        Add("runner.process/resume/multiple", "core", () => RegressionProcessSuite.ContinueIndependentAsync("multiple"));
+        Add("runner.process/resume/drift", "core", () => RegressionProcessSuite.ContinueIndependentAsync("drift"));
+        Add("runner.process/resume/unmarked", "core", () => RegressionProcessSuite.ContinueIndependentAsync("unmarked"));
         Add("runner.process/run-all", "core", RegressionProcessSuite.RunAsync);
         Add("runner.ci/verification", "core", RegressionCiSuite.RunAsync);
         Add("runner.ci/infrastructure", "core", RegressionCiInfrastructureSuite.RunAsync);
