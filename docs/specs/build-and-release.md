@@ -70,7 +70,27 @@ mise exec -- dotnet run --project tests/STranslate.Plugin.Tts.FishAudio.Tests -c
 
 The single JSON document includes a version, the exact `Replay` argument array and the commit and tree IDs. Pass the array to the same built runner to repeat the observation. `Baseline.Changes` and optional `Previous.Changes` each compare their own endpoint to the target, even if one comparison is empty. Each entry has a repository-relative path, before and after Git modes and object IDs, and any modeled readers in the running catalog. A rename appears as a removal and an addition. Keep the output private if the paths are sensitive.
 
-The initial reader model covers the managed entry point scan, production settings storage scan and two checks for absent source files. A symlink or gitlink stays unresolved without following it. Invalid identities, missing objects, ambiguous paths and unreadable trees fail inspection. No historical project code runs. The output is partial. Empty reader lists do not excuse any tests. The mode does not examine uncommitted files, evaluate project items, dispatch cases, write run reports or authorize a push. Use `--list --explain` for the actual execution plan.
+The initial reader model covers the managed entry point scan, production settings storage scan and two checks for absent source files. A symlink or gitlink stays unresolved without following it. Invalid identities, missing objects, ambiguous paths and unreadable trees fail inspection. No historical project code runs. The output is partial. Empty reader lists do not excuse any tests. Inspection does not examine uncommitted files, run MSBuild, dispatch cases, write run reports or authorize a push. Use `--list --explain` for the actual execution plan.
+
+### Collecting project items on demand
+
+Project evaluation can load build logic. Review each requested revision and its imports first. Use a separate disposable Windows checkout for each endpoint, with the pinned SDK and `mise run setup` completed there. Start the same reviewed Release runner DLL from outside both clean checkouts. Set `$runner` to its absolute path. In each checkout, pass the full reviewed commit ID as `$reviewedCommit`.
+
+```powershell
+mise exec -- dotnet $runner --collect-project-inputs $reviewedCommit
+```
+
+The collector checks the current directory's Git identity before and after evaluating the five maintained projects in Release. It reads restored NuGet assets and generated imports. It queries project items and properties without specifying a build target. The collector prints the SHA-256 digest of a JSON manifest placed in the runner checkout's `.scratch/input-evidence` directory. Keep this evidence private. A digest binds the supplied bytes to a replay and cannot establish who produced them.
+
+Use the digests in the same order as the endpoints. To inspect with a different copy of the same runner, transfer each named JSON file unchanged to that checkout's evidence directory.
+
+```powershell
+mise exec -- dotnet $runner --inspect-inputs $baseline $target --projects $baselineDigest $targetDigest
+```
+
+For a previous tip, add its commit after the target and its digest after the target digest. Use `-` for an unavailable manifest. Only explicitly requested evidence is read. Each side reports its own status. An unavailable, damaged or incompatible manifest leaves that side unresolved and preserves the other side and the static readers. A recorded manifest describes that checkout at capture time. The SDK, manifest version, configuration, project set, source identities and digests bind replay. Recapture after changes to the restore or import environment.
+
+`BeforeItems` and `AfterItems` keep each project, item kind, link, logical name, target path and copy policy. A present file with an empty array had no queried roles. Null means evidence was unavailable or that side lacks an ordinary file. `OtherItemChanges` reports role differences for files whose Git entries stayed the same. The import fingerprint covers the list reported by MSBuild and separately recorded restore files. It cannot prove the whole import closure, generated WPF output, generator dependencies or target-time package additions. Collection is independent of push validation and CI.
 
 ### Runner selection and recovery
 
