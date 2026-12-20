@@ -387,6 +387,11 @@ internal static class RegressionCatalog
         AddSync("runner.contracts/project-items", "core", RegressionProjectSuite.EvaluatedItems);
         Add("runner.contracts/project-missing-sides", "core", RegressionProjectSuite.MissingSidesAsync);
         AddSync("runner.contracts/project-evidence", "core", RegressionProjectSuite.InvalidEvidence);
+        AddSync("runner.contracts/work-index", "core", WorkObservationSuite.Index);
+        AddSync("runner.contracts/work-rename", "core", WorkObservationSuite.Renamed);
+        Add("runner.contracts/work-bytes", "core", WorkObservationSuite.BytesAsync);
+        Add("runner.contracts/work-layers", "core", WorkObservationSuite.LayersAsync);
+        Add("runner.contracts/work-replay", "core", WorkObservationSuite.ReplayAsync);
         AddSync("runner.contracts/language-impact", "core", LanguageImpactSuite.Verify);
         AddSync("runner.contracts/manifest-impact", "core", ManifestImpactSuite.Verify);
         AddSync("runner.contracts/document-impact", "core", DocumentImpactSuite.Verify);
