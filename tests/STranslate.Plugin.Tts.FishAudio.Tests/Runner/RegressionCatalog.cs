@@ -375,6 +375,7 @@ internal static class RegressionCatalog
         AddSync("runner.contracts/push-scope", "core", PushScopeSuite.Union);
         AddSync("runner.contracts/push-completion", "core", PushScopeSuite.Completion);
         Add("runner.contracts/selection", "core", RunnerContractSuite.RunAsync);
+        Add("runner.contracts/mp3-case-alias", "core", RunnerContractSuite.SplitMp3AliasAsync);
         AddSync("runner.contracts/language-impact", "core", LanguageImpactSuite.Verify);
         AddSync("runner.contracts/manifest-impact", "core", ManifestImpactSuite.Verify);
         AddSync("runner.contracts/document-impact", "core", DocumentImpactSuite.Verify);

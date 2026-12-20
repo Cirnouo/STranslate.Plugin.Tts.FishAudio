@@ -140,6 +140,61 @@ internal static class RunnerContractSuite
         RegressionCase Fake(string id, string partition) => new(id, partition, () => { calls.Add(id); return Task.CompletedTask; });
     }
 
+    internal static async Task SplitMp3AliasAsync()
+    {
+        const string old = "playback.streaming/mp3-truncation-and-oversized-metadata";
+        const string frame = "playback.streaming/mp3-truncated-final-frame";
+        const string header = "playback.streaming/mp3-oversized-id3-metadata";
+        var registry = RegressionCatalog.Create();
+        Require(!registry.Any(item => item.Id == old) &&
+            RegressionCaseAliases.Resolve(old, registry).SequenceEqual([frame, header]),
+            "Both independent MP3 checks replace the former case in the actual catalog.");
+        foreach (var id in new[] { frame, header })
+            Require(RegressionSelection.Parse(["--case", id]).ExplicitIds(registry).SetEquals([id]),
+                "A single MP3 selector can run independently.");
+
+        using var fixture = new RunnerFixture();
+        var calls = new List<string>();
+        RegressionCase Owner(string id) => new(id, "core", () => { calls.Add(id); return Task.CompletedTask; });
+        RegressionCase[] cases = [Owner(header), Owner("playback.streaming/mp3-frame-backpressure"), Owner(frame)];
+        foreach (var selector in new[] { "--case", "--group" })
+        {
+            calls.Clear();
+            Require(await fixture.RunAsync([selector, old, "--case", header], cases) == 0 &&
+                calls.SequenceEqual([header, frame]), "Each replacement runs once in catalog order and the sibling stays unselected.");
+            calls.Clear();
+            Require(await fixture.RunAsync([selector, old], [cases[0], cases[1]]) != 0 && calls.Count == 0,
+                "A missing replacement prevents partial dispatch.");
+            Require(await fixture.RunAsync([selector, old], [.. cases, Owner(old)]) == 0 && calls.SequenceEqual([old]),
+                "A current exact ID takes precedence.");
+        }
+
+        var source = await RegressionSource.CaptureAsync();
+        source.RecordDirtyScope(cases);
+        foreach (var outcome in new[] { "failed", "timed-out", "running", "not-run", "passed" })
+        {
+            var previous = new RegressionReport
+            {
+                Source = source.Identity,
+                Cases = [new() { Id = old, Partition = "core", Outcome = outcome }]
+            };
+            var input = Path.Combine(fixture.DirectoryPath, "old-mp3-" + outcome + ".json");
+            previous.Create(input);
+            var original = File.ReadAllBytes(input);
+            calls.Clear();
+            var exit = await fixture.RunAsync(["--rerun-failed", input], cases);
+            Require(outcome == "passed" ? exit != 0 && calls.Count == 0 : exit == 0 && calls.SequenceEqual([header, frame]),
+                "Only unfinished aggregate work expands into both MP3 cases.");
+            if (outcome == "failed")
+            {
+                calls.Clear();
+                Require(await fixture.RunAsync(["--rerun-failed", input], [cases[2]]) != 0 && calls.Count == 0,
+                    "Recovery requires both replacements.");
+            }
+            Require(original.SequenceEqual(File.ReadAllBytes(input)), "Recovery preserves the original MP3 report.");
+        }
+    }
+
     private static async Task StreamingOwnerAliasesPreserveSelectionAndReplayAsync()
     {
         using var fixture = new RunnerFixture();
