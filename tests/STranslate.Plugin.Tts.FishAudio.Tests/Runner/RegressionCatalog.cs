@@ -460,6 +460,10 @@ internal static class RegressionCatalog
         Add("runner.process/fixture/standalone", "core", () => RegressionProcessSuite.FixtureBatchAsync("standalone"));
         Add("runner.process/fixture/unrelated", "core", () => RegressionProcessSuite.FixtureBatchAsync("unrelated"));
         Add("runner.process/fixture/mixed", "core", RegressionProcessSuite.FixtureAndFailureAsync);
+        Add("runner.process/smoke/order", "core", RegressionProcessSuite.SmokeOrderAsync);
+        Add("runner.process/smoke/scope", "core", RegressionProcessSuite.SmokeScopeAsync);
+        Add("runner.process/smoke/success", "core", () => RegressionProcessSuite.SmokeDispatchAsync(false));
+        Add("runner.process/smoke/failure", "core", () => RegressionProcessSuite.SmokeDispatchAsync(true));
         Add("runner.process/run-all", "core", RegressionProcessSuite.RunAsync);
         Add("runner.ci/verification", "core", RegressionCiSuite.RunAsync);
         Add("runner.ci/infrastructure", "core", RegressionCiInfrastructureSuite.RunAsync);
