@@ -1,0 +1,40 @@
+using System.Text.Json;
+
+// A partial or recovered failure remains a failure, but cannot prove where
+// a fresh child may begin. Only the live supervisor can establish this fact.
+internal sealed record RegressionAssertionBoundary(string RunId, string RequestId, string Partition,
+    string FailedId, int ConfirmedCount)
+{
+    internal static RegressionAssertionBoundary? Confirm(RegressionChildRequest request, RegressionProcessWatchdog watchdog,
+        int confirmed, RegressionChildManifest? observedFailure, RegressionChildManifest? observedFinal,
+        RegressionChildManifest canonical)
+    {
+        if (request.LegacyArguments is not null || request.Probe is not null || !request.Source.Available ||
+            !MatchesIdentity(request.Source) ||
+            !watchdog.Ready || !watchdog.Final || watchdog.FailureStage is not null || !watchdog.Contiguous ||
+            watchdog.CaseFinishedWithIncompleteRoot || confirmed == 0 || confirmed >= request.CaseIds.Length ||
+            watchdog.CompletedCaseCount != confirmed || observedFailure is null || observedFinal is null ||
+            canonical.Complete || canonical.AssertionModule != typeof(RegressionChildHost).Module.ModuleVersionId ||
+            observedFailure.AssertionModule != canonical.AssertionModule ||
+            canonical.Cases[confirmed - 1].Outcome != "failed")
+            return null;
+
+        // The canonical manifest and N+1 snapshot already agree after exit.
+        // Recheck the immutable failure snapshot and the event-time copies too.
+        var failure = RegressionProcessProtocol.Read<RegressionChildManifest>(
+            RegressionProcessProtocol.SnapshotPath(request, confirmed));
+        RegressionProcessProtocol.ValidateManifest(failure, request);
+        if (!Same(failure, observedFailure) || !Same(canonical, observedFinal) ||
+            !Same(failure.Cases, canonical.Cases)) throw new InvalidDataException("invalid-final-child-snapshot");
+        return new(request.RunId, request.RequestId, request.Partition, request.CaseIds[confirmed - 1], confirmed);
+
+        static bool MatchesIdentity(RegressionSourceIdentity source) => source.Dirty
+            ? source.DirtyScopeRecorded && source.Commit is { Length: 40 or 64 } commit &&
+              source.Tree is { Length: 40 or 64 } tree && commit.All(char.IsAsciiHexDigitLower) &&
+              tree.All(char.IsAsciiHexDigitLower) && ProjectInputManifest.IsDigest(source.Fingerprint)
+            : RegressionSource.HasConsistentCleanIdentity(source);
+
+        static bool Same<T>(T a, T b) => JsonSerializer.Serialize(a, RegressionProcessProtocol.Options) ==
+            JsonSerializer.Serialize(b, RegressionProcessProtocol.Options);
+    }
+}

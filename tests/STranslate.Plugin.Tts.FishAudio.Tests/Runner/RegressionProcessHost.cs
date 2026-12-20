@@ -77,7 +77,7 @@ internal sealed class RegressionProcessHost : IDisposable
         ManifestPath = Path.Combine(Path.GetDirectoryName(reportPath)!, report.RunId + "." + Guid.NewGuid().ToString("N") + ".child.json")
     };
 
-    internal async Task ExecutePartitionAsync(RegressionChildRequest request, RegressionReport report, string reportPath)
+    internal async Task<RegressionAssertionBoundary?> ExecutePartitionAsync(RegressionChildRequest request, RegressionReport report, string reportPath)
     {
         RegressionProcessProtocol.ValidateRequest(request);
         var requestPath = request.ManifestPath + ".request.json";
@@ -97,6 +97,8 @@ internal sealed class RegressionProcessHost : IDisposable
         long? diagnosticStarted = null;
         var warningsObserved = 0;
         var confirmedCaseCount = 0;
+        RegressionChildManifest? observedFailure = null;
+        RegressionChildManifest? observedFinal = null;
         var progressTimestamp = started;
         void LatchHardFailure()
         {
@@ -131,6 +133,8 @@ internal sealed class RegressionProcessHost : IDisposable
                 while (channel.Reader.TryRead(out var record))
                 {
                     infrastructureStage = "child-event";
+                    if (observedFailure is not null && record.Kind != "final")
+                        throw new InvalidDataException("invalid-child-event-order");
                     watchdog.Observe(record);
                     LatchHardFailure();
                     PublishWarnings();
@@ -153,10 +157,15 @@ internal sealed class RegressionProcessHost : IDisposable
                         if (record.Snapshot != expectedSnapshot || expectedSnapshot <= 0) throw new InvalidDataException("invalid-child-snapshot");
                         if (record.Kind == "final" && watchdog.CompletedCaseCount != confirmedCaseCount)
                             throw new InvalidDataException("incomplete-child-case-events");
-                        MergeManifest(request, targets, requireFinal: record.Kind == "final", snapshot: expectedSnapshot,
+                        var observed = MergeManifest(request, targets, requireFinal: record.Kind == "final", snapshot: expectedSnapshot,
                             maximumPassedCases: record.Kind == "case-finished" ? expectedSnapshot : confirmedCaseCount,
                             incompleteRoot: record.Kind == "case-finished" && watchdog.CaseFinishedWithIncompleteRoot);
-                        if (record.Kind == "case-finished") confirmedCaseCount = expectedSnapshot;
+                        if (record.Kind == "case-finished")
+                        {
+                            confirmedCaseCount = expectedSnapshot;
+                            if (observed.Cases[expectedSnapshot - 1].Outcome != "passed") observedFailure = observed;
+                        }
+                        else observedFinal = observed;
                         report.Write(reportPath);
                         if (record.Kind == "case-finished" && target is not null)
                             _progress?.Publish($"{target.Outcome} {target.Id} ({target.ElapsedMilliseconds} ms).");
@@ -228,6 +237,8 @@ internal sealed class RegressionProcessHost : IDisposable
                     throw new InvalidDataException("invalid-final-child-snapshot");
                 if (!watchdog.Ready || !watchdog.Final || child.ExitCode != (manifest.Complete ? 0 : 1))
                     throw new InvalidDataException("incomplete-child-exit");
+                return RegressionAssertionBoundary.Confirm(request, watchdog, confirmedCaseCount, observedFailure,
+                    observedFinal, manifest);
             }
         }
         catch (Exception error)
@@ -265,6 +276,7 @@ internal sealed class RegressionProcessHost : IDisposable
             report.Write(reportPath);
             child?.Dispose();
         }
+        return null;
     }
 
     internal Task ProgressCompletion => _progress?.Completion ?? Task.CompletedTask;
@@ -285,11 +297,22 @@ internal sealed class RegressionProcessHost : IDisposable
             throw new InvalidDataException("invalid-child-snapshot");
         if (incompleteRoot && manifest.Cases[snapshot - 1].Outcome == "passed")
             throw new InvalidDataException("incomplete-child-root");
+        // A later snapshot, even one read during cleanup, cannot erase or
+        // revise a previously confirmed result. Check before copying any row.
+        for (var index = 0; index < targets.Length; index++)
+        {
+            var prior = targets[index];
+            if (prior.Outcome is not ("passed" or "failed" or "timed-out")) continue;
+            var next = manifest.Cases[index];
+            if (prior.Outcome == "passed" && next.Outcome != "passed") throw new InvalidDataException("child-pass-reverted");
+            if (prior.Outcome != next.Outcome || prior.ExceptionType != next.ExceptionType ||
+                prior.FailureStage != next.FailureStage || prior.ElapsedMilliseconds != next.ElapsedMilliseconds)
+                throw new InvalidDataException("invalid-child-snapshot");
+        }
         for (var index = 0; index < targets.Length; index++)
         {
             var child = manifest.Cases[index];
             var target = targets[index];
-            if (target.Outcome == "passed" && child.Outcome != "passed") throw new InvalidDataException("child-pass-reverted");
             if (child.Outcome == "running") continue;
             // A canonical file can advance ahead of typed completion evidence.
             // It can recover a failed owner after exit, but cannot prove new passes.
