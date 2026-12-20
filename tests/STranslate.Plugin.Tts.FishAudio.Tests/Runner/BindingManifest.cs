@@ -12,6 +12,11 @@ internal sealed record BindingManifest(string Format, string Commit, string Tree
     string Sdk, string RunnerSha256, RegisteredBinding[] Cases, ReaderBinding[] Readers)
 {
     internal const string Version = "registered-readers-v1";
+    internal const string WithMethods = "registered-readers-v2";
+
+    // Keep the canonical v1 shape byte-for-byte when the optional table is absent.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public MethodMap? MethodBindings { get; init; }
 
     internal static BindingManifest Create(RegressionTree tree, string revision, string configuration, string sdk,
         string runnerSha256, IReadOnlyList<RegressionCase> registry)
@@ -28,7 +33,7 @@ internal sealed record BindingManifest(string Format, string Commit, string Tree
 
     internal bool Matches(RegressionTree tree, string? sdk)
     {
-        if (Format != Version || Commit != tree.Commit || Revision != Commit || Tree != tree.Tree ||
+        if (Format != (MethodBindings is null ? Version : WithMethods) || Commit != tree.Commit || Revision != Commit || Tree != tree.Tree ||
             Configuration != "Release" || Sdk != sdk || !System.Version.TryParse(Sdk, out _) ||
             !ProjectInputManifest.IsDigest(RunnerSha256)) return false;
         if (Cases.Length == 0 || Readers.Length == 0 || Cases.Any(item => item is null) || Readers.Any(item => item is null))
@@ -40,6 +45,7 @@ internal sealed record BindingManifest(string Format, string Commit, string Tree
             Requires = [.. item.Requires], After = [.. item.After]
         }).ToArray();
         RegressionCaseGraph.Validate(descriptors);
+        MethodBindings?.Validate(tree, Cases);
         var ids = Cases.Select(item => item.Id).ToHashSet(StringComparer.Ordinal);
         var unique = new HashSet<ReaderBinding>();
         foreach (var item in Readers)
@@ -102,6 +108,8 @@ internal sealed record BindingEvidence(string Digest, string Status, BindingMani
     internal object Summary() => new
     {
         Digest, Status, Revision = Manifest?.Revision, Sdk = Manifest?.Sdk, RunnerSha256 = Manifest?.RunnerSha256,
-        CaseCount = Manifest?.Cases.Length, ReaderCount = Manifest?.Readers.Length
+        CaseCount = Manifest?.Cases.Length, ReaderCount = Manifest?.Readers.Length,
+        MethodStatus = Manifest is null ? "unresolved" : Manifest.MethodBindings is null ? "not-recorded" : "recorded",
+        MethodCoverage = Manifest?.MethodBindings?.Summary()
     };
 }

@@ -40,14 +40,21 @@ internal static class BindingExport
         var endpoint = await RegressionTree.ReadAsync(repo.Root, expected);
         var sdk = RegressionReport.BuildMetadata("RegressionBuildSdk");
         if (sdk != await PinnedSdkAsync(repo.Root, endpoint)) throw new InvalidDataException();
-        var dll = repo.OwnedPath($"tests/{RepositoryLayout.Runner}/bin/Release/net10.0-windows/{RepositoryLayout.Runner}.dll");
+        const string relative = $"tests/{RepositoryLayout.Runner}/bin/Release/net10.0-windows/{RepositoryLayout.Runner}.dll";
+        var dll = repo.OwnedPath(relative);
         if (assembly.Location != dll) throw new InvalidDataException();
 
         await RequireCleanAsync(repo, endpoint);
         using var input = File.OpenRead(dll);
         var identity = Convert.ToHexStringLower(SHA256.HashData(input));
+        var cases = RegressionCatalog.Create();
         var manifest = BindingManifest.Create(endpoint, revision, RegressionReport.BuildMetadata("RegressionBuildConfiguration"),
-            sdk, identity, RegressionCatalog.Create());
+            sdk, identity, cases) with
+        {
+            Format = BindingManifest.WithMethods,
+            MethodBindings = await MethodMap.CaptureAsync(repo, endpoint, input, Path.ChangeExtension(relative, ".pdb"), cases)
+        };
+        if (!manifest.Matches(endpoint, sdk)) throw new InvalidDataException();
         var bytes = JsonSerializer.SerializeToUtf8Bytes(manifest);
         BindingManifest.Decode(bytes);
         await RequireCleanAsync(repo, endpoint);
