@@ -79,20 +79,30 @@ internal static class RegressionInputObservation
             await new MethodInspection(root).CompareAsync(baseline, target, left, right);
         var previousMethods = previous is null || prior is null || right is null ? null :
             await new MethodInspection(root).CompareAsync(previous, target, prior, right);
+        var selection = options.CompareSelection ? await CommittedImpact.ReadAsync(root, baseline, target) : null;
         await output.WriteLineAsync(Describe(baseline, target, previous, registry, Load(0, baseline), Load(1, target),
-            previous is null ? null : Load(2, previous), left, right, prior, baselineMethods, previousMethods));
+            previous is null ? null : Load(2, previous), left, right, prior, baselineMethods, previousMethods, selection));
         return 0;
     }
+
+    private sealed record Reader(string CaseId, string Read, bool Registered);
+    private sealed record FileInput(string Path, RegressionTreeEntry? Before, RegressionTreeEntry? After,
+        ProjectRole[]? BeforeItems, ProjectRole[]? AfterItems, FlagGeneration? Generation, Reader[] Readers, string? Unresolved);
+    private sealed record RoleInput(string Path, ProjectRole[] BeforeItems, ProjectRole[] AfterItems, Reader[] Readers);
+    private sealed record Comparison(string Commit, string Tree, int Count, object? Evidence, object? Bindings,
+        MethodImpact? MethodChanges, BindingDelta? BindingChanges, FileInput[] Changes, RoleInput[]? OtherItemChanges);
 
     internal static string Describe(RegressionTree baseline, RegressionTree target, RegressionTree? previous,
         IReadOnlyList<RegressionCase> registry, ProjectInputEvidence? baselineEvidence = null,
         ProjectInputEvidence? targetEvidence = null, ProjectInputEvidence? previousEvidence = null,
         BindingEvidence? baselineBindings = null, BindingEvidence? targetBindings = null, BindingEvidence? previousBindings = null,
-        MethodImpact? baselineMethods = null, MethodImpact? previousMethods = null)
+        MethodImpact? baselineMethods = null, MethodImpact? previousMethods = null, RegressionChanges? selection = null)
     {
         var catalog = registry.Select(item => item.Id).ToHashSet(StringComparer.Ordinal);
 
-        object Explain(RegressionTreeChange change, ProjectInputEvidence? evidence)
+        Reader DescribeReader(RegressionInputReader reader) => new(reader.CaseId, reader.Read, catalog.Contains(reader.CaseId));
+
+        FileInput Explain(RegressionTreeChange change, ProjectInputEvidence? evidence)
         {
             var special = change.Before is { Kind: not "file" } || change.After is { Kind: not "file" };
             var beforeItems = change.Before?.Kind == "file" ? evidence?.For(change.Path) : null;
@@ -105,40 +115,27 @@ internal static class RegressionInputObservation
                 (special || change.Before?.ObjectId != change.After?.ObjectId)) known.Add(SdkPin.Reader);
             var unresolved = special ? "non-regular-input" : known.Count == 0 ? "no-modeled-reader" :
                 known.Any(reader => !catalog.Contains(reader.CaseId)) ? "missing-case" : null;
-            return new
-            {
-                change.Path, change.Before, change.After,
-                BeforeItems = beforeItems, AfterItems = afterItems, Generation = FlagInputs.Generator(change),
-                Readers = known.Select(reader => new
-                {
-                    reader.CaseId, reader.Read, Registered = catalog.Contains(reader.CaseId)
-                }),
-                Unresolved = unresolved
-            };
+            return new(change.Path, change.Before, change.After, beforeItems, afterItems, FlagInputs.Generator(change),
+                known.Select(DescribeReader).ToArray(), unresolved);
         }
 
-        object Compare(RegressionTree before, ProjectInputEvidence? evidence, BindingEvidence? bindings, MethodImpact? methods)
+        Comparison Compare(RegressionTree before, ProjectInputEvidence? evidence, BindingEvidence? bindings, MethodImpact? methods)
         {
             var changes = before.Compare(target).ToArray();
             var paths = changes.Select(change => change.Path).ToHashSet(StringComparer.Ordinal);
-            return new
-            {
-                before.Commit, before.Tree, before.Count,
-                Evidence = evidence?.Summary(), Bindings = bindings?.Summary(),
-                MethodChanges = methods,
-                BindingChanges = bindings is null || targetBindings is null ? null : BindingDelta.Compare(bindings, targetBindings),
-                Changes = changes.Select(change => Explain(change, evidence)),
-                // An edit to project rules can change roles of unchanged files.
-                OtherItemChanges = evidence?.Manifest is null || targetEvidence?.Manifest is null ? null :
-                    evidence.ChangedRoles(targetEvidence).Where(path => !paths.Contains(path))
-                        .Select(path => new
-                        {
-                            Path = path, BeforeItems = evidence.For(path), AfterItems = targetEvidence.For(path),
-                            Readers = FlagInputs.RoleReaders(path, evidence.For(path)!, targetEvidence.For(path)!)
-                                .Concat(PlaybackFixtureReaders.For(path, false, evidence.For(path), targetEvidence.For(path)))
-                                .Select(reader => new { reader.CaseId, reader.Read, Registered = catalog.Contains(reader.CaseId) })
-                        })
-            };
+            // An edit to project rules can change roles of unchanged files.
+            var other = evidence?.Manifest is null || targetEvidence?.Manifest is null ? null :
+                evidence.ChangedRoles(targetEvidence).Where(path => !paths.Contains(path)).Select(path =>
+                {
+                    var old = evidence.For(path)!;
+                    var next = targetEvidence.For(path)!;
+                    var readers = FlagInputs.RoleReaders(path, old, next)
+                        .Concat(PlaybackFixtureReaders.For(path, false, old, next));
+                    return new RoleInput(path, old, next, readers.Select(DescribeReader).ToArray());
+                }).ToArray();
+            return new(before.Commit, before.Tree, before.Count, evidence?.Summary(), bindings?.Summary(), methods,
+                bindings is null || targetBindings is null ? null : BindingDelta.Compare(bindings, targetBindings),
+                changes.Select(change => Explain(change, evidence)).ToArray(), other);
         }
 
         string[] replay = previous is null
@@ -154,7 +151,8 @@ internal static class RegressionInputObservation
             replay = [.. replay, "--bindings", baselineBindings!.Digest, targetBindings.Digest];
             if (previous is not null) replay = [.. replay, previousBindings!.Digest];
         }
-        return JsonSerializer.Serialize(new
+        var first = Compare(baseline, baselineEvidence, baselineBindings, baselineMethods);
+        var inputs = new
         {
             Observation = targetBindings is null ? "committed-path-readers-v2" : "committed-path-readers-v3",
             Scope = "partial", ReaderScope = "running-catalog",
@@ -165,8 +163,19 @@ internal static class RegressionInputObservation
                 ? new[] { "worktree", "complete-import-closure", "regeneration", "historical-case-bindings", "other-readers", "execution" }
                 : new[] { "worktree", "complete-import-closure", "regeneration", "other-readers", "execution" },
             Target = new { target.Commit, target.Tree, target.Count, Evidence = targetEvidence?.Summary(), Bindings = targetBindings?.Summary() },
-            Baseline = Compare(baseline, baselineEvidence, baselineBindings, baselineMethods),
+            Baseline = first,
             Previous = previous is null ? null : Compare(previous, previousEvidence, previousBindings, previousMethods)
+        };
+        if (selection is null) return JsonSerializer.Serialize(inputs);
+        if (previous is not null || selection.BaseCommit != baseline.Commit) throw new InvalidDataException();
+        var readers = first.Changes.SelectMany(change => change.Readers)
+            .Concat((first.OtherItemChanges ?? []).SelectMany(change => change.Readers));
+        return JsonSerializer.Serialize(new
+        {
+            Observation = "frozen-selection-v1", Scope = "partial",
+            Replay = replay.Append("--compare-selection"), Inputs = inputs,
+            Comparison = SelectionComparison.Describe(registry, selection, readers.Select(reader => reader.CaseId),
+                first.BindingChanges, first.MethodChanges)
         });
     }
 }

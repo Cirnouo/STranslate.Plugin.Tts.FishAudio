@@ -28,7 +28,7 @@ internal sealed record BindingDelta(string Status, RegisteredBinding[]? AddedCas
     }
 }
 
-internal sealed record InspectionOptions(int Endpoints, string[]? Projects, string[]? Bindings)
+internal sealed record InspectionOptions(int Endpoints, string[]? Projects, string[]? Bindings, bool CompareSelection)
 {
     internal static InspectionOptions Parse(string[] args)
     {
@@ -51,8 +51,10 @@ internal sealed record InspectionOptions(int Endpoints, string[]? Projects, stri
 
         var projects = Section("--projects");
         var bindings = Section("--bindings");
+        var compare = endpoints == 2 && offset < args.Length && args[offset] == "--compare-selection";
+        if (compare) offset++;
         if (offset != args.Length) throw new InvalidDataException();
-        return new(endpoints, projects, bindings);
+        return new(endpoints, projects, bindings, compare);
     }
 
     internal async Task<BindingEvidence?> LoadBindingsAsync(RepositoryLayout location, int index, RegressionTree endpoint)
