@@ -324,7 +324,10 @@ internal static class RegressionCatalog
         Add("settings.layout/compiled-view-audio-network-and-fold-interactions", "native-settings", () => SettingsLayoutSuite.CompiledViewAudioNetworkAndFoldInteractionsAsync());
         Add("settings.alignment/run-all", "native-settings", () => SettingsControlAlignmentSuite.RunAllAsync());
         var ink = VoiceCardInkSuite.CreateCases();
-        AddCases(ink, "native-settings");
+        const string capturedInk = "cards.ink/captured-display125-search";
+        foreach (var owner in ink)
+            cases.Add(new RegressionCase(owner.Id, "native-settings", owner.Run)
+                { After = owner.Id == capturedInk ? [] : [capturedInk] });
         var glyph = new RegressionCase("numeric.glyph/equivalent-native-run-grouping", "native-settings",
             () => NumericGlyphObservationSuite.EquivalentNativeRunGroupingAsync()) { After = [.. ink.Select(item => item.Id)] };
         cases.Add(glyph);

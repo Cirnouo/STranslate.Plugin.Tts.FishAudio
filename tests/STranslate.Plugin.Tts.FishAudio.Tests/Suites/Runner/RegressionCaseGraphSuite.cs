@@ -18,7 +18,11 @@ internal static class RegressionCaseGraphSuite
         var all = Select(registry, [keyboard, .. search]);
         AssertEqual(true, all.Length == 61 && all[^1].After.SequenceEqual(search),
             "All native Search contexts are ordered when selected");
-        var ink = RegressionCaseAliases.Resolve("cards.ink/run", registry)[0];
+        var inkOwners = RegressionCaseAliases.Resolve("cards.ink/run", registry);
+        var ink = inkOwners[0];
+        AssertEqual(true, Select(registry, inkOwners[1]) is [{ After.Length: 0 }] &&
+            Select(registry, inkOwners[1], ink)[1].After.SequenceEqual([ink]),
+            "Only co-selected ink contexts follow the captured fractional DPI case");
         var compact = RegressionCaseAliases.Resolve("numeric.geometry/compact-numeric-geometry", registry)[0];
         var subset = Select(registry, "input.clear/run", compact, ink);
         AssertEqual(true, subset.Length == 3 && subset[1].After.SequenceEqual([ink]) &&
