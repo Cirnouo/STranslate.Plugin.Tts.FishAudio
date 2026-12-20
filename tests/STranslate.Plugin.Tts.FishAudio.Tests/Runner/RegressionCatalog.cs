@@ -404,6 +404,10 @@ internal static class RegressionCatalog
         AddSync("runner.contracts/binding-identity", "core", BindingExportSuite.Identity);
         AddSync("runner.contracts/binding-declarations", "core", BindingExportSuite.Declarations);
         AddSync("runner.contracts/binding-integrity", "core", BindingExportSuite.Integrity);
+        AddSync("runner.contracts/binding-delta", "core", BindingReplaySuite.Changes);
+        AddSync("runner.contracts/binding-unchanged", "core", BindingReplaySuite.UnchangedAsset);
+        AddSync("runner.contracts/binding-arguments", "core", BindingReplaySuite.Arguments);
+        Add("runner.contracts/binding-cli", "core", BindingReplaySuite.CliAsync);
         AddSync("runner.contracts/language-impact", "core", LanguageImpactSuite.Verify);
         AddSync("runner.contracts/manifest-impact", "core", ManifestImpactSuite.Verify);
         AddSync("runner.contracts/document-impact", "core", DocumentImpactSuite.Verify);

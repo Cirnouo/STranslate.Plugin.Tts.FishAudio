@@ -20,7 +20,8 @@ internal static class RegressionInputObservation
     private static readonly ReaderBinding Settings = new("path", Product + "Settings.cs", "must-be-absent", Storage);
     private static readonly ReaderBinding State = new("path", Product + "ApiKeyValidationState.cs", "must-be-absent", RemovedState);
 
-    internal static IEnumerable<ReaderBinding> Declarations() => [Paths, Text, Sources, Settings, State];
+    internal static readonly ReaderBinding SdkPin = new("path", "global.json", "committed-sdk-pin", "runner.contracts/binding-cli");
+    internal static IEnumerable<ReaderBinding> Declarations() => [Paths, Text, Sources, Settings, State, SdkPin];
 
     internal static IEnumerable<RegressionInputReader> Readers(RegressionTreeChange change, bool embeddingChanged = false)
     {
@@ -88,8 +89,11 @@ internal static class RegressionInputObservation
             var special = change.Before is { Kind: not "file" } || change.After is { Kind: not "file" };
             var beforeItems = change.Before?.Kind == "file" ? evidence?.For(change.Path) : null;
             var afterItems = change.After?.Kind == "file" ? targetEvidence?.For(change.Path) : null;
-            var known = Readers(change, FlagInputs.EmbeddingChanged(change.Path, beforeItems, afterItems)).ToArray();
-            var unresolved = special ? "non-regular-input" : known.Length == 0 ? "no-modeled-reader" :
+            var known = Readers(change, FlagInputs.EmbeddingChanged(change.Path, beforeItems, afterItems)).ToList();
+            // This contract reads the committed SDK pin, never a working copy.
+            if (change.Path == SdkPin.Subject && (change.Before?.Kind == "file" || change.After?.Kind == "file") &&
+                (special || change.Before?.ObjectId != change.After?.ObjectId)) known.Add(SdkPin.Reader);
+            var unresolved = special ? "non-regular-input" : known.Count == 0 ? "no-modeled-reader" :
                 known.Any(reader => !catalog.Contains(reader.CaseId)) ? "missing-case" : null;
             return new
             {
