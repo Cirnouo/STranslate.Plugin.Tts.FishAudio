@@ -7,6 +7,7 @@ internal sealed record RegressionPlan(RegressionPlannedCase[] Steps, bool Conser
     internal static RegressionPlan Create(IReadOnlyList<RegressionCase> registry, RegressionSelection options,
         RegressionReport? previous, IReadOnlyList<RegressionImpactSelection> impacts, bool changedBuild, bool isCi = false)
     {
+        if (isCi && options.SmokeFirst) throw new RegressionSelectionException("invalid-smoke-selection");
         if (changedBuild) impacts = [.. impacts, RegressionImpact.ForBuildChange(registry)];
         var direct = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
         foreach (var id in options.ExplicitIds(registry))

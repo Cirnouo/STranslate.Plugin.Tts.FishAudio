@@ -3,6 +3,7 @@ internal sealed class RegressionSelectionException(string code) : Exception(code
 internal sealed class RegressionSelection
 {
     internal bool Explain { get; private set; }
+    internal bool SmokeFirst { get; private set; }
     internal bool List { get; private set; }
     internal bool All { get; private set; }
     internal bool Affected { get; private set; }
@@ -20,9 +21,14 @@ internal sealed class RegressionSelection
         for (var index = 0; index < args.Length; index++)
         {
             var option = args[index];
-            result.SafeInvocation.Add(option is "--list" or "--explain" or "--all" or "--affected" or "--group" or "--case" or "--partition" or "--results" or "--rerun-failed" or "--base" ? option : "<unknown>");
+            result.SafeInvocation.Add(option is "--list" or "--explain" or "--smoke-first" or "--all" or "--affected" or "--group" or "--case" or "--partition" or "--results" or "--rerun-failed" or "--base" ? option : "<unknown>");
             if (option == "--list") result.List = true;
             else if (option == "--explain") result.Explain = true;
+            else if (option == "--smoke-first")
+            {
+                if (result.SmokeFirst) throw new RegressionSelectionException("duplicate-smoke-first");
+                result.SmokeFirst = true;
+            }
             else if (option == "--all") result.All = true;
             else if (option == "--affected") result.Affected = true;
             else
@@ -61,6 +67,8 @@ internal sealed class RegressionSelection
                 }
             }
         }
+        if (result.SmokeFirst && (!result.Affected || result.Partitions.Count != 0 || result.RerunPath is not null))
+            throw new RegressionSelectionException("invalid-smoke-selection");
         if (result.Explain && !result.List) throw new RegressionSelectionException("explain-without-list");
         if (result.All && (result.Groups.Count != 0 || result.Cases.Count != 0 || result.Affected || result.RerunPath is not null))
             throw new RegressionSelectionException("all-with-selection");

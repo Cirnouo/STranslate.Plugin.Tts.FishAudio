@@ -13,6 +13,9 @@ internal static class RegressionRunner
             var push = RegressionPush.Parse(args);
             var options = RegressionSelection.Parse(push is null ? args :
                 ["--affected", "--base", push.Baseline, "--results", push.Report]);
+            if (options.SmokeFirst && (ci is not null || push is not null ||
+                string.Equals(Environment.GetEnvironmentVariable("GITHUB_ACTIONS"), "true", StringComparison.OrdinalIgnoreCase)))
+                throw new RegressionSelectionException("invalid-smoke-selection");
             var previous = options.RerunPath is null ? null : RegressionReport.Read(options.RerunPath);
             var source = !options.List || options.Affected || previous is not null ? await RegressionSource.CaptureAsync() : null;
             source?.RecordDirtyScope(cases);
@@ -47,9 +50,12 @@ internal static class RegressionRunner
             }
             if (options.List)
             {
+                var positions = options.SmokeFirst && options.Explain ? RegressionSchedule.Positions(selected) : null;
                 foreach (var step in plan.Steps)
                 {
                     var details = options.Explain ? "\t" + step.Describe() : "";
+                    if (positions is not null)
+                        details += $"\tstage={(step.Owner.Smoke ? "smoke" : "remaining")}\tdispatch={positions[step.Owner.Id]}";
                     SafeWriteLine($"{step.Owner.Id}\t{step.Owner.Partition}{details}");
                 }
                 SafeWriteLine($"Selected {selected.Length} case(s).");
@@ -69,6 +75,7 @@ internal static class RegressionRunner
                 Source = source!.Identity, Ci = ci,
                 DirtyDocumentEdits = await source.ReviewedDocumentEditsAsync(),
                 Invocation = options.SafeInvocation.ToArray(),
+                SmokeIds = options.SmokeFirst ? selected.Where(item => item.Smoke).Select(item => item.Id).ToArray() : null,
                 PreviousRunId = previous?.RunId,
                 SourceChangedSincePreviousRun = changedSource,
                 BuildChangedSincePreviousRun = changedBuild,
@@ -81,6 +88,7 @@ internal static class RegressionRunner
             report.Create(path);
             SafeWriteLine($"Running {selected.Length} case(s); report {report.RunId}.");
             var passed = 0;
+            var dispatch = execute is null && options.SmokeFirst ? RegressionSchedule.Order(selected, true) : selected;
             if (execute is not null)
             {
                 await execute(selected, report, path);
@@ -89,8 +97,8 @@ internal static class RegressionRunner
             else
             for (var index = 0; index < selected.Length; index++)
             {
-                var item = selected[index];
-                var result = report.Cases[index];
+                var item = dispatch[index];
+                var result = options.SmokeFirst ? report.Cases.Single(row => row.Id == item.Id) : report.Cases[index];
                 result.Outcome = "running";
                 report.ElapsedMilliseconds = runClock.ElapsedMilliseconds;
                 report.Write(path);

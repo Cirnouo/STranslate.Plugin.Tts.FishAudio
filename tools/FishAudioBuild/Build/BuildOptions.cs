@@ -21,6 +21,7 @@ internal sealed record BuildOptions(string Configuration, bool Clean, bool Test,
                 case "--test": test = true; break;
                 case "--clean": clean = true; break;
                 case "--affected" when command == "check": break;
+                case "--smoke-first" when command == "check": selection.Add(key); break;
                 case "--affected" or "--all": selection.Add(key); break;
                 case "--group" or "--case" or "--results" or "--partition" or "--base" or "--rerun-failed":
                     selection.Add(key);
