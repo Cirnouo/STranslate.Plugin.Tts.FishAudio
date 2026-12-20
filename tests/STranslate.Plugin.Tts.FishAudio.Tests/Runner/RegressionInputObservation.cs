@@ -168,6 +168,7 @@ internal static class RegressionInputObservation
         };
         if (selection is null) return JsonSerializer.Serialize(inputs);
         if (previous is not null || selection.BaseCommit != baseline.Commit) throw new InvalidDataException();
+        var changedPaths = baseline.Compare(target).ToDictionary(change => change.Path, StringComparer.Ordinal);
         var readers = first.Changes.SelectMany(change => change.Readers)
             .Concat((first.OtherItemChanges ?? []).SelectMany(change => change.Readers));
         return JsonSerializer.Serialize(new
@@ -175,7 +176,8 @@ internal static class RegressionInputObservation
             Observation = "frozen-selection-v1", Scope = "partial",
             Replay = replay.Append("--compare-selection"), Inputs = inputs,
             Comparison = SelectionComparison.Describe(registry, selection, readers.Select(reader => reader.CaseId),
-                first.BindingChanges, first.MethodChanges)
+                first.BindingChanges, first.MethodChanges, SelectionComparison.MatchPaths(baselineBindings, changedPaths),
+                SelectionComparison.MatchPaths(targetBindings, changedPaths))
         });
     }
 }

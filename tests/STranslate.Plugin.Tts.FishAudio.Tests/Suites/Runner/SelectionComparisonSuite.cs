@@ -109,6 +109,39 @@ internal static class SelectionComparisonSuite
             "settings.storage/production-uses-settings-store-for-context-storage"]), "Absence, enumeration and source reads");
     }
 
+    internal static void HistoricalReaders()
+    {
+        var path = PlaybackFixture.Tone.SourcePath;
+        var before = Tree(First, path);
+        var after = Tree(Second, path);
+        var owner = new RegisteredBinding("old/decoder", "core", [], []);
+        var read = new ReaderBinding("path", path, PlaybackFixtureReaders.Read, owner.Id);
+        BindingEvidence Evidence(RegressionTree tree)
+        {
+            var manifest = new BindingManifest(BindingManifest.Version, tree.Commit, tree.Tree, tree.Commit,
+                "Release", "10.0.405", new string('c', 64), [owner], [read]);
+            AssertEqual(true, manifest.Matches(tree, "10.0.405"), "Valid historical registration");
+            return new(ProjectInputManifest.Digest(JsonSerializer.SerializeToUtf8Bytes(manifest)), "recorded", manifest);
+        }
+        var left = Evidence(before);
+        var right = Evidence(after);
+        var json = RegressionInputObservation.Describe(before, after, null, [Owner("new/decoder")],
+            baselineBindings: left, targetBindings: right, selection: Edit(path));
+        using var doc = JsonDocument.Parse(json);
+        var root = doc.RootElement;
+        AssertEqual(0, root.GetProperty("Inputs").GetProperty("Baseline").GetProperty("BindingChanges")
+            .GetProperty("AddedReads").GetArrayLength(), "The binding itself did not change");
+        var comparison = root.GetProperty("Comparison");
+        var retired = comparison.GetProperty("OutsideCatalog").EnumerateArray()
+            .Single(row => row.GetProperty("Id").GetString() == owner.Id);
+        AssertEnumerableEqual(new[] { "baseline-path-reader", "target-path-reader" },
+            retired.GetProperty("Reasons").Deserialize<string[]>(), "Keep both endpoint proofs for a retired owner");
+        AssertEqual(0, Ids(comparison, "Observed").Length, "Never substitute a new owner for a retired ID");
+        var modeOnly = new RegressionTreeChange(path, new("100644", First), new("100755", First));
+        AssertEqual(0, SelectionComparison.MatchPaths(left, new Dictionary<string, RegressionTreeChange>
+            { [path] = modeOnly }).Length, "Mode alone does not alter bytes");
+    }
+
     internal static async Task ReplayAsync()
     {
         var root = RegressionSource.FindSourceRoot() ?? throw new InvalidDataException();
