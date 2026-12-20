@@ -72,6 +72,23 @@ The single JSON document includes a version, the exact `Replay` argument array a
 
 The initial reader model covers the managed entry point scan, production settings storage scan and two checks for absent source files. A symlink or gitlink stays unresolved without following it. Invalid identities, missing objects, ambiguous paths and unreadable trees fail inspection. No historical project code runs. The output is partial. Empty reader lists do not excuse any tests. Inspection does not examine uncommitted files, run MSBuild, dispatch cases, write run reports or authorize a push. Use `--list --explain` for the actual execution plan.
 
+### Comparing selection on a frozen catalog
+
+Append `--compare-selection` to the two-commit inspection, after optional project and binding digests. Build the reviewed runner once. Keep the same binary and catalog for each pair. For example, reuse the full IDs from the preceding section.
+
+```powershell
+$runner = 'tests/STranslate.Plugin.Tts.FishAudio.Tests/bin/Release/net10.0-windows/STranslate.Plugin.Tts.FishAudio.Tests.dll'
+mise exec -- dotnet $runner --inspect-inputs $baseline $target --compare-selection
+```
+
+Use the outer `Replay` array to repeat the comparison. `Inputs` retains the complete two-endpoint inspection including paths, unresolved reads, missing evidence and its own inspection-only arguments. `Comparison` identifies the running module, configuration, SDK, ordered catalog digest and rule version. The digest covers case IDs, partitions, hard and ordering edges, smoke markers and fixture keys.
+
+- `RuleSelection` uses the running affected rules and prerequisite graph on the direct tree difference. It preserves Git modes, additions, removals and bounded content proofs for the plugin version and model notice. `Status` distinguishes selection, full fallback, an explicit exemption and an empty comparison. No merge base, previous tip, build recovery or working directory overlay is inferred.
+- `Observed` combines current path and role readers, positive method evidence, changed registrations and changed reader declarations. It includes hard prerequisites from the running graph. Ordering edges never add a case. Inspect `Inputs` to distinguish direct evidence from missing or partial coverage. Historical IDs absent from this catalog remain under `OutsideCatalog`.
+- `RuleOnly` and `ObservedOnly` are leads for investigation. Either side can lack evidence. Compare the IDs with an independent trace or fault before drawing conclusions about coverage. A matching ID across versions alone cannot establish identical behavior.
+
+The comparison is read-only. It cannot authorize fewer tests, alter a push receipt or predict execution of a historical binary. Third endpoints, working files and ignored scopes remain separate inspection modes.
+
 ### Collecting project items on demand
 
 Project evaluation can load build logic. Review each requested revision and its imports first. Use a separate disposable Windows checkout for each endpoint, with the pinned SDK and `mise run setup` completed there. Start the same reviewed Release runner DLL from outside both clean checkouts. Set `$runner` to its absolute path. In each checkout, pass the full reviewed commit ID as `$reviewedCommit`.
