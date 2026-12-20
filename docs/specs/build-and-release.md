@@ -130,6 +130,14 @@ The optional `--projects` section precedes `--bindings`. Each section needs one 
 
 A valid comparison reports added and removed cases, changes to partitions and dependencies, and the relative order of common IDs. `AddedReads` and `RemovedReads` compare the declared path or rule, read type and case ID even if the file bytes are unchanged. Ordinary `Changes[].Readers` continue to describe the running catalog. Declarations do not prove actual execution, complete reader coverage or permission to skip tests.
 
+### Changed lines and registered methods
+
+When bindings are requested, each comparison also has a `MethodChanges` section for C# paths. It reads committed blob IDs with a known source location on at least one side. No build, worktree read or execution is needed. A deletion keeps the old IDs. A new file can use the target's own evidence. The two comparisons have separate limits.
+
+For each changed file, inspect both sets of one-based line numbers. A repeated line may have multiple optimal alignments. The inspector keeps the union of all possible edits and marks the ambiguity. It includes every visible method point on a changed line. End columns are exclusive. A point ending at column one stops before that line. `entry` identifies the registered delegate, `body` the declared implementation and `conditional-check` an optional callback at a particular width.
+
+`CandidateIds` combines direct matches on the two sides. Retired IDs can be present. A null list, an unmatched line or a missing source location cannot justify skipping a test. The inspector reports unavailable symbols, unsupported text, input limits and unmapped changes separately. It does not propagate indirect calls, analyze changed branch conditions or prove that a case actually reached a statement. Read the independent repository and resource reader evidence too. These observations do not alter `--list --explain` or the push check.
+
 ### Flag generation and direct readers
 
 Committed and worktree comparisons distinguish the development generator from its outputs. A change to `tools/generate-language-flags.cjs` reports `Generation.PotentialOutputs` and `regeneration-unverified`. The inspector never runs `tools:flags`, reads external SVGs or assumes that regeneration occurred. A change to the script alone does not add readers of the three assets. A path addition or removal can still affect repository enumeration.
