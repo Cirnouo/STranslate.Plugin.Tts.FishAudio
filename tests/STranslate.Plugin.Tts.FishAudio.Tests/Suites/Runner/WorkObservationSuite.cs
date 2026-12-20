@@ -89,6 +89,36 @@ internal static class WorkObservationSuite
         AssertEqual("untracked", (await Read([], null, true)).Comparison, "An empty new file still has an identity");
     }
 
+    internal static async Task MixedAsync()
+    {
+        const string path = "script.cjs";
+        var flags = "i/lf w/mixed attr/\tscript.cjs\0"u8.ToArray();
+        var eligible = WorkObservation.CrLfPaths(flags, [path], true);
+        AssertEqual(0, WorkObservation.CrLfPaths(flags, [path], false).Count, "Require text conversion");
+        AssertEqual(0, WorkObservation.CrLfPaths("i/lf w/mixed attr/-text\tscript.cjs\0"u8.ToArray(), [path], true).Count,
+            "Do not convert raw mixed endings");
+        var root = Directory.CreateTempSubdirectory("fish-mixed-");
+        try
+        {
+            var file = new FileInfo(Path.Combine(root.FullName, path));
+            var entry = new RegressionTreeEntry("100644", Blob("old\nnew\n"u8.ToArray(), false));
+            var staged = WorkObservation.Change(path, new("100644", Head), entry, null);
+            Task<WorkObservation> Read(string text)
+            {
+                File.WriteAllText(file.FullName, text);
+                return WorkObservation.InspectAsync(Head, Tree, [staged], new() { [path] = entry }, [],
+                    new() { [path] = file }, eligible, default);
+            }
+            var first = await Read("old\r\nnew\n");
+            var second = await Read("old\nnew\r\n");
+            AssertEqual(path, first.Staged.Changes.Single().Path, "Keep the real staged edit");
+            AssertEqual(0, first.Working.Changes.Length + second.Working.Changes.Length, "Avoid duplicate working edits");
+            AssertEqual(true, first.Working.Fingerprint != second.Working.Fingerprint, "Bind raw line ending positions");
+            AssertEqual(path, (await Read("old\r\nnow\n")).Working.Changes.Single().Path, "Keep additional text changes");
+        }
+        finally { root.Delete(true); }
+    }
+
     internal static async Task LayersAsync()
     {
         var root = Directory.CreateTempSubdirectory("fish-work-");

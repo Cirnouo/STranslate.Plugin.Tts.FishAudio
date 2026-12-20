@@ -143,7 +143,7 @@ internal sealed record WorkObservation(string Commit, string Tree, WorkLayer Sta
             // Git leaves the index field blank if it could not read the blob.
             if (info.Length < 2 || info[0] is not ("i/none" or "i/-text" or "i/lf" or "i/crlf" or "i/mixed"))
                 throw new InvalidDataException();
-            if (info is ["i/lf", "w/crlf", var attr, ..] && attr != "attr/-text" &&
+            if (info is ["i/lf", "w/crlf" or "w/mixed", var attr, ..] && attr != "attr/-text" &&
                 (auto || attr is "attr/text" or "attr/text=auto" || info.Any(part => part.StartsWith("eol=", StringComparison.Ordinal))))
                 eligible.Add(field[(tab + 1)..]);
         }

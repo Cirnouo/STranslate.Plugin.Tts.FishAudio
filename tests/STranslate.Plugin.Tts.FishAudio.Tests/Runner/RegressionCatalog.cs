@@ -390,6 +390,7 @@ internal static class RegressionCatalog
         AddSync("runner.contracts/work-index", "core", WorkObservationSuite.Index);
         AddSync("runner.contracts/work-rename", "core", WorkObservationSuite.Renamed);
         Add("runner.contracts/work-bytes", "core", WorkObservationSuite.BytesAsync);
+        Add("runner.contracts/work-mixed", "core", WorkObservationSuite.MixedAsync);
         Add("runner.contracts/work-layers", "core", WorkObservationSuite.LayersAsync);
         Add("runner.contracts/work-replay", "core", WorkObservationSuite.ReplayAsync);
         AddSync("runner.contracts/ignored-names", "core", IgnoredObservationSuite.Names);
