@@ -57,28 +57,29 @@ internal static class RegressionInputObservation
 
     internal static async Task<int> RunAsync(string[] args, string? root, IReadOnlyList<RegressionCase> registry, TextWriter output)
     {
-        var split = Array.IndexOf(args, "--projects");
-        var count = split < 0 ? args.Length : split;
-        if (root is null || count is not (3 or 4) || args[0] != "--inspect-inputs" ||
-            (split >= 0 && args.Length != count * 2)) throw new InvalidDataException();
+        if (root is null) throw new InvalidDataException();
+        var options = InspectionOptions.Parse(args);
         var top = await RegressionSource.ReadGitObjectsAsync(root, ["rev-parse", "--show-toplevel"]);
         if (top is null || !string.Equals(Path.GetFullPath(System.Text.Encoding.UTF8.GetString(top).TrimEnd('\r', '\n')),
             Path.GetFullPath(root), StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException();
         var baseline = await RegressionTree.ReadAsync(root, args[1]);
         var target = await RegressionTree.ReadAsync(root, args[2]);
-        var previous = count == 4 ? await RegressionTree.ReadAsync(root, args[3]) : null;
+        var previous = options.Endpoints == 3 ? await RegressionTree.ReadAsync(root, args[3]) : null;
         var location = new RepositoryLayout(root);
         ProjectInputEvidence? Load(int index, RegressionTree endpoint) =>
-            split < 0 ? null : ProjectInputEvidence.Load(location, args[split + index], endpoint);
+            options.Projects is null ? null : ProjectInputEvidence.Load(location, options.Projects[index], endpoint);
         // Complete all reads before emitting the document. Missing evidence stays local to its endpoint.
-        await output.WriteLineAsync(Describe(baseline, target, previous, registry, Load(1, baseline), Load(2, target),
-            previous is null ? null : Load(3, previous)));
+        await output.WriteLineAsync(Describe(baseline, target, previous, registry, Load(0, baseline), Load(1, target),
+            previous is null ? null : Load(2, previous),
+            await options.LoadBindingsAsync(location, 0, baseline), await options.LoadBindingsAsync(location, 1, target),
+            previous is null ? null : await options.LoadBindingsAsync(location, 2, previous)));
         return 0;
     }
 
     internal static string Describe(RegressionTree baseline, RegressionTree target, RegressionTree? previous,
         IReadOnlyList<RegressionCase> registry, ProjectInputEvidence? baselineEvidence = null,
-        ProjectInputEvidence? targetEvidence = null, ProjectInputEvidence? previousEvidence = null)
+        ProjectInputEvidence? targetEvidence = null, ProjectInputEvidence? previousEvidence = null,
+        BindingEvidence? baselineBindings = null, BindingEvidence? targetBindings = null, BindingEvidence? previousBindings = null)
     {
         var catalog = registry.Select(item => item.Id).ToHashSet(StringComparer.Ordinal);
 
@@ -102,14 +103,15 @@ internal static class RegressionInputObservation
             };
         }
 
-        object Compare(RegressionTree before, ProjectInputEvidence? evidence)
+        object Compare(RegressionTree before, ProjectInputEvidence? evidence, BindingEvidence? bindings)
         {
             var changes = before.Compare(target).ToArray();
             var paths = changes.Select(change => change.Path).ToHashSet(StringComparer.Ordinal);
             return new
             {
                 before.Commit, before.Tree, before.Count,
-                Evidence = evidence?.Summary(),
+                Evidence = evidence?.Summary(), Bindings = bindings?.Summary(),
+                BindingChanges = bindings is null || targetBindings is null ? null : BindingDelta.Compare(bindings, targetBindings),
                 Changes = changes.Select(change => Explain(change, evidence)),
                 // An edit to project rules can change roles of unchanged files.
                 OtherItemChanges = evidence?.Manifest is null || targetEvidence?.Manifest is null ? null :
@@ -131,16 +133,24 @@ internal static class RegressionInputObservation
             replay = [.. replay, "--projects", baselineEvidence!.Digest, targetEvidence.Digest];
             if (previous is not null) replay = [.. replay, previousEvidence!.Digest];
         }
+        if (targetBindings is not null)
+        {
+            replay = [.. replay, "--bindings", baselineBindings!.Digest, targetBindings.Digest];
+            if (previous is not null) replay = [.. replay, previousBindings!.Digest];
+        }
         return JsonSerializer.Serialize(new
         {
-            Observation = "committed-path-readers-v2",
+            Observation = targetBindings is null ? "committed-path-readers-v2" : "committed-path-readers-v3",
             Scope = "partial", ReaderScope = "running-catalog",
             Replay = replay,
             ProjectScope = targetEvidence is null ? "not-requested" : "recorded-evaluation-only",
-            NotEvaluated = new[] { "worktree", "complete-import-closure", "regeneration", "historical-case-bindings", "other-readers", "execution" },
-            Target = new { target.Commit, target.Tree, target.Count, Evidence = targetEvidence?.Summary() },
-            Baseline = Compare(baseline, baselineEvidence),
-            Previous = previous is null ? null : Compare(previous, previousEvidence)
+            BindingScope = targetBindings is null ? "not-requested" : "recorded-declarations-only",
+            NotEvaluated = targetBindings is null
+                ? new[] { "worktree", "complete-import-closure", "regeneration", "historical-case-bindings", "other-readers", "execution" }
+                : new[] { "worktree", "complete-import-closure", "regeneration", "other-readers", "execution" },
+            Target = new { target.Commit, target.Tree, target.Count, Evidence = targetEvidence?.Summary(), Bindings = targetBindings?.Summary() },
+            Baseline = Compare(baseline, baselineEvidence, baselineBindings),
+            Previous = previous is null ? null : Compare(previous, previousEvidence, previousBindings)
         });
     }
 }
