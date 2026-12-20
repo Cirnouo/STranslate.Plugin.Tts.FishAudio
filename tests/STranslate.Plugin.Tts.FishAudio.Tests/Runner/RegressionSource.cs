@@ -228,6 +228,10 @@ internal sealed class RegressionSource
         return string.Equals(expected, identity.Fingerprint, StringComparison.OrdinalIgnoreCase);
     }
 
+    // Inspection reads immutable objects without consulting replacement refs or fetching missing data.
+    internal static Task<byte[]?> ReadGitObjectsAsync(string root, string[] args) =>
+        CommandAsync(root, "git", ["--no-lazy-fetch", "--no-replace-objects", "--no-optional-locks", .. args]);
+
     private static async Task<byte[]?> CommandAsync(string directory, string command, string[] arguments)
     {
         try
