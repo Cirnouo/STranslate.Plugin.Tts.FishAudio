@@ -64,7 +64,7 @@ internal sealed record WorkObservation(string Commit, string Tree, WorkLayer Sta
         return changed.Length == 0 ? 0 : 1;
     }
 
-    private static IEnumerable<string> Fields(byte[] raw)
+    internal static IEnumerable<string> Fields(byte[] raw)
     {
         var parts = Strict.GetString(raw).Split('\0');
         if (parts[^1].Length != 0 || parts.SkipLast(1).Any(part => part.Length == 0)) throw new InvalidDataException();
