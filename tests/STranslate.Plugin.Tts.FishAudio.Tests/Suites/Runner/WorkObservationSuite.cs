@@ -23,6 +23,7 @@ internal static class WorkObservationSuite
         AssertEqual(Head, entries["A/测试 file"].ObjectId, "Preserve a repository-relative Unicode name");
         foreach (var row in new[]
         {
+            valid + valid.Replace("A/测试 file", "a/other"), valid + valid.Replace("A/测试 file", "a"),
             valid[..^1], valid + valid, valid + valid.Replace("A/", "a/"), "h" + valid[1..],
             "S" + valid[1..], valid.Replace(" 0\t", " 2\t"), valid.Replace("100644", "120000"),
             valid.Replace("100644", "160000"), valid.Replace("A/", "../"), valid.Replace("A/", ".git/"),

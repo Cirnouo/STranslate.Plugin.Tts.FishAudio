@@ -71,22 +71,27 @@ internal sealed class RegressionTree
             if (!valid) throw new InvalidDataException();
             RequireId(id, commit.Length);
             var path = line[(tab + 1)..];
-            if (path.Contains('\\') || path.Contains(':') || path.Any(char.IsControl))
-                throw new InvalidDataException();
-            var offset = 0;
-            foreach (var part in path.Split('/'))
-            {
-                if (part.Length == 0 || part.EndsWith('.') || part.EndsWith(' ') ||
-                    part.Equals(".git", StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException();
-                offset += part.Length;
-                var prefix = path[..offset];
-                var key = offset == path.Length ? prefix : prefix + "/";
-                if (!windows.TryAdd(prefix, key) && windows[prefix] != key) throw new InvalidDataException();
-                offset++;
-            }
+            RegisterPath(path, windows);
             if (!result.entries.TryAdd(path, new(mode, id))) throw new InvalidDataException();
         }
         return result;
+    }
+
+    internal static void RegisterPath(string path, Dictionary<string, string> windows)
+    {
+        if (path.Contains('\\') || path.Contains(':') || path.Any(char.IsControl))
+            throw new InvalidDataException();
+        var offset = 0;
+        foreach (var part in path.Split('/'))
+        {
+            if (part.Length == 0 || part.EndsWith('.') || part.EndsWith(' ') ||
+                part.Equals(".git", StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException();
+            offset += part.Length;
+            var prefix = path[..offset];
+            var key = offset == path.Length ? prefix : prefix + "/";
+            if (!windows.TryAdd(prefix, key) && windows[prefix] != key) throw new InvalidDataException();
+            offset++;
+        }
     }
 
     private static void RequireId(string value, int length)

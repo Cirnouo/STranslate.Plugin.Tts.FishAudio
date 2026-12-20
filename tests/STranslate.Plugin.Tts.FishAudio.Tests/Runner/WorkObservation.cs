@@ -73,7 +73,7 @@ internal sealed record WorkObservation(string Commit, string Tree, WorkLayer Sta
     {
         if (width is not (40 or 64)) throw new InvalidDataException();
         var entries = new Dictionary<string, RegressionTreeEntry>(StringComparer.Ordinal);
-        var unique = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var windows = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (var field in Fields(listing))
         {
             var tab = field.IndexOf('\t');
@@ -81,9 +81,8 @@ internal sealed record WorkObservation(string Commit, string Tree, WorkLayer Sta
                 mode is not ("100644" or "100755") || id.Length != width || !id.All(char.IsAsciiHexDigitLower) ||
                 id.All(c => c == '0')) throw new InvalidDataException();
             var path = field[(tab + 1)..];
-            WorkFileLookup.Validate(path);
-            if (!unique.Add(path)) throw new InvalidDataException();
-            entries.Add(path, new(mode, id));
+            RegressionTree.RegisterPath(path, windows);
+            if (!entries.TryAdd(path, new(mode, id))) throw new InvalidDataException();
         }
         return entries;
     }
