@@ -447,6 +447,14 @@ internal static class RegressionCatalog
         Add("runner.process/resume/unmarked", "core", () => RegressionProcessSuite.ContinueIndependentAsync("unmarked"));
         Add("runner.process/resume/two-blockers", "core", () => RegressionProcessSuite.ContinueIndependentAsync("two-blockers"));
         Add("runner.process/resume/last-blocker", "core", () => RegressionProcessSuite.ContinueIndependentAsync("last-blocker"));
+        Add("runner.process/fixture/readers", "core", RegressionProcessSuite.FixtureReadersAsync);
+        Add("runner.process/fixture/graph", "core", RegressionProcessSuite.FixtureGraphAsync);
+        Add("runner.process/fixture/proof", "core", RegressionProcessSuite.FixtureProofAsync);
+        Add("runner.process/fixture/tone", "core", () => RegressionProcessSuite.FixtureBatchAsync("tone"));
+        Add("runner.process/fixture/vbr", "core", () => RegressionProcessSuite.FixtureBatchAsync("vbr"));
+        Add("runner.process/fixture/missing", "core", () => RegressionProcessSuite.FixtureBatchAsync("missing"));
+        Add("runner.process/fixture/standalone", "core", () => RegressionProcessSuite.FixtureBatchAsync("standalone"));
+        Add("runner.process/fixture/unrelated", "core", () => RegressionProcessSuite.FixtureBatchAsync("unrelated"));
         Add("runner.process/run-all", "core", RegressionProcessSuite.RunAsync);
         Add("runner.ci/verification", "core", RegressionCiSuite.RunAsync);
         Add("runner.ci/infrastructure", "core", RegressionCiInfrastructureSuite.RunAsync);
