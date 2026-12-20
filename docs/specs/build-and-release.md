@@ -107,6 +107,16 @@ The export verifies the checkout, HEAD, tree, pinned SDK and the Release assembl
 
 The printed SHA-256 identifies a private `.scratch/input-evidence/bindings/<digest>.json` file. Transfer its exact bytes from each trusted build. A digest detects changes to those bytes. It does not prove the build was clean or authenticate the author. A DLL built from edited sources at the same commit can carry the same revision. Always rebuild in a fresh checkout. If the older source lacks this command, mark that endpoint unsupported without invoking an unknown option or substituting another revision's runner.
 
+### Registration methods and matrix parameters
+
+The `registered-readers-v2` export adds a `MethodBindings` table to the same runner evidence. Join each `Entries` row to the case by ID. Look up the `Entry` token in this table's `Methods` to see the actual delegate entry point. A null entry means that a single method in the runner module could not be established. Many IDs can share a wrapper. Method tokens and module IDs are local to the exported DLL. Do not compare token values across builds.
+
+For source locations the exporter checks the runner module identity, the adjacent portable PDB's CodeView identity and the SHA-256 of a tracked source document. The physical bytes must also match the commit blob, either directly or after converting CRLF to LF. The blob ID and physical digest remain separate. `Source.Points` are visible sequence points for that method. Hidden points, multiple documents, unmatched sources and unavailable symbols do not produce inferred spans. A wrapper's source does not establish which code its delegate invokes. This step does not expand async state machines, resolve product methods or use absolute paths from debug records as input file locations.
+
+The popup geometry factory supplies the initial locale, theme and DPI through the same typed registration used for execution. `Matrix.Body` identifies the scenario method. Each ordered step describes one width within that case. Its optional `Check` identifies the conditional full-width assertion. A null check says nothing about other assertions during that step. No fixture, diagnostic delegate, proof directory or arbitrary captured fields are exported. These entries describe possible calls. A failure earlier in a scenario can still prevent the assertion from running.
+
+Inspect `Bindings.MethodStatus` and `MethodCoverage` separately from reader changes. A v1 export retains its original registrations and reads, with methods marked `not-recorded`. The comparison does not expand or shrink the formal selection.
+
 ### Comparing recorded bindings
 
 Copy each trusted export into the inspecting runner checkout's `.scratch/input-evidence/bindings` directory, keeping the SHA-256 file name and bytes. Use the same endpoint order as the commit arguments. Supply `unsupported` when the reviewed version lacks the export command, or `-` when the evidence was not collected.
