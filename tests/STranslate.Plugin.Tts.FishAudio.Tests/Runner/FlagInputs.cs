@@ -22,6 +22,14 @@ internal static class FlagInputs
         return readers.ToArray();
     }
 
+    internal static IEnumerable<ReaderBinding> Declarations()
+    {
+        foreach (var path in Outputs)
+        foreach (var reader in CurrentReaders.Value)
+            if (reader.Read == EmbeddedRead || path == Cover && reader.Read == DiskRead)
+                yield return new("path", path, reader.Read, reader.CaseId);
+    }
+
     internal static FlagGeneration? Generator(RegressionTreeChange change) =>
         change.Path == Script && DifferentFile(change) ? new("regeneration-unverified", [.. Outputs]) : null;
 

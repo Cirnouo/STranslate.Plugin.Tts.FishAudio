@@ -12,6 +12,16 @@ internal static class RegressionInputObservation
     private const string RemovedState = "repository.architecture/api-key-validation-state-was-removed";
     private const string Product = "STranslate.Plugin.Tts.FishAudio/";
 
+    // These predicates represent open sets of future paths. Version their
+    // subjects when changing the membership or content checks below.
+    private static readonly ReaderBinding Paths = new("rule", "managed-membership-v1", "git-path", Entrypoints);
+    private static readonly ReaderBinding Text = new("rule", "managed-text-v1", "file-content", Entrypoints);
+    private static readonly ReaderBinding Sources = new("rule", "storage-sources-v1", "recursive-source-read", Storage);
+    private static readonly ReaderBinding Settings = new("path", Product + "Settings.cs", "must-be-absent", Storage);
+    private static readonly ReaderBinding State = new("path", Product + "ApiKeyValidationState.cs", "must-be-absent", RemovedState);
+
+    internal static IEnumerable<ReaderBinding> Declarations() => [Paths, Text, Sources, Settings, State];
+
     internal static IEnumerable<RegressionInputReader> Readers(RegressionTreeChange change, bool embeddingChanged = false)
     {
         var path = change.Path;
@@ -24,18 +34,18 @@ internal static class RegressionInputObservation
         var extension = Path.GetExtension(path).ToLowerInvariant();
         if (!path.StartsWith("docs/evidences/", StringComparison.Ordinal))
         {
-            if (membership) yield return new(Entrypoints, "git-path");
-            if (bytes && ReadsEntrypointText(path, extension)) yield return new(Entrypoints, "file-content");
+            if (membership) yield return Paths.Reader;
+            if (bytes && ReadsEntrypointText(path, extension)) yield return Text.Reader;
         }
 
         foreach (var reader in FlagInputs.Readers(change, embeddingChanged)) yield return reader;
         if (!path.StartsWith(Product, StringComparison.OrdinalIgnoreCase)) yield break;
         if (bytes && extension == ".cs" && Path.GetFileName(path) != "SettingsStore.cs")
-            yield return new(Storage, "recursive-source-read");
-        if (membership && path.Equals(Product + "Settings.cs", StringComparison.OrdinalIgnoreCase))
-            yield return new(Storage, "must-be-absent");
-        if (membership && path.Equals(Product + "ApiKeyValidationState.cs", StringComparison.OrdinalIgnoreCase))
-            yield return new(RemovedState, "must-be-absent");
+            yield return Sources.Reader;
+        if (membership && path.Equals(Settings.Subject, StringComparison.OrdinalIgnoreCase))
+            yield return Settings.Reader;
+        if (membership && path.Equals(State.Subject, StringComparison.OrdinalIgnoreCase))
+            yield return State.Reader;
     }
 
     private static bool ReadsEntrypointText(string path, string extension) =>
