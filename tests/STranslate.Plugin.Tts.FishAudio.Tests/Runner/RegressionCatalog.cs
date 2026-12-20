@@ -381,6 +381,9 @@ internal static class RegressionCatalog
         AddSync("runner.contracts/input-readers", "core", RegressionInputSuite.Readers);
         AddSync("runner.contracts/input-endpoints", "core", RegressionInputSuite.EndpointEvidence);
         Add("runner.contracts/input-replay", "core", RegressionInputSuite.CommittedObservationAsync);
+        AddSync("runner.contracts/project-identity", "core", RegressionProjectSuite.Identity);
+        AddSync("runner.contracts/project-roles", "core", RegressionProjectSuite.Roles);
+        AddSync("runner.contracts/project-evidence", "core", RegressionProjectSuite.InvalidEvidence);
         AddSync("runner.contracts/language-impact", "core", LanguageImpactSuite.Verify);
         AddSync("runner.contracts/manifest-impact", "core", ManifestImpactSuite.Verify);
         AddSync("runner.contracts/document-impact", "core", DocumentImpactSuite.Verify);
