@@ -110,6 +110,22 @@ The runner streams working files twice to check stability. It records relative p
 
 Replay with the same runner verifies HEAD and all three fingerprints. A successful match reports `current`. A mismatch reports `stale`, lists `ChangedLayers` and preserves the original replay arguments. Changes observed during capture report `unstable`. Unavailable evidence, including a conflicted or hidden index entry, intent to add, a link or an ambiguous name, reports `unresolved`. The unresolved result names the failed stage without printing Git diagnostics or file data. These failure states exit with code 1. The two reads cannot provide an atomic filesystem snapshot. This optional inspection does not alter test selection or produce push receipts.
 
+### Inspecting ignored files on request
+
+Run this separate command at the root of the checkout that contains the built Release runner. Supply one literal repository-relative file or directory using forward slashes. An ignored file can still be a build input. For instance, a file under `Languages` may be copied to the output even if Git ignores its extension.
+
+```powershell
+$runner = 'tests/STranslate.Plugin.Tts.FishAudio.Tests/bin/Release/net10.0-windows/STranslate.Plugin.Tts.FishAudio.Tests.dll'
+$sample = mise exec -- dotnet $runner --inspect-inputs --ignored $relativePath | ConvertFrom-Json
+if ($LASTEXITCODE -ne 0) { throw $sample.Status }
+$replay = @($sample.Replay)
+mise exec -- dotnet $runner @replay
+```
+
+Choose a narrow scope you are willing to inspect. A directory includes descendants. The runner checks names and directory metadata, asks Git for ignored untracked members and hashes only the matching ordinary files. Keep the JSON private. It records the requested scope, relative names and fingerprints. The output excludes bodies, tracked files and non-ignored files. Paths outside the chosen scope remain unchecked. An empty list describes only the requested scope. No project evaluation runs.
+
+Replay binds the original file or directory kind, HEAD, membership and raw bytes. A file replaced by a directory expires the replay before the runner inspects any descendants. An unsafe path, link, nested checkout or inaccessible file leaves the result unresolved. Use a local Windows checkout with ordinary paths and an unredirected Git index. Whole-repository requests and wildcard patterns are rejected. This command does not change default inspection, test selection, packaging or push requirements.
+
 ### Runner selection and recovery
 
 Use `--list --explain` on the direct runner to inspect the plan without executing a case. For example, from the repository root after setup, run the following command.
