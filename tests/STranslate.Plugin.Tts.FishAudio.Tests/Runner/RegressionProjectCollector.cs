@@ -52,29 +52,8 @@ internal static class RegressionProjectCollector
         if (!manifest.Matches(tree, sdk)) throw new InvalidDataException();
         var payload = JsonSerializer.SerializeToUtf8Bytes(manifest);
         ProjectInputManifest.Decode(payload);
-        var digest = ProjectInputManifest.Digest(payload);
         var location = new RepositoryLayout(RegressionSource.FindSourceRoot() ?? throw new InvalidDataException());
-        Directory.CreateDirectory(location.OwnedPath(".scratch/input-evidence"));
-        var file = location.OwnedPath($".scratch/input-evidence/{digest}.json");
-        if (!File.Exists(file))
-        {
-            var temporary = location.OwnedPath($".scratch/input-evidence/{Guid.NewGuid():N}.tmp");
-            var owned = false;
-            try
-            {
-                await using (var writer = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-                {
-                    owned = true;
-                    await writer.WriteAsync(payload, limit.Token);
-                }
-                File.Move(temporary, file);
-            }
-            catch
-            {
-                try { if (owned) File.Delete(temporary); } catch { }
-                throw;
-            }
-        }
+        var digest = await InputEvidenceStore.PublishAsync(location, ".scratch/input-evidence", payload, limit.Token);
         if (ProjectInputEvidence.Load(location, digest, tree).Manifest is null) throw new InvalidDataException();
         await output.WriteLineAsync(digest);
         return 0;
