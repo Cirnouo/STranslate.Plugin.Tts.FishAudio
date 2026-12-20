@@ -81,7 +81,7 @@ internal sealed class RegressionReport
                 item.Outcome is not ("passed" or "failed" or "timed-out" or "not-run" or "running")) ||
             report.Cases.Select(item => item.Id).Distinct(StringComparer.Ordinal).Count() != report.Cases.Count)
             throw new RegressionSelectionException("invalid-report");
-        if (report.Cases.Any(item => item.BlockedBy is not null)) ValidateBlocks(report);
+        if (report.Cases.Any(item => item.BlockedBy is not null || item.InputBlock is not null)) ValidateBlocks(report);
         return report;
     }
 
@@ -90,11 +90,14 @@ internal sealed class RegressionReport
         var prior = new Dictionary<string, RegressionCaseResult>(StringComparer.Ordinal);
         foreach (var row in report.Cases)
         {
+            if (row.InputBlock is { } input && (report.Complete || row.Outcome != "not-run" ||
+                row.ChildRequestId is not null || row.BlockedBy is not null || !input.Valid))
+                throw new RegressionSelectionException("invalid-report");
             if (row.BlockedBy is { } ids && (report.Complete || row.Outcome != "not-run" || ids.Length == 0 ||
                 ids.Distinct(StringComparer.Ordinal).Count() != ids.Length ||
                 ids.Any(id => string.IsNullOrEmpty(id) || !prior.TryGetValue(id, out var before) ||
                     before.Partition != row.Partition || (before.Outcome is not ("failed" or "timed-out") &&
-                        before.BlockedBy is null))))
+                        before.BlockedBy is null && before.InputBlock is null))))
                 throw new RegressionSelectionException("invalid-report");
             prior.Add(row.Id, row);
         }
@@ -260,6 +263,7 @@ internal sealed class RegressionCaseResult
     public string? InfrastructureCode { get; set; }
     public string? ChildRequestId { get; set; }
     public string[]? BlockedBy { get; set; }
+    public RegressionFixtureBlock? InputBlock { get; set; }
     public int? ChildExitCode { get; set; }
     public string? ChildInfrastructureExceptionType { get; set; }
     public string? SecondaryExceptionType { get; set; }

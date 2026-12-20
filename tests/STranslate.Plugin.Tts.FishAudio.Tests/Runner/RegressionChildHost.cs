@@ -24,6 +24,7 @@ internal static class RegressionChildHost
             registry.Where(item => request.CaseIds.Contains(item.Id, StringComparer.Ordinal)).ToArray();
         if (request.LegacyArguments is null && request.Probe is null &&
             (!selected.Select(item => item.Id).SequenceEqual(request.CaseIds, StringComparer.Ordinal) || selected.Any(item => item.Partition != request.Partition))) return 2;
+        RegressionFixtureBatch.Bind(selected, request.Fixtures);
         return await RunCasesAsync(request, physicalProtocolOutput, async index =>
         {
             if (request.Probe is not null) await RunProbeAsync(request, args[1]);

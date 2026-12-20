@@ -15,6 +15,7 @@ internal sealed class RegressionChildRequest
     public RegressionCiIdentity? Ci { get; set; }
     [JsonRequired] public string ManifestPath { get; set; } = "";
     public Guid? ExpectedModule { get; set; }
+    public RegressionFixtureProof[]? Fixtures { get; set; }
     public string[]? LegacyArguments { get; set; }
     // Only fixed offline subprocess probes are admitted, never arbitrary code/arguments.
     public string? Probe { get; set; }
@@ -142,7 +143,8 @@ internal static class RegressionProcessProtocol
                 (item.Outcome is "failed" or "timed-out") != !string.IsNullOrWhiteSpace(item.ExceptionType) ||
                 (item.ExceptionType is not null && (item.ExceptionType.Length > 256 || !item.ExceptionType.All(character => char.IsAsciiLetterOrDigit(character) || character is '.' or '_' or '+' or '`'))) ||
                 (item.FailureStage is not null && item.FailureStage is not ("case" or "action-guard")) ||
-                item.BlockedBy is not null || item.SecondaryExceptionType is not null || item.SecondaryFailureStage is not null) ||
+                item.InputBlock is not null || item.BlockedBy is not null ||
+                item.SecondaryExceptionType is not null || item.SecondaryFailureStage is not null) ||
             manifest.Complete != (manifest.Final && manifest.Cases.All(item => item.Outcome == "passed")) ||
             (manifest.Final && manifest.Cases.Any(item => item.Outcome == "running")))
             throw new InvalidDataException("invalid-child-manifest");

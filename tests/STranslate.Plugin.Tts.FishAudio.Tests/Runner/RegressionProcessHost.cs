@@ -43,11 +43,15 @@ internal sealed class RegressionProcessHost : IDisposable
         foreach (var partition in RegressionProcessProtocol.Partitions)
         {
             var original = selected.Where(item => item.Partition == partition).ToArray();
-            var cases = original;
+            using var fixtures = new RegressionFixtureBatch();
+            var cases = fixtures.Prepare(original, report,
+                input => input.Open(RegressionSource.FindSourceRoot(), AppContext.BaseDirectory));
+            if (cases.Length != original.Length) report.Write(reportPath);
             var continuing = false;
             while (cases.Length > 0)
             {
                 var request = CreateRequest(report, partition, cases.Select(item => item.Id).ToArray(), reportPath);
+                request.Fixtures = fixtures.Proofs(cases);
                 if (continuing) request.ExpectedModule = typeof(RegressionChildHost).Module.ModuleVersionId;
                 var boundary = await ExecutePartitionAsync(request, report, reportPath);
                 if ((boundary is null && !continuing) || report.ProjectionExceptionType is not null) break;
@@ -99,7 +103,8 @@ internal sealed class RegressionProcessHost : IDisposable
             var eligible = suffix.Contains(item.Id);
             if (!eligible && row.BlockedBy is null) continue;
             var blockers = item.Requires.Where(id =>
-                rows[id].Outcome is "failed" or "timed-out" || rows[id].BlockedBy is not null).ToArray();
+                rows[id].Outcome is "failed" or "timed-out" || rows[id].InputBlock is not null ||
+                rows[id].BlockedBy is not null).ToArray();
             if (blockers.Length != 0) row.BlockedBy = blockers;
             else if (eligible) pending.Add(item);
         }
