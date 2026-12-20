@@ -22,11 +22,14 @@ internal sealed class RegressionProcessHost : IDisposable
     private readonly Func<ProcessStartInfo, IRegressionChildProcess> _start;
     private readonly RegressionProcessProfile _profile;
     private readonly ProgressReporter? _progress;
+    private readonly Func<Task<RegressionSourceIdentity>> _recapture;
 
-    internal RegressionProcessHost(Func<ProcessStartInfo, IRegressionChildProcess>? start = null, RegressionProcessProfile? profile = null, TextWriter? progressOutput = null)
+    internal RegressionProcessHost(Func<ProcessStartInfo, IRegressionChildProcess>? start = null, RegressionProcessProfile? profile = null,
+        TextWriter? progressOutput = null, Func<Task<RegressionSourceIdentity>>? recapture = null)
     {
         _start = start ?? (info => new SystemChildProcess(info));
         _profile = profile ?? RegressionProcessProfile.Default;
+        _recapture = recapture ?? RecaptureAsync;
         _progress = progressOutput is null ? null : new ProgressReporter(progressOutput);
         if (_profile.Warning <= TimeSpan.Zero || _profile.Hard <= _profile.Warning || _profile.Startup <= TimeSpan.Zero ||
             _profile.Diagnostics <= TimeSpan.Zero || _profile.Diagnostics > TimeSpan.FromSeconds(10))
@@ -40,10 +43,54 @@ internal sealed class RegressionProcessHost : IDisposable
         foreach (var partition in RegressionProcessProtocol.Partitions)
         {
             var cases = selected.Where(item => item.Partition == partition).ToArray();
-            if (cases.Length == 0) continue;
-            var request = CreateRequest(report, partition, cases.Select(item => item.Id).ToArray(), reportPath);
-            await ExecutePartitionAsync(request, report, reportPath);
+            var continuing = false;
+            while (cases.Length > 0)
+            {
+                var request = CreateRequest(report, partition, cases.Select(item => item.Id).ToArray(), reportPath);
+                if (continuing) request.ExpectedModule = typeof(RegressionChildHost).Module.ModuleVersionId;
+                var boundary = await ExecutePartitionAsync(request, report, reportPath);
+                if (boundary is null || report.ProjectionExceptionType is not null) break;
+                cases = Remaining(request, cases, report, boundary);
+                report.Write(reportPath);
+                if (cases.Length == 0 || report.ProjectionExceptionType is not null ||
+                    !RegressionProcessProtocol.SameSource(await _recapture(), report.Source)) break;
+                continuing = true;
+            }
         }
+    }
+
+    private static async Task<RegressionSourceIdentity> RecaptureAsync()
+    {
+        var source = await RegressionSource.CaptureAsync();
+        source.RecordDirtyScope(RegressionCatalog.Create());
+        return source.Identity;
+    }
+
+    // A verified failure ends this child. Its untouched suffix is in topological
+    // order, so one forward pass propagates hard blocks without dropping After.
+    private static RegressionCase[] Remaining(RegressionChildRequest request, RegressionCase[] cases,
+        RegressionReport report, RegressionAssertionBoundary boundary)
+    {
+        if (boundary.RunId != report.RunId || boundary.RequestId != request.RequestId ||
+            boundary.Partition != request.Partition || boundary.ConfirmedCount < 1 ||
+            boundary.ConfirmedCount >= cases.Length || cases[boundary.ConfirmedCount - 1].Id != boundary.FailedId)
+            throw new InvalidDataException("invalid-assertion-boundary");
+
+        var rows = report.Cases.ToDictionary(item => item.Id, StringComparer.Ordinal);
+        var pending = new List<RegressionCase>();
+        foreach (var item in cases.Skip(boundary.ConfirmedCount))
+        {
+            var row = rows[item.Id];
+            if (row.Outcome != "not-run" || row.ChildRequestId != request.RequestId || row.BlockedBy is not null)
+                throw new InvalidDataException("invalid-assertion-suffix");
+            // The graph guarantees each prerequisite is earlier in this partition.
+            // A still-pending prerequisite runs before its consumer in the next child.
+            var blockers = item.Requires.Where(id =>
+                rows[id].Outcome is "failed" or "timed-out" || rows[id].BlockedBy is not null).ToArray();
+            if (blockers.Length == 0) pending.Add(item);
+            else row.BlockedBy = blockers;
+        }
+        return pending.ToArray();
     }
 
     internal static async Task<int?> TryRunLegacyAsync(string[] args, RegressionProcessHost? host = null)
