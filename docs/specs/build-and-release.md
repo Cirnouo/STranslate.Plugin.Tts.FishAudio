@@ -107,6 +107,19 @@ The export verifies the checkout, HEAD, tree, pinned SDK and the Release assembl
 
 The printed SHA-256 identifies a private `.scratch/input-evidence/bindings/<digest>.json` file. Transfer its exact bytes from each trusted build. A digest detects changes to those bytes. It does not prove the build was clean or authenticate the author. A DLL built from edited sources at the same commit can carry the same revision. Always rebuild in a fresh checkout. If the older source lacks this command, mark that endpoint unsupported without invoking an unknown option or substituting another revision's runner.
 
+### Comparing recorded bindings
+
+Copy each trusted export into the inspecting runner checkout's `.scratch/input-evidence/bindings` directory, keeping the SHA-256 file name and bytes. Use the same endpoint order as the commit arguments. Supply `unsupported` when the reviewed version lacks the export command, or `-` when the evidence was not collected.
+
+```powershell
+mise exec -- dotnet $runner --inspect-inputs $baseline $target --bindings $oldBindings $newBindings
+mise exec -- dotnet $runner --inspect-inputs $baseline $target $previous --projects $oldProject $newProject - --bindings $oldBindings $newBindings unsupported
+```
+
+The optional `--projects` section precedes `--bindings`. Each section needs one entry per endpoint. The inspector reads the named files and committed SDK pins. It never starts an endpoint runner or evaluates a project. Check each side's `Bindings.Status` before interpreting `BindingChanges`. Without two recorded manifests, that comparison is unresolved and its lists are null. The other comparison and project evidence remain independent.
+
+A valid comparison reports added and removed cases, changes to partitions and dependencies, and the relative order of common IDs. `AddedReads` and `RemovedReads` compare the declared path or rule, read type and case ID even if the file bytes are unchanged. Ordinary `Changes[].Readers` continue to describe the running catalog. Declarations do not prove actual execution, complete reader coverage or permission to skip tests.
+
 ### Flag generation and direct readers
 
 Committed and worktree comparisons distinguish the development generator from its outputs. A change to `tools/generate-language-flags.cjs` reports `Generation.PotentialOutputs` and `regeneration-unverified`. The inspector never runs `tools:flags`, reads external SVGs or assumes that regeneration occurred. A change to the script alone does not add readers of the three assets. A path addition or removal can still affect repository enumeration.
