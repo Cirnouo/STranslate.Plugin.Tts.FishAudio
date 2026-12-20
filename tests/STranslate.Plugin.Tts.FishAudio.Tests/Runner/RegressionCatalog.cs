@@ -392,6 +392,10 @@ internal static class RegressionCatalog
         Add("runner.contracts/work-bytes", "core", WorkObservationSuite.BytesAsync);
         Add("runner.contracts/work-layers", "core", WorkObservationSuite.LayersAsync);
         Add("runner.contracts/work-replay", "core", WorkObservationSuite.ReplayAsync);
+        AddSync("runner.contracts/ignored-names", "core", IgnoredObservationSuite.Names);
+        Add("runner.contracts/ignored-scope", "core", IgnoredObservationSuite.ScopeAsync);
+        Add("runner.contracts/ignored-file", "core", IgnoredObservationSuite.FileAsync);
+        AddSync("runner.contracts/ignored-nested", "core", IgnoredObservationSuite.Nested);
         AddSync("runner.contracts/language-impact", "core", LanguageImpactSuite.Verify);
         AddSync("runner.contracts/manifest-impact", "core", ManifestImpactSuite.Verify);
         AddSync("runner.contracts/document-impact", "core", DocumentImpactSuite.Verify);
