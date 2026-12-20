@@ -27,7 +27,7 @@ internal sealed record RegressionPush(string Head, string Tree, string Baseline,
         if (!File.Exists(RegressionReport.GenerationPath(Report, run.RunId, run.Generation)))
             throw new RegressionSelectionException("push-generation-missing");
         var latest = RegressionReport.Read(Report);
-        if (latest.RunId != run.RunId || latest.Generation != run.Generation || !latest.Complete ||
+        if (latest.SmokeIds is not null || latest.RunId != run.RunId || latest.Generation != run.Generation || !latest.Complete ||
             latest.FinishedUtc is null || latest.Source.Commit != Head || latest.Source.Tree != Tree ||
             !RegressionSource.HasConsistentCleanIdentity(latest.Source) || latest.Configuration != "Release" ||
             !latest.Cases.Select(c => (c.Id, c.Partition)).SequenceEqual(selected.Select(c => (c.Id, c.Partition))) ||

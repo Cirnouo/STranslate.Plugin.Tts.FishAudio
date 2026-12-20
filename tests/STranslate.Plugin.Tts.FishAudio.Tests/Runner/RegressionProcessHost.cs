@@ -43,9 +43,13 @@ internal sealed class RegressionProcessHost : IDisposable
     {
         if (selected.Any(item => !RegressionProcessProtocol.Partitions.Contains(item.Partition, StringComparer.Ordinal)))
             throw new RegressionSelectionException("unsupported-process-partition");
+        if (report.SmokeIds is { } ids && (report.Ci is not null ||
+            !ids.SequenceEqual(selected.Where(item => item.Smoke).Select(item => item.Id), StringComparer.Ordinal)))
+            throw new RegressionSelectionException("invalid-smoke-selection");
         foreach (var partition in RegressionProcessProtocol.Partitions)
         {
-            var original = selected.Where(item => item.Partition == partition).ToArray();
+            var prioritize = report.SmokeIds is { Length: > 0 } && partition == "core";
+            var original = RegressionSchedule.Order(selected.Where(item => item.Partition == partition).ToArray(), prioritize);
             using var fixtures = new RegressionFixtureBatch();
             var cases = fixtures.Prepare(original, report, _openFixture);
             var filtered = cases.Length != original.Length;
@@ -55,6 +59,7 @@ internal sealed class RegressionProcessHost : IDisposable
             {
                 var request = CreateRequest(report, partition, cases.Select(item => item.Id).ToArray(), reportPath);
                 request.Fixtures = fixtures.Proofs(cases);
+                if (prioritize) request.SmokeFirst = true;
                 if (continuing) request.ExpectedModule = typeof(RegressionChildHost).Module.ModuleVersionId;
                 var boundary = await ExecutePartitionAsync(request, report, reportPath);
                 if ((boundary is null && !continuing && !filtered) || report.ProjectionExceptionType is not null) break;

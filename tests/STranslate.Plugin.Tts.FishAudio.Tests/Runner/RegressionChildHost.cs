@@ -22,8 +22,9 @@ internal static class RegressionChildHost
         }
         var selected = request.LegacyArguments is not null || request.Probe is not null ? Array.Empty<RegressionCase>() :
             registry.Where(item => request.CaseIds.Contains(item.Id, StringComparer.Ordinal)).ToArray();
+        selected = RegressionSchedule.Order(selected, request.SmokeFirst == true);
         if (request.LegacyArguments is null && request.Probe is null &&
-            (!selected.Select(item => item.Id).SequenceEqual(request.CaseIds, StringComparer.Ordinal) || selected.Any(item => item.Partition != request.Partition))) return 2;
+            !RegressionSchedule.Matches(request, selected)) return 2;
         RegressionFixtureBatch.Bind(selected, request.Fixtures);
         return await RunCasesAsync(request, physicalProtocolOutput, async index =>
         {

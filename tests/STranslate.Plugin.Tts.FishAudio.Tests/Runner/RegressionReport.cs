@@ -24,6 +24,7 @@ internal sealed class RegressionReport
     public string Runtime { get; set; } = Environment.Version.ToString();
     public RegressionCiIdentity? Ci { get; set; }
     public string[] Invocation { get; set; } = [];
+    public string[]? SmokeIds { get; set; }
     public string? PreviousRunId { get; set; }
     public bool SourceChangedSincePreviousRun { get; set; }
     public bool BuildChangedSincePreviousRun { get; set; }
@@ -201,7 +202,7 @@ internal sealed class RegressionReport
     internal static string Identity(RegressionReport report) => JsonSerializer.Serialize(new
     {
         report.SchemaVersion, report.RunId, report.StartedUtc, report.Source, report.DirtyDocumentEdits, report.Configuration, report.Sdk, report.Runtime, report.Ci,
-        report.Invocation, report.PreviousRunId, report.SourceChangedSincePreviousRun, report.BuildChangedSincePreviousRun,
+        report.Invocation, report.SmokeIds, report.PreviousRunId, report.SourceChangedSincePreviousRun, report.BuildChangedSincePreviousRun,
         report.ConservativeAffectedFallback, report.SelectionReasons, report.RecommendedGroups,
         Cases = report.Cases.Select(item => new { item.Id, item.Partition }).ToArray()
     }, JsonOptions);

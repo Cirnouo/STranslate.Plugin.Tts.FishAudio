@@ -12,7 +12,11 @@ internal static class RegressionCatalog
         Add("streaming.entry/cancellation-probe-observes-synchronous-retirement", "core", () => StreamingEntrySuite.CancellationProbeObservesSynchronousRetirementAsync());
         Add("streaming.entry/cancellation-probe-retains-only-active-observation", "core", () => StreamingEntrySuite.CancellationProbeRetainsOnlyActiveObservationAsync());
         Add("streaming.entry/transport-failures-do-not-expose-credentials", "core", () => StreamingEntrySuite.TransportFailuresDoNotExposeCredentialsAsync());
-        AddSync("settings.streaming/missing-configuration-loads-pcm", "core", () => StreamingSettingsSuite.MissingConfigurationLoadsPcm());
+        cases.Add(new RegressionCase("settings.streaming/missing-configuration-loads-pcm", "core", () =>
+        {
+            StreamingSettingsSuite.MissingConfigurationLoadsPcm();
+            return Task.CompletedTask;
+        }) { Smoke = true });
         AddSync("settings.streaming/legacy-formats-migrate-and-current-defaults-use-pcm", "core", () => StreamingSettingsSuite.LegacyFormatsMigrateAndCurrentDefaultsUsePcm());
         AddSync("settings.streaming/future-and-duplicate-schemas-remain-read-only", "core", () => StreamingSettingsSuite.FutureAndDuplicateSchemasRemainReadOnly());
         AddSync("settings.streaming/invalid-streaming-field-types-default-independently", "core", () => StreamingSettingsSuite.InvalidStreamingFieldTypesDefaultIndependently());
