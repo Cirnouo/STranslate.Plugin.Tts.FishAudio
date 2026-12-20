@@ -22,6 +22,7 @@ internal sealed class RegressionTree
     internal string Commit { get; }
     internal string Tree { get; }
     internal int Count => entries.Count;
+    internal bool ContainsFile(string path) => entries.TryGetValue(path, out var entry) && entry.Kind == "file";
 
     private RegressionTree(string commit, string tree) => (Commit, Tree) = (commit, tree);
 
