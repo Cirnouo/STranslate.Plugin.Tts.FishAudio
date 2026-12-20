@@ -7,6 +7,8 @@ try
         return RunnerContractSuite.RunGitFixture();
     if (RegressionChildHost.IsChildInvocation(args))
         return await RegressionChildHost.RunAsync(args, physicalProtocolOutput);
+    if (args is ["--collect-project-inputs", var commit])
+        return await RegressionProjectCollector.RunAsync(commit, physicalProtocolOutput);
     if (args is ["--inspect-inputs", ..])
         return await RegressionInputObservation.RunAsync(args, RegressionSource.FindSourceRoot(),
             RegressionCatalog.Create(), physicalProtocolOutput);
