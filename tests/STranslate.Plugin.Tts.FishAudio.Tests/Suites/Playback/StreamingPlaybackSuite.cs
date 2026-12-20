@@ -25,10 +25,12 @@ internal static class StreamingPlaybackSuite
         Add("startup-failures-never-notify", StartupFailuresNeverNotifyAsync);
         Add("stalled-real-data-and-idle-input", DetectsStalledRealDataWithoutTimingOutIdleInputAsync);
         AddSync("waveout-position-wrap-and-unexpected-stops", WaveOutTracks32BitPositionWrapAndUnexpectedStops);
-        AddSync("mp3-split-frames-and-vbr-metadata", Mp3DecodesSplitFramesAndVbrMetadataIncrementally);
-        AddSync("mp3-truncated-final-frame", Mp3RejectsTruncatedFinalFrame);
+        AddFixture("mp3-split-frames-and-vbr-metadata", PlaybackFixture.Variable,
+            data => { Mp3DecodesSplitFramesAndVbrMetadataIncrementally(data); return Task.CompletedTask; });
+        AddFixture("mp3-truncated-final-frame", PlaybackFixture.Tone,
+            data => { Mp3RejectsTruncatedFinalFrame(data); return Task.CompletedTask; });
         AddSync("mp3-oversized-id3-metadata", Mp3RejectsOversizedId3Metadata);
-        Add("mp3-frame-backpressure", StopsDecodingLargeMp3EventAtPcmBackpressureAsync);
+        AddFixture("mp3-frame-backpressure", PlaybackFixture.Tone, StopsDecodingLargeMp3EventAtPcmBackpressureAsync);
         Add("uncooperative-input-interruption", CancellationInterruptsUncooperativeInputAsync);
         AddSync("pcm-ring-cap-and-wraparound", PcmRingCapsFiveSecondsAndTracksWraparound);
         Add("cancellation-during-play-never-notifies", CancellationDuringPlayNeverPublishesStartedAsync);
@@ -39,6 +41,8 @@ internal static class StreamingPlaybackSuite
         Add("cancellation-callback-preserves-playback-failure", CancellationCallbackCannotReplacePlaybackFailureAsync);
         return cases;
 
+        void AddFixture(string id, PlaybackFixture input, Func<byte[], Task> run) =>
+            cases.Add(("playback.streaming/" + id, new PlaybackFixtureCase(input, run).ExecuteAsync));
         void Add(string id, Func<Task> run) => cases.Add(("playback.streaming/" + id, () => RunOwnedAsync(run)));
         void AddSync(string id, Action run) => Add(id, () => { run(); return Task.CompletedTask; });
     }
@@ -235,9 +239,9 @@ internal static class StreamingPlaybackSuite
         Equal(0, calls, "Play returning after cancellation cannot publish playback started");
     }
 
-    internal static async Task StopsDecodingLargeMp3EventAtPcmBackpressureAsync()
+    internal static async Task StopsDecodingLargeMp3EventAtPcmBackpressureAsync(byte[] mp3)
     {
-        using var source = new MemoryStream(ReadAudioFixture("tone-44100-stereo.mp3"));
+        using var source = new MemoryStream(mp3);
         var frame = Mp3Frame.LoadFromStream(source) ?? throw new InvalidOperationException("Fixture has no MP3 frame.");
         var hugeEvent = Enumerable.Range(0, 500).SelectMany(_ => frame.RawData).ToArray();
         var frameDecoder = new StreamingMp3FrameDecoderDouble { FrameBytes = 4608 };
@@ -302,12 +306,11 @@ internal static class StreamingPlaybackSuite
         quiet.ThrowIfFailed();
     }
 
-    internal static void Mp3DecodesSplitFramesAndVbrMetadataIncrementally()
+    internal static void Mp3DecodesSplitFramesAndVbrMetadataIncrementally(byte[] mp3)
     {
         var frameDecoder = new StreamingMp3FrameDecoderDouble();
         var factories = 0;
         using var decoder = new IncrementalMp3Decoder(_ => { factories++; return frameDecoder; });
-        var mp3 = ReadAudioFixture("tone-vbr-44100-stereo.mp3");
         var output = new List<byte>();
         foreach (var value in mp3)
             foreach (var block in decoder.Decode(new byte[] { value })) output.AddRange(block.Bytes.ToArray());
@@ -327,9 +330,8 @@ internal static class StreamingPlaybackSuite
         batch.Complete();
     }
 
-    internal static void Mp3RejectsTruncatedFinalFrame()
+    internal static void Mp3RejectsTruncatedFinalFrame(byte[] mp3)
     {
-        var mp3 = ReadAudioFixture("tone-44100-stereo.mp3");
         using var truncated = new IncrementalMp3Decoder(_ => new StreamingMp3FrameDecoderDouble());
         foreach (var block in truncated.Decode(mp3.AsMemory(0, mp3.Length - 3))) { }
         Throws<InvalidDataException>(truncated.Complete, "Truncated final frame fails at finish");
@@ -344,8 +346,6 @@ internal static class StreamingPlaybackSuite
             foreach (var block in oversized.Decode(new byte[] { 73, 68, 51, 4, 0, 0, 127, 127, 127, 127 })) { }
         }, "Oversized ID3 metadata is rejected before allocating its declared size");
     }
-
-    private static byte[] ReadAudioFixture(string name) => File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", name));
 
     private static void Throws<T>(Action action, string reason) where T : Exception
     {
