@@ -411,6 +411,10 @@ internal static class RegressionCatalog
         AddSync("runner.contracts/method-matrix", "core", MethodBindingSuite.Matrix);
         Add("runner.contracts/method-entries", "core", MethodBindingSuite.EntryPointsAsync);
         AddSync("runner.contracts/method-schemas", "core", MethodBindingSuite.Schemas);
+        AddSync("runner.contracts/method-lines", "core", MethodInspectionSuite.Alignments);
+        AddSync("runner.contracts/method-roles", "core", MethodInspectionSuite.Roles);
+        AddSync("runner.contracts/method-points", "core", MethodInspectionSuite.Points);
+        AddSync("runner.contracts/method-text", "core", MethodInspectionSuite.Text);
         AddSync("runner.contracts/language-impact", "core", LanguageImpactSuite.Verify);
         AddSync("runner.contracts/manifest-impact", "core", ManifestImpactSuite.Verify);
         AddSync("runner.contracts/document-impact", "core", DocumentImpactSuite.Verify);
