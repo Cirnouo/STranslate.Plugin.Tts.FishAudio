@@ -57,6 +57,8 @@ internal static class RegressionChildHost
             }
             catch (Exception error)
             {
+                if (TestAssertions.IsAssertion(error))
+                    manifest.AssertionModule = typeof(RegressionChildHost).Module.ModuleVersionId;
                 result.Outcome = error is RegressionExecutionTimeoutException ? "timed-out" : "failed";
                 result.ExceptionType = error.GetType().FullName ?? error.GetType().Name;
                 result.FailureStage = error is RegressionExecutionTimeoutException ? "action-guard" : "case";

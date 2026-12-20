@@ -26,6 +26,8 @@ internal sealed class RegressionProcessWatchdog
     internal int WarningCount { get; private set; }
     internal bool Ready { get; private set; }
     internal bool Final { get; private set; }
+    private int _observed;
+    internal bool Contiguous { get; private set; } = true;
     internal int CompletedCaseCount { get; private set; }
     internal bool CaseFinishedWithIncompleteRoot { get; private set; }
     internal long? EntryElapsedMilliseconds { get; private set; }
@@ -62,6 +64,7 @@ internal sealed class RegressionProcessWatchdog
             record.Partition != _request.Partition || record.Frequency != _frequency || record.Timestamp < _lastTimestamp ||
             record.QueuedTimestamp < 0 || record.QueuedTimestamp > record.Timestamp || Final)
             throw new InvalidDataException("invalid-child-event");
+        if (record.Sequence != ++_observed) Contiguous = false;
         Tick(record.Timestamp);
         _lastTimestamp = record.Timestamp;
         // Once hard expiry is observed, later completion cannot rehabilitate it.

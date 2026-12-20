@@ -29,6 +29,8 @@ internal sealed class RegressionChildManifest
     [JsonRequired] public string Configuration { get; set; } = "";
     [JsonRequired] public string Sdk { get; set; } = "";
     public RegressionCiIdentity? Ci { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Guid? AssertionModule { get; set; }
     [JsonRequired] public bool Final { get; set; }
     [JsonRequired] public bool Complete { get; set; }
     [JsonRequired] public List<RegressionCaseResult> Cases { get; set; } = [];
@@ -53,6 +55,7 @@ internal sealed class RegressionProcessEvent
     [JsonRequired] public long Timestamp { get; set; }
     [JsonRequired] public long Frequency { get; set; } = Stopwatch.Frequency;
     [JsonRequired] public long QueuedTimestamp { get; set; }
+    public int Sequence { get; set; }
     [JsonRequired] public int Snapshot { get; set; }
 }
 
@@ -139,6 +142,11 @@ internal static class RegressionProcessProtocol
             manifest.Complete != (manifest.Final && manifest.Cases.All(item => item.Outcome == "passed")) ||
             (manifest.Final && manifest.Cases.Any(item => item.Outcome == "running")))
             throw new InvalidDataException("invalid-child-manifest");
+        if (manifest.AssertionModule is not null &&
+            (manifest.AssertionModule != typeof(RegressionChildHost).Module.ModuleVersionId ||
+             !manifest.Cases.Any(item => item.Outcome == "failed" && item.FailureStage == "case" &&
+                 item.ExceptionType == typeof(InvalidOperationException).FullName)))
+            throw new InvalidDataException("invalid-child-manifest");
         var outstanding = false;
         var failed = false;
         foreach (var item in manifest.Cases)
@@ -153,6 +161,7 @@ internal static class RegressionProcessProtocol
 internal sealed class RegressionProtocolWriter(TextWriter physicalOutput, RegressionChildRequest request)
 {
     private readonly object _gate = new();
+    private int _attempted;
 
     internal void Publish(string kind, string caseId = "", RegressionActionEvent? action = null, int snapshot = 0)
     {
@@ -165,6 +174,9 @@ internal sealed class RegressionProtocolWriter(TextWriter physicalOutput, Regres
         };
         lock (_gate)
         {
+            // Action observers can absorb a failed write. Number the attempt
+            // before writing so the next delivered event reveals such a gap.
+            record.Sequence = ++_attempted;
             physicalOutput.WriteLine(RegressionProcessProtocol.Prefix + JsonSerializer.Serialize(record, RegressionProcessProtocol.Options));
             physicalOutput.Flush();
         }
