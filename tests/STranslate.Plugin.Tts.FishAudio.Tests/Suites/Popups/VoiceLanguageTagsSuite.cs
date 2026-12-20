@@ -31,8 +31,10 @@ internal static class VoiceLanguageTagsSuite
             await testCase.Run();
     }
 
-    internal static IReadOnlyList<(string Id, Func<Task> Run)> CreateCases(string? proofDirectory = null)
+    internal static IReadOnlyList<(string Id, Func<Task> Run)> CreateCases(string? proofDirectory = null,
+        Action<RegressionInputReader>? observe = null)
     {
+        const string assertion = "popup.language-tags/labels-explicit-culture-trusted-flags";
         var cases = new List<(string Id, Func<Task> Run)>
         {
             ("popup.language-tags/compiled-selected-card", () => RunOnStaThreadAsync(() =>
@@ -44,13 +46,14 @@ internal static class VoiceLanguageTagsSuite
                 AssertEqual(1, Visuals(view).OfType<VoiceLanguageTags>().Count(),
                     "Selected compiled card must render its language metadata in the reusable control");
             }, RegressionExecution.Timeout)),
-            ("popup.language-tags/labels-explicit-culture-trusted-flags", () => RunOnStaThreadAsync(LabelsUseExplicitCultureAndTrustedFlags)),
+            (assertion, () => RunOnStaThreadAsync(LabelsUseExplicitCultureAndTrustedFlags)),
             ("popup.language-tags/partition-dictionary-replacement", () => RunOnStaThreadAsync(PartitionAndDictionaryReplacement)),
             ("popup.language-tags/overflow-keeps-language-row", () => RunOnStaThreadAsync(OverflowDoesNotRaiseLanguageRow)),
             ("popup.language-tags/responsive-prefix", () => RunOnStaThreadAsync(ResponsivePrefixFitsOneRowWithoutACap)),
             ("popup.language-tags/fit-thresholds-long-labels", () => RunOnStaThreadAsync(FitThresholdsAndLongLabels)),
             ("popup.language-tags/inherited-font-metrics", () => RunOnStaThreadAsync(InheritedFontMetricsRefreshTheSameInstance)),
         };
+        observe?.Invoke(new(assertion, FlagInputs.EmbeddedRead));
         cases.AddRange(CreateLifetimeCases());
         foreach (var dark in new[] { false, true })
         foreach (var dpi in new[] { 1d, 1.25, 1.5 })
@@ -61,6 +64,7 @@ internal static class VoiceLanguageTagsSuite
             var browse = mode switch { VoiceBrowseMode.Search => "search", VoiceBrowseMode.ById => "by-id", _ => "favorites" };
             var id = FormattableString.Invariant($"popup.language-tags/cards/{(dark ? "dark" : "light")}/dpi-{scale}/width-{width:0}/{browse}");
             cases.Add((id, () => RunOnStaThreadAsync(() => RenderCompiledCards(width, dpi, dark, mode, proofDirectory))));
+            observe?.Invoke(new(id, FlagInputs.DiskRead));
         }
         return cases;
     }
@@ -455,7 +459,7 @@ internal static class VoiceLanguageTagsSuite
     {
         var settings = new Settings { VoiceId = AppliedKey, CachedVoice = new() { Title = "Nora · Warm and Gentle Audiobook Narration Voice", Description = "Soft and clear, for audiobooks and everyday conversation.", AuthorName = "Nora Studio", Languages = Codes, SampleAudioUrl = "https://example.invalid/sample.mp3" } };
         using var vm = new SettingsViewModel(CreateContext(settings: settings), settings);
-        var localCover = FindRepoFile("STranslate.Plugin.Tts.FishAudio/Assets/Flags/language.png");
+        var localCover = FindRepoFile(FlagInputs.Cover);
         vm.CachedVoiceCoverUrl = localCover;
         var card = new VoiceSearchItem { Id = AppliedKey, Title = settings.CachedVoice.Title!, Description = settings.CachedVoice.Description!, AuthorName = "Nora Studio", Languages = Codes, CoverUrl = localCover, SampleAudioUrl = "https://example.invalid/sample.mp3" };
         vm.SearchResults = [card]; vm.ByIdResults = [card]; vm.FavoriteResults = [card]; vm.HasSearched = true;

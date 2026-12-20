@@ -28,7 +28,8 @@ internal static class VoiceCardLayoutSuite
 
     // Metadata creation never constructs a WPF fixture or starts the shared dispatcher.
     // Static contexts retain their IDs/order; each behavior owner gets an equivalent fresh fixture.
-    internal static IReadOnlyList<(string Id, Func<Task> Run)> CreateCases(string? proofDirectory = null)
+    internal static IReadOnlyList<(string Id, Func<Task> Run)> CreateCases(string? proofDirectory = null,
+        Action<RegressionInputReader>? observe = null)
     {
         var cases = new List<(string Id, Func<Task> Run)>
         {
@@ -42,6 +43,7 @@ internal static class VoiceCardLayoutSuite
         {
             var id = $"cards.layout/{ContextId(locale, dark, dpi, width, mode)}";
             cases.Add((id, () => RunOnStaThreadAsync(() => InspectCards(width, dpi, dark, locale, mode, proofDirectory))));
+            observe?.Invoke(new(id, FlagInputs.DiskRead));
         }
 
         foreach (var group in new[] { "description", "headers" })
@@ -73,6 +75,7 @@ internal static class VoiceCardLayoutSuite
         {
             var id = $"cards.layout.{group}/{ContextId("en", dark, dpi, width, mode)}";
             cases.Add((id, () => RunOnStaThreadAsync(() => WithCards(width, dpi, dark, "en", mode, inspect))));
+            observe?.Invoke(new(id, FlagInputs.DiskRead));
         }
     }
 
@@ -101,7 +104,7 @@ internal static class VoiceCardLayoutSuite
             SampleAudioUrl = "https://example.invalid/sample.mp3"
         } };
         using var vm = new SettingsViewModel(CreateContext(settings: settings), settings);
-        var cover = FindRepoFile("STranslate.Plugin.Tts.FishAudio/Assets/Flags/language.png");
+        var cover = FindRepoFile(FlagInputs.Cover);
         vm.CachedVoiceCoverUrl = cover;
         var card = new VoiceSearchItem
         {
