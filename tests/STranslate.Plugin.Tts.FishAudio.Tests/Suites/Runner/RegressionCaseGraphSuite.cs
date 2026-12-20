@@ -44,6 +44,44 @@ internal static class RegressionCaseGraphSuite
         AssertEqual(true, filtered is [{ Owner.Id: "unrelated" }], "A filtered direct case cannot leak prerequisites");
     }
 
+    internal static void Explanations()
+    {
+        RegressionCase[] registry =
+        [
+            Case("checks/setup"),
+            Case("checks/a") with { Requires = ["checks/setup"] },
+            Case("checks/b") with { After = ["checks/a"] },
+            Case("other/c")
+        ];
+        var impact = RegressionImpact.Resolve(registry,
+        [
+            new("first-reader", [], ["checks/a"]),
+            new("second-reader", ["checks/b"], ["other/c"]),
+            new("ignored-document", [], [], Exempt: true)
+        ]);
+        var pending = new RegressionReport { Cases = [new() { Id = "checks/b", Outcome = "failed" }] };
+        var options = RegressionSelection.Parse(["--list", "--explain", "--case", "checks/a", "--affected"]);
+        var plan = RegressionPlan.Create(registry, options, pending, [impact], false);
+        AssertEqual(true, options.List && options.Explain && plan.Cases.SequenceEqual(registry),
+            "Explain uses the same closed selection as execution");
+        AssertEqual("because=\trequires=\trequired-by=checks/a\tafter=", plan.Steps[0].Describe(),
+            "A prerequisite names the owner that pulled it into the plan");
+        AssertEqual("because=explicit-selection,first-reader\trequires=checks/setup\trequired-by=\tafter=",
+            plan.Steps[1].Describe(), "An exact leaf sees only its own reasons");
+        AssertEqual("because=replay-incomplete,second-reader\trequires=\trequired-by=\tafter=checks/a",
+            plan.Steps[2].Describe(), "An ordered leaf retains replay and group provenance");
+        AssertEqual(true, plan.Steps[3].Reasons.SequenceEqual(["second-reader"]),
+            "A positive exemption cannot explain a sibling case");
+        var fallback = RegressionImpact.Resolve(registry, [new("unknown-input", [], [])]);
+        var broad = RegressionPlan.Create(registry, RegressionSelection.Parse(["--affected"]), null, [fallback], false);
+        AssertEqual(true, broad.Steps.All(item => item.Reasons.SequenceEqual(["conservative-fallback", "unknown-input"])),
+            "Every expanded leaf explains the reason for full coverage");
+
+        try { RegressionSelection.Parse(["--explain", "--all"]); }
+        catch (RegressionSelectionException error) when (error.Message == "explain-without-list") { return; }
+        throw new InvalidOperationException("Explain alone could launch regressions");
+    }
+
     internal static void InvalidRelations()
     {
         var a = Case("a");

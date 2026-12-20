@@ -380,6 +380,7 @@ internal static class RegressionCatalog
         Add("runner.contracts/catalog", "core", RegressionCatalogSuite.RunAsync);
         AddSync("runner.contracts/case-relations", "core", RegressionCaseGraphSuite.Selection);
         AddSync("runner.contracts/invalid-relations", "core", RegressionCaseGraphSuite.InvalidRelations);
+        AddSync("runner.contracts/case-explanations", "core", RegressionCaseGraphSuite.Explanations);
         Add("runner.process/run-all", "core", RegressionProcessSuite.RunAsync);
         Add("runner.ci/verification", "core", RegressionCiSuite.RunAsync);
         Add("runner.ci/infrastructure", "core", RegressionCiInfrastructureSuite.RunAsync);

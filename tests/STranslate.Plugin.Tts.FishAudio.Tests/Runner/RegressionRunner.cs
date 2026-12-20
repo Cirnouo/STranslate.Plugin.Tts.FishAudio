@@ -48,7 +48,11 @@ internal static class RegressionRunner
             }
             if (options.List)
             {
-                foreach (var item in selected) SafeWriteLine($"{item.Id}\t{item.Partition}");
+                foreach (var step in plan.Steps)
+                {
+                    var details = options.Explain ? "\t" + step.Describe() : "";
+                    SafeWriteLine($"{step.Owner.Id}\t{step.Owner.Partition}{details}");
+                }
                 SafeWriteLine($"Selected {selected.Length} case(s).");
                 return 0;
             }

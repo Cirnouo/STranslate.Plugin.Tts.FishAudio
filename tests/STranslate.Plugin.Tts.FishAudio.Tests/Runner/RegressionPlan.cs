@@ -1,35 +1,41 @@
 // Selection is metadata-only. Listing and execution consume the same ordered plan.
-internal sealed record RegressionPlan(RegressionCase[] Cases, bool ConservativeFallback, string[] Reasons, string[] RecommendedGroups)
+internal sealed record RegressionPlan(RegressionPlannedCase[] Steps, bool ConservativeFallback, string[] Reasons, string[] RecommendedGroups)
 {
-    internal bool NoTestsSelected => Cases.Length == 0;
+    internal RegressionCase[] Cases { get; } = Steps.Select(step => step.Owner).ToArray();
+    internal bool NoTestsSelected => Steps.Length == 0;
 
     internal static RegressionPlan Create(IReadOnlyList<RegressionCase> registry, RegressionSelection options,
         RegressionReport? previous, IReadOnlyList<RegressionImpactSelection> impacts, bool changedBuild, bool isCi = false)
     {
-        var ids = options.ExplicitIds(registry);
+        var direct = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
+        foreach (var id in options.ExplicitIds(registry))
+            RegressionImpact.AddReason(direct, id, "explicit-selection");
         var reasons = new List<string>();
         if (options.Groups.Count != 0 || options.Cases.Count != 0) reasons.Add("explicit-selection");
         if (previous is not null)
         {
             reasons.Add("replay-incomplete");
             foreach (var item in previous.Cases.Where(item => item.Outcome != "passed"))
-                ids.UnionWith(RegressionCaseAliases.Resolve(item.Id, registry, "replay-case-removed"));
+                foreach (var id in RegressionCaseAliases.Resolve(item.Id, registry, "replay-case-removed"))
+                    RegressionImpact.AddReason(direct, id, "replay-incomplete");
         }
         if (options.Partitions.Count != 0) reasons.Add("partition-filter");
         foreach (var impact in impacts)
         {
-            ids.UnionWith(impact.Ids);
+            foreach (var id in impact.Ids)
+                foreach (var reason in impact.ReasonsFor(id))
+                    RegressionImpact.AddReason(direct, id, reason);
             reasons.AddRange(impact.RuleIds);
         }
         if (changedBuild) reasons.Add("build-configuration-or-sdk-changed");
         if (options.Groups.Count == 0 && options.Cases.Count == 0 && !options.Affected && previous is null)
         {
-            ids.UnionWith(registry.Select(item => item.Id));
+            foreach (var item in registry)
+                RegressionImpact.AddReason(direct, item.Id, options.All ? "explicit-all" : "default-all");
             reasons.Add("default-all");
         }
 
-        var selected = registry.Where(item => ids.Contains(item.Id) &&
-            (options.Partitions.Count == 0 || options.Partitions.Contains(item.Partition, StringComparer.Ordinal))).ToArray();
+        var selected = RegressionCaseGraph.Project(registry, direct, options.Partitions);
         // Only a positive exemption can authorize an empty local affected run. Never turn a
         // partition miss, empty diff, invalid explicit selector or empty replay into success.
         var exempt = !isCi && options.Affected && previous is null && !changedBuild && options.Partitions.Count == 0 &&

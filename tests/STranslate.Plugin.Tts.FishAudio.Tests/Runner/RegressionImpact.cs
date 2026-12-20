@@ -1,5 +1,25 @@
 internal sealed record RegressionImpactSelection(HashSet<string> Ids, bool ConservativeFallback, string[] RuleIds, string[] RecommendedGroups,
-    bool NoTestsSelected = false);
+    bool NoTestsSelected = false)
+{
+    // Keep reasons attached to their own leaves. The aggregate rule list also contains
+    // exemptions and obligations for other IDs, which must not be attributed to this one.
+    internal Dictionary<string, HashSet<string>> CaseRules { get; init; } = new(StringComparer.Ordinal);
+
+    internal IEnumerable<string> ReasonsFor(string id)
+    {
+        if (ConservativeFallback)
+        {
+            yield return "conservative-fallback";
+            // All() records the cause first. Recovery can append additional obligations.
+            if (RuleIds.Length > 0) yield return RuleIds[0];
+        }
+        if (CaseRules.TryGetValue(id, out var rules))
+        {
+            foreach (var rule in rules) yield return rule;
+        }
+        else if (!ConservativeFallback) yield return RuleIds.Length == 1 ? RuleIds[0] : "affected";
+    }
+}
 
 internal static class RegressionImpact
 {
@@ -42,12 +62,18 @@ internal static class RegressionImpact
         var ruleIds = new HashSet<string>(StringComparer.Ordinal);
         var groups = new HashSet<string>(StringComparer.Ordinal);
         var ids = new HashSet<string>(StringComparer.Ordinal);
+        var assignments = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
+        var groupRules = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
         var nativeViews = false;
         foreach (var dependency in dependencies)
         {
             if (!dependency.Exempt && dependency.Groups.Length == 0 && dependency.RequiredIds.Length == 0)
                 return All(registry, dependency.Rule);
             nativeViews |= dependency.RequiresNativeViews;
+            foreach (var group in dependency.Groups)
+                AddReason(groupRules, group, dependency.Rule);
+            foreach (var id in dependency.RequiredIds)
+                AddReason(assignments, id, dependency.Rule);
             groups.UnionWith(dependency.Groups);
             ids.UnionWith(dependency.RequiredIds);
             ruleIds.Add(dependency.Rule);
@@ -61,6 +87,8 @@ internal static class RegressionImpact
             {
                 var matches = registry.Where(item => item.Partition == partition).ToArray();
                 if (matches.Length == 0) return All(registry, "unmatched-view-partition");
+                foreach (var item in matches)
+                    AddReason(assignments, item.Id, "compiled-settings-view");
                 ids.UnionWith(matches.Select(item => item.Id));
             }
             ruleIds.Add("compiled-settings-view");
@@ -70,11 +98,14 @@ internal static class RegressionImpact
         {
             var matches = registry.Where(item => RegressionSelection.MatchesGroup(item.Id, group)).ToArray();
             if (matches.Length == 0) return All(registry, "unmatched-rule-category");
+            foreach (var item in matches)
+                foreach (var rule in groupRules[group])
+                    AddReason(assignments, item.Id, rule);
             ids.UnionWith(matches.Select(item => item.Id));
         }
         groups.UnionWith(exactGroups);
         return new(ids, false, ruleIds.Order(StringComparer.Ordinal).ToArray(), groups.Order(StringComparer.Ordinal).ToArray(),
-            NoTestsSelected: ids.Count == 0 && ruleIds.Count != 0);
+            NoTestsSelected: ids.Count == 0 && ruleIds.Count != 0) { CaseRules = assignments };
     }
 
     internal static RegressionImpactSelection Recover(IReadOnlyList<RegressionCase> registry, RegressionSourceIdentity previous,
@@ -92,6 +123,8 @@ internal static class RegressionImpact
         if (previous.DirtyAffectedIds is not { Length: > 0 } ||
             previous.DirtyAffectedIds.Any(id => !registry.Any(item => item.Id == id)))
             return All(registry, "previous-dirty-scope-unavailable");
+        foreach (var id in previous.DirtyAffectedIds)
+            AddReason(current.CaseRules, id, "previous-dirty-scope");
         current.Ids.UnionWith(previous.DirtyAffectedIds);
         // Derive displayed groups from current registered IDs, never from untrusted report prose.
         var previousGroups = previous.DirtyAffectedIds.Select(id => id.Split('/')[0]);
@@ -101,6 +134,13 @@ internal static class RegressionImpact
             RuleIds = [.. current.RuleIds, "previous-dirty-scope"],
             RecommendedGroups = current.RecommendedGroups.Concat(previousGroups).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray()
         };
+    }
+
+    internal static void AddReason(Dictionary<string, HashSet<string>> reasons, string id, string reason)
+    {
+        if (!reasons.TryGetValue(id, out var labels))
+            reasons.Add(id, labels = new(StringComparer.Ordinal));
+        labels.Add(reason);
     }
 
     private static RegressionImpactSelection All(IReadOnlyList<RegressionCase> registry, string reason) =>
