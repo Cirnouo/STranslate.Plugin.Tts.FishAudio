@@ -5,6 +5,16 @@ using System.Text.Json;
 internal sealed record RegressionAssertionBoundary(string RunId, string RequestId, string Partition,
     string FailedId, int ConfirmedCount)
 {
+    // Agreement between copies is necessary but does not establish that a
+    // child produced a pristine suffix. Supervisor diagnostics belong to the parent.
+    internal static bool HasOnlyChildResults(RegressionChildManifest snapshot) =>
+        snapshot.Cases.All(item => item.InfrastructureCode is null && item.ChildRequestId is null &&
+            item.ChildExitCode is null && item.ChildInfrastructureExceptionType is null &&
+            item.SecondaryExceptionType is null && item.SecondaryFailureStage is null &&
+            item.SlowActionWarnings == 0 && item.ActionOrdinal == 0 && item.QueueToEntryMilliseconds is null &&
+            (item.Outcome == "failed" || (item.FailureStage is null && item.ExceptionType is null &&
+                (item.Outcome == "passed" || (item.Outcome == "not-run" && item.ElapsedMilliseconds == 0)))));
+
     internal static RegressionAssertionBoundary? Confirm(RegressionChildRequest request, RegressionProcessWatchdog watchdog,
         int confirmed, RegressionChildManifest? observedFailure, RegressionChildManifest? observedFinal,
         RegressionChildManifest canonical)

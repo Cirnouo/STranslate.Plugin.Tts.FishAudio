@@ -49,6 +49,20 @@ internal static partial class RegressionProcessSuite
         AssertEqual(marked, final.AssertionModule is not null, "Only an assertion carries a marker");
         AssertEqual(false, File.ReadAllText(request.ManifestPath).Contains("private fixture", StringComparison.Ordinal),
             "Keep the diagnostic message private");
+        if (scenario is "active-suffix" or "parent-fields" or "early-fields")
+        {
+            var paths = scenario == "early-fields"
+                ? new[] { RegressionProcessProtocol.SnapshotPath(request, 1) }
+                : [RegressionProcessProtocol.SnapshotPath(request, 2), RegressionProcessProtocol.SnapshotPath(request, 4),
+                    request.ManifestPath];
+            foreach (var path in paths)
+            {
+                var snapshot = RegressionProcessProtocol.Read<RegressionChildManifest>(path);
+                if (scenario == "active-suffix") snapshot.Cases[2].ElapsedMilliseconds = 7;
+                else snapshot.Cases[0].ChildExitCode = 1;
+                RegressionProcessProtocol.Write(path, snapshot);
+            }
+        }
         if (scenario is "reverted" or "changed-time" or "changed-exception")
         {
             if (scenario == "reverted")

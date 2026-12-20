@@ -97,6 +97,7 @@ internal sealed class RegressionProcessHost : IDisposable
         long? diagnosticStarted = null;
         var warningsObserved = 0;
         var confirmedCaseCount = 0;
+        var onlyChildResults = true;
         RegressionChildManifest? observedFailure = null;
         RegressionChildManifest? observedFinal = null;
         var progressTimestamp = started;
@@ -162,6 +163,7 @@ internal sealed class RegressionProcessHost : IDisposable
                             incompleteRoot: record.Kind == "case-finished" && watchdog.CaseFinishedWithIncompleteRoot);
                         if (record.Kind == "case-finished")
                         {
+                            onlyChildResults &= RegressionAssertionBoundary.HasOnlyChildResults(observed);
                             confirmedCaseCount = expectedSnapshot;
                             if (observed.Cases[expectedSnapshot - 1].Outcome != "passed") observedFailure = observed;
                         }
@@ -237,6 +239,7 @@ internal sealed class RegressionProcessHost : IDisposable
                     throw new InvalidDataException("invalid-final-child-snapshot");
                 if (!watchdog.Ready || !watchdog.Final || child.ExitCode != (manifest.Complete ? 0 : 1))
                     throw new InvalidDataException("incomplete-child-exit");
+                if (!onlyChildResults) return null;
                 return RegressionAssertionBoundary.Confirm(request, watchdog, confirmedCaseCount, observedFailure,
                     observedFinal, manifest);
             }
