@@ -73,6 +73,32 @@ internal static partial class RegressionProcessSuite
         return Task.CompletedTask;
     }
 
+    internal static async Task InvalidNativeSmokeAsync()
+    {
+        var items = SmokeSelection();
+        items[1] = items[1] with { Smoke = true };
+        using var fixture = new ProcessFixture();
+        var report = new RegressionReport
+        {
+            SmokeIds = [items[1].Id, items[2].Id], Invocation = ["--affected", "--smoke-first"],
+            Cases = items.Select(item => new RegressionCaseResult { Id = item.Id, Partition = item.Partition }).ToList()
+        };
+        report.Create(fixture.Path);
+        var launches = 0;
+        using var host = new RegressionProcessHost(_ =>
+        {
+            launches++;
+            throw new InvalidOperationException("Unexpected dispatch");
+        });
+        try { await host.ExecuteAsync(items, report, fixture.Path); }
+        catch (RegressionSelectionException error) when (error.Message == "invalid-smoke-owner")
+        {
+            AssertEqual(0, launches, "Validate every partition before dispatch");
+            return;
+        }
+        throw new InvalidOperationException("An ineligible native smoke case was accepted");
+    }
+
     internal static async Task SmokeDispatchAsync(bool fail)
     {
         var items = SmokeSelection();

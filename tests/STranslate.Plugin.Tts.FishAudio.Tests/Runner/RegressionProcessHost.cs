@@ -43,6 +43,7 @@ internal sealed class RegressionProcessHost : IDisposable
     {
         if (selected.Any(item => !RegressionProcessProtocol.Partitions.Contains(item.Partition, StringComparer.Ordinal)))
             throw new RegressionSelectionException("unsupported-process-partition");
+        if (report.SmokeIds is not null) RegressionSchedule.ValidateOwners(selected);
         if (report.SmokeIds is { } ids && (report.Ci is not null ||
             !ids.SequenceEqual(selected.Where(item => item.Smoke).Select(item => item.Id), StringComparer.Ordinal)))
             throw new RegressionSelectionException("invalid-smoke-selection");

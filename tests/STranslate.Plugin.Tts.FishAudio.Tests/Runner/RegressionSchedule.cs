@@ -3,13 +3,18 @@
 // A stable partition also commutes with removing a completed prefix or a block.
 internal static class RegressionSchedule
 {
-    internal static RegressionCase[] Order(RegressionCase[] items, bool smokeFirst)
+    internal static void ValidateOwners(IEnumerable<RegressionCase> items)
     {
-        if (!smokeFirst) return items;
         foreach (var item in items.Where(item => item.Smoke))
             if (item.Partition != "core" || !item.Requires.IsEmpty || !item.After.IsEmpty ||
                 PlaybackFixture.For(item) is not null)
                 throw new RegressionSelectionException("invalid-smoke-owner");
+    }
+
+    internal static RegressionCase[] Order(RegressionCase[] items, bool smokeFirst)
+    {
+        if (!smokeFirst) return items;
+        ValidateOwners(items);
         return items.OrderByDescending(item => item.Smoke).ToArray();
     }
 
