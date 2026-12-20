@@ -401,6 +401,9 @@ internal static class RegressionCatalog
         AddSync("runner.contracts/flag-readers", "core", FlagInputSuite.Readers);
         AddSync("runner.contracts/flag-embedding", "core", FlagInputSuite.Embedding);
         AddSync("runner.contracts/flag-endpoints", "core", FlagInputSuite.Endpoints);
+        AddSync("runner.contracts/binding-identity", "core", BindingExportSuite.Identity);
+        AddSync("runner.contracts/binding-declarations", "core", BindingExportSuite.Declarations);
+        AddSync("runner.contracts/binding-integrity", "core", BindingExportSuite.Integrity);
         AddSync("runner.contracts/language-impact", "core", LanguageImpactSuite.Verify);
         AddSync("runner.contracts/manifest-impact", "core", ManifestImpactSuite.Verify);
         AddSync("runner.contracts/document-impact", "core", DocumentImpactSuite.Verify);
