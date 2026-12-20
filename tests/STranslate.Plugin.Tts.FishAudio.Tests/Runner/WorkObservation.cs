@@ -23,10 +23,12 @@ internal sealed record WorkObservation(string Commit, string Tree, WorkLayer Sta
             !expected.Skip(1).All(ProjectInputManifest.IsDigest))) throw new InvalidDataException();
 
         using var deadline = new CancellationTokenSource(TimeSpan.FromMinutes(2));
+        var stage = "head";
         try
         {
-            var first = await CaptureAsync(root, deadline.Token);
-            var last = await CaptureAsync(root, deadline.Token);
+            var first = await CaptureAsync(root, deadline.Token, value => stage = value);
+            var last = await CaptureAsync(root, deadline.Token, value => stage = value);
+            stage = "head";
             var final = await RegressionSource.ReadGitObjectsAsync(root, ["rev-parse", "--verify", "HEAD"]);
             if (final is null) throw new InvalidDataException();
             return await CompareAsync(first, last, expected, writer, Strict.GetString(final).TrimEnd('\r', '\n'));
@@ -34,7 +36,7 @@ internal sealed record WorkObservation(string Commit, string Tree, WorkLayer Sta
         catch (Exception error) when (error is InvalidDataException or IOException or UnauthorizedAccessException or
             ArgumentException or OperationCanceledException or NotSupportedException)
         {
-            await writer.WriteLineAsync(JsonSerializer.Serialize(new { Observation = Schema, Status = "unresolved" }));
+            await writer.WriteLineAsync(JsonSerializer.Serialize(new { Observation = Schema, Status = "unresolved", Stage = stage }));
             return 1;
         }
     }
@@ -87,7 +89,7 @@ internal sealed record WorkObservation(string Commit, string Tree, WorkLayer Sta
         return entries;
     }
 
-    private static async Task<WorkObservation> CaptureAsync(string root, CancellationToken token)
+    private static async Task<WorkObservation> CaptureAsync(string root, CancellationToken token, Action<string> stage)
     {
         async Task<byte[]> Read(params string[] arguments)
         {
@@ -95,11 +97,13 @@ internal sealed record WorkObservation(string Commit, string Tree, WorkLayer Sta
             return await RegressionSource.ReadGitObjectsAsync(root, ["-c", "core.fsmonitor=false", .. arguments]) ?? throw new InvalidDataException();
         }
 
+        stage("head");
         var top = Strict.GetString(await Read("rev-parse", "--show-toplevel")).TrimEnd('\r', '\n');
         if (!string.Equals(Path.GetFullPath(top), Path.GetFullPath(root), StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException();
         var head = Strict.GetString(await Read("rev-parse", "--verify", "HEAD")).TrimEnd('\r', '\n');
         var tree = await RegressionTree.ReadAsync(root, head);
+        stage("index");
         var index = Index(await Read("ls-files", "-v", "--stage", "-z"), head.Length);
         var staged = tree.CompareEntries(index).Select(item => Change(item.Path, item.Before, item.After, null)).ToArray();
         if (staged.Any(item => item.Before is { Kind: not "file" })) throw new InvalidDataException();
@@ -108,13 +112,21 @@ internal sealed record WorkObservation(string Commit, string Tree, WorkLayer Sta
             "--no-ext-diff", "--no-textconv", "--no-renames", "-z", head, "--");
         RequireStaged(real, staged);
 
+        stage("working-paths");
         var other = Fields(await Read("ls-files", "--others", "--exclude-standard", "-z")).Order(StringComparer.Ordinal).ToArray();
         var lookup = new WorkFileLookup(root);
         var paths = index.Keys.Order(StringComparer.Ordinal).ToArray();
         var files = paths.Concat(other).ToDictionary(path => path, lookup.Find, StringComparer.OrdinalIgnoreCase);
+        stage("line-endings");
         var eolPolicy = Strict.GetString(await Read("config", "--default=false", "--get", "core.autocrlf")).Trim().ToLowerInvariant();
         var auto = eolPolicy is "true" or "input" or "yes" or "on" or "1";
-        var eligible = CrLfPaths(await Read("ls-files", "--eol", "-z"), index.Keys, auto);
+        // Git reads every tracked file and its indexed blob for --eol. Bound
+        // this scan by the inspection budget, including the second sample.
+        token.ThrowIfCancellationRequested();
+        var endings = await RegressionSource.ReadGitObjectsAsync(root,
+            ["-c", "core.fsmonitor=false", "ls-files", "--eol", "-z"], token) ?? throw new InvalidDataException();
+        var eligible = CrLfPaths(endings, index.Keys, auto);
+        stage("working-bytes");
         return await InspectAsync(head, tree.Tree, staged, index, other, files, eligible, token);
     }
 

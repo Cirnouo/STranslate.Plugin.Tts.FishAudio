@@ -228,11 +228,12 @@ internal sealed class RegressionSource
         return string.Equals(expected, identity.Fingerprint, StringComparison.OrdinalIgnoreCase);
     }
 
-    // Inspection reads immutable objects without consulting replacement refs or fetching missing data.
-    internal static Task<byte[]?> ReadGitObjectsAsync(string root, string[] args) =>
-        CommandAsync(root, "git", ["--no-lazy-fetch", "--no-replace-objects", "--no-optional-locks", .. args]);
+    // Inspection reads Git metadata without consulting replacement refs or fetching missing data.
+    internal static Task<byte[]?> ReadGitObjectsAsync(string root, string[] args, CancellationToken budget = default) =>
+        CommandAsync(root, "git", ["--no-lazy-fetch", "--no-replace-objects", "--no-optional-locks", .. args], budget);
 
-    private static async Task<byte[]?> CommandAsync(string directory, string command, string[] arguments)
+    private static async Task<byte[]?> CommandAsync(string directory, string command, string[] arguments,
+        CancellationToken budget = default)
     {
         try
         {
@@ -242,11 +243,12 @@ internal sealed class RegressionSource
             using var output = new MemoryStream();
             var stdout = process.StandardOutput.BaseStream.CopyToAsync(output);
             var stderr = process.StandardError.BaseStream.CopyToAsync(Stream.Null);
-            using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            using var fallback = budget.CanBeCanceled ? null : new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            var deadline = fallback?.Token ?? budget;
             try
             {
-                await process.WaitForExitAsync(deadline.Token);
-                await Task.WhenAll(stdout, stderr).WaitAsync(deadline.Token);
+                await process.WaitForExitAsync(deadline);
+                await Task.WhenAll(stdout, stderr).WaitAsync(deadline);
             }
             catch (OperationCanceledException)
             {
