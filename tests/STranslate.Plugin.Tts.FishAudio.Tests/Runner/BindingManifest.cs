@@ -24,7 +24,8 @@ internal sealed record BindingManifest(string Format, string Commit, string Tree
         RegressionCaseGraph.Validate(registry);
         var cases = registry.Select(item => new RegisteredBinding(item.Id, item.Partition,
             item.Requires.ToArray(), item.After.ToArray())).ToArray();
-        var readers = RegressionInputObservation.Declarations().Concat(FlagInputs.Declarations()).ToArray();
+        var readers = RegressionInputObservation.Declarations().Concat(FlagInputs.Declarations())
+            .Concat(PlaybackFixtureReaders.Declarations(registry)).ToArray();
         var result = new BindingManifest(Version, tree.Commit, tree.Tree, revision, configuration,
             sdk, runnerSha256, cases, readers);
         if (!result.Matches(tree, sdk)) throw new InvalidDataException();

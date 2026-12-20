@@ -2,7 +2,8 @@ internal sealed record RegressionPlannedCase(RegressionCase Owner, string[] Reas
 {
     internal string Describe() =>
         $"because={string.Join(',', Reasons)}\trequires={string.Join(',', Owner.Requires)}" +
-        $"\trequired-by={string.Join(',', RequiredBy)}\tafter={string.Join(',', After)}";
+        $"\trequired-by={string.Join(',', RequiredBy)}\tafter={string.Join(',', After)}" +
+        (PlaybackFixture.For(Owner) is { } input ? $"\tinput={input.Key}" : "");
 }
 
 internal static class RegressionCaseGraph

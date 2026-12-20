@@ -40,6 +40,8 @@ internal static class RegressionInputObservation
         }
 
         foreach (var reader in FlagInputs.Readers(change, embeddingChanged)) yield return reader;
+        if (bytes)
+            foreach (var reader in PlaybackFixtureReaders.For(path, contentChanged: true)) yield return reader;
         if (!path.StartsWith(Product, StringComparison.OrdinalIgnoreCase)) yield break;
         if (bytes && extension == ".cs" && Path.GetFileName(path) != "SettingsStore.cs")
             yield return Sources.Reader;
@@ -96,6 +98,8 @@ internal static class RegressionInputObservation
             var beforeItems = change.Before?.Kind == "file" ? evidence?.For(change.Path) : null;
             var afterItems = change.After?.Kind == "file" ? targetEvidence?.For(change.Path) : null;
             var known = Readers(change, FlagInputs.EmbeddingChanged(change.Path, beforeItems, afterItems)).ToList();
+            if (change.Before?.ObjectId == change.After?.ObjectId)
+                known.AddRange(PlaybackFixtureReaders.For(change.Path, false, beforeItems, afterItems));
             // This contract reads the committed SDK pin, never a working copy.
             if (change.Path == SdkPin.Subject && (change.Before?.Kind == "file" || change.After?.Kind == "file") &&
                 (special || change.Before?.ObjectId != change.After?.ObjectId)) known.Add(SdkPin.Reader);
@@ -131,6 +135,7 @@ internal static class RegressionInputObservation
                         {
                             Path = path, BeforeItems = evidence.For(path), AfterItems = targetEvidence.For(path),
                             Readers = FlagInputs.RoleReaders(path, evidence.For(path)!, targetEvidence.For(path)!)
+                                .Concat(PlaybackFixtureReaders.For(path, false, evidence.For(path), targetEvidence.For(path)))
                                 .Select(reader => new { reader.CaseId, reader.Read, Registered = catalog.Contains(reader.CaseId) })
                         })
             };
