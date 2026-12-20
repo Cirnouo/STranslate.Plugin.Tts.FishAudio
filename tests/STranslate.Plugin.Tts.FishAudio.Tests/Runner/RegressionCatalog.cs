@@ -445,6 +445,8 @@ internal static class RegressionCatalog
         Add("runner.process/resume/multiple", "core", () => RegressionProcessSuite.ContinueIndependentAsync("multiple"));
         Add("runner.process/resume/drift", "core", () => RegressionProcessSuite.ContinueIndependentAsync("drift"));
         Add("runner.process/resume/unmarked", "core", () => RegressionProcessSuite.ContinueIndependentAsync("unmarked"));
+        Add("runner.process/resume/two-blockers", "core", () => RegressionProcessSuite.ContinueIndependentAsync("two-blockers"));
+        Add("runner.process/resume/last-blocker", "core", () => RegressionProcessSuite.ContinueIndependentAsync("last-blocker"));
         Add("runner.process/run-all", "core", RegressionProcessSuite.RunAsync);
         Add("runner.ci/verification", "core", RegressionCiSuite.RunAsync);
         Add("runner.ci/infrastructure", "core", RegressionCiInfrastructureSuite.RunAsync);

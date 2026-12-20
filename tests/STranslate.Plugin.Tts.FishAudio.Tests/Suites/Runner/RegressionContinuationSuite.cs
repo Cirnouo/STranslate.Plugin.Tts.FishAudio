@@ -14,8 +14,14 @@ internal static partial class RegressionProcessSuite
         var consumer = Case("consumer") with { Requires = [ordered.Id] };
         var separate = Case("separate");
         var both = Case("both") with { Requires = [first.Id, indirect.Id] };
-        RegressionCase[] cases = scenario == "all-blocked" ? [first, blocked, indirect, both] :
-            [first, blocked, indirect, ordered, consumer, separate];
+        var shared = Case("shared") with { Requires = [first.Id, ordered.Id] };
+        RegressionCase[] cases = scenario switch
+        {
+            "all-blocked" => [first, blocked, indirect, both],
+            "two-blockers" => [first, blocked, indirect, ordered, shared, separate],
+            "last-blocker" => [first, blocked, indirect, ordered, shared],
+            _ => [first, blocked, indirect, ordered, consumer, separate]
+        };
         RegressionCaseGraph.Validate(cases);
         var report = fixture.Report(cases, BoundarySource());
         var requests = new List<RegressionChildRequest>();
@@ -32,7 +38,8 @@ internal static partial class RegressionProcessSuite
             var request = RegressionProcessProtocol.Read<RegressionChildRequest>(info.ArgumentList[^1]);
             requests.Add(request);
             var manifest = PassedManifest(request);
-            if (requests.Count == 1 || (scenario == "multiple" && requests.Count == 2))
+            if (requests.Count == 1 || (requests.Count == 2 &&
+                scenario is "multiple" or "two-blockers" or "last-blocker"))
             {
                 manifest.Complete = false;
                 manifest.Cases[0].Outcome = "failed";
@@ -47,7 +54,12 @@ internal static partial class RegressionProcessSuite
 
         await host.ExecuteAsync(cases, report, fixture.Path);
         var rows = RegressionReport.Read(fixture.Path).Cases;
-        var launches = scenario switch { "multiple" => 3, "independent" => 2, _ => 1 };
+        var launches = scenario switch
+        {
+            "multiple" or "two-blockers" => 3,
+            "independent" or "last-blocker" => 2,
+            _ => 1
+        };
         AssertEqual(launches, requests.Count, "Start only the eligible suffix");
         AssertEqual(scenario == "drift" ? 1 : launches - 1, checks, "Recheck the source before each fresh child");
         AssertEqual(launches, requests.Select(item => item.RequestId).Distinct().Count(), "Fresh requests");
@@ -69,6 +81,17 @@ internal static partial class RegressionProcessSuite
         if (launches == 1)
         {
             AssertEqual(true, rows.Skip(1).All(item => item.Outcome == "not-run"), "No speculative passes");
+            return;
+        }
+
+        if (scenario is "two-blockers" or "last-blocker")
+        {
+            AssertEnumerableEqual(new[] { first.Id, ordered.Id }, rows[4].BlockedBy, "Include later direct failures");
+            AssertEqual(requests[0].RequestId, rows[4].ChildRequestId, "Never resubmit the blocked owner");
+            AssertEqual("not-run", rows[4].Outcome, "No coverage for the shared consumer");
+            AssertEqual("failed", rows[3].Outcome, "Confirm the second failure");
+            AssertEqual(scenario == "two-blockers" ? "passed" : "not-run", rows[^1].Outcome,
+                "Only an independent tail can pass");
             return;
         }
 

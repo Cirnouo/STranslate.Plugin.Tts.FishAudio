@@ -42,15 +42,16 @@ internal sealed class RegressionProcessHost : IDisposable
             throw new RegressionSelectionException("unsupported-process-partition");
         foreach (var partition in RegressionProcessProtocol.Partitions)
         {
-            var cases = selected.Where(item => item.Partition == partition).ToArray();
+            var original = selected.Where(item => item.Partition == partition).ToArray();
+            var cases = original;
             var continuing = false;
             while (cases.Length > 0)
             {
                 var request = CreateRequest(report, partition, cases.Select(item => item.Id).ToArray(), reportPath);
                 if (continuing) request.ExpectedModule = typeof(RegressionChildHost).Module.ModuleVersionId;
                 var boundary = await ExecutePartitionAsync(request, report, reportPath);
-                if (boundary is null || report.ProjectionExceptionType is not null) break;
-                cases = Remaining(request, cases, report, boundary);
+                if ((boundary is null && !continuing) || report.ProjectionExceptionType is not null) break;
+                cases = Remaining(request, original, cases, report, boundary);
                 report.Write(reportPath);
                 if (cases.Length == 0 || report.ProjectionExceptionType is not null ||
                     !RegressionProcessProtocol.SameSource(await _recapture(), report.Source)) break;
@@ -66,29 +67,41 @@ internal sealed class RegressionProcessHost : IDisposable
         return source.Identity;
     }
 
-    // A verified failure ends this child. Its untouched suffix is in topological
-    // order, so one forward pass propagates hard blocks without dropping After.
-    private static RegressionCase[] Remaining(RegressionChildRequest request, RegressionCase[] cases,
-        RegressionReport report, RegressionAssertionBoundary boundary)
+    // Refresh earlier blocks even when the final child has no suffix. An
+    // already blocked owner may have another prerequisite fail in a later child.
+    private static RegressionCase[] Remaining(RegressionChildRequest request, RegressionCase[] original,
+        RegressionCase[] cases, RegressionReport report, RegressionAssertionBoundary? boundary)
     {
-        if (boundary.RunId != report.RunId || boundary.RequestId != request.RequestId ||
-            boundary.Partition != request.Partition || boundary.ConfirmedCount < 1 ||
-            boundary.ConfirmedCount >= cases.Length || cases[boundary.ConfirmedCount - 1].Id != boundary.FailedId)
-            throw new InvalidDataException("invalid-assertion-boundary");
-
         var rows = report.Cases.ToDictionary(item => item.Id, StringComparer.Ordinal);
+        var suffix = new HashSet<string>(StringComparer.Ordinal);
+        if (boundary is not null)
+        {
+            if (boundary.RunId != report.RunId || boundary.RequestId != request.RequestId ||
+                boundary.Partition != request.Partition || boundary.ConfirmedCount < 1 ||
+                boundary.ConfirmedCount >= cases.Length || cases[boundary.ConfirmedCount - 1].Id != boundary.FailedId)
+                throw new InvalidDataException("invalid-assertion-boundary");
+            foreach (var item in cases.Skip(boundary.ConfirmedCount))
+            {
+                var row = rows[item.Id];
+                if (row.Outcome != "not-run" || row.ChildRequestId != request.RequestId || row.BlockedBy is not null)
+                    throw new InvalidDataException("invalid-assertion-suffix");
+                suffix.Add(item.Id);
+            }
+        }
+
+        // A pending prerequisite precedes its consumer in the next child. Only
+        // confirmed suffix rows may join it, never a row from an earlier request.
         var pending = new List<RegressionCase>();
-        foreach (var item in cases.Skip(boundary.ConfirmedCount))
+        foreach (var item in original)
         {
             var row = rows[item.Id];
-            if (row.Outcome != "not-run" || row.ChildRequestId != request.RequestId || row.BlockedBy is not null)
-                throw new InvalidDataException("invalid-assertion-suffix");
-            // The graph guarantees each prerequisite is earlier in this partition.
-            // A still-pending prerequisite runs before its consumer in the next child.
+            if (row.Outcome != "not-run") continue;
+            var eligible = suffix.Contains(item.Id);
+            if (!eligible && row.BlockedBy is null) continue;
             var blockers = item.Requires.Where(id =>
                 rows[id].Outcome is "failed" or "timed-out" || rows[id].BlockedBy is not null).ToArray();
-            if (blockers.Length == 0) pending.Add(item);
-            else row.BlockedBy = blockers;
+            if (blockers.Length != 0) row.BlockedBy = blockers;
+            else if (eligible) pending.Add(item);
         }
         return pending.ToArray();
     }
