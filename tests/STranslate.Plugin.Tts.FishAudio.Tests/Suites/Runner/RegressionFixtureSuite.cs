@@ -48,12 +48,13 @@ internal static partial class RegressionProcessSuite
         var variable = PlaybackFixture.Variable;
         var items = RegressionCatalog.Create().Where(item =>
             item.Id is Truncated or Backpressure or Variable or InlineHeader).ToArray();
-        foreach (var input in new[] { tone, variable })
+        byte[] Reference(PlaybackFixture input) => input == tone ? [1, 2, 3] : [4, 5, 6];
+        if (scenario == "unrelated") items = items.Where(item => item.Id == InlineHeader).ToArray();
+        foreach (var input in items.Select(PlaybackFixture.For).OfType<PlaybackFixture>().Distinct())
         {
-            using var data = typeof(PlaybackFixture).Assembly.GetManifestResourceStream("fixture/" + input.FileName)!;
             var source = Path.Combine(root, input.SourcePath);
             Directory.CreateDirectory(Path.GetDirectoryName(source)!);
-            using (var created = File.Create(source)) data.CopyTo(created);
+            File.WriteAllBytes(source, Reference(input));
             var copied = Path.Combine(output, "Fixtures", input.FileName);
             Directory.CreateDirectory(Path.GetDirectoryName(copied)!);
             File.Copy(source, copied);
@@ -68,14 +69,14 @@ internal static partial class RegressionProcessSuite
             }
         }
 
-        if (scenario == "unrelated") items = items.Where(item => item.Id == InlineHeader).ToArray();
         var report = fixture.Report(items);
         var reads = new List<string>();
         using var batch = new RegressionFixtureBatch();
         var ready = batch.Prepare(items, report, input =>
         {
             reads.Add(input.Key);
-            return input.Open(scenario == "standalone" ? null : root, output);
+            using var baseline = new MemoryStream(Reference(input));
+            return input.OpenAgainst(scenario == "standalone" ? null : root, output, baseline);
         });
         report.Write(fixture.Path);
         var blocked = RegressionReport.Read(fixture.Path).Cases.Where(item => item.InputBlock is not null).ToArray();
@@ -99,7 +100,9 @@ internal static partial class RegressionProcessSuite
             AssertThrows<IOException>(() => File.WriteAllBytes(path, [1]), "Keep the input pinned until exit");
             batch.Dispose();
             File.WriteAllBytes(path, [1]);
-            AssertThrows<InvalidDataException>(() => tone.Open(null, output), "The copied file cannot vouch for itself");
+            using var baseline = new MemoryStream(Reference(tone));
+            AssertThrows<InvalidDataException>(() => tone.OpenAgainst(null, output, baseline),
+                "The copied file cannot vouch for itself");
         }
         return Task.CompletedTask;
     }

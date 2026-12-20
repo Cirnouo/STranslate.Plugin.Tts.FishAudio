@@ -51,11 +51,16 @@ internal sealed class PlaybackFixture
 
     internal Lease Open(string? sourceRoot, string outputRoot)
     {
+        using var baseline = typeof(PlaybackFixture).Assembly.GetManifestResourceStream("fixture/" + FileName)
+            ?? throw new FileNotFoundException("missing-built-fixture");
+        return OpenAgainst(sourceRoot, outputRoot, baseline);
+    }
+
+    internal Lease OpenAgainst(string? sourceRoot, string outputRoot, Stream baseline)
+    {
         var lease = new Lease();
         try
         {
-            using var baseline = typeof(PlaybackFixture).Assembly.GetManifestResourceStream("fixture/" + FileName)
-                ?? throw new InvalidDataException("missing-built-fixture");
             var expected = SHA256.HashData(baseline);
             if (sourceRoot is not null)
             {

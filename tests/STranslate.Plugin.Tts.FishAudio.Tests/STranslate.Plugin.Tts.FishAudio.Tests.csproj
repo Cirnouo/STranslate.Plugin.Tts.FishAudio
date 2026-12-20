@@ -23,8 +23,8 @@
         <Compile Include="..\..\tools\FishAudioRelease\Protocol.cs" Link="Release\Protocol.cs" />
         <Content Include="Fixtures\*.mp3" CopyToOutputDirectory="PreserveNewest" />
         <!-- A private build reference for the two copied test fixtures. -->
-        <EmbeddedResource Include="Fixtures\tone-44100-stereo.mp3" LogicalName="fixture/tone-44100-stereo.mp3" />
-        <EmbeddedResource Include="Fixtures\tone-vbr-44100-stereo.mp3" LogicalName="fixture/tone-vbr-44100-stereo.mp3" />
+        <EmbeddedResource Include="Fixtures\tone-44100-stereo.mp3" LogicalName="fixture/tone-44100-stereo.mp3" Condition="Exists('Fixtures/tone-44100-stereo.mp3')" />
+        <EmbeddedResource Include="Fixtures\tone-vbr-44100-stereo.mp3" LogicalName="fixture/tone-vbr-44100-stereo.mp3" Condition="Exists('Fixtures/tone-vbr-44100-stereo.mp3')" />
     </ItemGroup>
 
 </Project>
