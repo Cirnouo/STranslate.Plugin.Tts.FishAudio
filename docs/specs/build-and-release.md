@@ -60,6 +60,23 @@ The model notice can affect line wrapping, scrolling and whole-page text searche
 
 ### Runner selection and recovery
 
+Use `--list --explain` on the direct runner to inspect the plan without executing a case. For example, from the repository root after setup, run the following command.
+
+```text
+mise exec -- dotnet run --project tests/STranslate.Plugin.Tts.FishAudio.Tests -c Release -- --list --explain --case popup.keyboard-state/run --case popup.search-adjustment/native/overlay-ownership
+```
+
+Plain `--list` retains the two columns for ID and partition. `--explain` requires `--list` and appends four tab-separated fields with comma-separated values.
+
+| Field | Meaning |
+| --- | --- |
+| `because` | Direct reasons such as explicit selection, an impact rule, recovery of an incomplete case or expansion to full coverage |
+| `requires` | Owners that must run before this case and are included transitively |
+| `required-by` | Selected consumers that directly require this owner, including when that owner was also selected independently |
+| `after` | Already selected owners that must precede this case without pulling additional cases into the plan |
+
+The [case graph](../../tests/STranslate.Plugin.Tts.FishAudio.Tests/Runner/RegressionCaseGraph.cs) accepts only distinct predecessors earlier in the same partition. This preserves the child protocol's catalog order and rejects missing owners, cycles and cross-partition dependencies before execution. The example places the selected Search case before keyboard first use. Selecting keyboard alone leaves its `after` field empty. The ink, glyph, compact numeric and native clear checks likewise retain first-use order when co-selected. These order constraints do not require an earlier assertion to pass. The existing child still stops after its first failure.
+
 The direct runner supports `--list`, `--all`, `--group`, `--case`, `--partition`, `--results`, `--affected`, `--base` and `--rerun-failed`. Unknown selectors and unexplained empty selections fail. The former version-specific SDK case ID resolves to `repository.contract/plugin-sdk-version` for selectors and report recovery. Explicit compatibility aliases expand former aggregate IDs to their current registered leaves for case/group selection and unfinished-report recovery, preserving catalog order and deduplication. Aliases are not additional default cases and do not synthesize leaf passes from a previous aggregate pass. Legacy focused entry points for active scenarios retain their existing proof-output argument meanings. Run reports record source/configuration, selection reasons, per-case outcomes and monotonic durations; interrupted or unexecuted coverage cannot be reported as passed. Reports stay in ignored local workflow state by default. CI continues to execute the full regression catalog for each validation commit.
 
 Native matrix descriptors expose existing independently dispatched owners as stable cases, retaining their original catalog slots and order. The Like aggregate alias excludes its earlier standalone template invocation; input and Search aliases exclude separate core diagnostic cases. A legacy focused wrapper traverses the same callbacks and parameters. The [card contract](voice-browsing-and-preview.md#creation-dates-and-card-rows) owns static-versus-behavior coverage; metadata creation never constructs a view, starts a Dispatcher or changes resources.
