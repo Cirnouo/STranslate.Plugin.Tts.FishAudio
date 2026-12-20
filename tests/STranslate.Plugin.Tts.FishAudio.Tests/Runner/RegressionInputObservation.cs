@@ -14,8 +14,12 @@ internal static class RegressionInputObservation
     internal static IEnumerable<RegressionInputReader> Readers(RegressionTreeChange change)
     {
         var path = change.Path;
-        var membership = change.Before is null || change.After is null;
-        var bytes = change.Before?.ObjectId != change.After?.ObjectId;
+        // A type transition keeps the known readers on the ordinary side.
+        var before = change.Before?.Kind == "file" ? change.Before : null;
+        var after = change.After?.Kind == "file" ? change.After : null;
+        if (before is null && after is null) yield break;
+        var membership = before is null || after is null;
+        var bytes = before?.ObjectId != after?.ObjectId;
         var extension = Path.GetExtension(path).ToLowerInvariant();
         if (!path.StartsWith("docs/evidences/", StringComparison.Ordinal))
         {
@@ -62,7 +66,7 @@ internal static class RegressionInputObservation
         object Explain(RegressionTreeChange change)
         {
             var special = change.Before is { Kind: not "file" } || change.After is { Kind: not "file" };
-            var known = special ? Array.Empty<RegressionInputReader>() : Readers(change).ToArray();
+            var known = Readers(change).ToArray();
             var unresolved = special ? "non-regular-input" : known.Length == 0 ? "no-modeled-reader" :
                 known.Any(reader => !catalog.Contains(reader.CaseId)) ? "missing-case" : null;
             return new

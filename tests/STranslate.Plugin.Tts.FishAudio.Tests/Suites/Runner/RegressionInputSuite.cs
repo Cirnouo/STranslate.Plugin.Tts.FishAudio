@@ -76,10 +76,11 @@ internal static class RegressionInputSuite
 
     internal static void EndpointEvidence()
     {
-        var baseline = Parse(Row("docs/old") + Row("tests/sample.cs"));
+        const string transition = Product + "ApiKeyValidationState.cs";
+        var baseline = Parse(Row("docs/old") + Row("tests/sample.cs") + Row(transition));
         var previous = RegressionTree.Parse(Other, First, Encoding.UTF8.GetBytes(Row("docs/new")));
         var target = RegressionTree.Parse(new string('c', 40), new string('d', 40), Encoding.UTF8.GetBytes(
-            Row("docs/new") + Row("tests/sample.cs", id: Other) + Row("link", "120000") +
+            Row("docs/new") + Row("tests/sample.cs", id: Other) + Row("link", "120000") + Row(transition, "120000") +
             $"160000 commit {Other}       -\tmodule\0" + Row("docs/evidences/raw")));
         var json = RegressionInputObservation.Describe(baseline, target, previous, []);
         using var document = JsonDocument.Parse(json);
@@ -94,7 +95,13 @@ internal static class RegressionInputSuite
         AssertEqual(2, update["tests/sample.cs"].GetProperty("Readers").GetArrayLength(), "New path also affects enumeration");
         AssertEqual("missing-case", first["docs/old"].GetProperty("Unresolved").GetString(), "Report absent owners");
         AssertEqual("no-modeled-reader", first["docs/evidences/raw"].GetProperty("Unresolved").GetString(), "Unmodeled paths stay unresolved");
-        foreach (var path in new[] { "module", "link" })
+        AssertEqual(3, first[transition].GetProperty("Readers").GetArrayLength(), "Keep readers of the former file across a type change");
+        AssertEqual(0, update[transition].GetProperty("Readers").GetArrayLength(), "A link alone has no regular file evidence");
+        using var reverse = JsonDocument.Parse(RegressionInputObservation.Describe(target, baseline, null, []));
+        var replacement = reverse.RootElement.GetProperty("Baseline").GetProperty("Changes").EnumerateArray()
+            .Single(item => item.GetProperty("Path").GetString() == transition);
+        AssertEqual(3, replacement.GetProperty("Readers").GetArrayLength(), "Keep readers of a replacement file");
+        foreach (var path in new[] { "module", "link", transition })
             AssertEqual("non-regular-input", first[path].GetProperty("Unresolved").GetString(), "Keep unsupported inputs local");
         using var empty = JsonDocument.Parse(RegressionInputObservation.Describe(target, target, previous, []));
         AssertEqual(0, empty.RootElement.GetProperty("Baseline").GetProperty("Changes").GetArrayLength(), "Keep an empty baseline");
