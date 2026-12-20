@@ -92,6 +92,14 @@ For a previous tip, add its commit after the target and its digest after the tar
 
 `BeforeItems` and `AfterItems` keep each project, item kind, link, logical name, target path and copy policy. A present file with an empty array had no queried roles. Null means evidence was unavailable or that side lacks an ordinary file. `OtherItemChanges` reports role differences for files whose Git entries stayed the same. The import fingerprint covers the list reported by MSBuild and separately recorded restore files. It cannot prove the whole import closure, generated WPF output, generator dependencies or target-time package additions. Collection is independent of push validation and CI.
 
+### Flag generation and direct readers
+
+Committed and worktree comparisons distinguish the development generator from its outputs. A change to `tools/generate-language-flags.cjs` reports `Generation.PotentialOutputs` and `regeneration-unverified`. The inspector never runs `tools:flags`, reads external SVGs or assumes that regeneration occurred. A change to the script alone does not add readers of the three assets. A path addition or removal can still affect repository enumeration.
+
+An actual change to a flag output lists direct reader hints from the running catalog. The language label check asserts the presence of three embedded resources. Only the disk cover fixtures look up `language.png` as a repository file. These declarations come from the individual registrations. The cold construction case does not perform that lookup. Pure executable-bit changes leave the flag reads unchanged.
+
+Two recorded project manifests can also show a changed product `EmbeddedResource` role or declared logical name. Such changes can affect the embedding assertion even when file bytes are unchanged. They do not add disk cover readers. Missing evidence leaves the role comparison unresolved. A current reader declaration cannot establish a historical registration, a completed read or the full set of indirect WPF consumers. These hints do not alter execution.
+
 ### Inspecting uncommitted inputs
 
 After building the Release runner, use the DLL in the checkout you want to inspect. Keep the result in memory or outside that checkout. Saving it as a new untracked file inside the checkout changes the next observation.
