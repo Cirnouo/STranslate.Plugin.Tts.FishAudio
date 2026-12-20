@@ -92,6 +92,24 @@ For a previous tip, add its commit after the target and its digest after the tar
 
 `BeforeItems` and `AfterItems` keep each project, item kind, link, logical name, target path and copy policy. A present file with an empty array had no queried roles. Null means evidence was unavailable or that side lacks an ordinary file. `OtherItemChanges` reports role differences for files whose Git entries stayed the same. The import fingerprint covers the list reported by MSBuild and separately recorded restore files. It cannot prove the whole import closure, generated WPF output, generator dependencies or target-time package additions. Collection is independent of push validation and CI.
 
+### Inspecting uncommitted inputs
+
+After building the Release runner, use the DLL in the checkout you want to inspect. Keep the result in memory or outside that checkout. Saving it as a new untracked file inside the checkout changes the next observation.
+
+```powershell
+$runner = 'tests/STranslate.Plugin.Tts.FishAudio.Tests/bin/Release/net10.0-windows/STranslate.Plugin.Tts.FishAudio.Tests.dll'
+$sample = mise exec -- dotnet $runner --inspect-inputs --worktree | ConvertFrom-Json
+if ($LASTEXITCODE -ne 0) { throw $sample.Status }
+$replay = @($sample.Replay)
+mise exec -- dotnet $runner @replay
+```
+
+`Current.Staged` compares HEAD to the index. `Current.Working` compares tracked working files to the index. `Current.Untracked` includes new files visible under Git's standard ignore rules. A file staged and edited again appears in both comparisons. A staged deletion and an untracked replacement at the same path remain separate. Renames keep the removed and added paths. Project manifests for committed trees do not describe this snapshot.
+
+The runner streams working files twice to check stability. It records relative paths, modes and Git IDs where available, raw SHA-256 digests and partial reader hints. It does not save file bodies or patches. Paths and digests can still be sensitive. The working fingerprint includes all tracked working bytes, even recognized CRLF checkouts of LF blobs. The comparison respects `-text` and keeps unrecognized transformations visible as differences. Ignored untracked files are outside this observation.
+
+Replay with the same runner verifies HEAD and all three fingerprints. A successful match reports `current`. A mismatch reports `stale`, lists `ChangedLayers` and preserves the original replay arguments. Changes observed during capture report `unstable`. Unavailable evidence, including a conflicted or hidden index entry, intent to add, a link or an ambiguous name, reports `unresolved`. These failure states exit with code 1. The two reads cannot provide an atomic filesystem snapshot. This optional inspection does not alter test selection or produce push receipts.
+
 ### Runner selection and recovery
 
 Use `--list --explain` on the direct runner to inspect the plan without executing a case. For example, from the repository root after setup, run the following command.
