@@ -99,10 +99,15 @@ internal sealed class RegressionTree
     internal IEnumerable<RegressionTreeChange> Compare(RegressionTree target)
     {
         if (Commit.Length != target.Commit.Length) throw new InvalidDataException();
-        foreach (var path in entries.Keys.Union(target.entries.Keys, StringComparer.Ordinal).Order(StringComparer.Ordinal))
+        return CompareEntries(target.entries);
+    }
+
+    internal IEnumerable<RegressionTreeChange> CompareEntries(IReadOnlyDictionary<string, RegressionTreeEntry> target)
+    {
+        foreach (var path in entries.Keys.Union(target.Keys, StringComparer.Ordinal).Order(StringComparer.Ordinal))
         {
             var before = entries.GetValueOrDefault(path);
-            var after = target.entries.GetValueOrDefault(path);
+            var after = target.GetValueOrDefault(path);
             if (before != after) yield return new(path, before, after);
         }
     }
