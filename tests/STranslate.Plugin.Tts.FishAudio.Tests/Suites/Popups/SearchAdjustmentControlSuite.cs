@@ -45,7 +45,10 @@ internal static class SearchAdjustmentControlSuite
             var contexts = new List<(string, bool)> { ("en", false), ("en", true), ("ru", true) };
             if (!string.IsNullOrEmpty(proofDirectory)) contexts.AddRange([("zh-cn", false), ("zh-cn", true)]);
             foreach (var (locale, dark) in contexts)
-                await ObserveMatrixActionAsync($"proof/{locale}/{dark}", stage => GeometryAndFlags(locale, dark, 1.25, stage, proofDirectory));
+            {
+                var scenario = new GeometryScenario(new(locale, dark, 1.25), proofDirectory);
+                await ObserveMatrixActionAsync($"proof/{locale}/{dark}", scenario.RunStage);
+            }
             await RunOnStaThreadAsync(() => ShortViewportKeepsPopupInsideVisibleArea(proofDirectory));
             return;
         }
@@ -120,11 +123,42 @@ internal static class SearchAdjustmentControlSuite
         foreach (var dpi in new[] { 1d, 1.25, 1.5 })
         {
             var scale = dpi switch { 1 => "1", 1.25 => "1-25", _ => "1-5" };
+            var scenario = new GeometryScenario(new(locale, dark, dpi), proofDirectory);
             cases.Add(($"popup.search-adjustment/native/geometry/{locale}/{(dark ? "dark" : "light")}/dpi-{scale}",
-                () => ObserveMatrixActionAsync($"{locale}/{(dark ? "dark" : "light")}/{dpi * 100:0}%",
-                    stage => GeometryAndFlags(locale, dark, dpi, stage, proofDirectory))));
+                scenario.RunAsync));
         }
         return cases;
+    }
+
+    private sealed class GeometryScenario(MatrixInputs inputs, string? proofDirectory) : IMatrixRegistration
+    {
+        private static readonly Action<GeometryScenario, Action<string>, string?> Execute = GeometryAndFlags;
+        public MatrixInputs Inputs { get; } = inputs;
+        internal IReadOnlyList<(double Width, bool Chinese, Action<double, int[]>? FullLayout)> Widths { get; } =
+            GeometryWidths(inputs).ToArray();
+        public MethodInfo Body => Execute.Method;
+        public IEnumerable<(double Width, MethodInfo? Check)> Steps =>
+            Widths.Select(step => (step.Width, step.FullLayout?.Method));
+
+        internal void RunStage(Action<string> stage) => Execute(this, stage, proofDirectory);
+        public Task RunAsync() =>
+            ObserveMatrixActionAsync($"{Inputs.Locale}/{(Inputs.Dark ? "dark" : "light")}/{Inputs.Dpi * 100:0}%",
+                RunStage);
+    }
+
+    // Width changes within a single native scenario. Only the initial locale
+    // controls these assertions, even though the view later switches language.
+    private static IEnumerable<(double Width, bool Chinese, Action<double, int[]>? FullLayout)> GeometryWidths(MatrixInputs inputs)
+    {
+        var chinese = inputs.Locale == "zh-cn";
+        foreach (var width in new[] { 320d, 400d, 480d, 640d })
+            yield return (width, chinese, chinese && width == 640 ? AssertFullChineseLayout : null);
+    }
+
+    private static void AssertFullChineseLayout(double actualWidth, int[] rows)
+    {
+        AssertEqual(324d, actualWidth, "The full popup keeps its original width");
+        AssertEnumerableEqual(new[] { 4, 4, 3 }, rows, "The full Chinese popup fits eleven captions in three rows, starting with All");
     }
 
     internal static async Task ObserveMatrixActionAsync(string name, Action<Action<string>> action,
@@ -1458,8 +1492,9 @@ internal static class SearchAdjustmentControlSuite
 
     // Incorrect inset/padding/DPI conversion or missing/mismatched tile flags must
     // fail against the actual themed TextBox viewport and popup presentation source.
-    private static void GeometryAndFlags(string locale, bool dark, double dpi, Action<string> stage, string? proofDirectory = null)
+    private static void GeometryAndFlags(GeometryScenario scenario, Action<string> stage, string? proofDirectory)
     {
+        var (locale, dark, dpi) = scenario.Inputs;
         stage("ViewModel construction begin");
         var settings = new Settings();
         var (service, http) = TestHttpServiceProxy.Create();
@@ -1496,8 +1531,9 @@ internal static class SearchAdjustmentControlSuite
             stage("native text ready; root DPI setup begin");
             VisualTreeHelper.SetRootDpi(view, new DpiScale(dpi, dpi));
             stage("root DPI setup ready");
-            foreach (var width in new[] { 320d, 400d, 480d, 640d })
+            foreach (var step in scenario.Widths)
             {
+                var width = step.Width;
                 stage($"width={width}: layout begin");
                 SettingsLayoutSuite.Layout(view, width); Drain();
                 stage($"width={width}: layout/drain ready");
@@ -1556,15 +1592,11 @@ internal static class SearchAdjustmentControlSuite
                 Rect Bounds(ToggleButton tile) => tile.TransformToAncestor(panel).TransformBounds(new Rect(tile.RenderSize));
                 var beforeSelection = tiles.Select(Bounds).ToArray();
                 AssertEqual(true, beforeSelection.All(rect => rect.Height == 28), "Each supported caption fits a compact single-line target");
-                if (locale == "zh-cn")
+                if (step.Chinese)
                 {
                     var rows = beforeSelection.GroupBy(rect => rect.Top).Select(row => row.Count()).ToArray();
                     AssertEqual(true, rows[0] >= 3, "Even a constrained Chinese popup fits more than two filters on its first row");
-                    if (width == 640)
-                    {
-                        AssertEqual(324d, surface.ActualWidth, "The full popup keeps its original width");
-                        AssertEnumerableEqual(new[] { 4, 4, 3 }, rows, "The full Chinese popup fits eleven captions in three rows, starting with All");
-                    }
+                    step.FullLayout?.Invoke(surface.ActualWidth, rows);
                 }
                 AssertEqual(10, Visuals(panel).OfType<LanguageFlagImage>().Count(item => item.Visibility == Visibility.Visible), "Ten specifics have embedded flags while All has none");
                 foreach (var tile in tiles)
