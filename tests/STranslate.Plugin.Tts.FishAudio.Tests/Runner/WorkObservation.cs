@@ -2,7 +2,7 @@ using System.Text;
 using System.Text.Json;
 
 internal sealed record WorkInput(string Path, string Status, RegressionTreeEntry? Before,
-    RegressionTreeEntry? After, string? Sha256, RegressionInputReader[] Readers)
+    RegressionTreeEntry? After, string? Sha256, RegressionInputReader[] Readers, FlagGeneration? Generation)
 {
     public string? Unresolved => Readers.Length == 0 ? "no-modeled-reader" : null;
 }
@@ -58,7 +58,8 @@ internal sealed record WorkObservation(string Commit, string Tree, WorkLayer Sta
         await writer.WriteLineAsync(JsonSerializer.Serialize(new
         {
             Observation = Schema, Scope = "partial", Status = changed.Length == 0 ? "current" : "stale",
-            NotEvaluated = new[] { "ignored-untracked", "project-roles", "other-readers", "execution" },
+            ReaderScope = "running-catalog",
+            NotEvaluated = new[] { "ignored-untracked", "project-roles", "regeneration", "other-readers", "execution" },
             ChangedLayers = changed, Replay = replay, Current = first
         }));
         return changed.Length == 0 ? 0 : 1;
@@ -213,6 +214,8 @@ internal sealed record WorkObservation(string Commit, string Tree, WorkLayer Sta
         // The transient hash is not a Git object. Never present it as an index entry.
         var file = bytes is null ? after : new RegressionTreeEntry("100644", "raw:" + bytes);
         var status = before is null ? "added" : file is null ? "deleted" : "modified";
-        return new(path, status, before, after, bytes, RegressionInputObservation.Readers(new(path, before, file)).ToArray());
+        var change = new RegressionTreeChange(path, before, file);
+        return new(path, status, before, after, bytes, RegressionInputObservation.Readers(change).ToArray(),
+            FlagInputs.Generator(change));
     }
 }

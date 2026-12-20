@@ -12,7 +12,7 @@ internal static class RegressionInputObservation
     private const string RemovedState = "repository.architecture/api-key-validation-state-was-removed";
     private const string Product = "STranslate.Plugin.Tts.FishAudio/";
 
-    internal static IEnumerable<RegressionInputReader> Readers(RegressionTreeChange change)
+    internal static IEnumerable<RegressionInputReader> Readers(RegressionTreeChange change, bool embeddingChanged = false)
     {
         var path = change.Path;
         // A type transition keeps the known readers on the ordinary side.
@@ -28,6 +28,7 @@ internal static class RegressionInputObservation
             if (bytes && ReadsEntrypointText(path, extension)) yield return new(Entrypoints, "file-content");
         }
 
+        foreach (var reader in FlagInputs.Readers(change, embeddingChanged)) yield return reader;
         if (!path.StartsWith(Product, StringComparison.OrdinalIgnoreCase)) yield break;
         if (bytes && extension == ".cs" && Path.GetFileName(path) != "SettingsStore.cs")
             yield return new(Storage, "recursive-source-read");
@@ -74,14 +75,15 @@ internal static class RegressionInputObservation
         object Explain(RegressionTreeChange change, ProjectInputEvidence? evidence)
         {
             var special = change.Before is { Kind: not "file" } || change.After is { Kind: not "file" };
-            var known = Readers(change).ToArray();
+            var beforeItems = change.Before?.Kind == "file" ? evidence?.For(change.Path) : null;
+            var afterItems = change.After?.Kind == "file" ? targetEvidence?.For(change.Path) : null;
+            var known = Readers(change, FlagInputs.EmbeddingChanged(change.Path, beforeItems, afterItems)).ToArray();
             var unresolved = special ? "non-regular-input" : known.Length == 0 ? "no-modeled-reader" :
                 known.Any(reader => !catalog.Contains(reader.CaseId)) ? "missing-case" : null;
             return new
             {
                 change.Path, change.Before, change.After,
-                BeforeItems = change.Before?.Kind == "file" ? evidence?.For(change.Path) : null,
-                AfterItems = change.After?.Kind == "file" ? targetEvidence?.For(change.Path) : null,
+                BeforeItems = beforeItems, AfterItems = afterItems, Generation = FlagInputs.Generator(change),
                 Readers = known.Select(reader => new
                 {
                     reader.CaseId, reader.Read, Registered = catalog.Contains(reader.CaseId)
@@ -102,7 +104,12 @@ internal static class RegressionInputObservation
                 // An edit to project rules can change roles of unchanged files.
                 OtherItemChanges = evidence?.Manifest is null || targetEvidence?.Manifest is null ? null :
                     evidence.ChangedRoles(targetEvidence).Where(path => !paths.Contains(path))
-                        .Select(path => new { Path = path, BeforeItems = evidence.For(path), AfterItems = targetEvidence.For(path) })
+                        .Select(path => new
+                        {
+                            Path = path, BeforeItems = evidence.For(path), AfterItems = targetEvidence.For(path),
+                            Readers = FlagInputs.RoleReaders(path, evidence.For(path)!, targetEvidence.For(path)!)
+                                .Select(reader => new { reader.CaseId, reader.Read, Registered = catalog.Contains(reader.CaseId) })
+                        })
             };
         }
 
@@ -117,10 +124,10 @@ internal static class RegressionInputObservation
         return JsonSerializer.Serialize(new
         {
             Observation = "committed-path-readers-v2",
-            Scope = "partial",
+            Scope = "partial", ReaderScope = "running-catalog",
             Replay = replay,
             ProjectScope = targetEvidence is null ? "not-requested" : "recorded-evaluation-only",
-            NotEvaluated = new[] { "worktree", "complete-import-closure", "generated-inputs", "other-readers", "execution" },
+            NotEvaluated = new[] { "worktree", "complete-import-closure", "regeneration", "historical-case-bindings", "other-readers", "execution" },
             Target = new { target.Commit, target.Tree, target.Count, Evidence = targetEvidence?.Summary() },
             Baseline = Compare(baseline, baselineEvidence),
             Previous = previous is null ? null : Compare(previous, previousEvidence)
