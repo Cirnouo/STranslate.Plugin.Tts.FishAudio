@@ -7,6 +7,9 @@ try
         return RunnerContractSuite.RunGitFixture();
     if (RegressionChildHost.IsChildInvocation(args))
         return await RegressionChildHost.RunAsync(args, physicalProtocolOutput);
+    if (args is ["--inspect-inputs", ..])
+        return await RegressionInputObservation.RunAsync(args, RegressionSource.FindSourceRoot(),
+            RegressionCatalog.Create(), physicalProtocolOutput);
     if (args is ["--collect-evidence", var report, var destination])
     {
         RegressionEvidenceCollector.Collect(report, destination);
