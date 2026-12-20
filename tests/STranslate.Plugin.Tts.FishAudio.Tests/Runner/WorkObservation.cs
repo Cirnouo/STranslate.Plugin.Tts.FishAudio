@@ -114,18 +114,29 @@ internal sealed record WorkObservation(string Commit, string Tree, WorkLayer Sta
         var files = paths.Concat(other).ToDictionary(path => path, lookup.Find, StringComparer.OrdinalIgnoreCase);
         var eolPolicy = Strict.GetString(await Read("config", "--default=false", "--get", "core.autocrlf")).Trim().ToLowerInvariant();
         var auto = eolPolicy is "true" or "input" or "yes" or "on" or "1";
+        var eligible = CrLfPaths(await Read("ls-files", "--eol", "-z"), index.Keys, auto);
+        return await InspectAsync(head, tree.Tree, staged, index, other, files, eligible, token);
+    }
+
+    internal static HashSet<string> CrLfPaths(byte[] listing, IEnumerable<string> index, bool auto)
+    {
         var eligible = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var field in Fields(await Read("ls-files", "--eol", "-z")))
+        var remaining = new HashSet<string>(index, StringComparer.Ordinal);
+        foreach (var field in Fields(listing))
         {
             var tab = field.IndexOf('\t');
-            if (tab < 0 || !index.ContainsKey(field[(tab + 1)..])) throw new InvalidDataException();
+            if (tab < 0 || !remaining.Remove(field[(tab + 1)..])) throw new InvalidDataException();
             var info = field[..tab].Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            // Git leaves the index field blank if it could not read the blob.
+            if (info.Length < 2 || info[0] is not ("i/none" or "i/-text" or "i/lf" or "i/crlf" or "i/mixed"))
+                throw new InvalidDataException();
             if (info is ["i/lf", "w/crlf", var attr, ..] && attr != "attr/-text" &&
                 (auto || attr is "attr/text" or "attr/text=auto" || info.Any(part => part.StartsWith("eol=", StringComparison.Ordinal))))
                 eligible.Add(field[(tab + 1)..]);
         }
 
-        return await InspectAsync(head, tree.Tree, staged, index, other, files, eligible, token);
+        if (remaining.Count != 0) throw new InvalidDataException();
+        return eligible;
     }
 
     internal static void RequireStaged(byte[] real, WorkInput[] staged)

@@ -30,6 +30,12 @@ internal static class WorkObservationSuite
             valid.Replace("A/", "A./"), valid.Replace(Head, Other), valid.Replace(Head, new string('0', 40))
         }) Invalid(() => WorkObservation.Index(Encoding.UTF8.GetBytes(row), 40));
 
+        var endings = "i/lf w/crlf attr/-text\traw\0i/lf w/crlf attr/                  \tdoc\0"u8.ToArray();
+        AssertEqual("doc", WorkObservation.CrLfPaths(endings, ["raw", "doc"], true).Single(), "Respect -text");
+        AssertEqual(0, WorkObservation.CrLfPaths(endings, ["raw", "doc"], false).Count, "Require a checkout policy");
+        Invalid(() => WorkObservation.CrLfPaths(endings, ["raw", "doc", "missing"], true));
+        Invalid(() => WorkObservation.CrLfPaths("i/ w/lf attr/\tmissing\0"u8.ToArray(), ["missing"], true));
+
         var change = WorkObservation.Change("new", null, new("100644", Tree), null);
         WorkObservation.RequireStaged("A\0new\0"u8.ToArray(), [change]);
         Invalid(() => WorkObservation.RequireStaged([], [change]));
