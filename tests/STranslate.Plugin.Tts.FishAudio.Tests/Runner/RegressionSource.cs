@@ -58,7 +58,11 @@ internal sealed class RegressionSource
         }
         var head = await CommandAsync(root, "git", ["rev-parse", "HEAD"]);
         var tree = await CommandAsync(root, "git", ["rev-parse", "HEAD^{tree}"]);
-        var diff = await CommandAsync(root, "git", ["diff", "--binary", "HEAD", "--"]);
+        // A cold checkout may need to traverse and compare every tracked file.
+        // Give this one read a single deadline across process exit and both drains.
+        byte[]? diff;
+        using (var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(15)))
+            diff = await CommandAsync(root, "git", ["diff", "--binary", "HEAD", "--"], deadline.Token);
         var others = await CommandAsync(root, "git", ["ls-files", "--others", "--exclude-standard", "-z"]);
         if (head is null || tree is null || diff is null || others is null)
             return new RegressionSource { Root = root, Identity = new() { Fingerprint = Convert.ToHexStringLower(SHA256.HashData("unavailable"u8)) } };
