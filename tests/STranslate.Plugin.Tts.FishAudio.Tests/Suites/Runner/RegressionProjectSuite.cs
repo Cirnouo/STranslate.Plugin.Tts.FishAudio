@@ -33,6 +33,33 @@ internal static class RegressionProjectSuite
             "18.0.0", "AnyCPU", projects);
     }
 
+    internal static void Restore()
+    {
+        const string framework = "net10.0";
+        var project = Path.GetFullPath("shared.csproj");
+        using var restored = JsonDocument.Parse("""
+            {
+              "frameworks":{"net10.0":{"targetAlias":"net10.0","dependencies":{"Example":{"target":"Package","version":"[1.2.3, )"}}}},
+              "restore":{"frameworks":{"net10.0":{"targetAlias":"net10.0","projectReferences":{"shared":{"projectPath":"shared.csproj"}}}}}
+            }
+            """);
+        foreach (var (version, target, reference, valid) in new[]
+        {
+            ("1.2.3", framework, project, true), ("1.2.4", framework, project, false),
+            ("1.2.3", "net10.0-windows", project, false), ("1.2.3", framework, project + ".old", false)
+        })
+        {
+            var evaluated = JsonSerializer.SerializeToElement(new
+            {
+                PackageReference = new[] { new { Identity = "Example", Version = version } },
+                ProjectReference = new[] { new { FullPath = reference } }
+            });
+            try { RegressionProjectCollector.RequireRestoredReferences(restored.RootElement, target, evaluated); }
+            catch (InvalidDataException) when (!valid) { continue; }
+            AssertEqual(true, valid, "Reject a stale framework, package version or project reference");
+        }
+    }
+
     internal static void Identity()
     {
         var tree = Snapshot(First);

@@ -17,12 +17,13 @@ internal static class RegressionProjectCollector
         if (RegressionReport.BuildMetadata("RegressionBuildConfiguration") != "Release" || !Version.TryParse(sdk, out _))
             throw new InvalidDataException();
         await RequireCleanAsync(repo, tree);
+        var restores = RepositoryLayout.Projects.ToDictionary(project => project, project => CheckRestore(repo, project));
         var owners = new List<ProjectInputOwner>();
         string? build = null;
         using var limit = new CancellationTokenSource(TimeSpan.FromMinutes(2));
         foreach (var project in RepositoryLayout.Projects)
         {
-            var assets = CheckRestore(repo, project);
+            var assets = restores[project];
             var bytes = await EvaluateAsync(repo, project, limit.Token);
             using var json = JsonDocument.Parse(bytes);
             var properties = json.RootElement.GetProperty("Properties");
@@ -36,6 +37,8 @@ internal static class RegressionProjectCollector
                 !SamePath(Property("ProjectAssetsFile"), assets.Path))
                 throw new InvalidDataException();
 
+            using var restore = JsonDocument.Parse(File.ReadAllBytes(assets.Path));
+            RequireRestoredReferences(restore.RootElement.GetProperty("project"), framework, json.RootElement.GetProperty("Items"));
             var items = ReadItems(repo, tree, json.RootElement.GetProperty("Items"));
             // MSBuildAllProjects can be incomplete. Bind the reported import list
             // and the restored inputs without exporting their machine-local paths.
@@ -102,6 +105,38 @@ internal static class RegressionProjectCollector
             .ThenBy(item => item.LogicalName, StringComparer.Ordinal).ThenBy(item => item.TargetPath, StringComparer.Ordinal)
             .ThenBy(item => item.CopyToOutputDirectory, StringComparer.Ordinal)
             .ThenBy(item => item.CopyToPublishDirectory, StringComparer.Ordinal).ToArray();
+    }
+
+    // The maintained projects currently use explicit package versions and
+    // one framework each. An older restore in the same directory can also
+    // report success, so compare its requests with this evaluation.
+    internal static void RequireRestoredReferences(JsonElement restored, string framework, JsonElement evaluated)
+    {
+        var target = restored.GetProperty("frameworks").EnumerateObject().Single().Value;
+        var restore = restored.GetProperty("restore").GetProperty("frameworks").EnumerateObject().Single().Value;
+        if (target.GetProperty("targetAlias").GetString() != framework ||
+            restore.GetProperty("targetAlias").GetString() != framework) throw new InvalidDataException();
+
+        var packages = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        if (target.TryGetProperty("dependencies", out var dependencies))
+            foreach (var dependency in dependencies.EnumerateObject())
+                packages.Add(dependency.Name, dependency.Value.GetProperty("version").GetString() ?? throw new InvalidDataException());
+        foreach (var package in evaluated.GetProperty("PackageReference").EnumerateArray())
+        {
+            var id = package.GetProperty("Identity").GetString() ?? throw new InvalidDataException();
+            var version = package.GetProperty("Version").GetString();
+            if (!Version.TryParse(version, out _) || !packages.Remove(id, out var range) || range != $"[{version}, )")
+                throw new InvalidDataException();
+        }
+        if (packages.Count != 0) throw new InvalidDataException();
+
+        var references = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var reference in restore.GetProperty("projectReferences").EnumerateObject())
+            references.Add(Path.GetFullPath(reference.Value.GetProperty("projectPath").GetString()!));
+        foreach (var reference in evaluated.GetProperty("ProjectReference").EnumerateArray())
+            if (!references.Remove(Path.GetFullPath(reference.GetProperty("FullPath").GetString()!)))
+                throw new InvalidDataException();
+        if (references.Count != 0) throw new InvalidDataException();
     }
 
     private static (string Path, string Digest) CheckRestore(RepositoryLayout repo, string project)
@@ -186,7 +221,7 @@ internal static class RegressionProjectCollector
         {
             "msbuild", project, "-nologo", "-noAutoResponse", "-nodeReuse:false", "-p:Configuration=Release", "-p:Platform=AnyCPU",
             "-getProperty:Configuration,Platform,NETCoreSdkVersion,MSBuildVersion,MSBuildProjectFullPath,ProjectAssetsFile,TargetFramework,TargetFrameworks,MSBuildAllProjects",
-            "-getItem:" + string.Join(',', ProjectInputManifest.Kinds)
+            "-getItem:PackageReference," + string.Join(',', ProjectInputManifest.Kinds)
         }) start.ArgumentList.Add(arg);
         cancellation.ThrowIfCancellationRequested();
         using var process = Process.Start(start) ?? throw new InvalidOperationException();
