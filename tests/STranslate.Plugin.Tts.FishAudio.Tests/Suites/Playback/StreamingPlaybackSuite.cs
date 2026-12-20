@@ -10,7 +10,7 @@ internal static class StreamingPlaybackSuite
     }
 
     // Metadata construction cannot run fixtures, clocks or action telemetry.
-    // Each descriptor keeps one complete original method, including its cleanup.
+    // Each descriptor owns one scenario, including its cleanup.
     internal static IReadOnlyList<(string Id, Func<Task> Run)> CreateCases()
     {
         var cases = new List<(string Id, Func<Task> Run)>();
@@ -26,7 +26,8 @@ internal static class StreamingPlaybackSuite
         Add("stalled-real-data-and-idle-input", DetectsStalledRealDataWithoutTimingOutIdleInputAsync);
         AddSync("waveout-position-wrap-and-unexpected-stops", WaveOutTracks32BitPositionWrapAndUnexpectedStops);
         AddSync("mp3-split-frames-and-vbr-metadata", Mp3DecodesSplitFramesAndVbrMetadataIncrementally);
-        AddSync("mp3-truncation-and-oversized-metadata", Mp3RejectsTruncationAndOversizedMetadata);
+        AddSync("mp3-truncated-final-frame", Mp3RejectsTruncatedFinalFrame);
+        AddSync("mp3-oversized-id3-metadata", Mp3RejectsOversizedId3Metadata);
         Add("mp3-frame-backpressure", StopsDecodingLargeMp3EventAtPcmBackpressureAsync);
         Add("uncooperative-input-interruption", CancellationInterruptsUncooperativeInputAsync);
         AddSync("pcm-ring-cap-and-wraparound", PcmRingCapsFiveSecondsAndTracksWraparound);
@@ -326,12 +327,16 @@ internal static class StreamingPlaybackSuite
         batch.Complete();
     }
 
-    internal static void Mp3RejectsTruncationAndOversizedMetadata()
+    internal static void Mp3RejectsTruncatedFinalFrame()
     {
         var mp3 = ReadAudioFixture("tone-44100-stereo.mp3");
         using var truncated = new IncrementalMp3Decoder(_ => new StreamingMp3FrameDecoderDouble());
         foreach (var block in truncated.Decode(mp3.AsMemory(0, mp3.Length - 3))) { }
         Throws<InvalidDataException>(truncated.Complete, "Truncated final frame fails at finish");
+    }
+
+    internal static void Mp3RejectsOversizedId3Metadata()
+    {
         using var oversized = new IncrementalMp3Decoder(_ => new StreamingMp3FrameDecoderDouble());
         Throws<InvalidDataException>(() =>
         {
