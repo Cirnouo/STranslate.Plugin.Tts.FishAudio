@@ -418,6 +418,7 @@ internal static class RegressionCatalog
         AddSync("runner.contracts/compare-vbr", "core", SelectionComparisonSuite.Vbr);
         AddSync("runner.contracts/compare-addition", "core", SelectionComparisonSuite.Addition);
         AddSync("runner.contracts/compare-historical", "core", SelectionComparisonSuite.HistoricalReaders);
+        AddSync("runner.contracts/compare-absence", "core", SelectionComparisonSuite.HistoricalAbsence);
         Add("runner.contracts/compare-replay", "core", SelectionComparisonSuite.ReplayAsync);
         AddSync("runner.contracts/method-matrix", "core", MethodBindingSuite.Matrix);
         Add("runner.contracts/method-entries", "core", MethodBindingSuite.EntryPointsAsync);

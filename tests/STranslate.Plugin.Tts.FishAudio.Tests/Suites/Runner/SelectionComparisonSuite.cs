@@ -142,6 +142,30 @@ internal static class SelectionComparisonSuite
             { [path] = modeOnly }).Length, "Mode alone does not alter bytes");
     }
 
+    internal static void HistoricalAbsence()
+    {
+        const string path = "STranslate.Plugin.Tts.FishAudio/ApiKeyValidationState.cs";
+        const string alternate = "STranslate.Plugin.Tts.FishAudio/apikeyvalidationstate.cs";
+        var tree = Tree(First, alternate);
+        var empty = RegressionTree.Parse(Second, Second, []);
+        var normal = Tree(Second, path);
+        var owner = new RegisteredBinding("old/absence", "core", [], []);
+        var read = new ReaderBinding("path", path, "must-be-absent", owner.Id);
+        var manifest = new BindingManifest(BindingManifest.Version, tree.Commit, tree.Tree, tree.Commit,
+            "Release", "10.0.405", new string('c', 64), [owner],
+            [read, read with { Read = PlaybackFixtureReaders.Read }, read with { Read = "unknown" }]);
+        var evidence = new BindingEvidence(ProjectInputManifest.Digest(JsonSerializer.SerializeToUtf8Bytes(manifest)),
+            "recorded", manifest);
+        ReaderBinding[] Matches(RegressionTree before, RegressionTree after) =>
+            SelectionComparison.MatchPaths(evidence, before.Compare(after).ToDictionary(item => item.Path, StringComparer.Ordinal));
+
+        AssertEqual(read, Matches(empty, tree).Single(), "Windows absence check sees lowercase addition");
+        AssertEqual(read, Matches(tree, empty).Single(), "Windows absence check sees lowercase removal");
+        AssertEqual(PlaybackFixtureReaders.Read, Matches(tree, normal).Single().Read,
+            "A case-only rename preserves membership and keeps exact byte declarations separate");
+        AssertEqual(0, Matches(tree, Tree(Second, alternate)).Length, "Editing bytes does not change existence");
+    }
+
     internal static async Task ReplayAsync()
     {
         var root = RegressionSource.FindSourceRoot() ?? throw new InvalidDataException();

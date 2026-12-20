@@ -9,14 +9,21 @@ internal static class SelectionComparison
     internal static ReaderBinding[] MatchPaths(BindingEvidence? evidence, IReadOnlyDictionary<string, RegressionTreeChange> changes)
     {
         if (evidence?.Manifest is not { } manifest) return [];
+        // Windows absence checks follow case-insensitive membership. A case-only
+        // rename produces two distinct rows whose net existence is unchanged.
+        var membership = changes.Values.Where(change => change.Before?.Kind == "file")
+            .Select(change => change.Path).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        membership.SymmetricExceptWith(changes.Values.Where(change => change.After?.Kind == "file")
+            .Select(change => change.Path));
         return manifest.Readers.Where(reader =>
         {
-            if (reader.Kind != "path" || !changes.TryGetValue(reader.Subject, out var change)) return false;
+            if (reader.Kind != "path") return false;
+            if (reader.Read == "must-be-absent") return membership.Contains(reader.Subject);
+            if (!changes.TryGetValue(reader.Subject, out var change)) return false;
             var left = change.Before is { Kind: "file" } ? change.Before.ObjectId : null;
             var right = change.After is { Kind: "file" } ? change.After.ObjectId : null;
             return reader.Read switch
             {
-                "must-be-absent" => (left is null) != (right is null),
                 FlagInputs.DiskRead or FlagInputs.EmbeddedRead or PlaybackFixtureReaders.Read or "committed-sdk-pin" =>
                     left != right,
                 _ => false
