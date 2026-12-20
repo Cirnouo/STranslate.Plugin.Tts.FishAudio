@@ -412,6 +412,12 @@ internal static class RegressionCatalog
         AddSync("runner.contracts/binding-unchanged", "core", BindingReplaySuite.UnchangedAsset);
         AddSync("runner.contracts/binding-arguments", "core", BindingReplaySuite.Arguments);
         Add("runner.contracts/binding-cli", "core", BindingReplaySuite.CliAsync);
+        AddSync("runner.contracts/fixture-tone-content", "core", () => RegressionProcessSuite.FixtureContent(PlaybackFixture.Tone));
+        AddSync("runner.contracts/fixture-vbr-content", "core", () => RegressionProcessSuite.FixtureContent(PlaybackFixture.Variable));
+        AddSync("runner.contracts/fixture-push-pair", "core", RegressionProcessSuite.FixturePushPair);
+        AddSync("runner.contracts/fixture-shape", "core", RegressionProcessSuite.FixtureShape);
+        AddSync("runner.contracts/fixture-owner-drift", "core", RegressionProcessSuite.FixtureOwnerDrift);
+        AddSync("runner.contracts/fixture-recovery", "core", RegressionProcessSuite.FixtureRecovery);
         AddSync("runner.contracts/compare-options", "core", SelectionComparisonSuite.Options);
         AddSync("runner.contracts/compare-graph", "core", SelectionComparisonSuite.Graph);
         AddSync("runner.contracts/compare-tone", "core", SelectionComparisonSuite.Tone);
