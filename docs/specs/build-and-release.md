@@ -92,6 +92,21 @@ For a previous tip, add its commit after the target and its digest after the tar
 
 `BeforeItems` and `AfterItems` keep each project, item kind, link, logical name, target path and copy policy. A present file with an empty array had no queried roles. Null means evidence was unavailable or that side lacks an ordinary file. `OtherItemChanges` reports role differences for files whose Git entries stayed the same. The import fingerprint covers the list reported by MSBuild and separately recorded restore files. It cannot prove the whole import closure, generated WPF output, generator dependencies or target-time package additions. Collection is independent of push validation and CI.
 
+### Exporting a version's case bindings
+
+Review both revisions first. In each revision that supports `--export-bindings`, start from a separate fresh Windows checkout at the approved commit. Run `mise run setup` there. If collecting project items too, finish that collection before building the test project. Use the runner built in that specific checkout. Set `$reviewedCommit` to the reviewed full lowercase commit ID.
+
+```powershell
+$project = 'tests/STranslate.Plugin.Tts.FishAudio.Tests'
+mise exec -- dotnet build $project -c Release --no-restore
+if ($LASTEXITCODE -ne 0) { throw 'Runner build failed' }
+mise exec -- dotnet "$project/bin/Release/net10.0-windows/STranslate.Plugin.Tts.FishAudio.Tests.dll" --export-bindings $reviewedCommit
+```
+
+The export verifies the checkout, HEAD, tree, pinned SDK and the Release assembly's compiled revision. It records the runner digest, registered cases in order, partitions, hard and ordering edges, and the modeled direct reads. Named predicates describe open sets of future paths. Negative checks remain recorded even when those paths are absent. Export does not dispatch cases, collect runtime coverage or run a generator.
+
+The printed SHA-256 identifies a private `.scratch/input-evidence/bindings/<digest>.json` file. Transfer its exact bytes from each trusted build. A digest detects changes to those bytes. It does not prove the build was clean or authenticate the author. A DLL built from edited sources at the same commit can carry the same revision. Always rebuild in a fresh checkout. If the older source lacks this command, mark that endpoint unsupported without invoking an unknown option or substituting another revision's runner.
+
 ### Flag generation and direct readers
 
 Committed and worktree comparisons distinguish the development generator from its outputs. A change to `tools/generate-language-flags.cjs` reports `Generation.PotentialOutputs` and `regeneration-unverified`. The inspector never runs `tools:flags`, reads external SVGs or assumes that regeneration occurred. A change to the script alone does not add readers of the three assets. A path addition or removal can still affect repository enumeration.
