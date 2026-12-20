@@ -384,6 +384,8 @@ internal static class RegressionCatalog
         AddSync("runner.contracts/project-identity", "core", RegressionProjectSuite.Identity);
         AddSync("runner.contracts/project-restore", "core", RegressionProjectSuite.Restore);
         AddSync("runner.contracts/project-roles", "core", RegressionProjectSuite.Roles);
+        AddSync("runner.contracts/project-items", "core", RegressionProjectSuite.EvaluatedItems);
+        Add("runner.contracts/project-missing-sides", "core", RegressionProjectSuite.MissingSidesAsync);
         AddSync("runner.contracts/project-evidence", "core", RegressionProjectSuite.InvalidEvidence);
         AddSync("runner.contracts/language-impact", "core", LanguageImpactSuite.Verify);
         AddSync("runner.contracts/manifest-impact", "core", ManifestImpactSuite.Verify);

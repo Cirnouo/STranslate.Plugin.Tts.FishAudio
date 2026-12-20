@@ -78,6 +78,44 @@ internal static class RegressionProjectSuite
             AssertEqual(false, mismatch.Matches(tree, expected), "Stale or unsupported evidence stays unresolved");
     }
 
+    internal static void EvaluatedItems()
+    {
+        using var fixture = new EvidenceFixture();
+        var repo = fixture.Location;
+        var tree = Snapshot(First);
+        var values = ProjectInputManifest.Kinds.ToDictionary(kind => kind, _ => new List<object>());
+        values["Compile"].Add(new { FullPath = repo.At(Shared), Link = @"Release\Protocol.cs" });
+        values["None"].Add(new { FullPath = repo.At(Resource) });
+        values["Content"].Add(new { FullPath = repo.At(Resource), CopyToOutputDirectory = "PreserveNewest" });
+        ProjectInputItem[] Parse() => RegressionProjectCollector.ReadItems(repo, tree, JsonSerializer.SerializeToElement(values));
+        var items = Parse();
+        AssertEqual(3, items.Length, "Retain all project item types");
+        AssertEqual("Release/Protocol.cs", items.Single(item => item.Kind == "Compile").Link, "Use portable logical names");
+        AssertEqual("PreserveNewest", items.Single(item => item.Kind == "Content").CopyToOutputDirectory, "Capture copy policy");
+        AssertEqual(true, items.Where(item => item.Path == Resource).Select(item => item.Kind).SequenceEqual(["Content", "None"]),
+            "Role order is stable independently of evaluation order");
+        values["None"].Add(new { FullPath = repo.At("../outside") });
+        try { Parse(); }
+        catch (InvalidDataException) { return; }
+        throw new InvalidOperationException("Unexpected external input");
+    }
+
+    internal static async Task MissingSidesAsync()
+    {
+        var source = await RegressionSource.CaptureAsync();
+        var head = source.Identity.Commit ?? throw new InvalidDataException();
+        string[] args = ["--inspect-inputs", head, head, head, "--projects", "-", "-", "-"];
+        using var writer = new StringWriter();
+        await RegressionInputObservation.RunAsync(args, source.Root, [], writer);
+        using var json = JsonDocument.Parse(writer.ToString());
+        var root = json.RootElement;
+        foreach (var name in new[] { "Baseline", "Target", "Previous" })
+            AssertEqual("missing", root.GetProperty(name).GetProperty("Evidence").GetProperty("Status").GetString(),
+                "Inspection does not collect missing manifests");
+        AssertEqual(true, root.GetProperty("Replay").EnumerateArray().Select(item => item.GetString()).SequenceEqual(args),
+            "Replay includes the third requested side and explicit missing evidence");
+    }
+
     internal static void Roles()
     {
         using var fixture = new EvidenceFixture();
