@@ -66,6 +66,8 @@ Use `--list --explain` on the direct runner to inspect the plan without executin
 mise exec -- dotnet run --project tests/STranslate.Plugin.Tts.FishAudio.Tests -c Release -- --list --explain --case popup.keyboard-state/run --case popup.search-adjustment/native/overlay-ownership
 ```
 
+When an unresolved input already requires every case, the analyzer reports the first cause of that expansion. It may stop before evaluating other paths. The explanation therefore describes the selection decision rather than an exhaustive list of all file readers.
+
 Plain `--list` retains the two columns for ID and partition. `--explain` requires `--list` and appends four tab-separated fields with comma-separated values.
 
 | Field | Meaning |

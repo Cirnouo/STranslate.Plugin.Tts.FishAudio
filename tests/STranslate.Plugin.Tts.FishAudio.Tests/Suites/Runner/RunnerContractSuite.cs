@@ -271,7 +271,18 @@ internal static class RunnerContractSuite
         var calls = new List<string>();
         Require(await fixture.RunAsync(["--list", "--group", "settings"], Registry(calls)) == 0, "Listing a valid selection succeeds.");
         Require(calls.Count == 0, "Metadata listing never invokes a registered delegate.");
-        Require(fixture.Output.Contains("settings.storage/read", StringComparison.Ordinal), "Listing exposes stable IDs.");
+        Require(fixture.Output.ReplaceLineEndings("\n") ==
+            "settings.storage/read\tcore\nsettings.storage/write\tcore\nSelected 2 case(s).\n",
+            "Plain listing retains the original two columns in catalog order.");
+        var registry = Registry(calls);
+        registry[2] = registry[2] with { Requires = [registry[0].Id] };
+        Require(await fixture.RunAsync(["--list", "--explain", "--case", registry[2].Id], registry) == 0,
+            "Explaining one owner includes its required predecessor.");
+        Require(fixture.Output.ReplaceLineEndings("\n") ==
+            "settings.storage/read\tcore\tbecause=\trequires=\trequired-by=settings.storage/write\tafter=\n" +
+            "settings.storage/write\tcore\tbecause=explicit-selection\trequires=settings.storage/read\trequired-by=\tafter=\n" +
+            "Selected 2 case(s).\n", "The explained listing names each obligation without running it.");
+        Require(calls.Count == 0, "Explanation is metadata only.");
         Require(!File.Exists(fixture.ReportPath), "Listing does not create a misleading execution report.");
     }
 
