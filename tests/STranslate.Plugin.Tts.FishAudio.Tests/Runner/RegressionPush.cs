@@ -31,7 +31,7 @@ internal sealed record RegressionPush(string Head, string Tree, string Baseline,
             latest.FinishedUtc is null || latest.Source.Commit != Head || latest.Source.Tree != Tree ||
             !RegressionSource.HasConsistentCleanIdentity(latest.Source) || latest.Configuration != "Release" ||
             !latest.Cases.Select(c => (c.Id, c.Partition)).SequenceEqual(selected.Select(c => (c.Id, c.Partition))) ||
-            latest.Cases.Any(c => c.Outcome != "passed"))
+            latest.Cases.Any(c => c.Outcome != "passed" || c.BlockedBy is not null))
             throw new RegressionSelectionException("push-check-incomplete");
     }
 }

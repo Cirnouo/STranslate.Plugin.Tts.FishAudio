@@ -81,7 +81,23 @@ internal sealed class RegressionReport
                 item.Outcome is not ("passed" or "failed" or "timed-out" or "not-run" or "running")) ||
             report.Cases.Select(item => item.Id).Distinct(StringComparer.Ordinal).Count() != report.Cases.Count)
             throw new RegressionSelectionException("invalid-report");
+        if (report.Cases.Any(item => item.BlockedBy is not null)) ValidateBlocks(report);
         return report;
+    }
+
+    private static void ValidateBlocks(RegressionReport report)
+    {
+        var prior = new Dictionary<string, RegressionCaseResult>(StringComparer.Ordinal);
+        foreach (var row in report.Cases)
+        {
+            if (row.BlockedBy is { } ids && (report.Complete || row.Outcome != "not-run" || ids.Length == 0 ||
+                ids.Distinct(StringComparer.Ordinal).Count() != ids.Length ||
+                ids.Any(id => string.IsNullOrEmpty(id) || !prior.TryGetValue(id, out var before) ||
+                    before.Partition != row.Partition || (before.Outcome is not ("failed" or "timed-out") &&
+                        before.BlockedBy is null))))
+                throw new RegressionSelectionException("invalid-report");
+            prior.Add(row.Id, row);
+        }
     }
 
     // A local exemption is a selection decision. It cannot be replayed or submitted as a completed case report.
@@ -243,6 +259,7 @@ internal sealed class RegressionCaseResult
     public string? FailureStage { get; set; }
     public string? InfrastructureCode { get; set; }
     public string? ChildRequestId { get; set; }
+    public string[]? BlockedBy { get; set; }
     public int? ChildExitCode { get; set; }
     public string? ChildInfrastructureExceptionType { get; set; }
     public string? SecondaryExceptionType { get; set; }

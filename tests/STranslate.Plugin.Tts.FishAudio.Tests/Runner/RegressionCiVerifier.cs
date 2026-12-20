@@ -382,7 +382,8 @@ internal static class RegressionCiVerifier
         Require(ci.Repository == expected.Repository && ci.WorkflowRunId == expected.WorkflowRunId && ci.Attempt == attempt, "ci-context-mismatch");
     }
 
-    private static bool IsCleanPass(RegressionCaseResult item) => item.Outcome == "passed" && item.ElapsedMilliseconds >= 0 &&
+    private static bool IsCleanPass(RegressionCaseResult item) => item.Outcome == "passed" && item.BlockedBy is null &&
+        item.ElapsedMilliseconds >= 0 &&
         item.ExceptionType is null && item.FailureStage is null && item.InfrastructureCode is null &&
         item.ChildInfrastructureExceptionType is null && item.SecondaryExceptionType is null && item.SecondaryFailureStage is null &&
         item.ChildExitCode is null or 0 && item.SlowActionWarnings >= 0;

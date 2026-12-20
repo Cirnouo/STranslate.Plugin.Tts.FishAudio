@@ -131,6 +131,8 @@ internal static class RegressionRunner
             report.Write(path);
             foreach (var item in report.Cases.Where(item => item.Outcome is "failed" or "timed-out"))
                 SafeWriteLine($"FAIL {item.Id}: {item.ExceptionType}; stage={item.FailureStage ?? "case"}; action={item.ActionOrdinal}.", error: true);
+            foreach (var item in report.Cases.Where(item => item.BlockedBy is not null))
+                SafeWriteLine($"BLOCKED {item.Id} requires {string.Join(',', item.BlockedBy!)}.", error: true);
             SafeWriteLine($"{passed}/{selected.Length} passed; {report.Cases.Count(item => item.Outcome == "failed")} failed; {report.Cases.Count(item => item.Outcome == "timed-out")} timed out; {report.Cases.Count(item => item.Outcome == "not-run")} not run; {report.ElapsedMilliseconds} ms.");
             foreach (var item in report.Cases.Where(item => item.Outcome != "not-run").OrderByDescending(item => item.ElapsedMilliseconds).Take(5))
                 SafeWriteLine($"Slow: {item.Id} {item.ElapsedMilliseconds} ms ({item.Outcome}).");
