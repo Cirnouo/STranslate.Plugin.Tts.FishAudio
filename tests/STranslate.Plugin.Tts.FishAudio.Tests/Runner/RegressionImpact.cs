@@ -143,6 +143,9 @@ internal static class RegressionImpact
         labels.Add(reason);
     }
 
+    internal static RegressionImpactSelection ForBuildChange(IReadOnlyList<RegressionCase> registry) =>
+        All(registry, "build-configuration-or-sdk-changed");
+
     private static RegressionImpactSelection All(IReadOnlyList<RegressionCase> registry, string reason) =>
         new(registry.Select(item => item.Id).ToHashSet(StringComparer.Ordinal), true, [reason], ["all"]);
 }

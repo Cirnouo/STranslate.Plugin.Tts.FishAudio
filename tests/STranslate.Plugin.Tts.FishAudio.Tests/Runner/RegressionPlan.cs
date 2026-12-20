@@ -7,6 +7,7 @@ internal sealed record RegressionPlan(RegressionPlannedCase[] Steps, bool Conser
     internal static RegressionPlan Create(IReadOnlyList<RegressionCase> registry, RegressionSelection options,
         RegressionReport? previous, IReadOnlyList<RegressionImpactSelection> impacts, bool changedBuild, bool isCi = false)
     {
+        if (changedBuild) impacts = [.. impacts, RegressionImpact.ForBuildChange(registry)];
         var direct = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
         foreach (var id in options.ExplicitIds(registry))
             RegressionImpact.AddReason(direct, id, "explicit-selection");
@@ -27,7 +28,6 @@ internal sealed record RegressionPlan(RegressionPlannedCase[] Steps, bool Conser
                     RegressionImpact.AddReason(direct, id, reason);
             reasons.AddRange(impact.RuleIds);
         }
-        if (changedBuild) reasons.Add("build-configuration-or-sdk-changed");
         if (options.Groups.Count == 0 && options.Cases.Count == 0 && !options.Affected && previous is null)
         {
             foreach (var item in registry)

@@ -77,6 +77,13 @@ internal static class RegressionCaseGraphSuite
         AssertEqual(true, broad.Steps.All(item => item.Reasons.SequenceEqual(["conservative-fallback", "unknown-input"])),
             "Every expanded leaf explains the reason for full coverage");
 
+        var rebuild = RegressionPlan.Create(registry, RegressionSelection.Parse(["--rerun-failed", "old.json"]),
+            new RegressionReport(), [], changedBuild: true);
+        AssertEqual(true, rebuild.ConservativeFallback && rebuild.Cases.Length == registry.Length &&
+            rebuild.Steps.All(item => item.Reasons.SequenceEqual(["build-configuration-or-sdk-changed", "conservative-fallback"])) &&
+            !rebuild.Reasons.Contains("source-unavailable-or-changed"),
+            "A build-only change explains every leaf without blaming the unchanged source");
+
         try { RegressionSelection.Parse(["--explain", "--all"]); }
         catch (RegressionSelectionException error) when (error.Message == "explain-without-list") { return; }
         throw new InvalidOperationException("Explain alone could launch regressions");

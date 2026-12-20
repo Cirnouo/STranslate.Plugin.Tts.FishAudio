@@ -28,11 +28,10 @@ internal static class RegressionRunner
                 var repairs = await source!.ChangesSinceCommitAsync(previous!.Source.Commit);
                 impacts.Add(RegressionImpact.Recover(cases, previous.Source, repairs, previous.VerifiedDocumentEdits));
             }
-            if (changedBuild) impacts.Add(RegressionImpact.Select(cases, null));
 
             var plan = RegressionPlan.Create(cases, options, previous, impacts, changedBuild, isCi: ci is not null);
             var selected = plan.Cases;
-            if (impacts.Count != 0)
+            if (impacts.Count != 0 || changedBuild)
             {
                 SafeWriteLine($"Affected rules: {string.Join(", ", plan.Reasons)}; recommended groups: {string.Join(", ", plan.RecommendedGroups)}.");
                 if (changedSource) SafeWriteLine("Source differs from the previous run; mapped recovery coverage was added.");
