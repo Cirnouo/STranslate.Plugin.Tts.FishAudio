@@ -23,13 +23,16 @@ internal sealed class RegressionProcessHost : IDisposable
     private readonly RegressionProcessProfile _profile;
     private readonly ProgressReporter? _progress;
     private readonly Func<Task<RegressionSourceIdentity>> _recapture;
+    private readonly Func<PlaybackFixture, PlaybackFixture.Lease> _openFixture;
 
     internal RegressionProcessHost(Func<ProcessStartInfo, IRegressionChildProcess>? start = null, RegressionProcessProfile? profile = null,
-        TextWriter? progressOutput = null, Func<Task<RegressionSourceIdentity>>? recapture = null)
+        TextWriter? progressOutput = null, Func<Task<RegressionSourceIdentity>>? recapture = null,
+        Func<PlaybackFixture, PlaybackFixture.Lease>? openFixture = null)
     {
         _start = start ?? (info => new SystemChildProcess(info));
         _profile = profile ?? RegressionProcessProfile.Default;
         _recapture = recapture ?? RecaptureAsync;
+        _openFixture = openFixture ?? (input => input.Open(RegressionSource.FindSourceRoot(), AppContext.BaseDirectory));
         _progress = progressOutput is null ? null : new ProgressReporter(progressOutput);
         if (_profile.Warning <= TimeSpan.Zero || _profile.Hard <= _profile.Warning || _profile.Startup <= TimeSpan.Zero ||
             _profile.Diagnostics <= TimeSpan.Zero || _profile.Diagnostics > TimeSpan.FromSeconds(10))
@@ -44,9 +47,9 @@ internal sealed class RegressionProcessHost : IDisposable
         {
             var original = selected.Where(item => item.Partition == partition).ToArray();
             using var fixtures = new RegressionFixtureBatch();
-            var cases = fixtures.Prepare(original, report,
-                input => input.Open(RegressionSource.FindSourceRoot(), AppContext.BaseDirectory));
-            if (cases.Length != original.Length) report.Write(reportPath);
+            var cases = fixtures.Prepare(original, report, _openFixture);
+            var filtered = cases.Length != original.Length;
+            if (filtered) report.Write(reportPath);
             var continuing = false;
             while (cases.Length > 0)
             {
@@ -54,7 +57,7 @@ internal sealed class RegressionProcessHost : IDisposable
                 request.Fixtures = fixtures.Proofs(cases);
                 if (continuing) request.ExpectedModule = typeof(RegressionChildHost).Module.ModuleVersionId;
                 var boundary = await ExecutePartitionAsync(request, report, reportPath);
-                if ((boundary is null && !continuing) || report.ProjectionExceptionType is not null) break;
+                if ((boundary is null && !continuing && !filtered) || report.ProjectionExceptionType is not null) break;
                 cases = Remaining(request, original, cases, report, boundary);
                 report.Write(reportPath);
                 if (cases.Length == 0 || report.ProjectionExceptionType is not null ||

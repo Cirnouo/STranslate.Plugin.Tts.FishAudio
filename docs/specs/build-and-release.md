@@ -190,7 +190,7 @@ mise exec -- dotnet run --project tests/STranslate.Plugin.Tts.FishAudio.Tests -c
 
 When an unresolved input already requires every case, the analyzer reports the first cause of that expansion. It may stop before evaluating other paths. The explanation therefore describes the selection decision rather than an exhaustive list of all file readers.
 
-Plain `--list` retains the two columns for ID and partition. `--explain` requires `--list` and appends four tab-separated fields with comma-separated values.
+Plain `--list` retains the two columns for ID and partition. `--explain` requires `--list` and appends four tab-separated fields with comma-separated values. A case with a required playback fixture also appends its `input` key.
 
 | Field | Meaning |
 | --- | --- |
@@ -213,7 +213,7 @@ One freshly built runner supervises the selected `core`, `native-settings`, `nat
 
 The two MP3 samples are explicit execution inputs. The truncated-frame and backpressure checks read the ordinary tone. The split-frame check reads the variable-bit-rate tone. The oversized ID3 case uses an inline header and remains independent. Use `--list --explain` to see the input key. Listing and binding export inspect the same registrations without opening the copied files.
 
-Before dispatch the supervisor verifies only selected fixtures. It compares each copied output with the build reference embedded in the test runner and with the checkout source when present. This works without Git. Only the test assembly contains the reference copies. The parent holds read leases across attempts and sends each child only the required keys and digests. The child checks the bytes it actually supplies to the decoder. The legacy streaming selector performs this check inside its original per-method action guard.
+Before dispatch the supervisor verifies only selected fixtures. It compares each copied output with the build reference embedded in the test runner and with the checkout source when present. This works without Git. Only the test assembly contains the reference copies. The parent holds read leases across attempts and sends each child only the required keys and digests. The child checks the bytes it actually supplies to the decoder. The legacy `--streaming-output-tests` selector performs this check inside its original per-method action guard. It still reports a single aggregate failure and stops at the first error. Only catalog executions report per-case input blocks.
 
 A missing, unreadable or mismatched fixture leaves its consumers `not-run` with an `inputBlock` reason. The parent continues independent work, returns failure and retains the blocked cases for explicit recovery. A mismatch means the input is unsuitable for verification. It does not establish a defect in the decoder.
 

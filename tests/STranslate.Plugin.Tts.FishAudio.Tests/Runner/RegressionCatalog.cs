@@ -455,6 +455,7 @@ internal static class RegressionCatalog
         Add("runner.process/fixture/missing", "core", () => RegressionProcessSuite.FixtureBatchAsync("missing"));
         Add("runner.process/fixture/standalone", "core", () => RegressionProcessSuite.FixtureBatchAsync("standalone"));
         Add("runner.process/fixture/unrelated", "core", () => RegressionProcessSuite.FixtureBatchAsync("unrelated"));
+        Add("runner.process/fixture/mixed", "core", RegressionProcessSuite.FixtureAndFailureAsync);
         Add("runner.process/run-all", "core", RegressionProcessSuite.RunAsync);
         Add("runner.ci/verification", "core", RegressionCiSuite.RunAsync);
         Add("runner.ci/infrastructure", "core", RegressionCiInfrastructureSuite.RunAsync);

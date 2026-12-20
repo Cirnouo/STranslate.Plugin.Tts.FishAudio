@@ -131,6 +131,40 @@ internal static partial class RegressionProcessSuite
         return Task.CompletedTask;
     }
 
+    internal static async Task FixtureAndFailureAsync()
+    {
+        using var fixture = new ProcessFixture();
+        var sample = RegressionCatalog.Create().Single(item => item.Id == Truncated);
+        RegressionCase[] items = [
+            sample,
+            new("sample/fails", "core", () => Task.CompletedTask),
+            new("sample/shared", "core", () => Task.CompletedTask) { Requires = [Truncated, "sample/fails"] }
+        ];
+        RegressionCaseGraph.Validate(items);
+        var report = fixture.Report(items, BoundarySource());
+        var started = new List<string>();
+        using var host = new RegressionProcessHost(info =>
+        {
+            var request = RegressionProcessProtocol.Read<RegressionChildRequest>(info.ArgumentList[^1]);
+            started.AddRange(request.CaseIds);
+            var manifest = RegressionChildManifest.Create(request);
+            manifest.Final = true;
+            manifest.AssertionModule = typeof(RegressionChildHost).Module.ModuleVersionId;
+            manifest.Cases[0].Outcome = "failed";
+            manifest.Cases[0].ExceptionType = typeof(InvalidOperationException).FullName;
+            manifest.Cases[0].FailureStage = "case";
+            RegressionProcessProtocol.WriteNew(request.ManifestPath, manifest);
+            return FakeChild.ForManifest(request, manifest);
+        }, openFixture: _ => throw new FileNotFoundException());
+        await host.ExecuteAsync(items, report, fixture.Path);
+        var rows = RegressionReport.Read(fixture.Path).Cases;
+        AssertEnumerableEqual(new[] { "sample/fails" }, started, "Run only the independent owner");
+        AssertEnumerableEqual(new[] { Truncated, "sample/fails" }, rows[2].BlockedBy,
+            "Keep both direct blockers after a terminal failure without a suffix");
+        AssertEqual("failed", rows[1].Outcome, "Keep the original failure");
+        AssertEqual("not-run", rows[2].Outcome, "No dispatch without positive evidence");
+    }
+
     internal static Task FixtureProofAsync()
     {
         var sample = RegressionCatalog.Create().Single(item => item.Id == Truncated);
