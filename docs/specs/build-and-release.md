@@ -58,6 +58,20 @@ For a registered XAML dictionary, the [language analyzer](../../tests/STranslate
 
 The model notice can affect line wrapping, scrolling and whole-page text searches. Its selection retains the native settings and input cases, the language-tag text lookup, and the repository, streaming and guide readers. Explicit and unfinished cases remain additive.
 
+### Inspecting committed inputs
+
+Use the direct runner's read-only `--inspect-inputs <baseline> <target> [<previous>]` mode to compare committed files without running any cases. Supply full lowercase commit IDs present in the local checkout. For example, after building the Release runner, compare the last two commits from PowerShell.
+
+```powershell
+$baseline = git rev-parse HEAD~1
+$target = git rev-parse HEAD
+mise exec -- dotnet run --project tests/STranslate.Plugin.Tts.FishAudio.Tests -c Release --no-build -- --inspect-inputs $baseline $target
+```
+
+The single JSON document includes a version, the exact `Replay` argument array and the commit and tree IDs. Pass the array to the same built runner to repeat the observation. `Baseline.Changes` and optional `Previous.Changes` each compare their own endpoint to the target, even if one comparison is empty. Each entry has a repository-relative path, before and after Git modes and object IDs, and any modeled readers in the running catalog. A rename appears as a removal and an addition. Keep the output private if the paths are sensitive.
+
+The initial reader model covers the managed entry point scan, production settings storage scan and two checks for absent source files. A symlink or gitlink stays unresolved without following it. Invalid identities, missing objects, ambiguous paths and unreadable trees fail inspection. No historical project code runs. The output is partial. Empty reader lists do not excuse any tests. The mode does not examine uncommitted files, evaluate project items, dispatch cases, write run reports or authorize a push. Use `--list --explain` for the actual execution plan.
+
 ### Runner selection and recovery
 
 Use `--list --explain` on the direct runner to inspect the plan without executing a case. For example, from the repository root after setup, run the following command.
