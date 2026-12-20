@@ -27,6 +27,8 @@ internal static class PlaybackFixtureReaders
         var remaining = new HashSet<string>(approved.Keys, StringComparer.Ordinal);
         foreach (var item in registry)
         {
+            // Delegate.Target only describes the final invocation in a multicast delegate.
+            if (item.Run.GetInvocationList().Length != 1) return Unresolved();
             var actual = PlaybackFixture.For(item);
             if (!approved.TryGetValue(item.Id, out var expected) && actual is null) continue;
             if (actual != expected || item.Partition != "core" || !remaining.Remove(item.Id)) return Unresolved();

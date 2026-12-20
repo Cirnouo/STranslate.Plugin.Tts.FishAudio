@@ -66,7 +66,9 @@ internal static partial class RegressionProcessSuite
         {
             rest, [.. rest, vbr with { Run = tone.Run }], [.. rest, vbr with { Run = () => Task.CompletedTask }],
             [.. rest, vbr with { Partition = "native-input" }], [.. rest, vbr, vbr],
-            [.. rest, vbr, tone with { Id = "playback.streaming/extra-reader" }]
+            [.. rest, vbr, tone with { Id = "playback.streaming/extra-reader" }],
+            [.. rest, vbr with { Run = tone.Run + vbr.Run }],
+            [.. rest, vbr, tone with { Id = "playback.streaming/hidden-reader", Run = tone.Run + new Func<Task>(() => Task.CompletedTask) }]
         })
         {
             var result = RegressionImpact.SelectChanges(candidates, edit);
