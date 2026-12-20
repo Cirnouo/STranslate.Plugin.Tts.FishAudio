@@ -100,9 +100,13 @@ internal static class BindingReplaySuite
             ?? throw new InvalidDataException();
         var head = System.Text.Encoding.ASCII.GetString(bytes).TrimEnd('\r', '\n');
         var tree = await RegressionTree.ReadAsync(root, head);
-        var sdk = await BindingExport.PinnedSdkAsync(root, tree);
-        AssertEqual(RegressionReport.BuildMetadata("RegressionBuildSdk"), sdk, "Check the committed SDK pin");
         var pin = RegressionInputObservation.SdkPin;
+        // An uncommitted SDK upgrade can change the current build independently of HEAD.
+        var committed = await RegressionSource.ReadGitObjectsAsync(root, ["cat-file", "blob", head + ":" + pin.Subject])
+            ?? throw new InvalidDataException();
+        using var settings = JsonDocument.Parse(committed);
+        var version = settings.RootElement.GetProperty("sdk").GetProperty("version").GetString();
+        AssertEqual(version, await BindingExport.PinnedSdkAsync(root, tree), "Read the pin from the same commit");
         AssertEqual(true, RegressionCatalog.Create().Any(item => item.Id == pin.CaseId), "Register the SDK reader");
         string[] args = ["--inspect-inputs", head, head, head, "--projects", "-", "-", "-", "--bindings", "unsupported", "-", "-"];
         using var writer = new StringWriter();
