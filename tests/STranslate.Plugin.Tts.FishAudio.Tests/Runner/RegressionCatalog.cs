@@ -484,6 +484,14 @@ internal static class RegressionCatalog
         Add("runner.process/resume/unmarked", "core", () => RegressionProcessSuite.ContinueIndependentAsync("unmarked"));
         Add("runner.process/resume/two-blockers", "core", () => RegressionProcessSuite.ContinueIndependentAsync("two-blockers"));
         Add("runner.process/resume/last-blocker", "core", () => RegressionProcessSuite.ContinueIndependentAsync("last-blocker"));
+        AddSync("runner.process/documents/owners", "core", RegressionProcessSuite.DocumentOwners);
+        AddSync("runner.process/documents/complete", "core", () => RegressionProcessSuite.DocumentBatch("complete"));
+        AddSync("runner.process/documents/overview", "core", () => RegressionProcessSuite.DocumentBatch("overview"));
+        AddSync("runner.process/documents/guide", "core", () => RegressionProcessSuite.DocumentBatch("guide"));
+        AddSync("runner.process/documents/both", "core", () => RegressionProcessSuite.DocumentBatch("both"));
+        AddSync("runner.process/documents/proofs", "core", RegressionProcessSuite.DocumentProofs);
+        AddSync("runner.process/documents/content", "core", RegressionProcessSuite.DocumentContent);
+        AddSync("runner.process/documents/audio", "core", RegressionProcessSuite.DocumentAndAudioProofs);
         Add("runner.process/fixture/readers", "core", RegressionProcessSuite.FixtureReadersAsync);
         Add("runner.process/fixture/graph", "core", RegressionProcessSuite.FixtureGraphAsync);
         Add("runner.process/fixture/proof", "core", RegressionProcessSuite.FixtureProofAsync);
