@@ -23,11 +23,11 @@ internal sealed class RegressionProcessHost : IDisposable
     private readonly RegressionProcessProfile _profile;
     private readonly ProgressReporter? _progress;
     private readonly Func<Task<RegressionSourceIdentity>> _recapture;
-    private readonly Func<PlaybackFixture, PlaybackFixture.Lease> _openFixture;
+    private readonly Func<RegressionFixture, RegressionFixtureLease> _openFixture;
 
     internal RegressionProcessHost(Func<ProcessStartInfo, IRegressionChildProcess>? start = null, RegressionProcessProfile? profile = null,
         TextWriter? progressOutput = null, Func<Task<RegressionSourceIdentity>>? recapture = null,
-        Func<PlaybackFixture, PlaybackFixture.Lease>? openFixture = null)
+        Func<RegressionFixture, RegressionFixtureLease>? openFixture = null)
     {
         _start = start ?? (info => new SystemChildProcess(info));
         _profile = profile ?? RegressionProcessProfile.Default;

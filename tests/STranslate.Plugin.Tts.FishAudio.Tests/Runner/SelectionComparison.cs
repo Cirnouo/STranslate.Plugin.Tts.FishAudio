@@ -62,7 +62,7 @@ internal static class SelectionComparison
         var positive = observed.Select(item => item.Owner.Id).ToHashSet(StringComparer.Ordinal);
         var orderedOwners = registry.Select(item => new
         {
-            item.Id, item.Partition, item.Requires, item.After, item.Smoke, Input = PlaybackFixture.For(item)?.Key
+            item.Id, item.Partition, item.Requires, item.After, item.Smoke, Input = RegressionFixture.Keys(item)
         });
         return new
         {

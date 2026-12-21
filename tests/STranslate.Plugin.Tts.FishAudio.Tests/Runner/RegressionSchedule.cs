@@ -7,7 +7,7 @@ internal static class RegressionSchedule
     {
         foreach (var item in items.Where(item => item.Smoke))
             if (item.Partition != "core" || !item.Requires.IsEmpty || !item.After.IsEmpty ||
-                PlaybackFixture.For(item) is not null)
+                RegressionFixture.InputsFor(item).Count != 0)
                 throw new RegressionSelectionException("invalid-smoke-owner");
     }
 

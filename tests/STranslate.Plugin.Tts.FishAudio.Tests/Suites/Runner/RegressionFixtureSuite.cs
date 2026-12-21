@@ -72,8 +72,9 @@ internal static partial class RegressionProcessSuite
         var report = fixture.Report(items);
         var reads = new List<string>();
         using var batch = new RegressionFixtureBatch();
-        var ready = batch.Prepare(items, report, input =>
+        var ready = batch.Prepare(items, report, fixtureInput =>
         {
+            var input = (PlaybackFixture)fixtureInput;
             reads.Add(input.Key);
             using var baseline = new MemoryStream(Reference(input));
             return input.OpenAgainst(scenario == "standalone" ? null : root, output, baseline);

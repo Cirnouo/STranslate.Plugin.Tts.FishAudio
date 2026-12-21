@@ -3,7 +3,7 @@ internal sealed record RegressionPlannedCase(RegressionCase Owner, string[] Reas
     internal string Describe() =>
         $"because={string.Join(',', Reasons)}\trequires={string.Join(',', Owner.Requires)}" +
         $"\trequired-by={string.Join(',', RequiredBy)}\tafter={string.Join(',', After)}" +
-        (PlaybackFixture.For(Owner) is { } input ? $"\tinput={input.Key}" : "");
+        (RegressionFixture.Keys(Owner) is { } keys ? $"\tinput={keys}" : "");
 }
 
 internal static class RegressionCaseGraph

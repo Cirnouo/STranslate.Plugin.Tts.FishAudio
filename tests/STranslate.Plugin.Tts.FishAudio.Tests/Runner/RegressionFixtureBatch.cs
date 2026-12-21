@@ -1,13 +1,13 @@
 internal sealed class RegressionFixtureBatch : IDisposable
 {
-    private readonly Dictionary<PlaybackFixture, PlaybackFixture.Lease> _pins = [];
+    private readonly Dictionary<RegressionFixture, RegressionFixtureLease> _pins = [];
 
     internal RegressionCase[] Prepare(RegressionCase[] cases, RegressionReport report,
-        Func<PlaybackFixture, PlaybackFixture.Lease> open)
+        Func<RegressionFixture, RegressionFixtureLease> open)
     {
-        if (!cases.Any(item => PlaybackFixture.For(item) is not null)) return cases;
+        if (!cases.Any(item => RegressionFixture.InputsFor(item).Count != 0)) return cases;
         var rows = report.Cases.ToDictionary(row => row.Id, StringComparer.Ordinal);
-        var failed = new Dictionary<PlaybackFixture, RegressionFixtureBlock>();
+        var failed = new Dictionary<RegressionFixture, RegressionFixtureBlock>();
         var pending = new List<RegressionCase>();
         foreach (var item in cases)
         {
@@ -18,8 +18,9 @@ internal sealed class RegressionFixtureBatch : IDisposable
                 row.BlockedBy = blockers;
                 continue;
             }
-            if (PlaybackFixture.For(item) is { } input && !_pins.ContainsKey(input))
+            foreach (var input in RegressionFixture.InputsFor(item))
             {
+                if (_pins.ContainsKey(input)) continue;
                 if (!failed.TryGetValue(input, out var failure))
                 {
                     try { _pins.Add(input, open(input)); }
@@ -37,10 +38,10 @@ internal sealed class RegressionFixtureBatch : IDisposable
                 if (failure is not null)
                 {
                     row.InputBlock = failure;
-                    continue;
+                    break;
                 }
             }
-            pending.Add(item);
+            if (row.InputBlock is null) pending.Add(item);
         }
         return pending.ToArray();
     }
@@ -61,11 +62,11 @@ internal sealed class RegressionFixtureBatch : IDisposable
             throw new InvalidDataException("invalid-fixture-proof");
         var digests = proofs.ToDictionary(proof => proof.Key, proof => proof.Digest, StringComparer.Ordinal);
         foreach (var item in selected)
-            if (item.Run.Target is PlaybackFixtureCase owner) owner.Bind(digests[owner.Input.Key]);
+            if (item.Run.Target is IRegressionFixtureCase owner) owner.Bind(digests);
     }
 
-    private static PlaybackFixture[] Inputs(RegressionCase[] cases) =>
-        cases.Select(PlaybackFixture.For).OfType<PlaybackFixture>().Distinct().ToArray();
+    private static RegressionFixture[] Inputs(RegressionCase[] cases) =>
+        cases.SelectMany(RegressionFixture.InputsFor).Distinct().ToArray();
 
     public void Dispose()
     {
