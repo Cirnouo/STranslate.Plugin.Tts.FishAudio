@@ -22,7 +22,8 @@ internal static class RegressionChildHost
         }
         var selected = request.LegacyArguments is not null || request.Probe is not null ? Array.Empty<RegressionCase>() :
             registry.Where(item => request.CaseIds.Contains(item.Id, StringComparer.Ordinal)).ToArray();
-        selected = RegressionSchedule.Order(selected, request.SmokeFirst == true);
+        selected = request.QuickStages is { } stages ? RegressionSchedule.QuickOrder(selected, stages) :
+            RegressionSchedule.Order(selected, request.SmokeFirst == true);
         if (request.LegacyArguments is null && request.Probe is null &&
             !RegressionSchedule.Matches(request, selected)) return 2;
         RegressionFixtureBatch.Bind(selected, request.Fixtures);

@@ -43,6 +43,9 @@ internal static class RegressionRunner
             var plan = RegressionPlan.Create(cases, options, previous, impacts, changedBuild, isCi: ci is not null, quick: quick, quickFailed: quickFailed);
             if (quick is not null) SafeWriteLine("Local quick feedback only. Push verification is still required.");
             var selected = plan.Cases;
+            var stages = quick is null ? null : RegressionSchedule.QuickStages(plan);
+            var dispatch = stages is not null ? RegressionSchedule.QuickOrder(selected, stages) :
+                execute is null && options.SmokeFirst ? RegressionSchedule.Order(selected, true) : selected;
             if (impacts.Count != 0 || changedBuild)
             {
                 SafeWriteLine($"Affected rules: {string.Join(", ", plan.Reasons)}; recommended groups: {string.Join(", ", plan.RecommendedGroups)}.");
@@ -63,11 +66,18 @@ internal static class RegressionRunner
             if (options.List)
             {
                 var positions = options.SmokeFirst && options.Explain ? RegressionSchedule.Positions(selected) : null;
+                if (stages is not null && options.Explain)
+                    positions = dispatch.Select((item, index) => (item.Id, Position: index + 1))
+                        .ToDictionary(pair => pair.Id, pair => pair.Position, StringComparer.Ordinal);
                 foreach (var step in plan.Steps)
                 {
                     var details = options.Explain ? "\t" + step.Describe() : "";
                     if (positions is not null)
-                        details += $"\tstage={(step.Owner.Smoke ? "smoke" : "remaining")}\tdispatch={positions[step.Owner.Id]}";
+                    {
+                        var stage = stages is not null ? stages[step.Owner.Id].ToString().ToLowerInvariant() :
+                            step.Owner.Smoke ? "smoke" : "remaining";
+                        details += $"\tstage={stage}\tdispatch={positions[step.Owner.Id]}";
+                    }
                     SafeWriteLine($"{step.Owner.Id}\t{step.Owner.Partition}{details}");
                 }
                 SafeWriteLine($"Selected {selected.Length} case(s).");
@@ -91,6 +101,7 @@ internal static class RegressionRunner
                 SmokeIds = options.SmokeFirst ? selected.Where(item => item.Smoke).Select(item => item.Id).ToArray() : null,
                 QuickBaselineId = quick?.RunId,
                 QuickFailedId = quickFailed?.RunId,
+                QuickStages = stages,
                 PreviousRunId = previous?.RunId,
                 SourceChangedSincePreviousRun = changedSource,
                 BuildChangedSincePreviousRun = changedBuild,
@@ -103,7 +114,6 @@ internal static class RegressionRunner
             report.Create(path);
             SafeWriteLine($"Running {selected.Length} case(s); report {report.RunId}.");
             var passed = 0;
-            var dispatch = execute is null && options.SmokeFirst ? RegressionSchedule.Order(selected, true) : selected;
             if (execute is not null)
             {
                 await execute(selected, report, path);
@@ -113,7 +123,7 @@ internal static class RegressionRunner
             for (var index = 0; index < selected.Length; index++)
             {
                 var item = dispatch[index];
-                var result = options.SmokeFirst ? report.Cases.Single(row => row.Id == item.Id) : report.Cases[index];
+                var result = options.SmokeFirst || stages is not null ? report.Cases.Single(row => row.Id == item.Id) : report.Cases[index];
                 result.Outcome = "running";
                 report.ElapsedMilliseconds = runClock.ElapsedMilliseconds;
                 report.Write(path);

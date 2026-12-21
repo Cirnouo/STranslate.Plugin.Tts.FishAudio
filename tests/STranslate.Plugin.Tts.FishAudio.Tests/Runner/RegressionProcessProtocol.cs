@@ -16,6 +16,7 @@ internal sealed class RegressionChildRequest
     [JsonRequired] public string ManifestPath { get; set; } = "";
     public Guid? ExpectedModule { get; set; }
     public bool? SmokeFirst { get; set; }
+    public Dictionary<string, RegressionQuickStage>? QuickStages { get; set; }
     public RegressionFixtureProof[]? Fixtures { get; set; }
     public string[]? LegacyArguments { get; set; }
     // Only fixed offline subprocess probes are admitted, never arbitrary code/arguments.
@@ -112,6 +113,9 @@ internal static class RegressionProcessProtocol
     internal static void ValidateRequest(RegressionChildRequest request)
     {
         request.Ci?.Validate(request.Partition);
+        if (request.QuickStages is not null && (request.SmokeFirst is not null || request.Partition != "core" ||
+            request.Ci is not null || request.Probe is not null || request.LegacyArguments is not null))
+            throw new InvalidDataException("invalid-child-request");
         if (request.SmokeFirst is not null && (request.SmokeFirst != true || request.Partition != "core" ||
             request.Ci is not null || request.Probe is not null || request.LegacyArguments is not null))
             throw new InvalidDataException("invalid-child-request");

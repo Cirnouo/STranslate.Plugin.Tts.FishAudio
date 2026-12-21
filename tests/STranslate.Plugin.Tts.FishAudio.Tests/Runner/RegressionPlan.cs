@@ -36,7 +36,11 @@ internal sealed record RegressionPlan(RegressionPlannedCase[] Steps, bool Conser
             reasons.Add(reason);
             foreach (var item in report.Cases.Where(item => item.Outcome != "passed"))
                 foreach (var id in RegressionCaseAliases.Resolve(item.Id, registry, "replay-case-removed"))
+                {
                     RegressionImpact.AddReason(direct, id, reason);
+                    if (report == quickFailed && item.Outcome is "failed" or "timed-out")
+                        RegressionImpact.AddReason(direct, id, "quick-failed");
+                }
         }
         if (options.Partitions.Count != 0) reasons.Add("partition-filter");
         foreach (var impact in impacts)

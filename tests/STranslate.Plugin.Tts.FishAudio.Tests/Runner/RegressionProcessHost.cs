@@ -47,7 +47,11 @@ internal sealed class RegressionProcessHost : IDisposable
         if (report.SmokeIds is { } ids && (report.Ci is not null ||
             !ids.SequenceEqual(selected.Where(item => item.Smoke).Select(item => item.Id), StringComparer.Ordinal)))
             throw new RegressionSelectionException("invalid-smoke-selection");
-        foreach (var partition in RegressionProcessProtocol.Partitions)
+        var stages = report.QuickStages;
+        if (stages is not null && (report.Ci is not null || report.SmokeIds is not null || report.QuickBaselineId is null))
+            throw new RegressionSelectionException("invalid-quick-selection");
+        if (stages is not null) selected = RegressionSchedule.QuickOrder(selected, stages);
+        foreach (var partition in RegressionSchedule.Partitions(stages is not null))
         {
             var prioritize = report.SmokeIds is { Length: > 0 } && partition == "core";
             var original = RegressionSchedule.Order(selected.Where(item => item.Partition == partition).ToArray(), prioritize);
@@ -61,6 +65,8 @@ internal sealed class RegressionProcessHost : IDisposable
                 var request = CreateRequest(report, partition, cases.Select(item => item.Id).ToArray(), reportPath);
                 request.Fixtures = fixtures.Proofs(cases);
                 if (prioritize) request.SmokeFirst = true;
+                if (stages is not null && partition == "core")
+                    request.QuickStages = cases.ToDictionary(item => item.Id, item => stages[item.Id], StringComparer.Ordinal);
                 if (continuing) request.ExpectedModule = typeof(RegressionChildHost).Module.ModuleVersionId;
                 var boundary = await ExecutePartitionAsync(request, report, reportPath);
                 if ((boundary is null && !continuing && !filtered) || report.ProjectionExceptionType is not null) break;

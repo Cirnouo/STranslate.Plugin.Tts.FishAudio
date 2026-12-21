@@ -27,6 +27,7 @@ internal sealed class RegressionReport
     public string[]? SmokeIds { get; set; }
     public string? QuickBaselineId { get; set; }
     public string? QuickFailedId { get; set; }
+    internal Dictionary<string, RegressionQuickStage>? QuickStages { get; init; }
     public string? PreviousRunId { get; set; }
     public bool SourceChangedSincePreviousRun { get; set; }
     public bool BuildChangedSincePreviousRun { get; set; }
