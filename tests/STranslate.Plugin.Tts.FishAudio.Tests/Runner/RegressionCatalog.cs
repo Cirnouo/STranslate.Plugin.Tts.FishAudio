@@ -51,7 +51,7 @@ internal static class RegressionCatalog
         AddSync("repository.contract/manifest-version", "core", RepositoryContractSuite.ManifestVersion);
         AddSync("repository.contract/plugin-sdk-version", "core", () => RepositoryContractSuite.PackageReferenceUsesSupportedSdk());
         AddSync("repository.contract/release-output-is-isolated-from-debug-artifacts", "core", () => RepositoryContractSuite.ReleaseOutputIsIsolatedFromDebugArtifacts());
-        AddSync("repository.contract/release-build-uses-single-release-switch", "core", () => RepositoryContractSuite.ReleaseBuildUsesSingleReleaseSwitch());
+        cases.Add(DocumentFixtureCase.ReleaseCase());
         AddSync("repository.ci/validation-artifact", "core", ToolingContractSuite.ArtifactIdentity);
         Add("repository.ci/managed-entrypoints", "core", ToolingContractSuite.EntrypointsAsync);
         Add("repository.ci/submitted-commit-range", "core", ValidationCommandSuite.SubmittedRangeAsync);
@@ -296,7 +296,7 @@ internal static class RegressionCatalog
         AddSync("repository.presentation/language-resources-match-api-key-rollback", "core", () => PresentationContractSuite.LanguageResourcesMatchApiKeyRollback());
         AddSync("repository.presentation/preview-failure-language-resources-are-complete", "core", () => PresentationContractSuite.PreviewFailureLanguageResourcesAreComplete());
         AddSync("repository.presentation/language-resources-describe-context-conditioning-consistency", "core", () => PresentationContractSuite.LanguageResourcesDescribeContextConditioningConsistency());
-        AddSync("repository.presentation/translated-readmes-match-current-source-and-control-names", "core", () => PresentationContractSuite.TranslatedReadmesMatchCurrentSourceAndControlNames());
+        cases.Add(DocumentFixtureCase.TranslationCase());
         AddSync("voice.cover-cache/cover-image-cache-uses-existing-file", "core", () => CoverImageCacheSuite.CoverImageCacheUsesExistingFile());
         Add("voice.cover-cache/cover-image-cache-creates-missed-file", "core", () => CoverImageCacheSuite.CoverImageCacheCreatesMissedFileAsync());
         Add("voice.cover-cache/cover-image-cache-refreshes-changed-source-after-restart", "core", () => CoverImageCacheSuite.CoverImageCacheRefreshesChangedSourceAfterRestartAsync());

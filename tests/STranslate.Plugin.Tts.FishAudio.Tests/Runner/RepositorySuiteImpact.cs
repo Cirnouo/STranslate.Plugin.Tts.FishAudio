@@ -23,7 +23,7 @@ internal static class RepositorySuiteImpact
                 "repository.presentation/preview-failure-language-resources-are-complete",
                 "repository.presentation/language-resources-describe-context-conditioning-consistency",
                 Readmes),
-            // ProjectReadmePaths is also consumed by presentation and document impact checks.
+            // The release and translation contracts share the project overviews.
             Folder + "RepositoryContractSuite.cs" => Contracts(
                 "repository.contract/ui-locales-have-complete-resources-and-metadata",
                 "repository.contract/release112-metadata-is-complete",

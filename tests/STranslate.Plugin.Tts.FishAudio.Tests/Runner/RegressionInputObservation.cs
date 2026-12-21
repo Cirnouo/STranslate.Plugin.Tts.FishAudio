@@ -23,23 +23,10 @@ internal static class RegressionInputObservation
     internal static readonly ReaderBinding SdkPin = new("path", "global.json", "committed-sdk-pin", "runner.contracts/binding-cli");
 
     internal const string DocumentRead = "readme-content";
-    private static readonly ReaderBinding[] Readmes = ReadmeBindings().ToArray();
+    private static readonly ReaderBinding[] Readmes = DocumentFixtureCase.Declarations(
+        [DocumentFixtureCase.ReleaseCase(), DocumentFixtureCase.TranslationCase()]).ToArray();
 
-    // Follow the lists used by the assertions. Historical locations belong
-    // only to the rules for removals, not to the running catalog.
-    private static IEnumerable<ReaderBinding> ReadmeBindings()
-    {
-        const string translations = "repository.presentation/translated-readmes-match-current-source-and-control-names";
-        foreach (var path in RepositoryContractSuite.ProjectReadmePaths)
-        {
-            yield return new("path", path, DocumentRead, "repository.contract/release-build-uses-single-release-switch");
-            yield return new("path", path, DocumentRead, translations);
-        }
-        foreach (var name in PresentationContractSuite.GuideLocales.Keys)
-            yield return new("path", "docs/user-guide/" + name, DocumentRead, translations);
-    }
-
-    internal static IEnumerable<ReaderBinding> Declarations() => [Paths, Text, Sources, Settings, State, SdkPin, .. Readmes];
+    internal static IEnumerable<ReaderBinding> Declarations() => [Paths, Text, Sources, Settings, State, SdkPin];
 
     internal static IEnumerable<RegressionInputReader> Readers(RegressionTreeChange change, bool embeddingChanged = false)
     {

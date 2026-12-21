@@ -33,7 +33,7 @@ internal static class DocumentMembershipSuite
 
     internal static void Readmes()
     {
-        foreach (var path in RepositoryContractSuite.ProjectReadmePaths.Where(path => path.StartsWith("docs/", StringComparison.Ordinal)))
+        foreach (var path in DocumentFixture.Overviews.Select(input => input.SourcePath).Where(path => path.StartsWith("docs/", StringComparison.Ordinal)))
         {
             Exact(Select(Change(path, true)), Managed, Release, Translations);
             Exact(Select(Change(path, false)), Managed, Release, Translations);
@@ -44,9 +44,9 @@ internal static class DocumentMembershipSuite
 
     internal static void Guides()
     {
-        foreach (var name in PresentationContractSuite.GuideLocales.Keys)
+        foreach (var guide in DocumentFixture.Guides)
         {
-            var path = "docs/user-guide/" + name;
+            var path = guide.SourcePath;
             Exact(Select(Change(path, true)), Managed, Translations);
             Exact(Select(Change(path, false)), Managed, Translations);
         }
@@ -123,10 +123,10 @@ internal static class DocumentMembershipSuite
         var tree = RegressionTree.Parse(Commit, other.ObjectId, []);
         var manifest = BindingManifest.Create(tree, Commit, "Release", "10.0.405", new string('c', 64), RegressionCatalog.Create());
         var evidence = new BindingEvidence(new string('d', 64), "recorded", manifest);
-        foreach (var path in RepositoryContractSuite.ProjectReadmePaths)
-            Verify(path, Release, Translations);
-        foreach (var name in PresentationContractSuite.GuideLocales.Keys)
-            Verify("docs/user-guide/" + name, Translations);
+        foreach (var overview in DocumentFixture.Overviews)
+            Verify(overview.SourcePath, Release, Translations);
+        foreach (var guide in DocumentFixture.Guides)
+            Verify(guide.SourcePath, Translations);
         Verify(Legacy);
 
         void Verify(string path, params string[] ids)

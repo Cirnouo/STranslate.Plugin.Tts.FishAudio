@@ -21,7 +21,8 @@ internal abstract class RegressionFixture(string key)
 internal sealed record RegressionFixtureProof(string Key, string Digest);
 internal sealed record RegressionFixtureBlock(string Key, string Reason)
 {
-    internal bool Valid => PlaybackFixture.Known(Key) && Reason is "missing" or "unreadable" or "mismatch";
+    internal bool Valid => (PlaybackFixture.Known(Key) || DocumentFixture.All.Any(input => input.Key == Key)) &&
+        Reason is "missing" or "unreadable" or "mismatch";
 }
 
 // Hold files without sharing writes or deletion until all children of
@@ -48,13 +49,15 @@ internal sealed class RegressionFixtureLease : IDisposable
         return stream;
     }
 
-    internal void Capture(FileStream stream, byte[] expected)
+    internal void Capture(FileStream stream, byte[]? expected = null)
     {
+        if (stream.Length > Array.MaxLength) throw new InvalidDataException("oversized-fixture");
         Bytes = new byte[checked((int)stream.Length)];
         stream.ReadExactly(Bytes);
-        if (stream.ReadByte() != -1 || !SHA256.HashData(Bytes).SequenceEqual(expected))
+        var digest = SHA256.HashData(Bytes);
+        if (stream.ReadByte() != -1 || (expected is not null && !digest.SequenceEqual(expected)))
             throw new InvalidDataException("changed-output-fixture");
-        Digest = Convert.ToHexStringLower(expected);
+        Digest = Convert.ToHexStringLower(digest);
     }
 
     public void Dispose()

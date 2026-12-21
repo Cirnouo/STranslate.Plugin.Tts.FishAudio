@@ -93,12 +93,17 @@ internal sealed record IgnoredScope(string Path, string Kind)
     {
         await using var input = new FileStream(file.FullName, FileMode.Open, FileAccess.Read, FileShare.Read,
             65536, FileOptions.Asynchronous | FileOptions.SequentialScan);
+        VerifyHandle(file, input);
+        return (await WorkFileIdentity.ReadAsync(input, null, false, token)).Sha256;
+    }
+
+    internal static void VerifyHandle(FileInfo file, FileStream input)
+    {
         var name = new StringBuilder(32768);
         var size = GetFinalPathNameByHandleW(input.SafeFileHandle, name, (uint)name.Capacity, 0);
         if (size == 0 || size >= name.Capacity || name.ToString() != @"\\?\" + file.FullName ||
             !GetFileInformationByHandle(input.SafeFileHandle, out var info) || info.Links != 1)
             throw new InvalidDataException();
-        return (await WorkFileIdentity.ReadAsync(input, null, false, token)).Sha256;
     }
 
     [StructLayout(LayoutKind.Sequential)]

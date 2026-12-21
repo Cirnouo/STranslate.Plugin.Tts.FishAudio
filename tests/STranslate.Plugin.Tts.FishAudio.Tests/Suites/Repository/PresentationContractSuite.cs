@@ -134,27 +134,21 @@ internal static class PresentationContractSuite
         }
     }
 
-    internal static IReadOnlyDictionary<string, string> GuideLocales { get; } = new Dictionary<string, string>
+    internal static void TranslatedReadmesMatchCurrentSourceAndControlNames(IReadOnlyDictionary<string, string> documents)
     {
-        ["README.md"] = "zh-cn",
-        ["README.en.md"] = "en",
-        ["README.zh-TW.md"] = "zh-tw",
-        ["README.ja.md"] = "ja",
-        ["README.ko.md"] = "ko",
-    };
-
-    internal static void TranslatedReadmesMatchCurrentSourceAndControlNames()
-    {
-        foreach (var relativePath in RepositoryContractSuite.ProjectReadmePaths)
+        foreach (var overview in DocumentFixture.Overviews)
         {
-            var readme = File.ReadAllText(FindRepoFile(relativePath));
+            var relativePath = overview.SourcePath;
+            var readme = documents[relativePath];
             AssertEqual(false, readme.Contains("s2-pro-free-promo.webp", StringComparison.Ordinal), $"{relativePath} should not reference the removed README promo image");
             AssertEqual(false, readme.Contains("[!NOTE]", StringComparison.Ordinal), $"{relativePath} should not include the obsolete random voice note");
         }
 
-        foreach (var (fileName, locale) in GuideLocales)
+        foreach (var input in DocumentFixture.Guides)
         {
-            var guide = File.ReadAllText(FindRepoFile(Path.Combine("docs", "user-guide", fileName)));
+            var fileName = Path.GetFileName(input.SourcePath);
+            var locale = input.Locale;
+            var guide = documents[input.SourcePath];
             var resources = System.Xml.Linq.XDocument.Load(FindRepoFile(Path.Combine(
                 "STranslate.Plugin.Tts.FishAudio", "Languages", $"{locale}.xaml")));
             var keyAttribute = System.Xml.Linq.XName.Get("Key", "http://schemas.microsoft.com/winfx/2006/xaml");
@@ -164,7 +158,7 @@ internal static class PresentationContractSuite
                 $"{fileName} user guide should use the localized context conditioning control name");
         }
 
-        var koreanReadme = File.ReadAllText(FindRepoFile(Path.Combine("docs", "user-guide", "README.ko.md")));
+        var koreanReadme = documents["docs/user-guide/README.ko.md"];
         AssertEqual(true, koreanReadme.Contains("컨텍스트 연동", StringComparison.Ordinal), "Korean user guide should use the localized control name for context conditioning");
         AssertEqual(false, koreanReadme.Contains("컨텍스트 연결", StringComparison.Ordinal), "Korean user guide should not use a different context conditioning label");
     }

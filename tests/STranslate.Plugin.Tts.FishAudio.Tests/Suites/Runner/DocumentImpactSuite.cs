@@ -62,7 +62,7 @@ internal static class DocumentImpactSuite
         var history = Select(Edit("CHANGELOG.md"), Edit(Decision));
         AssertEqual(true, history.Ids.SetEquals([Release112, "repository.contract/release111-metadata-is-complete",
             "repository.contract/release110-metadata-is-complete"]), "History retains every release consumer once");
-        foreach (var readme in RepositoryContractSuite.ProjectReadmePaths)
+        foreach (var readme in DocumentFixture.Overviews.Select(input => input.SourcePath))
             AssertEqual(true, Select(Edit(readme)).Ids.SetEquals([Translations, "repository.contract/release-build-uses-single-release-switch"]),
                 "Each project overview has build and presentation consumers");
         AssertEqual(true, Select(Edit("docs/user-guide/README.ko.md")).Ids.SetEquals([Translations]),
