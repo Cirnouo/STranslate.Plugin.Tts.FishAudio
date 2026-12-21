@@ -22,6 +22,7 @@ internal static class RegressionRunner
             if (options.QuickPath is not null && RegressionReport.BuildMetadata("RegressionBuildConfiguration") != "Release")
                 throw new RegressionSelectionException("quick-requires-release");
             var quick = options.QuickPath is null ? null : RegressionQuick.Read(options.QuickPath);
+            var quickFailed = options.QuickFailedPath is null ? null : RegressionReport.Read(options.QuickFailedPath);
             var previous = options.RerunPath is null ? null : RegressionReport.Read(options.RerunPath);
             var source = !options.List || options.Affected || previous is not null ? await RegressionSource.CaptureAsync() : null;
             source?.RecordDirtyScope(cases);
@@ -39,7 +40,7 @@ internal static class RegressionRunner
                 impacts.Add(RegressionImpact.Recover(cases, previous.Source, repairs, previous.VerifiedDocumentEdits));
             }
 
-            var plan = RegressionPlan.Create(cases, options, previous, impacts, changedBuild, isCi: ci is not null, quick: quick);
+            var plan = RegressionPlan.Create(cases, options, previous, impacts, changedBuild, isCi: ci is not null, quick: quick, quickFailed: quickFailed);
             if (quick is not null) SafeWriteLine("Local quick feedback only. Push verification is still required.");
             var selected = plan.Cases;
             if (impacts.Count != 0 || changedBuild)
@@ -74,7 +75,8 @@ internal static class RegressionRunner
             }
             var path = Path.GetFullPath(options.ResultsPath ?? Path.Combine(source!.Root ?? Environment.CurrentDirectory, ".scratch", "test-runs", $"{DateTimeOffset.UtcNow:yyyyMMddTHHmmssfffZ}-{Guid.NewGuid():N}.json"));
             if (File.Exists(path)) throw new RegressionSelectionException("results-already-exist");
-            if (options.RerunPath is not null && string.Equals(path, Path.GetFullPath(options.RerunPath), StringComparison.OrdinalIgnoreCase))
+            if ((options.RerunPath ?? options.QuickFailedPath) is { } replayPath &&
+                string.Equals(path, Path.GetFullPath(replayPath), StringComparison.OrdinalIgnoreCase))
                 throw new RegressionSelectionException("results-overwrite-replay");
             if (plan.NoTestsSelected)
             {
@@ -88,6 +90,7 @@ internal static class RegressionRunner
                 Invocation = options.SafeInvocation.ToArray(),
                 SmokeIds = options.SmokeFirst ? selected.Where(item => item.Smoke).Select(item => item.Id).ToArray() : null,
                 QuickBaselineId = quick?.RunId,
+                QuickFailedId = quickFailed?.RunId,
                 PreviousRunId = previous?.RunId,
                 SourceChangedSincePreviousRun = changedSource,
                 BuildChangedSincePreviousRun = changedBuild,

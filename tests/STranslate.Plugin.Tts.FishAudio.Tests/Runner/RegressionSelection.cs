@@ -10,6 +10,7 @@ internal sealed class RegressionSelection
     internal string BaseRef { get; private set; } = "origin/main";
     internal string? ResultsPath { get; private set; }
     internal string? QuickPath { get; private set; }
+    internal string? QuickFailedPath { get; private set; }
     internal string? RerunPath { get; private set; }
     internal List<string> Groups { get; } = [];
     internal List<string> Cases { get; } = [];
@@ -22,7 +23,7 @@ internal sealed class RegressionSelection
         for (var index = 0; index < args.Length; index++)
         {
             var option = args[index];
-            result.SafeInvocation.Add(option is "--list" or "--explain" or "--smoke-first" or "--all" or "--affected" or "--group" or "--case" or "--partition" or "--results" or "--rerun-failed" or "--quick" or "--base" ? option : "<unknown>");
+            result.SafeInvocation.Add(option is "--list" or "--explain" or "--smoke-first" or "--all" or "--affected" or "--group" or "--case" or "--partition" or "--results" or "--rerun-failed" or "--quick" or "--quick-failed" or "--base" ? option : "<unknown>");
             if (option == "--list") result.List = true;
             else if (option == "--explain") result.Explain = true;
             else if (option == "--smoke-first")
@@ -34,7 +35,7 @@ internal sealed class RegressionSelection
             else if (option == "--affected") result.Affected = true;
             else
             {
-                if (option is not ("--group" or "--case" or "--partition" or "--results" or "--rerun-failed" or "--quick" or "--base"))
+                if (option is not ("--group" or "--case" or "--partition" or "--results" or "--rerun-failed" or "--quick" or "--quick-failed" or "--base"))
                     throw new RegressionSelectionException("unknown-option");
                 if (++index >= args.Length || string.IsNullOrWhiteSpace(args[index]) || args[index].StartsWith("--", StringComparison.Ordinal))
                     throw new RegressionSelectionException("missing-option-value");
@@ -64,6 +65,11 @@ internal sealed class RegressionSelection
                         if (result.QuickPath is not null) throw new RegressionSelectionException("duplicate-quick");
                         result.QuickPath = value;
                     }
+                    else if (option == "--quick-failed")
+                    {
+                        if (result.QuickFailedPath is not null) throw new RegressionSelectionException("duplicate-quick-failed");
+                        result.QuickFailedPath = value;
+                    }
                     else
                     {
                         if (result.RerunPath is not null) throw new RegressionSelectionException("duplicate-rerun");
@@ -73,6 +79,8 @@ internal sealed class RegressionSelection
                 }
             }
         }
+        if (result.QuickFailedPath is not null && result.QuickPath is null)
+            throw new RegressionSelectionException("quick-failed-requires-quick");
         if (result.QuickPath is not null && (result.All || result.Affected || result.RerunPath is not null ||
             result.Partitions.Count != 0 || result.SmokeFirst))
             throw new RegressionSelectionException("invalid-quick-selection");

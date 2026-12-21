@@ -16,7 +16,7 @@ internal static class ArtifactCleaner
         var paths = Directories(repo, false);
         for (var i = 0; i < selection.Length; i++)
         {
-            if (selection[i] is not ("--results" or "--rerun-failed" or "--quick")) continue;
+            if (selection[i] is not ("--results" or "--rerun-failed" or "--quick" or "--quick-failed")) continue;
             var report = repo.At(selection[++i]);
             if (paths.Any(path => report.Equals(path, StringComparison.OrdinalIgnoreCase) ||
                 report.StartsWith(path + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)))

@@ -26,6 +26,7 @@ internal sealed class RegressionReport
     public string[] Invocation { get; set; } = [];
     public string[]? SmokeIds { get; set; }
     public string? QuickBaselineId { get; set; }
+    public string? QuickFailedId { get; set; }
     public string? PreviousRunId { get; set; }
     public bool SourceChangedSincePreviousRun { get; set; }
     public bool BuildChangedSincePreviousRun { get; set; }
@@ -83,6 +84,7 @@ internal sealed class RegressionReport
         var report = JsonSerializer.Deserialize<RegressionReport>(bytes, JsonOptions);
         if (report is null || report.SchemaVersion != 1 || report.Generation < 0 || report.Source is null || report.Cases is null ||
             !RegressionSelection.IsSafeId(report.RunId) || report.Cases.Count == 0 ||
+            report.QuickFailedId is not null && (report.QuickBaselineId is null || !RegressionSelection.IsSafeId(report.QuickFailedId)) ||
             report.Cases.Any(item => item is null || !RegressionSelection.IsSafeId(item.Id) ||
                 item.Outcome is not ("passed" or "failed" or "timed-out" or "not-run" or "running")) ||
             report.Cases.Select(item => item.Id).Distinct(StringComparer.Ordinal).Count() != report.Cases.Count)
@@ -207,7 +209,7 @@ internal sealed class RegressionReport
     internal static string Identity(RegressionReport report) => JsonSerializer.Serialize(new
     {
         report.SchemaVersion, report.RunId, report.StartedUtc, report.Source, report.DirtyDocumentEdits, report.Configuration, report.Sdk, report.Runtime, report.Ci,
-        report.Invocation, report.SmokeIds, report.QuickBaselineId, report.PreviousRunId, report.SourceChangedSincePreviousRun, report.BuildChangedSincePreviousRun,
+        report.Invocation, report.SmokeIds, report.QuickBaselineId, report.QuickFailedId, report.PreviousRunId, report.SourceChangedSincePreviousRun, report.BuildChangedSincePreviousRun,
         report.ConservativeAffectedFallback, report.SelectionReasons, report.RecommendedGroups,
         Cases = report.Cases.Select(item => new { item.Id, item.Partition }).ToArray()
     }, JsonOptions);

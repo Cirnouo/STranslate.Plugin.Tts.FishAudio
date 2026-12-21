@@ -6,9 +6,9 @@ internal sealed record RegressionPlan(RegressionPlannedCase[] Steps, bool Conser
 
     internal static RegressionPlan Create(IReadOnlyList<RegressionCase> registry, RegressionSelection options,
         RegressionReport? previous, IReadOnlyList<RegressionImpactSelection> impacts, bool changedBuild, bool isCi = false,
-        RegressionReport? quick = null)
+        RegressionReport? quick = null, RegressionReport? quickFailed = null)
     {
-        if ((options.QuickPath is null) != (quick is null) ||
+        if ((options.QuickPath is null) != (quick is null) || (options.QuickFailedPath is null) != (quickFailed is null) ||
             quick is not null && (isCi || previous is not null || impacts.Count != 0 || changedBuild))
             throw new RegressionSelectionException("invalid-quick-selection");
         if (isCi && options.SmokeFirst) throw new RegressionSelectionException("invalid-smoke-selection");
@@ -22,13 +22,21 @@ internal sealed record RegressionPlan(RegressionPlannedCase[] Steps, bool Conser
         {
             RegressionQuick.Include(registry, quick, direct);
             reasons.Add("quick-feedback");
+            if (quickFailed is not null)
+            {
+                if (quickFailed.Cases.All(item => item.Outcome == "passed"))
+                    throw new RegressionSelectionException("quick-no-unfinished-cases");
+                IncludeUnfinished(quickFailed, "quick-unfinished");
+            }
         }
-        if (previous is not null)
+        if (previous is not null) IncludeUnfinished(previous, "replay-incomplete");
+
+        void IncludeUnfinished(RegressionReport report, string reason)
         {
-            reasons.Add("replay-incomplete");
-            foreach (var item in previous.Cases.Where(item => item.Outcome != "passed"))
+            reasons.Add(reason);
+            foreach (var item in report.Cases.Where(item => item.Outcome != "passed"))
                 foreach (var id in RegressionCaseAliases.Resolve(item.Id, registry, "replay-case-removed"))
-                    RegressionImpact.AddReason(direct, id, "replay-incomplete");
+                    RegressionImpact.AddReason(direct, id, reason);
         }
         if (options.Partitions.Count != 0) reasons.Add("partition-filter");
         foreach (var impact in impacts)
