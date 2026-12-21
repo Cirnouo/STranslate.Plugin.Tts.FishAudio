@@ -221,7 +221,8 @@ For a short development pass, create a local full Release report once with the p
 ```text
 mise run test -- --all --results .scratch/full.json
 mise run test -- --quick .scratch/full.json
-mise run test -- --quick .scratch/full.json --case popup.keyboard-state/run
+mise run test -- --quick .scratch/full.json --case popup.keyboard-state/run --results .scratch/attempt.json
+mise run test -- --quick .scratch/full.json --quick-failed .scratch/attempt.json
 mise exec -- dotnet run --project tests/STranslate.Plugin.Tts.FishAudio.Tests -c Release -- --quick .scratch/full.json --list --explain
 ```
 
@@ -229,7 +230,11 @@ The baseline must be a successful local full run with recorded case times. An un
 
 The runner includes every new ID, every ID that moved partitions, and unchanged core IDs previously below 250 milliseconds. A historical aggregate does not provide timings for its new leaves. Explicit cases and groups add targets. The ordinary dependency rules add required cases and retain order among selected cases. Listing uses the same plan without executing it. An empty plan fails. The report stores the baseline run ID without its path.
 
-Timings only guide local feedback. Slow or unchanged cases can still be affected by edits. Do not combine quick selection with partitions, affected selection, all cases, smoke scheduling or failure recovery. A quick pass never authorizes a push or replaces a CI partition. Use the normal verification and recovery commands for those obligations.
+If the previous attempt had unfinished cases, the optional `--quick-failed` report contributes failures, timeouts, blocked and interrupted cases. A renamed or split case follows its registered aliases. An unmapped unfinished ID or an entirely successful report produces a selection error. Both input paths stay private. No previous pass counts toward a current result.
+
+Selected native partitions run first in their usual order, preserving their internal first-use constraints. Within core, explicit targets, failures and timeouts run first. New, moved and other unfinished cases follow, then the remaining fast cases. Selected predecessors move forward as needed. Use `--list --explain` to see the planned stage and dispatch position in catalog order. Input blocks or a child failure can prevent later cases from running. The report keeps catalog order and records the actual outcomes.
+
+Timings only guide local feedback. Slow or unchanged cases can still be affected by edits. Do not combine quick selection with partitions, affected selection, all cases, smoke scheduling or failure recovery. A quick pass never authorizes a push or replaces a CI partition. Use `--rerun-failed` separately for recovery with source and build change checks. Keep the normal verification commands for push and CI.
 
 ### Runner selection and recovery
 
