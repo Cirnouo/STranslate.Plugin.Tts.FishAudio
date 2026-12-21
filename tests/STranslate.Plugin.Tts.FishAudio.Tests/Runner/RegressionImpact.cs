@@ -23,7 +23,7 @@ internal sealed record RegressionImpactSelection(HashSet<string> Ids, bool Conse
 
 internal static class RegressionImpact
 {
-    internal const string ScopeVersion = "impact-v16";
+    internal const string ScopeVersion = "impact-v17";
 
     internal static RegressionImpactSelection SelectPushChanges(IReadOnlyList<RegressionCase> registry, RegressionChanges? changes) =>
         changes is { Files.Length: 0 } ? All(registry, "empty-push-comparison") : SelectChanges(registry, changes);
@@ -32,13 +32,21 @@ internal static class RegressionImpact
     {
         if (changes is null) return All(registry, "source-unavailable-or-changed");
         if (PlaybackFixtureReaders.ForContentEdits(registry, changes.Files) is { } fixtures) return Resolve(registry, fixtures);
+        // Keep both comparisons, but never grant membership-based narrowing
+        // to alternate spellings of the same Windows path.
+        if (changes.Files.Any(file => file.IsRegularAddition || file.IsRegularDeletion))
+        {
+            var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var path in changes.Files.Select(file => file.Path).Distinct(StringComparer.Ordinal))
+                if (!names.Add(path)) return All(registry, "ambiguous-path-spelling");
+        }
         var dependencies = new List<RegressionDependency>();
         foreach (var file in changes.Files)
         {
             if (!file.IsRegularEdit)
             {
-                if (DocumentImpact.ForAddition(file) is not { } addition) return All(registry, "file-identity-changed");
-                dependencies.Add(addition);
+                if (DocumentImpact.ForMembershipChange(file) is not { } membership) return All(registry, "file-identity-changed");
+                dependencies.Add(membership);
                 continue;
             }
             dependencies.Add(file.Path == ManifestImpact.FileName

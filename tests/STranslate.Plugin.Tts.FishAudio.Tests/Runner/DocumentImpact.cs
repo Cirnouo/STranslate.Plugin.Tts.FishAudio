@@ -29,7 +29,48 @@ internal static class DocumentImpact
         return previous.DirtyRuleIds.Skip(1).SequenceEqual(rules);
     }
 
-    internal static RegressionDependency? ForAddition(RegressionChange file)
+    private const string Entrypoints = "repository.ci/managed-entrypoints";
+
+    internal static RegressionDependency? ForMembershipChange(RegressionChange file)
+    {
+        if (!file.IsRegularAddition && !file.IsRegularDeletion) return null;
+        var path = file.Path;
+        // Before the README move both contracts also read the four old paths.
+        if (file.IsRegularDeletion && path is (".github/README.en.md" or ".github/README.ja.md" or
+            ".github/README.ko.md" or ".github/README.zh-TW.md"))
+            return new("legacy-overview-removed", [], [Entrypoints, ReleaseSwitch, Translations]);
+
+        if (!path.StartsWith("docs/", StringComparison.Ordinal)) return null;
+        if (ForEdit(path) is { Rule: "project-overview" or "user-guide" } document)
+            return new(document.Rule + "-membership", [], [Entrypoints, .. document.RequiredIds]);
+
+        // No maintained project includes these directories. The entrypoint
+        // contract inspects every maintained name, even with an unknown suffix.
+        var parts = path.Split('/');
+        if (parts is ["docs", var leaf] && IsDocument(leaf))
+            return new("document-membership", [], [Entrypoints]);
+        if (path == "docs/assets/icon.svg" ||
+            (parts is ["docs", "assets", "en" or "ja" or "ko" or "ru" or "tr" or "zh-TW" or "zh-CN", var image] &&
+            Path.GetExtension(image) is (".png" or ".svg") && IsDocument(image)))
+            return new("overview-asset-membership", [], [Entrypoints]);
+
+        return ForProviderUpdate(file);
+    }
+
+    private static bool IsDocument(string name)
+    {
+        var dot = name.IndexOf('.');
+        if (dot <= 0 || dot != name.LastIndexOf('.') || dot == name.Length - 1) return false;
+        var stem = name[..dot];
+        var suffix = name[(dot + 1)..];
+        if (!char.IsAsciiLetterOrDigit(stem[0]) || !stem.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_') ||
+            !suffix.All(char.IsAsciiLetterOrDigit)) return false;
+        return !WorkFileLookup.IsDeviceName(stem) &&
+            suffix.ToLowerInvariant() is not ("cs" or "xaml" or "csproj" or "props" or "targets" or "sln" or "slnx" or "config") &&
+            name.ToLowerInvariant() is not ("global.json" or "mise.toml" or "agents.md");
+    }
+
+    private static RegressionDependency? ForProviderUpdate(RegressionChange file)
     {
         const string prefix = "docs/references/provider-changes-";
         if (!file.IsRegularAddition || file.Path.Length != prefix.Length + 13 ||
@@ -37,7 +78,7 @@ internal static class DocumentImpact
             !DateOnly.TryParseExact(file.Path.AsSpan(prefix.Length, 10), "yyyy-MM-dd", CultureInfo.InvariantCulture,
                 DateTimeStyles.None, out _)) return null;
         // The managed entrypoint contract enumerates the new path. This is never a zero-case decision.
-        return new("provider-update-added", [], ["repository.ci/managed-entrypoints"]);
+        return new("provider-update-added", [], [Entrypoints]);
     }
 
     internal static RegressionDependency? ForEdit(string path) => path switch
