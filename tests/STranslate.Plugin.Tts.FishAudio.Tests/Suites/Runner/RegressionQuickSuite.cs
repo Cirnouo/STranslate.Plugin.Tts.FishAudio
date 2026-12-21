@@ -160,6 +160,41 @@ internal static class RegressionQuickSuite
         Reject(() => Select(failure));
     }
 
+    internal static void FailureHistory()
+    {
+        using var fixture = new ManagedBuildSuite.Fixture();
+        var path = fixture.Repo.At("prior.json");
+        var prior = new RegressionReport { Cases = [new() { Id = "one", Outcome = "failed" },
+            new() { Id = "two", Outcome = "timed-out" }] };
+        var bytes = JsonSerializer.Serialize(prior, RegressionReport.JsonOptions);
+        foreach (var field in new[] { "schemaVersion", "runId", "id", "outcome" })
+        {
+            var copy = JsonNode.Parse(bytes)!;
+            var owner = field is "id" or "outcome" ? copy["cases"]![0]! : copy;
+            AssertEqual(true, owner.AsObject().Remove(field), "Remove evidence");
+            File.WriteAllText(path, copy.ToJsonString());
+            Reject(() => RegressionQuick.Read(path, RegressionHistory.Unfinished));
+        }
+        var ambiguous = bytes.Replace("\"outcome\": \"failed\"",
+            "\"outcome\": \"failed\", \"outcome\": \"passed\"", StringComparison.Ordinal);
+        File.WriteAllText(path, ambiguous);
+        Reject(() => RegressionQuick.Read(path, RegressionHistory.Unfinished));
+
+        var live = fixture.Repo.At("live.json");
+        var run = new RegressionReport { Cases = [new() { Id = "one" }, new() { Id = "two" }] };
+        run.Create(live);
+        var initial = File.ReadAllBytes(live);
+        run.Cases[0].Outcome = "failed";
+        run.Write(live);
+        File.WriteAllBytes(live, initial);
+        AssertEqual("failed", RegressionQuick.Read(live, RegressionHistory.Unfinished).Cases[0].Outcome,
+            "Read beyond a lagging projection");
+        var latest = RegressionReport.GenerationPath(live, run.RunId, run.Generation);
+        File.WriteAllText(latest, File.ReadAllText(latest).Replace("\"outcome\": \"failed\"",
+            "\"outcome\": \"failed\", \"outcome\": \"passed\"", StringComparison.Ordinal));
+        Reject(() => RegressionQuick.Read(live, RegressionHistory.Unfinished));
+    }
+
     internal static void Priority()
     {
         RegressionCase[] items = [Case("fast"), Case("first", "native-popups"), Case("ordered"),

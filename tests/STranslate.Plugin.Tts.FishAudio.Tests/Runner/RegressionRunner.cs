@@ -22,7 +22,7 @@ internal static class RegressionRunner
             if (options.QuickPath is not null && RegressionReport.BuildMetadata("RegressionBuildConfiguration") != "Release")
                 throw new RegressionSelectionException("quick-requires-release");
             var quick = options.QuickPath is null ? null : RegressionQuick.Read(options.QuickPath);
-            var quickFailed = options.QuickFailedPath is null ? null : RegressionReport.Read(options.QuickFailedPath);
+            var quickFailed = options.QuickFailedPath is null ? null : RegressionQuick.Read(options.QuickFailedPath, RegressionHistory.Unfinished);
             var previous = options.RerunPath is null ? null : RegressionReport.Read(options.RerunPath);
             var source = !options.List || options.Affected || previous is not null ? await RegressionSource.CaptureAsync() : null;
             source?.RecordDirtyScope(cases);

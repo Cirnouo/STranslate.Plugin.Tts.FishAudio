@@ -470,6 +470,7 @@ internal static class RegressionCatalog
         AddSync("runner.contracts/quick-evidence", "core", RegressionQuickSuite.Evidence);
         AddSync("runner.contracts/quick-scope", "core", RegressionQuickSuite.Scope);
         AddSync("runner.contracts/quick-unfinished", "core", RegressionQuickSuite.Unfinished);
+        AddSync("runner.contracts/quick-failure-history", "core", RegressionQuickSuite.FailureHistory);
         AddSync("runner.contracts/quick-priority", "core", RegressionQuickSuite.Priority);
         Add("runner.process/quick/dispatch", "core", RegressionProcessSuite.QuickDispatchAsync);
         AddSync("runner.contracts/case-relations", "core", RegressionCaseGraphSuite.Selection);

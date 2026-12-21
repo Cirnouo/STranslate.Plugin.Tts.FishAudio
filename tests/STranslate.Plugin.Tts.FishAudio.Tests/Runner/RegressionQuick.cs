@@ -7,30 +7,31 @@ internal static class RegressionQuick
 
     internal const string HistoryError = "quick-needs-full-release-report. Create one with mise run test -- --all --results .scratch/full.json";
 
-    internal static RegressionReport Read(string path)
+    internal static RegressionReport Read(string path, RegressionHistory history = RegressionHistory.Timings)
     {
-        try { return RegressionReport.Read(path, requireTimings: true); }
+        try { return RegressionReport.Read(path, history); }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException or
             ArgumentException or NotSupportedException or RegressionSelectionException)
         {
-            throw new RegressionSelectionException(HistoryError);
+            throw new RegressionSelectionException(history == RegressionHistory.Unfinished ? "quick-invalid-unfinished-report" : HistoryError);
         }
     }
 
     // Report deserialization supplies defaults for older recovery evidence. Missing timing
     // metadata must never manufacture a new run ID or turn an unknown duration into zero.
-    internal static void RequireTimings(byte[] bytes)
+    internal static void RequireEvidence(byte[] bytes, RegressionHistory history)
     {
         using var json = JsonDocument.Parse(bytes, new JsonDocumentOptions { AllowDuplicateProperties = false });
         var root = json.RootElement;
+        var timings = history == RegressionHistory.Timings;
         if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("schemaVersion", out _) ||
             !root.TryGetProperty("runId", out var runId) || runId.ValueKind != JsonValueKind.String ||
-            !root.TryGetProperty("sdk", out _) ||
-            !root.TryGetProperty("configuration", out _) || !root.TryGetProperty("invocation", out _) ||
+            timings && (!root.TryGetProperty("sdk", out _) || !root.TryGetProperty("configuration", out _) ||
+                !root.TryGetProperty("invocation", out _)) ||
             !root.TryGetProperty("cases", out var cases) || cases.ValueKind != JsonValueKind.Array ||
             cases.EnumerateArray().Any(row => row.ValueKind != JsonValueKind.Object ||
                 !row.TryGetProperty("id", out var id) || id.ValueKind != JsonValueKind.String ||
-                !row.TryGetProperty("elapsedMilliseconds", out _)))
+                !row.TryGetProperty("outcome", out _) || timings && !row.TryGetProperty("elapsedMilliseconds", out _)))
             throw new RegressionSelectionException(HistoryError);
     }
 

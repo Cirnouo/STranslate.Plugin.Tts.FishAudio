@@ -2,6 +2,8 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Reflection;
 
+internal enum RegressionHistory { Recovery, Timings, Unfinished }
+
 internal sealed class RegressionReport
 {
     internal static readonly JsonSerializerOptions JsonOptions = new()
@@ -52,36 +54,36 @@ internal sealed class RegressionReport
         return value is { Length: > 0 and < 100 } && value.All(character => char.IsAsciiLetterOrDigit(character) || character is '.' or '-' or '+') ? value : "unavailable";
     }
 
-    internal static RegressionReport Read(string path) => Read(path, requireTimings: false);
+    internal static RegressionReport Read(string path) => Read(path, RegressionHistory.Recovery);
 
-    internal static RegressionReport Read(string path, bool requireTimings)
+    internal static RegressionReport Read(string path, RegressionHistory history)
     {
         var fullPath = Path.GetFullPath(path);
         byte[] canonicalBytes;
         try { canonicalBytes = ReadBytes(fullPath); }
-        catch (IOException error) when (!requireTimings && (error is FileNotFoundException || (error.HResult & 0xffff) is 32 or 33) && Directory.Exists(GenerationsRoot(fullPath)))
+        catch (IOException error) when (history != RegressionHistory.Timings && (error is FileNotFoundException || (error.HResult & 0xffff) is 32 or 33) && Directory.Exists(GenerationsRoot(fullPath)))
         {
-            var recovered = ReadGenerations(fullPath, expectedRunId: null).Latest;
+            var recovered = ReadGenerations(fullPath, expectedRunId: null, history).Latest;
             // A held projection cannot authenticate its run/source identity. Keep
             // durable outcomes, but require the existing conservative recovery.
             recovered.Source.Available = false;
             return recovered;
         }
-        if (requireTimings) RegressionQuick.RequireTimings(canonicalBytes);
-        var canonical = Parse(canonicalBytes);
+        var canonical = Parse(canonicalBytes, history);
         if (!Directory.Exists(GenerationsRoot(fullPath))) return canonical;
-        var generations = ReadGenerations(fullPath, canonical.RunId);
+        var generations = ReadGenerations(fullPath, canonical.RunId, history);
         var projectedPath = GenerationPath(fullPath, canonical.RunId, canonical.Generation);
         if (!File.Exists(projectedPath) || !canonicalBytes.AsSpan().SequenceEqual(ReadBytes(projectedPath)) ||
             Identity(canonical) != Identity(generations.Latest) ||
-            requireTimings && canonical.Generation != generations.Latest.Generation)
+            history == RegressionHistory.Timings && canonical.Generation != generations.Latest.Generation)
             throw new RegressionSelectionException("report-projection-mismatch");
         generations.Latest.VerifiedDocumentEdits = generations.Latest.DirtyDocumentEdits;
         return generations.Latest;
     }
 
-    private static RegressionReport Parse(byte[] bytes)
+    private static RegressionReport Parse(byte[] bytes, RegressionHistory history = RegressionHistory.Recovery)
     {
+        if (history != RegressionHistory.Recovery) RegressionQuick.RequireEvidence(bytes, history);
         var report = JsonSerializer.Deserialize<RegressionReport>(bytes, JsonOptions);
         if (report is null || report.SchemaVersion != 1 || report.Generation < 0 || report.Source is null || report.Cases is null ||
             !RegressionSelection.IsSafeId(report.RunId) || report.Cases.Count == 0 ||
@@ -182,7 +184,7 @@ internal sealed class RegressionReport
     internal static string RunDirectory(string path, string runId) => Path.Combine(GenerationsRoot(path), runId);
     internal static string GenerationPath(string path, string runId, long generation) => Path.Combine(RunDirectory(path, runId), $"{generation:D20}.json");
 
-    private static (RegressionReport Initial, RegressionReport Latest) ReadGenerations(string path, string? expectedRunId)
+    private static (RegressionReport Initial, RegressionReport Latest) ReadGenerations(string path, string? expectedRunId, RegressionHistory history)
     {
         var owners = Directory.GetDirectories(GenerationsRoot(path));
         if (owners.Length != 1 || !Guid.TryParseExact(Path.GetFileName(owners[0]), "N", out _))
@@ -199,8 +201,8 @@ internal sealed class RegressionReport
                 generation < 0 || name != $"{generation:D20}")
                 throw new RegressionSelectionException("invalid-report-generation-name");
         }
-        var initial = Parse(ReadBytes(GenerationPath(path, runId, 0)));
-        var latest = Parse(ReadBytes(committed[^1]));
+        var initial = Parse(ReadBytes(GenerationPath(path, runId, 0)), history);
+        var latest = Parse(ReadBytes(committed[^1]), history);
         var latestNumber = long.Parse(Path.GetFileNameWithoutExtension(committed[^1]), System.Globalization.CultureInfo.InvariantCulture);
         if (initial.RunId != runId || initial.Generation != 0 || latest.RunId != runId || latest.Generation != latestNumber || Identity(initial) != Identity(latest))
             throw new RegressionSelectionException("report-generation-identity-mismatch");
