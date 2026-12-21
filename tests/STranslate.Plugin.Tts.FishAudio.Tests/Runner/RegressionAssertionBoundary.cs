@@ -30,14 +30,25 @@ internal sealed record RegressionAssertionBoundary(string RunId, string RequestI
             canonical.Cases[confirmed - 1].Outcome != "failed")
             return null;
 
-        // The canonical manifest and N+1 snapshot already agree after exit.
-        // Recheck the immutable failure snapshot and the event-time copies too.
-        var failure = RegressionProcessProtocol.Read<RegressionChildManifest>(
-            RegressionProcessProtocol.SnapshotPath(request, confirmed));
-        RegressionProcessProtocol.ValidateManifest(failure, request);
-        if (!Same(failure, observedFailure) || !Same(canonical, observedFinal) ||
-            !Same(failure.Cases, canonical.Cases)) throw new InvalidDataException("invalid-final-child-snapshot");
+        // Only the child writer's exact records can prove an untouched suffix.
+        // Deserialization alone could manufacture a missing outcome as "not-run".
+        var failure = JsonSerializer.SerializeToUtf8Bytes(observedFailure, RegressionProcessProtocol.Options);
+        var final = JsonSerializer.SerializeToUtf8Bytes(observedFinal, RegressionProcessProtocol.Options);
+        if (!Same(canonical, observedFinal) || !Same(observedFailure.Cases, canonical.Cases) ||
+            !MatchesRecord(RegressionProcessProtocol.SnapshotPath(request, confirmed), failure) ||
+            !MatchesRecord(RegressionProcessProtocol.SnapshotPath(request, request.CaseIds.Length + 1), final) ||
+            !MatchesRecord(request.ManifestPath, final))
+            throw new InvalidDataException("invalid-final-child-snapshot");
         return new(request.RunId, request.RequestId, request.Partition, request.CaseIds[confirmed - 1], confirmed);
+
+        static bool MatchesRecord(string path, byte[] expected)
+        {
+            using var input = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+            if (input.Length != expected.Length) return false;
+            var bytes = new byte[expected.Length];
+            input.ReadExactly(bytes);
+            return bytes.AsSpan().SequenceEqual(expected);
+        }
 
         static bool MatchesIdentity(RegressionSourceIdentity source) => source.Dirty
             ? source.DirtyScopeRecorded && source.Commit is { Length: 40 or 64 } commit &&

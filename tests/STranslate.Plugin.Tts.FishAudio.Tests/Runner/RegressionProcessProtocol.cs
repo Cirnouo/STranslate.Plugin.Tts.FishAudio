@@ -73,6 +73,7 @@ internal static class RegressionProcessProtocol
     internal static readonly JsonSerializerOptions Options = new(RegressionReport.JsonOptions)
     {
         WriteIndented = false,
+        AllowDuplicateProperties = false,
         UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow
     };
 

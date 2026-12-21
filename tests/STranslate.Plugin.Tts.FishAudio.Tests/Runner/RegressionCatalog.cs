@@ -480,6 +480,9 @@ internal static class RegressionCatalog
         Add("runner.process/quick/canceled", "core", () => RegressionProcessSuite.AssertionEvidenceAsync("canceled", quick: true));
         Add("runner.process/quick/open-action", "core", () => RegressionProcessSuite.AssertionEvidenceAsync("open-action", quick: true));
         Add("runner.process/quick/bad-exit", "core", () => RegressionProcessSuite.AssertionEvidenceAsync("bad-exit", quick: true));
+        Add("runner.process/quick/duplicate-result", "core", () => RegressionProcessSuite.AssertionEvidenceAsync("duplicate-result", quick: true));
+        Add("runner.process/quick/missing-result", "core", () => RegressionProcessSuite.AssertionEvidenceAsync("missing-result", quick: true));
+        Add("runner.process/quick/missing-final-result", "core", () => RegressionProcessSuite.AssertionEvidenceAsync("missing-final-result", quick: true));
         Add("runner.process/quick/late-rewrite", "core", () => RegressionProcessSuite.AssertionEvidenceAsync("late-rewrite", quick: true));
         Add("runner.process/quick/active-suffix", "core", () => RegressionProcessSuite.AssertionEvidenceAsync("active-suffix", quick: true));
         Add("runner.process/quick/missing-sequence", "core", () => RegressionProcessSuite.AssertionEvidenceAsync("missing-sequence", quick: true));

@@ -134,11 +134,21 @@ internal static partial class RegressionProcessSuite
                 Emit(record);
             }
             return new FakeChild(output.ToString(), scenario == "bad-exit" ? 0 : code,
-                exitRead: scenario == "late-rewrite" ? RewriteSnapshot : null);
+                exitRead: scenario is "late-rewrite" or "duplicate-result" or "missing-result" or "missing-final-result" ? RewriteSnapshot : null);
 
             void RewriteSnapshot()
             {
                 var path = RegressionProcessProtocol.SnapshotPath(request, 2);
+                if (scenario is "duplicate-result" or "missing-result" or "missing-final-result")
+                {
+                    if (scenario == "missing-result") path = request.ManifestPath;
+                    if (scenario == "missing-final-result") path = RegressionProcessProtocol.SnapshotPath(request, 4);
+                    const string original = "\"outcome\":\"not-run\",";
+                    var text = File.ReadAllText(path);
+                    var replacement = scenario == "duplicate-result" ? "\"outcome\":\"running\"," + original : "";
+                    File.WriteAllText(path, text.Replace(original, replacement, StringComparison.Ordinal));
+                    return;
+                }
                 var snapshot = RegressionProcessProtocol.Read<RegressionChildManifest>(path);
                 snapshot.Cases[1].ElapsedMilliseconds++;
                 RegressionProcessProtocol.Write(path, snapshot);
@@ -159,6 +169,9 @@ internal static partial class RegressionProcessSuite
         var boundary = await host.ExecutePartitionAsync(request, report, fixture.Path);
         AssertEqual(quick ? scenario == "same-type" : scenario == "assertion", boundary is not null,
             "Only a fully observed and eligible failure qualifies");
+        if (scenario is "duplicate-result" or "missing-result" or "missing-final-result")
+            AssertEqual(typeof(InvalidDataException).FullName, report.Cases[1].SecondaryExceptionType,
+                "Record the changed child evidence without replacing the original error");
         if (boundary is not null)
         {
             AssertEqual(report.RunId, boundary.RunId, "Bind the parent run");
