@@ -412,6 +412,16 @@ internal static class RegressionCatalog
         AddSync("runner.contracts/binding-unchanged", "core", BindingReplaySuite.UnchangedAsset);
         AddSync("runner.contracts/binding-arguments", "core", BindingReplaySuite.Arguments);
         Add("runner.contracts/binding-cli", "core", BindingReplaySuite.CliAsync);
+        foreach (var size in new[] { 0, 1, 2, 3 })
+        {
+            AddSync($"runner.contracts/mp3-truncation-prefix/{size}", "core", () => PlaybackInputSuite.ShortTruncation(size));
+            Add($"runner.contracts/mp3-backpressure-prefix/{size}", "core", () => PlaybackInputSuite.ShortBackpressureAsync(size));
+        }
+        AddSync("runner.contracts/mp3-header-only", "core", PlaybackInputSuite.HeaderOnly);
+        AddSync("runner.contracts/mp3-single-frame", "core", PlaybackInputSuite.SingleFrame);
+        AddSync("runner.contracts/mp3-metadata-tail", "core", PlaybackInputSuite.MetadataTail);
+        AddSync("runner.contracts/mp3-whole-and-cut", "core", PlaybackInputSuite.WholeAndCut);
+        AddSync("runner.contracts/mp3-invalid-header", "core", PlaybackInputSuite.InvalidHeader);
         AddSync("runner.contracts/fixture-tone-content", "core", () => RegressionProcessSuite.FixtureContent(PlaybackFixture.Tone));
         AddSync("runner.contracts/fixture-vbr-content", "core", () => RegressionProcessSuite.FixtureContent(PlaybackFixture.Variable));
         AddSync("runner.contracts/fixture-push-pair", "core", RegressionProcessSuite.FixturePushPair);
