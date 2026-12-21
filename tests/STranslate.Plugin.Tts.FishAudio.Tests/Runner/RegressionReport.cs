@@ -27,6 +27,7 @@ internal sealed class RegressionReport
     public RegressionCiIdentity? Ci { get; set; }
     public string[] Invocation { get; set; } = [];
     public string[]? SmokeIds { get; set; }
+    public bool? Parallel { get; set; }
     public string? QuickBaselineId { get; set; }
     public string? QuickFailedId { get; set; }
     internal Dictionary<string, RegressionQuickStage>? QuickStages { get; init; }
@@ -212,7 +213,7 @@ internal sealed class RegressionReport
     internal static string Identity(RegressionReport report) => JsonSerializer.Serialize(new
     {
         report.SchemaVersion, report.RunId, report.StartedUtc, report.Source, report.DirtyDocumentEdits, report.Configuration, report.Sdk, report.Runtime, report.Ci,
-        report.Invocation, report.SmokeIds, report.QuickBaselineId, report.QuickFailedId, report.PreviousRunId, report.SourceChangedSincePreviousRun, report.BuildChangedSincePreviousRun,
+        report.Invocation, report.SmokeIds, report.Parallel, report.QuickBaselineId, report.QuickFailedId, report.PreviousRunId, report.SourceChangedSincePreviousRun, report.BuildChangedSincePreviousRun,
         report.ConservativeAffectedFallback, report.SelectionReasons, report.RecommendedGroups,
         Cases = report.Cases.Select(item => new { item.Id, item.Partition }).ToArray()
     }, JsonOptions);
