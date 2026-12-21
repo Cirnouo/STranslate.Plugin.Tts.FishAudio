@@ -58,6 +58,15 @@ internal static class PushScopeSuite
             Source = source, Configuration = "Release",
             Cases = [new() { Id = plan[0].Id, Partition = plan[0].Partition }]
         };
+        var quickPath = fixture.Repo.At("quick.json");
+        var quick = new RegressionReport
+        {
+            Source = source, Configuration = "Release", Complete = true, FinishedUtc = DateTimeOffset.UtcNow,
+            QuickBaselineId = "baseline", Invocation = ["--quick", "<report>"],
+            Cases = [new() { Id = plan[0].Id, Partition = plan[0].Partition, Outcome = "passed" }]
+        };
+        quick.Create(quickPath);
+        Rejected(() => (push with { Report = quickPath }).RequireCompletion(quick, plan));
         report.Create(path);
         Rejected(() => push.RequireCompletion(report, plan));
         var original = File.ReadAllBytes(path);

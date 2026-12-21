@@ -465,6 +465,9 @@ internal static class RegressionCatalog
         AddSync("runner.contracts/repository-suite-impact", "core", RepositorySuiteImpactSuite.Verify);
         AddSync("runner.contracts/impact", "core", RegressionImpactSuite.Verify);
         Add("runner.contracts/catalog", "core", RegressionCatalogSuite.RunAsync);
+        AddSync("runner.contracts/quick-coverage", "core", RegressionQuickSuite.Coverage);
+        AddSync("runner.contracts/quick-history", "core", RegressionQuickSuite.History);
+        AddSync("runner.contracts/quick-scope", "core", RegressionQuickSuite.Scope);
         AddSync("runner.contracts/case-relations", "core", RegressionCaseGraphSuite.Selection);
         AddSync("runner.contracts/invalid-relations", "core", RegressionCaseGraphSuite.InvalidRelations);
         AddSync("runner.contracts/case-explanations", "core", RegressionCaseGraphSuite.Explanations);

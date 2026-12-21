@@ -1,0 +1,101 @@
+using FishAudioBuild;
+using static TestAssertions;
+
+internal static class RegressionQuickSuite
+{
+    private static RegressionCase Case(string id, string partition = "core") =>
+        new(id, partition, () => throw new InvalidOperationException("Planning executed a case"));
+
+    private static RegressionCaseResult Passed(string id, long ms, string partition = "core") =>
+        new() { Id = id, Partition = partition, Outcome = "passed", ElapsedMilliseconds = ms };
+
+    private static RegressionReport Baseline(params RegressionCaseResult[] rows) => new()
+    {
+        Complete = true, FinishedUtc = DateTimeOffset.UtcNow, Configuration = "Release",
+        Invocation = ["--all", "--results", "<results>"], SelectionReasons = ["default-all"], Cases = [.. rows]
+    };
+
+    private static RegressionPlan Plan(RegressionCase[] registry, RegressionReport baseline, params string[] extra) =>
+        RegressionPlan.Create(registry, RegressionSelection.Parse(["--quick", "prior.json", .. extra]), null,
+            [], false, quick: baseline);
+
+    internal static void Coverage()
+    {
+        var old = Baseline(Passed("required", 500), Passed("ordered", 500), Passed("fast", 249), Passed("limit", 250),
+            Passed("native", 1, "native-input"), Passed("moved", 500), Passed("deleted", 10));
+        RegressionCase[] items = [Case("required"), Case("ordered"), Case("fast"), Case("limit"),
+            Case("native", "native-input"), Case("moved", "native-input"), Case("fresh", "native-input"),
+            Case("added") with { Requires = ["required"], After = ["ordered"] }];
+        var list = Plan(items, old, "--list", "--explain", "--case", "fast");
+        var run = Plan(items, old, "--case", "fast");
+        AssertEqual(true, run.Cases.SequenceEqual(list.Cases) &&
+            run.Cases.Select(x => x.Id).SequenceEqual(["required", "fast", "moved", "fresh", "added"]),
+            "An old native duration is not a speed hint. New native cases and hard prerequisites still run");
+        AssertEqual(true, run.Steps[0].RequiredBy.SequenceEqual(["added"]) && run.Steps[4].After.Length == 0 &&
+            run.Steps[1].Reasons.SequenceEqual(["explicit-selection", "quick-fast"]) &&
+            run.Steps[2].Reasons.SequenceEqual(["quick-moved"]) && run.Steps[3].Reasons.SequenceEqual(["quick-new"]),
+            "Explain each reason once without selecting order-only predecessors");
+        AssertEqual(true, Plan(items, old, "--group", "limit").Cases.Contains(items[3]), "Explicit slow owner");
+        Reject(() => Plan([Case("limit")], old));
+    }
+
+    internal static void History()
+    {
+        const string prior = "playback.streaming/mp3-truncation-and-oversized-metadata";
+        var old = Baseline(Passed(prior, 600));
+        RegressionCase[] split = [Case("playback.streaming/mp3-truncated-final-frame"),
+            Case("playback.streaming/mp3-oversized-id3-metadata")];
+        old.Invocation = ["--affected", "--base", "<ref>", "--results", "<results>"];
+        old.ConservativeAffectedFallback = true;
+        old.RecommendedGroups = ["all"];
+        old.SelectionReasons = ["shared-input"];
+        AssertEqual(true, Plan(split, old).Steps.All(s => s.Reasons.SequenceEqual(["quick-new"])) &&
+            Plan(split, old, "--case", prior).Cases.SequenceEqual(split), "A historical aggregate cannot hide new leaves");
+        old.ConservativeAffectedFallback = false;
+        Reject(() => Plan(split, old));
+        old.ConservativeAffectedFallback = true;
+        old.Invocation = ["--affected", "--partition", "core"];
+        Reject(() => Plan(split, old));
+        foreach (var change in new Action<RegressionReport>[] {
+            r => r.Complete = false, r => r.FinishedUtc = null, r => r.Configuration = "Debug", r => r.Sdk = "other",
+            r => r.Cases[0].ElapsedMilliseconds = -1, r => r.Cases[0].Outcome = "failed", r => r.Cases.Clear(),
+            r => r.Invocation = ["--group", "core"], r => r.Invocation = ["--case", "slow"],
+            r => r.QuickBaselineId = "earlier", r => r.PreviousRunId = "earlier", r => r.Ci = new() })
+        {
+            var invalid = Baseline(Passed("slow", 500));
+            change(invalid);
+            Reject(() => Plan(split, invalid));
+        }
+    }
+
+    internal static void Scope()
+    {
+        foreach (var extra in new string[][] { ["--all"], ["--partition", "core"], ["--rerun-failed", "another"],
+            ["--quick", "another"], ["--affected"], ["--base", "HEAD"], ["--smoke-first"] })
+            Reject(() => RegressionSelection.Parse(["--quick", "history.json", .. extra]));
+        var options = RegressionSelection.Parse(BuildOptions.Parse("test",
+            ["--quick", "private path.json", "--case", "target"]).Selection);
+        AssertEqual(true, options.SafeInvocation.SequenceEqual(["--quick", "<report>", "--case", "target"]),
+            "Do not echo the baseline path in the report");
+        Reject(() => RegressionPlan.Create([Case("target")], options, null, [], false, isCi: true,
+            quick: Baseline(Passed("target", 1))));
+        using var fixture = new ManagedBuildSuite.Fixture();
+        RejectBuild(() => BuildOptions.Parse("check", ["--quick", "history.json"]));
+        RejectBuild(() => ArtifactCleaner.GuardReports(fixture.Repo, ["--quick", ".artifacts/old.json"]));
+        RejectBuild(() => BuildOptions.Parse("test", ["--quick", "history.json", "--partition", "core"]));
+    }
+
+    private static void Reject(Action action)
+    {
+        try { action(); }
+        catch (RegressionSelectionException) { return; }
+        throw new InvalidOperationException("Invalid quick selection accepted");
+    }
+
+    private static void RejectBuild(Action action)
+    {
+        try { action(); }
+        catch (ArgumentException) { return; }
+        throw new InvalidOperationException("Invalid quick build accepted");
+    }
+}
