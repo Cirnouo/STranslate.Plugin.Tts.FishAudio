@@ -42,7 +42,18 @@ Setup does not change Git configuration. The hook enforces the check only for pu
 
 ### Local document selection
 
-Affected checks use the [document consumer map](../../tests/STranslate.Plugin.Tts.FishAudio.Tests/Runner/DocumentImpact.cs) for same-mode modifications of tracked regular files. Reviewed decision records, release history, project overviews and guides select their reading contracts. Other document edits retain repository coverage. A newly tracked regular file named `docs/references/provider-changes-YYYY-MM-DD.md` with a valid calendar date selects the managed entrypoint check. The Git record must show a missing prior object, an actual new object and the transition from absent to ordinary non-executable file. This rule never authorizes zero cases. Other additions, deletions, renames, mode changes and untracked files conservatively select all cases.
+Affected checks use the [document consumer map](../../tests/STranslate.Plugin.Tts.FishAudio.Tests/Runner/DocumentImpact.cs) for same-mode modifications of tracked regular files. Reviewed decision records, release history, project overviews and guides select their reading contracts. Other document edits retain repository coverage.
+
+An addition must have an absent old object, a nonzero new object and modes `000000` to `100644`. A deletion requires the reverse evidence. A move retains the obligations of both paths. When either push comparison contains such a change, conflicting case spellings of a path prevent narrowing. Identical spellings keep the effects of both comparisons.
+
+| Verified document change | Required cases |
+| --- | --- |
+| Add a dated `docs/references/provider-changes-YYYY-MM-DD.md` with a valid date | Managed entrypoint check |
+| Add or remove an ordinary file directly under `docs/`, the shared `docs/assets/icon.svg` or an ordinary PNG or SVG under a supported screenshot locale | Managed entrypoint check |
+| Add or remove a translated project overview in `docs/` or remove one of the four previous translations under `.github/` | Managed entrypoint, release build command and translation checks |
+| Add or remove one of the five user guide READMEs | Managed entrypoint and translation checks |
+
+An ordinary name here has one ASCII alphanumeric extension and an ASCII stem starting with a letter or digit and containing only letters, digits, hyphens and underscores. The map excludes Windows devices and reserved build, source and configuration names. A new suffix such as `docs/intro.note` still participates in the entrypoint scan. The maintained projects do not include these document directories. Revisit the boundary if a project or a test starts consuming them. Other additions and deletions, untracked files and changes of mode or type select all cases.
 
 Content edits to the contributor guide, root contributor instructions, C# policy, settings and model policy specification, glossary or the exact provider reference paths in the map can produce `NoTestsSelected`. Keep the map aligned with tests that read those files. The [documentation checks](../policies/documentation.md) still apply, including links and instruction references. A positive exemption requires a nonempty diff and a second check of the base, source fingerprint and changed files. Other affected, explicit and unfinished cases remain required. A local affected-only run still builds and inspects the Release package. Its result path receives a `regression-exemption-v1` decision without case outcomes. It cannot serve as a replay input or CI regression report. An unchanged tree or empty partition still fails.
 
@@ -147,7 +158,7 @@ mise exec -- dotnet $runner --inspect-inputs $baseline $target $previous --proje
 
 The optional `--projects` section precedes `--bindings`. Each section needs one entry per endpoint. The inspector reads the named files and committed SDK pins. It never starts an endpoint runner or evaluates a project. Check each side's `Bindings.Status` before interpreting `BindingChanges`. Without two recorded manifests, that comparison is unresolved and its lists are null. The other comparison and project evidence remain independent.
 
-A valid comparison reports added and removed cases, changes to partitions and dependencies, and the relative order of common IDs. `AddedReads` and `RemovedReads` compare the declared path or rule, read type and case ID even if the file bytes are unchanged. Ordinary `Changes[].Readers` continue to describe the running catalog. Declarations do not prove actual execution, complete reader coverage or permission to skip tests.
+A valid comparison reports added and removed cases, changes to partitions and dependencies, and the relative order of common IDs. `AddedReads` and `RemovedReads` compare the declared path or rule, read type and case ID even if the file bytes are unchanged. Ordinary `Changes[].Readers` continue to describe the running catalog. The `readme-content` declarations use the same seven overview paths and five guide paths as the assertions. A retired path can retain a removal obligation in the rules even when no current assertion reads it. Declarations do not prove actual execution, complete reader coverage or permission to skip tests.
 
 ### Changed lines and registered methods
 
