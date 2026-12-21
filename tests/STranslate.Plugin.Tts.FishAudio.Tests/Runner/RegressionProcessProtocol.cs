@@ -35,6 +35,8 @@ internal sealed class RegressionChildManifest
     public RegressionCiIdentity? Ci { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Guid? AssertionModule { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Guid? QuickFailureModule { get; set; }
     [JsonRequired] public bool Final { get; set; }
     [JsonRequired] public bool Complete { get; set; }
     [JsonRequired] public List<RegressionCaseResult> Cases { get; set; } = [];
@@ -156,8 +158,12 @@ internal static class RegressionProcessProtocol
             manifest.Complete != (manifest.Final && manifest.Cases.All(item => item.Outcome == "passed")) ||
             (manifest.Final && manifest.Cases.Any(item => item.Outcome == "running")))
             throw new InvalidDataException("invalid-child-manifest");
-        if (manifest.AssertionModule is not null &&
-            (manifest.AssertionModule != typeof(RegressionChildHost).Module.ModuleVersionId ||
+        if (manifest.QuickFailureModule is not null && (manifest.AssertionModule is not null ||
+            request.QuickStages is null || request.Partition != "core" || request.Ci is not null ||
+            request.LegacyArguments is not null || request.Probe is not null || request.SmokeFirst is not null))
+            throw new InvalidDataException("invalid-child-manifest");
+        if ((manifest.AssertionModule ?? manifest.QuickFailureModule) is { } module &&
+            (module != typeof(RegressionChildHost).Module.ModuleVersionId ||
              !manifest.Cases.Any(item => item.Outcome == "failed" && item.FailureStage == "case" &&
                  item.ExceptionType == typeof(InvalidOperationException).FullName)))
             throw new InvalidDataException("invalid-child-manifest");

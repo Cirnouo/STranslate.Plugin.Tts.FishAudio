@@ -24,8 +24,9 @@ internal sealed record RegressionAssertionBoundary(string RunId, string RequestI
             !watchdog.Ready || !watchdog.Final || watchdog.FailureStage is not null || !watchdog.Contiguous ||
             watchdog.CaseFinishedWithIncompleteRoot || confirmed == 0 || confirmed >= request.CaseIds.Length ||
             watchdog.CompletedCaseCount != confirmed || observedFailure is null || observedFinal is null ||
-            canonical.Complete || canonical.AssertionModule != typeof(RegressionChildHost).Module.ModuleVersionId ||
+            canonical.Complete || (canonical.AssertionModule ?? canonical.QuickFailureModule) != typeof(RegressionChildHost).Module.ModuleVersionId ||
             observedFailure.AssertionModule != canonical.AssertionModule ||
+            observedFailure.QuickFailureModule != canonical.QuickFailureModule ||
             canonical.Cases[confirmed - 1].Outcome != "failed")
             return null;
 

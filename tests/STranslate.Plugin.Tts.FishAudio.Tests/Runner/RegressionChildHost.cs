@@ -62,6 +62,11 @@ internal static class RegressionChildHost
             {
                 if (TestAssertions.IsAssertion(error))
                     manifest.AssertionModule = typeof(RegressionChildHost).Module.ModuleVersionId;
+                // A completed quick callback can end a child without being an assertion.
+                // Do not infer this from a type name in recovered or secondary diagnostics.
+                else if (request.QuickStages is not null && error.GetType() == typeof(InvalidOperationException) &&
+                    error.InnerException is null)
+                    manifest.QuickFailureModule = typeof(RegressionChildHost).Module.ModuleVersionId;
                 result.Outcome = error is RegressionExecutionTimeoutException ? "timed-out" : "failed";
                 result.ExceptionType = error.GetType().FullName ?? error.GetType().Name;
                 result.FailureStage = error is RegressionExecutionTimeoutException ? "action-guard" : "case";
