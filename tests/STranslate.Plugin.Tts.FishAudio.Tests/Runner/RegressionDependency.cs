@@ -93,8 +93,9 @@ internal sealed record RegressionDependency(string Rule, string[] Groups, string
                 "cards.like", "repository.presentation"], []),
         "Streaming/FishAudioSocket.cs" or "Streaming/FishAudioStreamingProtocol.cs" or "Streaming/NativeStreamingTtsSession.cs" or
         "Streaming/StreamingTextReader.cs" or "Streaming/SynthesisRequest.cs" => StreamingRuntime(),
-        "Streaming/StreamingActivity.cs" or "Streaming/StreamingContracts.cs" or "Playback/IncrementalMp3Decoder.cs" or
-        "Playback/PcmStreamingDecoder.cs" or "Playback/StreamingAudioContracts.cs" or "Playback/StreamingAudioPlayer.cs" or
+        "Playback/IncrementalMp3Decoder.cs" or "Playback/StreamingAudioContracts.cs" => Mp3Runtime(),
+        "Streaming/StreamingActivity.cs" or "Streaming/StreamingContracts.cs" or
+        "Playback/PcmStreamingDecoder.cs" or "Playback/StreamingAudioPlayer.cs" or
         "Playback/StreamingPcmBuffer.cs" or "Playback/WaveOutStreamingAudioOutput.cs" => PlaybackRuntime(),
         "FishAudio/FishAudioApi.cs" or "FishAudio/FishAudioRequestPolicy.cs" or "FishAudio/Models/ModelEntity.cs" or
         "FishAudio/Models/WalletCreditResponse.cs" =>
@@ -121,6 +122,18 @@ internal sealed record RegressionDependency(string Rule, string[] Groups, string
     {
         var dependency = StreamingRuntime();
         return dependency with { RequiredIds = [.. dependency.RequiredIds, "runner.process/run-all"] };
+    }
+
+    // Only the framing controls reach the decoder. The short-prefix guards
+    // stop at the test's own length checks and never consume the real files.
+    private static RegressionDependency Mp3Runtime()
+    {
+        var playback = PlaybackRuntime();
+        return playback with
+        {
+            RequiredIds = [.. playback.RequiredIds, "runner.contracts/mp3-header-only", "runner.contracts/mp3-single-frame",
+                "runner.contracts/mp3-metadata-tail", "runner.contracts/mp3-whole-and-cut", "runner.contracts/mp3-invalid-header"]
+        };
     }
 
     // Settings initialization uses both caches and creates default VoiceSearchOptions before any request.

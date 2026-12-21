@@ -94,8 +94,19 @@ internal static class RegressionImpactSuite
             "numeric.top-p", "settings.api-key", "settings.guide", "lifecycle.activity-dispatcher");
         AssertEqual(true, socket.Ids.Contains(ProxyCase), "The socket depends on the system proxy contract in Settings");
         const string process = "runner.process/run-all";
+        string[] framing = ["runner.contracts/mp3-header-only", "runner.contracts/mp3-single-frame",
+            "runner.contracts/mp3-metadata-tail", "runner.contracts/mp3-whole-and-cut", "runner.contracts/mp3-invalid-header"];
+        foreach (var leaf in new[] { "Playback/IncrementalMp3Decoder.cs", "Playback/StreamingAudioContracts.cs" })
+        {
+            var decoder = RegressionImpact.Select(registry, [Product + leaf]);
+            AssertEqual(true, !decoder.ConservativeFallback && decoder.Ids.SetEquals(socket.Ids.Append(process).Concat(framing)),
+                "Only framing controls that call the MP3 decoder add coverage over the playback baseline");
+            foreach (var required in framing)
+                AssertEqual(true, RegressionImpact.Select(registry.Where(item => item.Id != required).ToArray(),
+                    [Product + leaf]).ConservativeFallback, "A missing decoder control prevents narrowing");
+        }
         foreach (var leaf in new[] { "Playback/StreamingAudioPlayer.cs", "Playback/StreamingPcmBuffer.cs",
-            "Playback/StreamingAudioContracts.cs", "Streaming/StreamingActivity.cs", "Streaming/StreamingContracts.cs" })
+            "Streaming/StreamingActivity.cs", "Streaming/StreamingContracts.cs" })
         {
             var playback = RegressionImpact.Select(registry, [Product + leaf]);
             AssertEqual(true, !playback.ConservativeFallback && playback.Ids.SetEquals(socket.Ids.Append(process)),
