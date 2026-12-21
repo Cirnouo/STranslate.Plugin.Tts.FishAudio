@@ -45,6 +45,12 @@ internal static class UntrackedDocumentSuite
         var deletion = Encoding.UTF8.GetBytes($":100644 000000 {Head} {new string('0', 40)} D\0{Name}\0");
         AssertEqual(true, RegressionChange.ParseLocal(deletion, bytes, Head, snapshot) is null,
             "A recreated staged removal cannot acquire a second identity");
+        var alias = Encoding.UTF8.GetBytes($":100644 000000 {Head} {new string('0', 40)} D\0docs/Sample.unfamiliar\0");
+        var dirty = RegressionChange.ParseLocal(alias, bytes, Head, snapshot);
+        AssertEqual(true, dirty is null && snapshot.Compare(Head, dirty, [], bytes) is null &&
+            snapshot.Compare(Head, dirty, [], []) is null, "An older base or vanished replacement cannot hide an ambiguous HEAD");
+        AssertEqual(true, RegressionChange.ParseLocal([], bytes, Head, null) is null,
+            "Files appearing after a clean capture were never verified");
         var registry = RegressionCatalog.Create();
         foreach (var invalid in new[]
         {

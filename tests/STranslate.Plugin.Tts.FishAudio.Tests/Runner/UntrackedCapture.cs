@@ -16,6 +16,11 @@ internal sealed class UntrackedCapture
     internal bool Matches(string? head, byte[] listing) =>
         head == _head && _listing.AsSpan().SequenceEqual(listing);
 
+    // A different baseline can hide an index deletion visible against HEAD.
+    // Never reuse the untracked listing if that first comparison was ambiguous.
+    internal RegressionChange[]? Compare(string? head, RegressionChange[]? dirty, byte[] raw, byte[] others) =>
+        dirty is null ? null : RegressionChange.ParseLocal(raw, others, head, this);
+
     internal static async Task<UntrackedCapture> ReadAsync(string root, string head, byte[] listing, IncrementalHash hash)
     {
         try

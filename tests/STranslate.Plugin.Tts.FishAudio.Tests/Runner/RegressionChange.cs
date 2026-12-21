@@ -19,10 +19,11 @@ internal sealed record RegressionChange(string Path, char Status, string OldMode
 
     internal static RegressionChange[]? ParseLocal(byte[] raw, byte[] others, string? head, UntrackedCapture? capture)
     {
-        if (capture is null) return Parse(raw, others);
+        if (capture is null) return others.Length == 0 ? Parse(raw, others) : null;
         if (!capture.Matches(head, others)) return null;
         var files = Parse(raw, others);
-        if (files is null) return null;
+        if (files is null || files.Select(file => file.Path).Distinct(StringComparer.OrdinalIgnoreCase).Count() != files.Length)
+            return null;
         for (var i = 0; i < files.Length; i++)
         {
             var file = files[i];

@@ -81,7 +81,7 @@ internal sealed class RegressionSource
         {
             Root = root,
             DirtyFiles = dirty,
-            Untracked = dirty is null || commit is null ? null : untracked,
+            Untracked = untracked,
             Identity = new()
             {
                 Commit = commit, Tree = SafeHash(tree), Fingerprint = Convert.ToHexStringLower(hash.GetHashAndReset()),
@@ -183,11 +183,9 @@ internal sealed class RegressionSource
         byte[]? others = pushHead is not null ? [] :
             await CommandAsync(Root, "git", ["ls-files", "--others", "--exclude-standard", "-z"]);
         if (diff is null || others is null) return null;
-        // Never promote an untracked entry to a Git addition. A duplicate
-        // (e.g. staged removal followed by recreation) invalidates the capture.
-        var files = pushHead is null
-            ? RegressionChange.ParseLocal(diff, others, Identity.Commit, Untracked)
-            : RegressionChange.Parse(diff, others);
+        var files = pushHead is not null ? RegressionChange.Parse(diff, others) :
+            Untracked is not null ? Untracked.Compare(Identity.Commit, DirtyFiles, diff, others) :
+            RegressionChange.ParseLocal(diff, others, Identity.Commit, null);
         return files is null ? null : new(commit, files) { PushHead = pushHead };
     }
 
