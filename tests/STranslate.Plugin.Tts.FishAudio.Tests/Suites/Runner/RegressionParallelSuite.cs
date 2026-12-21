@@ -36,7 +36,7 @@ internal static partial class RegressionProcessSuite
         if (scenario == "duplicate") cases[1] = cases[1] with { Id = cases[0].Id };
         var report = new RegressionReport
         {
-            Source = BoundarySource(), Configuration = "Release", Parallel = true, Invocation = ["--all", "--parallel"],
+            Source = BoundarySource(), Parallel = true, Invocation = ["--all", "--parallel"],
             Cases = cases.Select(item => new RegressionCaseResult { Id = item.Id, Partition = item.Partition }).ToList()
         };
         var invalid = scenario is "duplicate" or "inventory";
@@ -87,7 +87,13 @@ internal static partial class RegressionProcessSuite
                     finished.Add(partition);
                     if (partition == partitions[^1]) release.TrySetResult();
                 });
-        }, recapture: () => Task.FromResult(BoundarySource()), cancellation: cancellation.Token);
+        }, recapture: () =>
+        {
+            if (scenario == "late-cancel") cancellation.Cancel();
+            var identity = BoundarySource();
+            if (scenario == "drift") identity.Tree = new string('c', 40);
+            return Task.FromResult(identity);
+        }, cancellation: cancellation.Token);
 
         try { await host.ExecuteAsync(cases, report, fixture.Path); }
         catch (RegressionSelectionException) when (invalid)
@@ -95,15 +101,24 @@ internal static partial class RegressionProcessSuite
             AssertEqual(0, starts.Count, "Reject invalid ownership before launch");
             return;
         }
+        catch (Exception error) when (scenario == "late-cancel" && error is OperationCanceledException ||
+            scenario == "drift" && error is RegressionSelectionException)
+        {
+            AssertEqual(partitions.Length, finished.Count, "Recheck after both lanes have closed");
+            AssertEqual(false, RegressionReport.Read(fixture.Path).Complete, "No success after cancellation or drift");
+            return;
+        }
         catch (Exception error) when (scenario == "cancel" && error is OperationCanceledException ||
             scenario == "storage" && error is IOException)
         {
             AssertEqual(2, starts.Count, "Start no further work after a common failure");
             AssertEqual(2, finished.Count, "Dispose both children");
+            if (scenario == "cancel")
+                AssertEqual(false, report.Cases.Any(row => row.Outcome == "failed"), "No invented test failure on cancellation");
             AssertEqual(true, killed.Count >= 1 && !report.Complete, "Terminate active work without claiming success");
             return;
         }
-        AssertEqual(false, stop || invalid, "Propagate a shared stop or invalid selection");
+        AssertEqual(false, stop || invalid || scenario is "late-cancel" or "drift", "Propagate a shared stop or invalid selection");
         AssertEqual(2, peak, "Exactly two active partition children");
         AssertEnumerableEqual(partitions.Skip(1), starts.Where(name => name != "core"), "Native order");
         AssertEnumerableEqual(partitions.Skip(1).Append("core"), finished, "Serial native cleanup while core runs");
@@ -113,8 +128,19 @@ internal static partial class RegressionProcessSuite
         AssertEnumerableEqual(cases.Select(item => item.Id), latest.Cases.Select(row => row.Id), "One row per catalog ID");
         AssertEqual(cases.Length, latest.Cases.Select(row => row.ChildRequestId).Distinct().Count(), "Separate request owners");
         AssertEqual(scenario == "both" ? "failed" : "passed", latest.Cases[0].Outcome, "Preserve the core outcome");
-        AssertEqual(scenario == "healthy" ? "passed" : "failed", latest.Cases[1].Outcome, "Retain a local failure");
+        AssertEqual(scenario is "healthy" or "projection" ? "passed" : "failed", latest.Cases[1].Outcome, "Retain a local failure");
         AssertEqual(true, latest.Cases.Skip(2).All(row => row.Outcome == "passed"), "Independent native partitions continue");
+        if (scenario == "projection")
+        {
+            report.FinishedUtc = DateTimeOffset.UtcNow;
+            report.Complete = true;
+            using (File.Open(fixture.Path, FileMode.Open, FileAccess.Read, FileShare.Read))
+                AssertThrows<RegressionSelectionException>(() => RegressionRunner.WriteFinal(report, fixture.Path),
+                    "An unavailable projection prevents completion");
+            var restored = RegressionReport.Read(fixture.Path);
+            AssertEqual(true, !restored.Complete && restored.ProjectionExceptionType is not null &&
+                restored.Cases.All(row => row.Outcome == "passed"), "Durable evidence agrees with the command");
+        }
     }
 
     private sealed class ParallelChild(FakeChild child, Task exit, Action killed, Action closed) : IRegressionChildProcess

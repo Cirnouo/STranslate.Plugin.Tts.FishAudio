@@ -56,16 +56,14 @@ internal sealed class RegressionProcessHost : IDisposable
         {
             if (report.Ci is not null || report.SmokeIds is not null || stages is not null ||
                 report.QuickBaselineId is not null || report.PreviousRunId is not null ||
-                report.Configuration != "Release" || !report.Source.Available ||
+                report.Configuration != RegressionReport.BuildMetadata("RegressionBuildConfiguration") || !report.Source.Available ||
                 !selected.Select(item => (item.Id, item.Partition)).SequenceEqual(report.Cases.Select(row => (row.Id, row.Partition))) ||
                 report.Cases.Any(row => row.Outcome != "not-run" || row.ChildRequestId is not null ||
                     row.InputBlock is not null || row.BlockedBy is not null))
                 throw new RegressionSelectionException("invalid-parallel-selection");
             RegressionCaseGraph.Validate(selected);
             var pair = new RegressionParallelRun(report, _cancellation);
-            await pair.ExecuteAsync(lane => ExecuteLaneAsync(selected, report, reportPath, lane, pair));
-            if (!RegressionProcessProtocol.SameSource(await _recapture(), report.Source))
-                throw new RegressionSelectionException("parallel-source-changed");
+            await pair.ExecuteAsync(lane => ExecuteLaneAsync(selected, report, reportPath, lane, pair), _recapture);
             return;
         }
         if (stages is not null) selected = RegressionSchedule.QuickOrder(selected, stages);
@@ -395,6 +393,13 @@ internal sealed class RegressionProcessHost : IDisposable
                     }
                 }
                 if (child.Exit.IsCompletedSuccessfully) TryMergePartial(request, targets, confirmedCaseCount);
+            }
+            // A common stop cannot turn an untouched or confirmed owner into a
+            // failing test. Keep the partial evidence and fail the parent instead.
+            if (pair is not null && error is OperationCanceledException && !hardExpired)
+            {
+                pair.Stop(error);
+                return null;
             }
             var failure = MarkFailure(targets, hardExpired ? watchdog.FailureCaseId : watchdog.CurrentCaseId, hardExpired ? typeof(RegressionExecutionTimeoutException).FullName! : error.GetType().FullName!,
                 hardExpired ? watchdog.FailureStage ?? infrastructureStage : infrastructureStage, hardExpired);

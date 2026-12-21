@@ -473,6 +473,9 @@ internal static class RegressionCatalog
         AddSync("runner.contracts/quick-failure-history", "core", RegressionQuickSuite.FailureHistory);
         AddSync("runner.contracts/quick-priority", "core", RegressionQuickSuite.Priority);
         Add("runner.process/parallel/scope", "core", RegressionProcessSuite.ParallelScopeAsync);
+        Add("runner.process/parallel/late-cancel", "core", () => RegressionProcessSuite.ParallelDispatchAsync("late-cancel"));
+        Add("runner.process/parallel/drift", "core", () => RegressionProcessSuite.ParallelDispatchAsync("drift"));
+        Add("runner.process/parallel/projection", "core", () => RegressionProcessSuite.ParallelDispatchAsync("projection"));
         Add("runner.process/parallel/healthy", "core", () => RegressionProcessSuite.ParallelDispatchAsync("healthy"));
         Add("runner.process/parallel/failure", "core", () => RegressionProcessSuite.ParallelDispatchAsync("failure"));
         Add("runner.process/parallel/both", "core", () => RegressionProcessSuite.ParallelDispatchAsync("both"));

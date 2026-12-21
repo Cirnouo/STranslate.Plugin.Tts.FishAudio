@@ -33,7 +33,7 @@ internal sealed class RegressionParallelRun(RegressionReport report, Cancellatio
         }
     }
 
-    internal async Task ExecuteAsync(Func<IEnumerable<string>, Task> run)
+    internal async Task ExecuteAsync(Func<IEnumerable<string>, Task> run, Func<Task<RegressionSourceIdentity>> recapture)
     {
         var pair = new ConcurrentExclusiveSchedulerPair(TaskScheduler.Default, maxConcurrencyLevel: 1);
         var partitions = RegressionProcessProtocol.Partitions;
@@ -53,6 +53,10 @@ internal sealed class RegressionParallelRun(RegressionReport report, Cancellatio
         try
         {
             await Task.WhenAll(Start(["core"]), Start(partitions.Where(name => name != "core")));
+            _failure?.Throw();
+            Check();
+            if (!RegressionProcessProtocol.SameSource(await recapture(), report.Source))
+                throw new RegressionSelectionException("parallel-source-changed");
         }
         finally
         {
@@ -60,7 +64,6 @@ internal sealed class RegressionParallelRun(RegressionReport report, Cancellatio
             await pair.Completion;
             Console.CancelKeyPress -= Interrupt;
         }
-        _failure?.Throw();
         Check();
     }
 }

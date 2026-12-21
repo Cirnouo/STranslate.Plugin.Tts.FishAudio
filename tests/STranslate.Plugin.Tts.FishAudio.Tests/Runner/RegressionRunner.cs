@@ -167,9 +167,7 @@ internal static class RegressionRunner
             report.Complete = passed == selected.Length;
             report.FinishedUtc = DateTimeOffset.UtcNow;
             report.ElapsedMilliseconds = runClock.ElapsedMilliseconds;
-            report.Write(path);
-            if (options.Parallel && report.ProjectionExceptionType is not null)
-                throw new RegressionSelectionException("parallel-report-unavailable");
+            WriteFinal(report, path);
             foreach (var item in report.Cases.Where(item => item.Outcome is "failed" or "timed-out"))
                 SafeWriteLine($"FAIL {item.Id}: {item.ExceptionType}; stage={item.FailureStage ?? "case"}; action={item.ActionOrdinal}.", error: true);
             foreach (var item in report.Cases)
@@ -194,6 +192,17 @@ internal static class RegressionRunner
             SafeWriteLine($"Runner infrastructure failure: {error.GetType().FullName}.", error: true);
             return 2;
         }
+    }
+
+    internal static void WriteFinal(RegressionReport report, string path)
+    {
+        report.Write(path);
+        if (report.Parallel is not true || report.ProjectionExceptionType is null) return;
+        // A generation is durable before replacing the visible projection.
+        // Retain every observed outcome but withdraw completion on publication failure.
+        report.Complete = false;
+        report.Write(path);
+        throw new RegressionSelectionException("parallel-report-unavailable");
     }
 
     private static void SafeProgress(string id, Stopwatch clock)
