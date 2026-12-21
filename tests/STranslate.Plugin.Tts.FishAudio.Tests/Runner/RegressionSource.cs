@@ -20,6 +20,7 @@ internal sealed class RegressionSource
     internal string? Root { get; private init; }
     internal RegressionSourceIdentity Identity { get; private init; } = new();
     private RegressionChange[]? DirtyFiles { get; init; }
+    private UntrackedCapture? Untracked { get; init; }
 
     internal void RecordDirtyScope(IReadOnlyList<RegressionCase> registry)
     {
@@ -71,26 +72,19 @@ internal sealed class RegressionSource
         hash.AppendData(tree);
         hash.AppendData(diff);
         hash.AppendData(others);
-        try
-        {
-            foreach (var path in Encoding.UTF8.GetString(others).Split('\0', StringSplitOptions.RemoveEmptyEntries).Order(StringComparer.Ordinal))
-            {
-                using var file = File.OpenRead(Path.Combine(root, path));
-                hash.AppendData(await SHA256.HashDataAsync(file));
-            }
-        }
-        catch
-        {
-            return new RegressionSource { Root = root, Identity = new() { Fingerprint = Convert.ToHexStringLower(SHA256.HashData("unavailable"u8)) } };
-        }
+        var commit = SafeHash(head);
+        var untracked = others.Length == 0 ? null :
+            await UntrackedCapture.ReadAsync(root, commit ?? "", others, hash);
         var dirtyNames = diff.Length == 0 ? [] : await RawDiffAsync(root, "HEAD");
+        var dirty = dirtyNames is null ? null : RegressionChange.Parse(dirtyNames, others);
         return new RegressionSource
         {
             Root = root,
-            DirtyFiles = dirtyNames is null ? null : RegressionChange.Parse(dirtyNames, others),
+            DirtyFiles = dirty,
+            Untracked = dirty is null || commit is null ? null : untracked,
             Identity = new()
             {
-                Commit = SafeHash(head), Tree = SafeHash(tree), Fingerprint = Convert.ToHexStringLower(hash.GetHashAndReset()),
+                Commit = commit, Tree = SafeHash(tree), Fingerprint = Convert.ToHexStringLower(hash.GetHashAndReset()),
                 Dirty = diff.Length != 0 || others.Length != 0, Available = true
             }
         };

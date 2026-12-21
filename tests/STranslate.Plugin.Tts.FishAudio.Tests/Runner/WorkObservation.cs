@@ -115,6 +115,7 @@ internal sealed record WorkObservation(string Commit, string Tree, WorkLayer Sta
 
         stage("working-paths");
         var other = Fields(await Read("ls-files", "--others", "--exclude-standard", "-z")).Order(StringComparer.Ordinal).ToArray();
+        foreach (var path in other) IgnoredScope.Validate(path);
         var lookup = new WorkFileLookup(root);
         var paths = index.Keys.Order(StringComparer.Ordinal).ToArray();
         var files = paths.Concat(other).ToDictionary(path => path, lookup.Find, StringComparer.OrdinalIgnoreCase);
@@ -189,6 +190,7 @@ internal sealed record WorkObservation(string Commit, string Tree, WorkLayer Sta
             }
             await using var input = new FileStream(file.FullName, FileMode.Open, FileAccess.Read, FileShare.Read,
                 65536, FileOptions.Asynchronous | FileOptions.SequentialScan);
+            if (prior is null) IgnoredScope.VerifyHandle(file, input);
             var value = await WorkFileIdentity.ReadAsync(input, prior?.ObjectId, eligible.Contains(path), token);
             if (prior is null)
             {
