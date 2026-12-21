@@ -23,7 +23,7 @@ internal sealed record RegressionImpactSelection(HashSet<string> Ids, bool Conse
 
 internal static class RegressionImpact
 {
-    internal const string ScopeVersion = "impact-v17";
+    internal const string ScopeVersion = "impact-v18";
 
     internal static RegressionImpactSelection SelectPushChanges(IReadOnlyList<RegressionCase> registry, RegressionChanges? changes) =>
         changes is { Files.Length: 0 } ? All(registry, "empty-push-comparison") : SelectChanges(registry, changes);
@@ -90,6 +90,8 @@ internal static class RegressionImpact
 
         // Validate each obligation independently. A sibling group or a source reader cannot mask a stale mapping.
         if (!ids.IsSubsetOf(registry.Select(item => item.Id))) return All(registry, "unmatched-required-case");
+        if ((ids.Contains(DocumentFixtureCase.Release) || ids.Contains(DocumentFixtureCase.Translations)) &&
+            !DocumentFixtureCase.Matches(registry)) return All(registry, "unresolved-document-readers");
         if (nativeViews)
         {
             foreach (var partition in RegressionProcessProtocol.Partitions.Where(name => name != "core"))

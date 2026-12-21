@@ -99,6 +99,24 @@ internal sealed class DocumentFixtureCase : IRegressionFixtureCase
         return Task.CompletedTask;
     }
 
+    // The same ID with a different delegate cannot justify a smaller run.
+    internal static bool Matches(IReadOnlyList<RegressionCase> registry)
+    {
+        var remaining = new HashSet<string>([Release, Translations], StringComparer.Ordinal);
+        foreach (var item in registry)
+        {
+            if (item.Run.GetInvocationList().Length != 1) return false;
+            if (item.Run.Target is not DocumentFixtureCase owner)
+            {
+                if (item.Id is Release or Translations) return false;
+                continue;
+            }
+            if (item.Partition != "core" || !remaining.Remove(item.Id) || item.Run != (Func<Task>)owner.ExecuteAsync ||
+                owner._inputs != (item.Id == Release ? DocumentFixture.Overviews : DocumentFixture.All)) return false;
+        }
+        return remaining.Count == 0;
+    }
+
     internal static IEnumerable<ReaderBinding> Declarations(IEnumerable<RegressionCase> cases)
     {
         foreach (var item in cases)
