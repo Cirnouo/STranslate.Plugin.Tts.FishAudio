@@ -124,6 +124,76 @@ internal static class RegressionQuickSuite
         RejectBuild(() => BuildOptions.Parse("test", ["--quick", "history.json", "--partition", "core"]));
     }
 
+    internal static void Unfinished()
+    {
+        var options = RegressionSelection.Parse(BuildOptions.Parse("test",
+            ["--quick", "first.json", "--quick-failed", "second.json"]).Selection);
+        AssertEnumerableEqual(new[] { "--quick", "<report>", "--quick-failed", "<report>" },
+            options.SafeInvocation, "Redact both input paths");
+        Reject(() => RegressionSelection.Parse(["--quick-failed", "second.json"]));
+        Reject(() => RegressionSelection.Parse(["--quick", "one", "--quick-failed", "two", "--quick-failed", "three"]));
+        RejectBuild(() => BuildOptions.Parse("test", ["--quick-failed", "second.json"]));
+        RejectBuild(() => BuildOptions.Parse("check", ["--quick-failed", "second.json"]));
+        using var fixture = new ManagedBuildSuite.Fixture();
+        RejectBuild(() => ArtifactCleaner.GuardReports(fixture.Repo, ["--quick-failed", ".artifacts/old.json"]));
+
+        const string prior = "playback.streaming/mp3-truncation-and-oversized-metadata";
+        RegressionCase[] registry = [Case("passed"), Case("running"), Case("timeout"), Case("blocked"),
+            Case("playback.streaming/mp3-truncated-final-frame"), Case("playback.streaming/mp3-oversized-id3-metadata")];
+        var old = Baseline(registry.Select(item => Passed(item.Id, 500)).ToArray());
+        var failure = new RegressionReport
+        {
+            Cases = [Passed("passed", 1), new() { Id = "running", Outcome = "running" },
+                new() { Id = "timeout", Outcome = "timed-out" },
+                new() { Id = "blocked", Outcome = "not-run", BlockedBy = ["timeout"] },
+                new() { Id = prior, Outcome = "failed" }, new() { Id = registry[4].Id, Outcome = "not-run" }]
+        };
+        RegressionPlan Select(RegressionReport report) =>
+            RegressionPlan.Create(registry, options, null, [], false, quick: old, quickFailed: report);
+        var plan = Select(failure);
+        AssertEnumerableEqual(registry.Skip(1), plan.Cases, "Expand aliases once without replaying slow passes");
+        var stages = RegressionSchedule.QuickStages(plan);
+        AssertEnumerableEqual(new[] { registry[2], registry[4], registry[5], registry[1], registry[3] },
+            RegressionSchedule.QuickOrder(plan.Cases, stages), "Failures and timeouts precede interrupted cases");
+        Reject(() => Select(old));
+        failure.Cases.Add(new() { Id = "removed", Outcome = "failed" });
+        Reject(() => Select(failure));
+    }
+
+    internal static void Priority()
+    {
+        RegressionCase[] items = [Case("fast"), Case("first", "native-popups"), Case("ordered"),
+            Case("required") with { After = ["ordered"] }, Case("fresh"), Case("another", "native-settings"),
+            Case("target") with { Requires = ["required"] }, Case("second", "native-popups")];
+        var old = Baseline(Passed("fast", 1), Passed("ordered", 2), Passed("required", 505), Passed("target", 999));
+        var plan = Plan(items, old, "--case", "target");
+        var stages = RegressionSchedule.QuickStages(plan);
+        var order = RegressionSchedule.QuickOrder(plan.Cases, stages);
+        AssertEnumerableEqual(new[] { "another", "first", "second", "ordered", "required", "target", "fresh", "fast" },
+            order.Select(item => item.Id), "Preserve native first use and promote selected predecessors transitively");
+        var core = items.Where(item => item.Partition == "core").ToArray();
+        for (var mask = 0; mask < 1 << core.Length; mask++)
+        {
+            var subset = core.Where((_, i) => (mask & (1 << i)) != 0).ToArray();
+            var ranks = subset.ToDictionary(item => item.Id, item => stages[item.Id], StringComparer.Ordinal);
+            AssertEnumerableEqual(order.Where(subset.Contains), RegressionSchedule.QuickOrder(subset, ranks),
+                "Reconstruct the filtered child after input blocks or confirmed failures");
+        }
+        void RejectSchedule(string message)
+        {
+            try { RegressionSchedule.QuickOrder(items, stages); }
+            catch (InvalidDataException) { return; }
+            throw new InvalidOperationException(message);
+        }
+        stages["required"] = RegressionQuickStage.Fast;
+        RejectSchedule("Reject hard edge inversion");
+        stages["required"] = RegressionQuickStage.Focus;
+        stages["ordered"] = RegressionQuickStage.Fast;
+        RejectSchedule("Reject ordering inversion");
+        stages.Remove("ordered");
+        RejectSchedule("Reject missing stage");
+    }
+
     private static void Reject(Action action)
     {
         try { action(); }

@@ -99,6 +99,56 @@ internal static partial class RegressionProcessSuite
         throw new InvalidOperationException("An ineligible native smoke case was accepted");
     }
 
+    internal static async Task QuickDispatchAsync()
+    {
+        var items = SmokeSelection();
+        using var fixture = new ProcessFixture();
+        var report = new RegressionReport
+        {
+            Source = BoundarySource(), QuickBaselineId = "baseline", Invocation = ["--quick", "<report>"],
+            QuickStages = items.ToDictionary(item => item.Id, item => item.Partition != "core" ? RegressionQuickStage.Native :
+                item.Smoke ? RegressionQuickStage.Focus : RegressionQuickStage.Fast, StringComparer.Ordinal),
+            Cases = items.Select(item => new RegressionCaseResult { Id = item.Id, Partition = item.Partition }).ToList()
+        };
+        report.Create(fixture.Path);
+        var launches = new List<RegressionChildRequest>();
+        using var host = new RegressionProcessHost(info =>
+        {
+            var request = RegressionProcessProtocol.Read<RegressionChildRequest>(info.ArgumentList[^1]);
+            RegressionProcessProtocol.ValidateRequest(request);
+            launches.Add(request);
+            var manifest = PassedManifest(request);
+            if (request.QuickStages is not null && launches.Count == 2)
+            {
+                manifest.Complete = false;
+                manifest.AssertionModule = typeof(RegressionChildHost).Module.ModuleVersionId;
+                manifest.Cases[0].Outcome = "failed";
+                manifest.Cases[0].ExceptionType = typeof(InvalidOperationException).FullName;
+                manifest.Cases[0].FailureStage = "case";
+                foreach (var row in manifest.Cases.Skip(1)) row.Outcome = "not-run";
+            }
+            RegressionProcessProtocol.WriteNew(request.ManifestPath, manifest);
+            return FakeChild.ForManifest(request, manifest);
+        }, recapture: () => Task.FromResult(BoundarySource()));
+        await host.ExecuteAsync(items, report, fixture.Path);
+        AssertEqual(3, launches.Count, "One native request, one failed core request and one independent suffix");
+        AssertEqual(true, launches[0].Partition == "native-popups" && launches[0].QuickStages is null,
+            "Native requests retain catalog order");
+        foreach (var request in launches.Skip(1))
+        {
+            var subset = items.Where(item => request.CaseIds.Contains(item.Id)).ToArray();
+            AssertEqual(true, RegressionSchedule.Matches(request, RegressionSchedule.QuickOrder(subset, request.QuickStages!)),
+                "Each request contains exactly the stages needed by that child");
+        }
+        AssertEnumerableEqual(new[] { "sample/slow", "sample/order" }, launches[2].CaseIds, "Only independent owners resume");
+        AssertEnumerableEqual(new[] { "passed", "passed", "failed", "not-run", "passed" },
+            RegressionReport.Read(fixture.Path).Cases.Select(row => row.Outcome), "Results keep catalog order and original failure");
+        launches[1].SmokeFirst = true;
+        AssertThrows<InvalidDataException>(() => RegressionProcessProtocol.ValidateRequest(launches[1]), "Reject mixed schedules");
+        launches[0].QuickStages = [];
+        AssertThrows<InvalidDataException>(() => RegressionProcessProtocol.ValidateRequest(launches[0]), "Reject native override");
+    }
+
     internal static async Task SmokeDispatchAsync(bool fail)
     {
         var items = SmokeSelection();
