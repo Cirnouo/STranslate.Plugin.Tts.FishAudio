@@ -236,6 +236,14 @@ Selected native partitions run first in their usual order, preserving their inte
 
 Timings only guide local feedback. Slow or unchanged cases can still be affected by edits. Do not combine quick selection with partitions, affected selection, all cases, smoke scheduling or failure recovery. A quick pass never authorizes a push or replaces a CI partition. Use `--rerun-failed` separately for recovery with source and build change checks. Keep the normal verification commands for push and CI.
 
+### Local parallel evaluation
+
+Use `mise run test -- --all --parallel --results .scratch/parallel.json` from a source checkout for an experimental full Release run. Use a fresh report path under `.scratch`. Omit `--parallel` to use the standard serial schedule.
+
+After one build and package verification, one supervisor starts core alongside the native partitions. The native partitions keep their usual sequence. At most two partition children are active. Tests that exercise process isolation can still create descendants. The supervisor writes one report in catalog order, including separate child request IDs and a shared elapsed time. A local case failure permits the other partition to continue. Cancellation and shared report failures stop dispatch and trigger bounded child cleanup. After an interruption, inspect the latest durable outcomes. An incomplete run never passes.
+
+Do not combine this option with selection filters, quick feedback, recovery or CI. Parallel reports cannot authorize a push, serve as timing history or satisfy a CI partition. Normal verification is still required.
+
 ### Runner selection and recovery
 
 Use `--list --explain` on the direct runner to inspect the plan without executing a case. For example, from the repository root after setup, run the following command.

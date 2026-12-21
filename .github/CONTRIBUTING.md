@@ -77,6 +77,8 @@ The affected scope includes committed changes since the merge-base with `origin/
 
 For [quick local feedback](../docs/specs/build-and-release.md#local-quick-feedback), save a complete run with `mise run test -- --all --results .scratch/full.json` using a fresh path. Later, `mise run test -- --quick .scratch/full.json` runs new and moved cases plus previously fast core cases. Add `--case` to prioritize a target or `--quick-failed .scratch/previous.json` to include unfinished cases from another run. A pass leaves push verification outstanding.
 
+For an experimental full local run, `mise run test -- --all --parallel` runs core alongside the native partitions. See [parallel evaluation](../docs/specs/build-and-release.md#local-parallel-evaluation) for limits and recovery.
+
 ### Command migration
 
 The former build script has been removed. Pass additional arguments after `--`. Test selectors on a build require `--test`. The baseline option requires `--affected`, which `check` supplies automatically.
