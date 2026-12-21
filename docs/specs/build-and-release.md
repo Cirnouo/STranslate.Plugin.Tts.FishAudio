@@ -242,7 +242,7 @@ Use `mise run test -- --all --parallel --results .scratch/parallel.json` from a 
 
 After one build and package verification, one supervisor starts core alongside the native partitions. The native partitions keep their usual sequence. At most two partition children are active. Tests that exercise process isolation can still create descendants. The supervisor writes one report in catalog order, including separate child request IDs and a shared elapsed time. A local case failure permits the other partition to continue. Cancellation and shared report failures stop dispatch and trigger bounded child cleanup. After an interruption, inspect the latest durable outcomes. An incomplete run never passes.
 
-Do not combine this option with selection filters, quick feedback, recovery or CI. Parallel reports cannot authorize a push, serve as timing history or satisfy a CI partition. Normal verification is still required.
+Do not combine this option with selection filters, quick feedback, recovery or CI. Parallel reports cannot authorize a push, serve as timing history or satisfy a CI partition. Normal verification is still required. The [2026-12-21 evaluation](../evidences/runner-2026-12-21/README.md) records elapsed times, memory samples and failure controls on one VM.
 
 ### Runner selection and recovery
 
