@@ -472,6 +472,16 @@ internal static class RegressionCatalog
         AddSync("runner.contracts/quick-unfinished", "core", RegressionQuickSuite.Unfinished);
         AddSync("runner.contracts/quick-failure-history", "core", RegressionQuickSuite.FailureHistory);
         AddSync("runner.contracts/quick-priority", "core", RegressionQuickSuite.Priority);
+        Add("runner.process/parallel/scope", "core", RegressionProcessSuite.ParallelScopeAsync);
+        Add("runner.process/parallel/healthy", "core", () => RegressionProcessSuite.ParallelDispatchAsync("healthy"));
+        Add("runner.process/parallel/failure", "core", () => RegressionProcessSuite.ParallelDispatchAsync("failure"));
+        Add("runner.process/parallel/both", "core", () => RegressionProcessSuite.ParallelDispatchAsync("both"));
+        Add("runner.process/parallel/cancel", "core", () => RegressionProcessSuite.ParallelDispatchAsync("cancel"));
+        Add("runner.process/parallel/storage", "core", () => RegressionProcessSuite.ParallelDispatchAsync("storage"));
+        Add("runner.process/parallel/duplicate", "core", () => RegressionProcessSuite.ParallelDispatchAsync("duplicate"));
+        Add("runner.process/parallel/inventory", "core", () => RegressionProcessSuite.ParallelDispatchAsync("inventory"));
+        Add("runner.process/parallel/missing", "core", () => RegressionProcessSuite.ParallelDispatchAsync("missing"));
+        Add("runner.process/parallel/foreign", "core", () => RegressionProcessSuite.ParallelDispatchAsync("foreign"));
         Add("runner.process/quick/dispatch", "core", RegressionProcessSuite.QuickDispatchAsync);
         Add("runner.process/quick/same-type", "core", () => RegressionProcessSuite.AssertionEvidenceAsync("same-type", quick: true));
         Add("runner.process/quick/disposed", "core", () => RegressionProcessSuite.AssertionEvidenceAsync("disposed", quick: true));

@@ -62,7 +62,7 @@ internal static class RegressionQuickSuite
             r => r.Complete = false, r => r.FinishedUtc = null, r => r.Configuration = "Debug", r => r.Sdk = "other",
             r => r.Cases[0].ElapsedMilliseconds = -1, r => r.Cases[0].Outcome = "failed", r => r.Cases.Clear(),
             r => r.Invocation = ["--group", "core"], r => r.Invocation = ["--case", "slow"],
-            r => r.QuickBaselineId = "earlier", r => r.PreviousRunId = "earlier", r => r.Ci = new() })
+            r => r.Parallel = true, r => r.QuickBaselineId = "earlier", r => r.PreviousRunId = "earlier", r => r.Ci = new() })
         {
             var invalid = Baseline(Passed("slow", 500));
             change(invalid);
