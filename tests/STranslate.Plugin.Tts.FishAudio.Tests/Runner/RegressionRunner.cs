@@ -26,9 +26,10 @@ internal static class RegressionRunner
             push?.RequireInput(source!.Identity, changes, ci is not null);
             if (push is not null) impacts.Add(RegressionImpact.SelectPushChanges(cases, changes));
             else if (options.Affected) impacts.Add(RegressionImpact.SelectChanges(cases, changes));
+            RegressionChanges? repairs = null;
             if (changedSource)
             {
-                var repairs = await source!.ChangesSinceCommitAsync(previous!.Source.Commit);
+                repairs = await source!.ChangesSinceCommitAsync(previous!.Source.Commit);
                 impacts.Add(RegressionImpact.Recover(cases, previous.Source, repairs, previous.VerifiedDocumentEdits));
             }
 
@@ -39,8 +40,11 @@ internal static class RegressionRunner
                 SafeWriteLine($"Affected rules: {string.Join(", ", plan.Reasons)}; recommended groups: {string.Join(", ", plan.RecommendedGroups)}.");
                 if (changedSource) SafeWriteLine("Source differs from the previous run; mapped recovery coverage was added.");
             }
-            if (changes is { HasContentProof: true } && !await source!.StillMatchesAsync(options.BaseRef, changes))
+            if (changes is { HasContentProof: true } or { HasLocalProof: true } &&
+                !await source!.StillMatchesAsync(options.BaseRef, changes))
                 throw new RegressionSelectionException("content-input-changed");
+            if (repairs is { HasLocalProof: true } && !await source!.StillMatchesRepairAsync(repairs))
+                throw new RegressionSelectionException("repair-input-changed");
             if (plan.NoTestsSelected)
             {
                 if (changes is null || source is null ||

@@ -76,7 +76,7 @@ internal sealed class RegressionSource
         var untracked = others.Length == 0 ? null :
             await UntrackedCapture.ReadAsync(root, commit ?? "", others, hash);
         var dirtyNames = diff.Length == 0 ? [] : await RawDiffAsync(root, "HEAD");
-        var dirty = dirtyNames is null ? null : RegressionChange.Parse(dirtyNames, others);
+        var dirty = dirtyNames is null ? null : RegressionChange.ParseLocal(dirtyNames, others, commit, untracked);
         return new RegressionSource
         {
             Root = root,
@@ -183,7 +183,11 @@ internal sealed class RegressionSource
         byte[]? others = pushHead is not null ? [] :
             await CommandAsync(Root, "git", ["ls-files", "--others", "--exclude-standard", "-z"]);
         if (diff is null || others is null) return null;
-        var files = RegressionChange.Parse(diff, others);
+        // Never promote an untracked entry to a Git addition. A duplicate
+        // (e.g. staged removal followed by recreation) invalidates the capture.
+        var files = pushHead is null
+            ? RegressionChange.ParseLocal(diff, others, Identity.Commit, Untracked)
+            : RegressionChange.Parse(diff, others);
         return files is null ? null : new(commit, files) { PushHead = pushHead };
     }
 
@@ -191,6 +195,14 @@ internal sealed class RegressionSource
     {
         var current = await CaptureAsync();
         return MatchesSnapshot(Identity, expected, current.Identity, await current.ChangesAsync(baseRef, expected.PreviousTip, expected.PushHead));
+    }
+
+    internal async Task<bool> StillMatchesRepairAsync(RegressionChanges expected)
+    {
+        // Recovery compares the recorded commit directly. A merge base can
+        // describe a different set of changes on diverging histories.
+        var current = await CaptureAsync();
+        return MatchesSnapshot(Identity, expected, current.Identity, await current.ChangesSinceCommitAsync(expected.BaseCommit));
     }
 
     internal static bool MatchesSnapshot(RegressionSourceIdentity original, RegressionChanges expected,

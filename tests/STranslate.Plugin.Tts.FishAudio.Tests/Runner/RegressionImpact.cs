@@ -23,10 +23,12 @@ internal sealed record RegressionImpactSelection(HashSet<string> Ids, bool Conse
 
 internal static class RegressionImpact
 {
-    internal const string ScopeVersion = "impact-v18";
+    internal const string ScopeVersion = "impact-v19";
 
     internal static RegressionImpactSelection SelectPushChanges(IReadOnlyList<RegressionCase> registry, RegressionChanges? changes) =>
-        changes is { Files.Length: 0 } ? All(registry, "empty-push-comparison") : SelectChanges(registry, changes);
+        changes is { Files.Length: 0 } ? All(registry, "empty-push-comparison") :
+        changes?.Files.Any(file => file.Status == '?') == true ? All(registry, "untracked-push-input") :
+        SelectChanges(registry, changes);
 
     internal static RegressionImpactSelection SelectChanges(IReadOnlyList<RegressionCase> registry, RegressionChanges? changes)
     {
@@ -34,7 +36,7 @@ internal static class RegressionImpact
         if (PlaybackFixtureReaders.ForContentEdits(registry, changes.Files) is { } fixtures) return Resolve(registry, fixtures);
         // Keep both comparisons, but never grant membership-based narrowing
         // to alternate spellings of the same Windows path.
-        if (changes.Files.Any(file => file.IsRegularAddition || file.IsRegularDeletion))
+        if (changes.Files.Any(file => file.IsRegularAddition || file.IsRegularDeletion || file.HasLocalProof))
         {
             var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var path in changes.Files.Select(file => file.Path).Distinct(StringComparer.Ordinal))

@@ -14,6 +14,24 @@ internal sealed record RegressionChange(string Path, char Status, string OldMode
     internal bool IsRegularAddition => Status == 'A' && OldMode == "000000" && NewMode == "100644" && AddedObject;
     internal bool IsRegularEdit => Status == 'M' && OldMode == "100644" && NewMode == OldMode;
 
+    private string? VerifiedLocalPath { get; init; }
+    internal bool HasLocalProof => Status == '?' && OldMode == "" && NewMode == "" && VerifiedLocalPath == Path;
+
+    internal static RegressionChange[]? ParseLocal(byte[] raw, byte[] others, string? head, UntrackedCapture? capture)
+    {
+        if (capture is null) return Parse(raw, others);
+        if (!capture.Matches(head, others)) return null;
+        var files = Parse(raw, others);
+        if (files is null) return null;
+        for (var i = 0; i < files.Length; i++)
+        {
+            var file = files[i];
+            if (file.Status == '?' && DocumentImpact.ForLocalName(file.Path) is not null)
+                files[i] = file with { VerifiedLocalPath = file.Path };
+        }
+        return files;
+    }
+
     internal static RegressionChange[]? Parse(byte[] raw, byte[] untracked)
     {
         var encoding = new UTF8Encoding(false, true);
@@ -70,5 +88,6 @@ internal sealed record RegressionChanges(string BaseCommit, RegressionChange[] F
             PreviousTip = update.BaseCommit
         };
 
+    internal bool HasLocalProof => Files.Any(file => file.HasLocalProof);
     internal bool HasContentProof => Files.Any(file => file.Content != RegressionContent.Unknown);
 }

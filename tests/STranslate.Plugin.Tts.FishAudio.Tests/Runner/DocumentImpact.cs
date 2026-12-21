@@ -33,6 +33,7 @@ internal static class DocumentImpact
 
     internal static RegressionDependency? ForMembershipChange(RegressionChange file)
     {
+        if (file.HasLocalProof) return ForLocalName(file.Path);
         if (!file.IsRegularAddition && !file.IsRegularDeletion) return null;
         var path = file.Path;
         // Before the README move both contracts also read the four old paths.
@@ -44,6 +45,16 @@ internal static class DocumentImpact
         if (ForEdit(path) is { Rule: "project-overview" or "user-guide" } document)
             return new(document.Rule + "-membership", [], [Entrypoints, .. document.RequiredIds]);
 
+        return ForOrdinaryName(path) ?? ForProviderUpdate(file);
+    }
+
+    internal static RegressionDependency? ForLocalName(string path) =>
+        path.StartsWith("docs/", StringComparison.Ordinal) && ForOrdinaryName(path) is { } role
+            ? role with { Rule = "untracked-" + role.Rule }
+            : null;
+
+    private static RegressionDependency? ForOrdinaryName(string path)
+    {
         // No maintained project includes these directories. The entrypoint
         // contract inspects every maintained name, even with an unknown suffix.
         var parts = path.Split('/');
@@ -54,7 +65,7 @@ internal static class DocumentImpact
             Path.GetExtension(image) is (".png" or ".svg") && IsDocument(image)))
             return new("overview-asset-membership", [], [Entrypoints]);
 
-        return ForProviderUpdate(file);
+        return null;
     }
 
     private static bool IsDocument(string name)
