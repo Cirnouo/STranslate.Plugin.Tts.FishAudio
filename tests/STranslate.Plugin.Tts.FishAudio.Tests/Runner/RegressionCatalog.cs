@@ -397,6 +397,13 @@ internal static class RegressionCatalog
         Add("runner.contracts/work-mixed", "core", WorkObservationSuite.MixedAsync);
         Add("runner.contracts/work-layers", "core", WorkObservationSuite.LayersAsync);
         Add("runner.contracts/work-replay", "core", WorkObservationSuite.ReplayAsync);
+        Add("runner.contracts/untracked-name", "core", () => UntrackedDocumentSuite.OrdinaryAsync("docs/notice.md"));
+        Add("runner.contracts/untracked-suffix", "core", () => UntrackedDocumentSuite.OrdinaryAsync("docs/future.unfamiliar"));
+        Add("runner.contracts/untracked-image", "core", () => UntrackedDocumentSuite.OrdinaryAsync("docs/assets/zh-CN/new.svg"));
+        Add("runner.contracts/untracked-identity", "core", UntrackedDocumentSuite.IdentityAsync);
+        Add("runner.contracts/untracked-fingerprint", "core", UntrackedDocumentSuite.FingerprintAsync);
+        Add("runner.contracts/untracked-roles", "core", UntrackedDocumentSuite.UnsupportedAsync);
+        Add("runner.contracts/untracked-invalid", "core", UntrackedDocumentSuite.RejectAsync);
         AddSync("runner.contracts/ignored-names", "core", IgnoredObservationSuite.Names);
         Add("runner.contracts/ignored-scope", "core", IgnoredObservationSuite.ScopeAsync);
         Add("runner.contracts/ignored-file", "core", IgnoredObservationSuite.FileAsync);
