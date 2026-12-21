@@ -18,7 +18,7 @@ internal static partial class RegressionProcessSuite
 
     // Publish real child snapshots first. Rebase the transport timestamps when
     // handing the captured events to the parent, which starts its own clock.
-    internal static async Task AssertionEvidenceAsync(string scenario)
+    internal static async Task AssertionEvidenceAsync(string scenario, bool quick = false)
     {
         using var fixture = new ProcessFixture();
         RegressionCase[] cases = [
@@ -30,22 +30,41 @@ internal static partial class RegressionProcessSuite
         if (scenario == "stale-identity") identity.Tree = new string('c', 40);
         var report = fixture.Report(cases, identity);
         var request = RegressionProcessHost.CreateRequest(report, "core", cases.Select(item => item.Id).ToArray(), fixture.Path);
+        if (quick) request.QuickStages = cases.ToDictionary(item => item.Id, _ => RegressionQuickStage.Focus, StringComparer.Ordinal);
         using var writer = new StringWriter();
         var calls = new List<int>();
         var code = await RegressionChildHost.RunCasesAsync(request, writer, index =>
         {
             calls.Add(index);
             if (index != 1) return Task.CompletedTask;
-            if (scenario == "same-type") throw new InvalidOperationException("private fixture");
-            if (scenario == "canceled") throw new OperationCanceledException();
             if (scenario == "open-action") RegressionActionScope.QueueRoot();
+            if (scenario == "disposed") throw new ObjectDisposedException("private fixture");
+            if (scenario == "wrapped") throw new InvalidOperationException("private fixture", new IOException());
+            if (scenario == "timeout") throw new TimeoutException("private fixture");
+            if (scenario == "same-type" || (quick && scenario != "canceled")) throw new InvalidOperationException("private fixture");
+            if (scenario == "canceled") throw new OperationCanceledException();
             AssertEqual(1, 2, "private fixture");
             return Task.CompletedTask;
         });
         AssertEqual(1, code, "Child exits after failure");
         AssertEnumerableEqual(new[] { 0, 1 }, calls, "No later case ran");
         var final = RegressionProcessProtocol.Read<RegressionChildManifest>(request.ManifestPath);
-        var marked = scenario is not ("same-type" or "canceled");
+        var marked = !quick && scenario is not ("same-type" or "canceled");
+        var ordinary = quick && scenario is not ("disposed" or "wrapped" or "canceled" or "timeout");
+        AssertEqual(ordinary, final.QuickFailureModule is not null, "Only the admitted local exception carries quick evidence");
+        if (ordinary)
+        {
+            var module = final.QuickFailureModule;
+            final.AssertionModule = module;
+            AssertThrows<InvalidDataException>(() => RegressionProcessProtocol.ValidateManifest(final, request),
+                "Reject ambiguous evidence");
+            final.AssertionModule = null;
+            var stages = request.QuickStages;
+            request.QuickStages = null;
+            AssertThrows<InvalidDataException>(() => RegressionProcessProtocol.ValidateManifest(final, request),
+                "Reject local evidence under the ordinary protocol");
+            request.QuickStages = stages;
+        }
         AssertEqual(marked, final.AssertionModule is not null, "Only an assertion carries a marker");
         AssertEqual(false, File.ReadAllText(request.ManifestPath).Contains("private fixture", StringComparison.Ordinal),
             "Keep the diagnostic message private");
@@ -138,7 +157,8 @@ internal static partial class RegressionProcessSuite
         });
 
         var boundary = await host.ExecutePartitionAsync(request, report, fixture.Path);
-        AssertEqual(scenario == "assertion", boundary is not null, "Only a complete assertion failure qualifies");
+        AssertEqual(quick ? scenario == "same-type" : scenario == "assertion", boundary is not null,
+            "Only a fully observed and eligible failure qualifies");
         if (boundary is not null)
         {
             AssertEqual(report.RunId, boundary.RunId, "Bind the parent run");
@@ -149,7 +169,14 @@ internal static partial class RegressionProcessSuite
         }
         AssertEnumerableEqual(new[] { "passed", "failed", "not-run" }, report.Cases.Select(item => item.Outcome),
             "Never rehabilitate a failed owner");
-        AssertEqual(scenario == "canceled" ? typeof(OperationCanceledException).FullName : typeof(InvalidOperationException).FullName,
+        var expected = scenario switch
+        {
+            "canceled" => typeof(OperationCanceledException),
+            "disposed" => typeof(ObjectDisposedException),
+            "timeout" => typeof(TimeoutException),
+            _ => typeof(InvalidOperationException)
+        };
+        AssertEqual(expected.FullName,
             report.Cases[1].ExceptionType, "Keep the original failure type");
     }
 }

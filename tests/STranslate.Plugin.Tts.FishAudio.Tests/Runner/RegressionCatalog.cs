@@ -473,6 +473,18 @@ internal static class RegressionCatalog
         AddSync("runner.contracts/quick-failure-history", "core", RegressionQuickSuite.FailureHistory);
         AddSync("runner.contracts/quick-priority", "core", RegressionQuickSuite.Priority);
         Add("runner.process/quick/dispatch", "core", RegressionProcessSuite.QuickDispatchAsync);
+        Add("runner.process/quick/same-type", "core", () => RegressionProcessSuite.AssertionEvidenceAsync("same-type", quick: true));
+        Add("runner.process/quick/disposed", "core", () => RegressionProcessSuite.AssertionEvidenceAsync("disposed", quick: true));
+        Add("runner.process/quick/wrapped", "core", () => RegressionProcessSuite.AssertionEvidenceAsync("wrapped", quick: true));
+        Add("runner.process/quick/timeout", "core", () => RegressionProcessSuite.AssertionEvidenceAsync("timeout", quick: true));
+        Add("runner.process/quick/canceled", "core", () => RegressionProcessSuite.AssertionEvidenceAsync("canceled", quick: true));
+        Add("runner.process/quick/open-action", "core", () => RegressionProcessSuite.AssertionEvidenceAsync("open-action", quick: true));
+        Add("runner.process/quick/bad-exit", "core", () => RegressionProcessSuite.AssertionEvidenceAsync("bad-exit", quick: true));
+        Add("runner.process/quick/late-rewrite", "core", () => RegressionProcessSuite.AssertionEvidenceAsync("late-rewrite", quick: true));
+        Add("runner.process/quick/active-suffix", "core", () => RegressionProcessSuite.AssertionEvidenceAsync("active-suffix", quick: true));
+        Add("runner.process/quick/missing-sequence", "core", () => RegressionProcessSuite.AssertionEvidenceAsync("missing-sequence", quick: true));
+        Add("runner.process/quick/multiple", "core", () => RegressionProcessSuite.ContinueIndependentAsync("multiple", quick: true));
+        Add("runner.process/quick/drift", "core", () => RegressionProcessSuite.ContinueIndependentAsync("drift", quick: true));
         AddSync("runner.contracts/case-relations", "core", RegressionCaseGraphSuite.Selection);
         AddSync("runner.contracts/invalid-relations", "core", RegressionCaseGraphSuite.InvalidRelations);
         AddSync("runner.contracts/case-explanations", "core", RegressionCaseGraphSuite.Explanations);

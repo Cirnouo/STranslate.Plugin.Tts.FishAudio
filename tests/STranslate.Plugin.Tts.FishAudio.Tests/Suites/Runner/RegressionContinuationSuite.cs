@@ -2,10 +2,10 @@ using static TestAssertions;
 
 internal static partial class RegressionProcessSuite
 {
-    internal static async Task ContinueIndependentAsync(string scenario)
+    internal static async Task ContinueIndependentAsync(string scenario, bool quick = false)
     {
         using var fixture = new ProcessFixture();
-        const string partition = "native-popups";
+        var partition = quick ? "core" : "native-popups";
         RegressionCase Case(string name) => new("sample/" + name, partition, () => Task.CompletedTask);
         var first = Case("first");
         var blocked = Case("blocked") with { Requires = [first.Id] };
@@ -23,7 +23,13 @@ internal static partial class RegressionProcessSuite
             _ => [first, blocked, indirect, ordered, consumer, separate]
         };
         RegressionCaseGraph.Validate(cases);
-        var report = fixture.Report(cases, BoundarySource());
+        var report = quick ? new RegressionReport
+        {
+            Source = BoundarySource(), QuickBaselineId = "baseline", Invocation = ["--quick", "<report>"],
+            QuickStages = cases.ToDictionary(item => item.Id, _ => RegressionQuickStage.Focus, StringComparer.Ordinal),
+            Cases = cases.Select(item => new RegressionCaseResult { Id = item.Id, Partition = item.Partition }).ToList()
+        } : fixture.Report(cases, BoundarySource());
+        if (quick) report.Create(fixture.Path);
         var requests = new List<RegressionChildRequest>();
         var checks = 0;
         Task<RegressionSourceIdentity> Recapture()
@@ -45,7 +51,8 @@ internal static partial class RegressionProcessSuite
                 manifest.Cases[0].Outcome = "failed";
                 manifest.Cases[0].FailureStage = "case";
                 manifest.Cases[0].ExceptionType = typeof(InvalidOperationException).FullName;
-                if (scenario != "unmarked") manifest.AssertionModule = typeof(RegressionChildHost).Module.ModuleVersionId;
+                if (quick) manifest.QuickFailureModule = typeof(RegressionChildHost).Module.ModuleVersionId;
+                else if (scenario != "unmarked") manifest.AssertionModule = typeof(RegressionChildHost).Module.ModuleVersionId;
                 foreach (var rest in manifest.Cases.Skip(1)) rest.Outcome = "not-run";
             }
             RegressionProcessProtocol.WriteNew(request.ManifestPath, manifest);
