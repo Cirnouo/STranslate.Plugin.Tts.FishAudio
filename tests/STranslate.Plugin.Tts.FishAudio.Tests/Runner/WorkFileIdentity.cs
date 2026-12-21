@@ -72,6 +72,13 @@ internal sealed class WorkFileLookup(string root)
 {
     private readonly Dictionary<string, Dictionary<string, FileSystemInfo>> children = new(StringComparer.Ordinal);
 
+    private static readonly string[] Devices = ["CON", "PRN", "AUX", "NUL", "CONIN$", "CONOUT$"];
+
+    internal static bool IsDeviceName(string stem) =>
+        Devices.Contains(stem, StringComparer.OrdinalIgnoreCase) ||
+        stem.Length == 4 && (stem.StartsWith("COM", StringComparison.OrdinalIgnoreCase) ||
+            stem.StartsWith("LPT", StringComparison.OrdinalIgnoreCase)) && "0123456789¹²³".Contains(stem[3]);
+
     internal static void Validate(string path)
     {
         if (!ProjectInputManifest.SafeName(path) || path.Split('/').Any(part =>

@@ -6,8 +6,6 @@ using Microsoft.Win32.SafeHandles;
 // before asking Git to enumerate ignored files. Never follow an alias.
 internal sealed record IgnoredScope(string Path, string Kind)
 {
-    private static readonly string[] Devices = ["CON", "PRN", "AUX", "NUL", "CONIN$", "CONOUT$"];
-
     internal static void Validate(string path)
     {
         WorkFileLookup.Validate(path);
@@ -15,9 +13,7 @@ internal sealed record IgnoredScope(string Path, string Kind)
         {
             var stem = part.Split('.')[0].TrimEnd(' ');
             if (part.IndexOfAny(System.IO.Path.GetInvalidFileNameChars()) >= 0 ||
-                Devices.Contains(stem, StringComparer.OrdinalIgnoreCase) ||
-                stem.Length == 4 && (stem.StartsWith("COM", StringComparison.OrdinalIgnoreCase) ||
-                    stem.StartsWith("LPT", StringComparison.OrdinalIgnoreCase)) && "0123456789¹²³".Contains(stem[3]))
+                WorkFileLookup.IsDeviceName(stem))
                 throw new InvalidDataException();
         }
     }
