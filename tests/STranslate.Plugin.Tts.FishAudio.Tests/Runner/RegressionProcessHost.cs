@@ -370,6 +370,7 @@ internal sealed class RegressionProcessHost : IDisposable
             // Observe can latch hard expiry before another protocol/report/cleanup
             // fault throws. Promote that ownership before any late evidence merge.
             LatchHardFailure();
+            var sharedStop = pair is not null && (error is OperationCanceledException || pair.Owns(error));
             var secondaryStage = infrastructureStage;
             int? exitCode = null;
             try { exitCode = child?.ExitCode; } catch { }
@@ -396,9 +397,9 @@ internal sealed class RegressionProcessHost : IDisposable
             }
             // A common stop cannot turn an untouched or confirmed owner into a
             // failing test. Keep the partial evidence and fail the parent instead.
-            if (pair is not null && error is OperationCanceledException && !hardExpired)
+            if (sharedStop && !hardExpired)
             {
-                pair.Stop(error);
+                pair!.Stop(error);
                 return null;
             }
             var failure = MarkFailure(targets, hardExpired ? watchdog.FailureCaseId : watchdog.CurrentCaseId, hardExpired ? typeof(RegressionExecutionTimeoutException).FullName! : error.GetType().FullName!,

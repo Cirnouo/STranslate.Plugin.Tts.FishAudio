@@ -11,6 +11,8 @@ internal sealed class RegressionParallelRun(RegressionReport report, Cancellatio
 
     internal void Stop(Exception error) => _failure ??= ExceptionDispatchInfo.Capture(error);
 
+    internal bool Owns(Exception error) => ReferenceEquals(_failure?.SourceException, error);
+
     internal void Check()
     {
         if (_failure is not null || _interrupted || cancellation.IsCancellationRequested)

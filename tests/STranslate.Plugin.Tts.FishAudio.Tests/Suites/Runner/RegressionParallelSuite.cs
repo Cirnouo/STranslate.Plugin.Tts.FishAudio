@@ -113,8 +113,7 @@ internal static partial class RegressionProcessSuite
         {
             AssertEqual(2, starts.Count, "Start no further work after a common failure");
             AssertEqual(2, finished.Count, "Dispose both children");
-            if (scenario == "cancel")
-                AssertEqual(false, report.Cases.Any(row => row.Outcome == "failed"), "No invented test failure on cancellation");
+            AssertEqual(false, report.Cases.Any(row => row.Outcome == "failed"), "No invented test failure on a shared stop");
             AssertEqual(true, killed.Count >= 1 && !report.Complete, "Terminate active work without claiming success");
             return;
         }
