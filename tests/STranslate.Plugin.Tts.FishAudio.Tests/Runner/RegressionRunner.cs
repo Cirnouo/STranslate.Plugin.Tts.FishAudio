@@ -16,6 +16,12 @@ internal static class RegressionRunner
             if (options.SmokeFirst && (ci is not null || push is not null ||
                 string.Equals(Environment.GetEnvironmentVariable("GITHUB_ACTIONS"), "true", StringComparison.OrdinalIgnoreCase)))
                 throw new RegressionSelectionException("invalid-smoke-selection");
+            if (options.QuickPath is not null && (ci is not null || push is not null ||
+                string.Equals(Environment.GetEnvironmentVariable("GITHUB_ACTIONS"), "true", StringComparison.OrdinalIgnoreCase)))
+                throw new RegressionSelectionException("invalid-quick-selection");
+            if (options.QuickPath is not null && RegressionReport.BuildMetadata("RegressionBuildConfiguration") != "Release")
+                throw new RegressionSelectionException("quick-requires-release");
+            var quick = options.QuickPath is null ? null : RegressionReport.Read(options.QuickPath);
             var previous = options.RerunPath is null ? null : RegressionReport.Read(options.RerunPath);
             var source = !options.List || options.Affected || previous is not null ? await RegressionSource.CaptureAsync() : null;
             source?.RecordDirtyScope(cases);
@@ -33,7 +39,8 @@ internal static class RegressionRunner
                 impacts.Add(RegressionImpact.Recover(cases, previous.Source, repairs, previous.VerifiedDocumentEdits));
             }
 
-            var plan = RegressionPlan.Create(cases, options, previous, impacts, changedBuild, isCi: ci is not null);
+            var plan = RegressionPlan.Create(cases, options, previous, impacts, changedBuild, isCi: ci is not null, quick: quick);
+            if (quick is not null) SafeWriteLine("Local quick feedback only. Push verification is still required.");
             var selected = plan.Cases;
             if (impacts.Count != 0 || changedBuild)
             {
@@ -80,6 +87,7 @@ internal static class RegressionRunner
                 DirtyDocumentEdits = await source.ReviewedDocumentEditsAsync(),
                 Invocation = options.SafeInvocation.ToArray(),
                 SmokeIds = options.SmokeFirst ? selected.Where(item => item.Smoke).Select(item => item.Id).ToArray() : null,
+                QuickBaselineId = quick?.RunId,
                 PreviousRunId = previous?.RunId,
                 SourceChangedSincePreviousRun = changedSource,
                 BuildChangedSincePreviousRun = changedBuild,

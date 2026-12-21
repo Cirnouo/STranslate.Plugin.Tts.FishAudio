@@ -5,8 +5,12 @@ internal sealed record RegressionPlan(RegressionPlannedCase[] Steps, bool Conser
     internal bool NoTestsSelected => Steps.Length == 0;
 
     internal static RegressionPlan Create(IReadOnlyList<RegressionCase> registry, RegressionSelection options,
-        RegressionReport? previous, IReadOnlyList<RegressionImpactSelection> impacts, bool changedBuild, bool isCi = false)
+        RegressionReport? previous, IReadOnlyList<RegressionImpactSelection> impacts, bool changedBuild, bool isCi = false,
+        RegressionReport? quick = null)
     {
+        if ((options.QuickPath is null) != (quick is null) ||
+            quick is not null && (isCi || previous is not null || impacts.Count != 0 || changedBuild))
+            throw new RegressionSelectionException("invalid-quick-selection");
         if (isCi && options.SmokeFirst) throw new RegressionSelectionException("invalid-smoke-selection");
         if (changedBuild) impacts = [.. impacts, RegressionImpact.ForBuildChange(registry)];
         var direct = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
@@ -14,6 +18,11 @@ internal sealed record RegressionPlan(RegressionPlannedCase[] Steps, bool Conser
             RegressionImpact.AddReason(direct, id, "explicit-selection");
         var reasons = new List<string>();
         if (options.Groups.Count != 0 || options.Cases.Count != 0) reasons.Add("explicit-selection");
+        if (quick is not null)
+        {
+            RegressionQuick.Include(registry, quick, direct);
+            reasons.Add("quick-feedback");
+        }
         if (previous is not null)
         {
             reasons.Add("replay-incomplete");
@@ -29,7 +38,7 @@ internal sealed record RegressionPlan(RegressionPlannedCase[] Steps, bool Conser
                     RegressionImpact.AddReason(direct, id, reason);
             reasons.AddRange(impact.RuleIds);
         }
-        if (options.Groups.Count == 0 && options.Cases.Count == 0 && !options.Affected && previous is null)
+        if (options.Groups.Count == 0 && options.Cases.Count == 0 && !options.Affected && previous is null && quick is null)
         {
             foreach (var item in registry)
                 RegressionImpact.AddReason(direct, item.Id, options.All ? "explicit-all" : "default-all");
