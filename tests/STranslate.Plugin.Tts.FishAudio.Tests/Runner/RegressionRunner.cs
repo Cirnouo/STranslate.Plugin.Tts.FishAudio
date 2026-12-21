@@ -13,6 +13,10 @@ internal static class RegressionRunner
             var push = RegressionPush.Parse(args);
             var options = RegressionSelection.Parse(push is null ? args :
                 ["--affected", "--base", push.Baseline, "--results", push.Report]);
+            if (options.Parallel && (ci is not null || push is not null || execute is null ||
+                RegressionReport.BuildMetadata("RegressionBuildConfiguration") != "Release" ||
+                string.Equals(Environment.GetEnvironmentVariable("GITHUB_ACTIONS"), "true", StringComparison.OrdinalIgnoreCase)))
+                throw new RegressionSelectionException("invalid-parallel-selection");
             if (options.SmokeFirst && (ci is not null || push is not null ||
                 string.Equals(Environment.GetEnvironmentVariable("GITHUB_ACTIONS"), "true", StringComparison.OrdinalIgnoreCase)))
                 throw new RegressionSelectionException("invalid-smoke-selection");
@@ -99,6 +103,7 @@ internal static class RegressionRunner
                 DirtyDocumentEdits = await source.ReviewedDocumentEditsAsync(),
                 Invocation = options.SafeInvocation.ToArray(),
                 SmokeIds = options.SmokeFirst ? selected.Where(item => item.Smoke).Select(item => item.Id).ToArray() : null,
+                Parallel = options.Parallel ? true : null,
                 QuickBaselineId = quick?.RunId,
                 QuickFailedId = quickFailed?.RunId,
                 QuickStages = stages,
@@ -113,6 +118,7 @@ internal static class RegressionRunner
             var runClock = Stopwatch.StartNew();
             report.Create(path);
             SafeWriteLine($"Running {selected.Length} case(s); report {report.RunId}.");
+            if (options.Parallel) SafeWriteLine("Parallel local evaluation only. Push verification is still required.");
             var passed = 0;
             if (execute is not null)
             {
@@ -162,6 +168,8 @@ internal static class RegressionRunner
             report.FinishedUtc = DateTimeOffset.UtcNow;
             report.ElapsedMilliseconds = runClock.ElapsedMilliseconds;
             report.Write(path);
+            if (options.Parallel && report.ProjectionExceptionType is not null)
+                throw new RegressionSelectionException("parallel-report-unavailable");
             foreach (var item in report.Cases.Where(item => item.Outcome is "failed" or "timed-out"))
                 SafeWriteLine($"FAIL {item.Id}: {item.ExceptionType}; stage={item.FailureStage ?? "case"}; action={item.ActionOrdinal}.", error: true);
             foreach (var item in report.Cases)

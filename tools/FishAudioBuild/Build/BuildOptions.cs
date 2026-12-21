@@ -23,6 +23,7 @@ internal sealed record BuildOptions(string Configuration, bool Clean, bool Test,
                 case "--affected" when command == "check": break;
                 case "--smoke-first" when command == "check": selection.Add(key); break;
                 case "--affected" or "--all": selection.Add(key); break;
+                case "--parallel" when command == "test": selection.Add(key); break;
                 case "--quick" or "--quick-failed" when command == "test":
                 case "--group" or "--case" or "--results" or "--partition" or "--base" or "--rerun-failed":
                     selection.Add(key);
@@ -31,6 +32,8 @@ internal sealed record BuildOptions(string Configuration, bool Clean, bool Test,
                 default: throw new ArgumentException("Unknown build option.");
             }
         }
+        if (seen.Contains("--parallel") && (!seen.Contains("--all") || selection.Contains("--partition")))
+            throw new ArgumentException("--parallel requires a full local test run.");
         if (seen.Contains("--quick-failed") && !seen.Contains("--quick"))
             throw new ArgumentException("--quick-failed requires --quick.");
         if (seen.Contains("--quick") && selection.Any(option => option is "--all" or "--affected" or "--rerun-failed" or "--partition"))

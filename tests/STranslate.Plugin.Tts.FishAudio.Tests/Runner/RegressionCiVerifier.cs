@@ -284,7 +284,7 @@ internal static class RegressionCiVerifier
         ValidateIdentity(canonical.Report.Source, canonical.Report.Configuration, canonical.Report.Sdk, canonical.Report.Ci, expected, partition, attempt);
         ValidateIdentity(zero.Report.Source, zero.Report.Configuration, zero.Report.Sdk, zero.Report.Ci, expected, partition, attempt);
         ValidateIdentity(report.Source, report.Configuration, report.Sdk, report.Ci, expected, partition, attempt);
-        Require(report.QuickBaselineId is null && report.SmokeIds is null && report.Complete && report.FinishedUtc is not null && report.ElapsedMilliseconds >= 0 &&
+        Require(report.Parallel is null && report.QuickBaselineId is null && report.SmokeIds is null && report.Complete && report.FinishedUtc is not null && report.ElapsedMilliseconds >= 0 &&
             report.Cases.Select(item => (item.Id, item.Partition)).SequenceEqual(registry.Select(item => (item.Id, item.Partition))) &&
             report.Cases.All(IsCleanPass), "incomplete-ci-coverage");
         var requests = report.Cases.Select(item => item.ChildRequestId).Distinct(StringComparer.Ordinal).ToArray();

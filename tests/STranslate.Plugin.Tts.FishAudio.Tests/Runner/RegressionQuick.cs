@@ -56,7 +56,7 @@ internal static class RegressionQuick
     private static void ValidateBaseline(RegressionReport baseline)
     {
         if (!baseline.Complete || baseline.FinishedUtc is null || baseline.Ci is not null ||
-            baseline.QuickBaselineId is not null || baseline.PreviousRunId is not null ||
+            baseline.Parallel is not null || baseline.QuickBaselineId is not null || baseline.PreviousRunId is not null ||
             baseline.SmokeIds is not null || baseline.Configuration != "Release" || baseline.Sdk != RegressionReport.BuildMetadata("RegressionBuildSdk") ||
             baseline.Cases.Count == 0 || baseline.Cases.Any(row => row.Outcome != "passed" ||
                 row.ElapsedMilliseconds < 0 || row.InputBlock is not null || row.BlockedBy is not null ||

@@ -3,6 +3,7 @@ internal sealed class RegressionSelectionException(string code) : Exception(code
 internal sealed class RegressionSelection
 {
     internal bool Explain { get; private set; }
+    internal bool Parallel { get; private set; }
     internal bool SmokeFirst { get; private set; }
     internal bool List { get; private set; }
     internal bool All { get; private set; }
@@ -23,9 +24,14 @@ internal sealed class RegressionSelection
         for (var index = 0; index < args.Length; index++)
         {
             var option = args[index];
-            result.SafeInvocation.Add(option is "--list" or "--explain" or "--smoke-first" or "--all" or "--affected" or "--group" or "--case" or "--partition" or "--results" or "--rerun-failed" or "--quick" or "--quick-failed" or "--base" ? option : "<unknown>");
+            result.SafeInvocation.Add(option is "--list" or "--explain" or "--smoke-first" or "--parallel" or "--all" or "--affected" or "--group" or "--case" or "--partition" or "--results" or "--rerun-failed" or "--quick" or "--quick-failed" or "--base" ? option : "<unknown>");
             if (option == "--list") result.List = true;
             else if (option == "--explain") result.Explain = true;
+            else if (option == "--parallel")
+            {
+                if (result.Parallel) throw new RegressionSelectionException("duplicate-parallel");
+                result.Parallel = true;
+            }
             else if (option == "--smoke-first")
             {
                 if (result.SmokeFirst) throw new RegressionSelectionException("duplicate-smoke-first");
@@ -79,6 +85,8 @@ internal sealed class RegressionSelection
                 }
             }
         }
+        if (result.Parallel && (!result.All || result.List || result.Partitions.Count != 0))
+            throw new RegressionSelectionException("parallel-requires-full-run");
         if (result.QuickFailedPath is not null && result.QuickPath is null)
             throw new RegressionSelectionException("quick-failed-requires-quick");
         if (result.QuickPath is not null && (result.All || result.Affected || result.RerunPath is not null ||

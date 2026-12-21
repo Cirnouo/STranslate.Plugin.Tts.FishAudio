@@ -11,6 +11,7 @@ internal sealed record RegressionPlan(RegressionPlannedCase[] Steps, bool Conser
         if ((options.QuickPath is null) != (quick is null) || (options.QuickFailedPath is null) != (quickFailed is null) ||
             quick is not null && (isCi || previous is not null || impacts.Count != 0 || changedBuild))
             throw new RegressionSelectionException("invalid-quick-selection");
+        if (isCi && options.Parallel) throw new RegressionSelectionException("invalid-parallel-selection");
         if (isCi && options.SmokeFirst) throw new RegressionSelectionException("invalid-smoke-selection");
         if (changedBuild) impacts = [.. impacts, RegressionImpact.ForBuildChange(registry)];
         var direct = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
