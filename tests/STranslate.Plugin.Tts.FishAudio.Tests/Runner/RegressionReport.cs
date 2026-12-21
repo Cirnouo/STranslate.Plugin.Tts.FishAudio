@@ -50,12 +50,14 @@ internal sealed class RegressionReport
         return value is { Length: > 0 and < 100 } && value.All(character => char.IsAsciiLetterOrDigit(character) || character is '.' or '-' or '+') ? value : "unavailable";
     }
 
-    internal static RegressionReport Read(string path)
+    internal static RegressionReport Read(string path) => Read(path, requireTimings: false);
+
+    internal static RegressionReport Read(string path, bool requireTimings)
     {
         var fullPath = Path.GetFullPath(path);
         byte[] canonicalBytes;
         try { canonicalBytes = ReadBytes(fullPath); }
-        catch (IOException error) when ((error is FileNotFoundException || (error.HResult & 0xffff) is 32 or 33) && Directory.Exists(GenerationsRoot(fullPath)))
+        catch (IOException error) when (!requireTimings && (error is FileNotFoundException || (error.HResult & 0xffff) is 32 or 33) && Directory.Exists(GenerationsRoot(fullPath)))
         {
             var recovered = ReadGenerations(fullPath, expectedRunId: null).Latest;
             // A held projection cannot authenticate its run/source identity. Keep
@@ -63,12 +65,14 @@ internal sealed class RegressionReport
             recovered.Source.Available = false;
             return recovered;
         }
+        if (requireTimings) RegressionQuick.RequireTimings(canonicalBytes);
         var canonical = Parse(canonicalBytes);
         if (!Directory.Exists(GenerationsRoot(fullPath))) return canonical;
         var generations = ReadGenerations(fullPath, canonical.RunId);
         var projectedPath = GenerationPath(fullPath, canonical.RunId, canonical.Generation);
         if (!File.Exists(projectedPath) || !canonicalBytes.AsSpan().SequenceEqual(ReadBytes(projectedPath)) ||
-            Identity(canonical) != Identity(generations.Latest))
+            Identity(canonical) != Identity(generations.Latest) ||
+            requireTimings && canonical.Generation != generations.Latest.Generation)
             throw new RegressionSelectionException("report-projection-mismatch");
         generations.Latest.VerifiedDocumentEdits = generations.Latest.DirtyDocumentEdits;
         return generations.Latest;

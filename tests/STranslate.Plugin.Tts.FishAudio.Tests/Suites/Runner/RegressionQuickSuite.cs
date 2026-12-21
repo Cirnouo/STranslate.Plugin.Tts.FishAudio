@@ -1,3 +1,5 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using FishAudioBuild;
 using static TestAssertions;
 
@@ -66,6 +68,30 @@ internal static class RegressionQuickSuite
             change(invalid);
             Reject(() => Plan(split, invalid));
         }
+    }
+
+    internal static void Evidence()
+    {
+        using var fixture = new ManagedBuildSuite.Fixture();
+        var path = fixture.Repo.At("original.json");
+        Reject(() => RegressionQuick.Read(path));
+        var baseline = Baseline(Passed("slow", 900));
+        var original = JsonSerializer.Serialize(baseline, RegressionReport.JsonOptions);
+        File.WriteAllText(path, original);
+        AssertEqual(baseline.RunId, RegressionQuick.Read(path).RunId, "Keep the supplied timing identity");
+        foreach (var field in new[] { "runId", "sdk", "configuration", "invocation", "schemaVersion", "elapsedMilliseconds" })
+        {
+            var copy = JsonNode.Parse(original)!;
+            var owner = field == "elapsedMilliseconds" ? copy["cases"]![0]! : copy;
+            AssertEqual(true, owner.AsObject().Remove(field), "Remove a real property");
+            File.WriteAllText(path, copy.ToJsonString());
+            Reject(() => RegressionQuick.Read(path));
+        }
+        File.WriteAllText(path, original.Insert(1, "\"runId\":\"other\","));
+        Reject(() => RegressionQuick.Read(path));
+        File.WriteAllText(path, original.Replace("\"elapsedMilliseconds\": 900",
+            "\"elapsedMilliseconds\": 900, \"elapsedMilliseconds\": 1", StringComparison.Ordinal));
+        Reject(() => RegressionQuick.Read(path));
     }
 
     internal static void Scope()

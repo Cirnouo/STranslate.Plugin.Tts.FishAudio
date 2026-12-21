@@ -1,7 +1,36 @@
+using System.Text.Json;
+
 // Historical durations are a local feedback hint only. No past outcome counts as a current pass.
 internal static class RegressionQuick
 {
     private const long FastMilliseconds = 250;
+
+    internal const string HistoryError = "quick-needs-full-release-report. Create one with mise run test -- --all --results .scratch/full.json";
+
+    internal static RegressionReport Read(string path)
+    {
+        try { return RegressionReport.Read(path, requireTimings: true); }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException or
+            ArgumentException or NotSupportedException or RegressionSelectionException)
+        {
+            throw new RegressionSelectionException(HistoryError);
+        }
+    }
+
+    // Report deserialization supplies defaults for older recovery evidence. Missing timing
+    // metadata must never manufacture a new run ID or turn an unknown duration into zero.
+    internal static void RequireTimings(byte[] bytes)
+    {
+        using var json = JsonDocument.Parse(bytes, new JsonDocumentOptions { AllowDuplicateProperties = false });
+        var root = json.RootElement;
+        if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("schemaVersion", out _) ||
+            !root.TryGetProperty("runId", out _) || !root.TryGetProperty("sdk", out _) ||
+            !root.TryGetProperty("configuration", out _) || !root.TryGetProperty("invocation", out _) ||
+            !root.TryGetProperty("cases", out var cases) || cases.ValueKind != JsonValueKind.Array ||
+            cases.EnumerateArray().Any(row => row.ValueKind != JsonValueKind.Object ||
+                !row.TryGetProperty("elapsedMilliseconds", out _)))
+            throw new RegressionSelectionException(HistoryError);
+    }
 
     internal static void Include(IReadOnlyList<RegressionCase> registry, RegressionReport baseline,
         Dictionary<string, HashSet<string>> direct)
@@ -30,7 +59,7 @@ internal static class RegressionQuick
                 row.ElapsedMilliseconds < 0 || row.InputBlock is not null || row.BlockedBy is not null ||
                 !RegressionProcessProtocol.Partitions.Contains(row.Partition, StringComparer.Ordinal)) ||
             !FullInvocation(baseline))
-            throw new RegressionSelectionException("quick-needs-full-release-report");
+            throw new RegressionSelectionException(HistoryError);
     }
 
     private static bool FullInvocation(RegressionReport baseline)
