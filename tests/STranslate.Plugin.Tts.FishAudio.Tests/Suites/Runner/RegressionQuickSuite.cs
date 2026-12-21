@@ -87,11 +87,24 @@ internal static class RegressionQuickSuite
             File.WriteAllText(path, copy.ToJsonString());
             Reject(() => RegressionQuick.Read(path));
         }
+        var invalid = JsonNode.Parse(original)!;
+        invalid["cases"]![0]!["id"] = null;
+        File.WriteAllText(path, invalid.ToJsonString());
+        Reject(() => RegressionQuick.Read(path));
         File.WriteAllText(path, original.Insert(1, "\"runId\":\"other\","));
         Reject(() => RegressionQuick.Read(path));
         File.WriteAllText(path, original.Replace("\"elapsedMilliseconds\": 900",
             "\"elapsedMilliseconds\": 900, \"elapsedMilliseconds\": 1", StringComparison.Ordinal));
         Reject(() => RegressionQuick.Read(path));
+
+        var live = fixture.Repo.At("run.json");
+        baseline.Create(live);
+        var projection = File.ReadAllBytes(live);
+        baseline.Cases[0].ElapsedMilliseconds = 1;
+        baseline.Write(live);
+        File.WriteAllBytes(live, projection);
+        AssertEqual(1L, RegressionReport.Read(live).Cases[0].ElapsedMilliseconds, "Recovery follows the durable report");
+        Reject(() => RegressionQuick.Read(live));
     }
 
     internal static void Scope()

@@ -24,10 +24,12 @@ internal static class RegressionQuick
         using var json = JsonDocument.Parse(bytes, new JsonDocumentOptions { AllowDuplicateProperties = false });
         var root = json.RootElement;
         if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("schemaVersion", out _) ||
-            !root.TryGetProperty("runId", out _) || !root.TryGetProperty("sdk", out _) ||
+            !root.TryGetProperty("runId", out var runId) || runId.ValueKind != JsonValueKind.String ||
+            !root.TryGetProperty("sdk", out _) ||
             !root.TryGetProperty("configuration", out _) || !root.TryGetProperty("invocation", out _) ||
             !root.TryGetProperty("cases", out var cases) || cases.ValueKind != JsonValueKind.Array ||
             cases.EnumerateArray().Any(row => row.ValueKind != JsonValueKind.Object ||
+                !row.TryGetProperty("id", out var id) || id.ValueKind != JsonValueKind.String ||
                 !row.TryGetProperty("elapsedMilliseconds", out _)))
             throw new RegressionSelectionException(HistoryError);
     }
