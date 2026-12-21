@@ -134,6 +134,15 @@ internal static class PresentationContractSuite
         }
     }
 
+    internal static IReadOnlyDictionary<string, string> GuideLocales { get; } = new Dictionary<string, string>
+    {
+        ["README.md"] = "zh-cn",
+        ["README.en.md"] = "en",
+        ["README.zh-TW.md"] = "zh-tw",
+        ["README.ja.md"] = "ja",
+        ["README.ko.md"] = "ko",
+    };
+
     internal static void TranslatedReadmesMatchCurrentSourceAndControlNames()
     {
         foreach (var relativePath in RepositoryContractSuite.ProjectReadmePaths)
@@ -143,16 +152,7 @@ internal static class PresentationContractSuite
             AssertEqual(false, readme.Contains("[!NOTE]", StringComparison.Ordinal), $"{relativePath} should not include the obsolete random voice note");
         }
 
-        var guideLocales = new Dictionary<string, string>
-        {
-            ["README.md"] = "zh-cn",
-            ["README.en.md"] = "en",
-            ["README.zh-TW.md"] = "zh-tw",
-            ["README.ja.md"] = "ja",
-            ["README.ko.md"] = "ko",
-        };
-
-        foreach (var (fileName, locale) in guideLocales)
+        foreach (var (fileName, locale) in GuideLocales)
         {
             var guide = File.ReadAllText(FindRepoFile(Path.Combine("docs", "user-guide", fileName)));
             var resources = System.Xml.Linq.XDocument.Load(FindRepoFile(Path.Combine(

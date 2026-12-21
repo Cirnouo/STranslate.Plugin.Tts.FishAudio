@@ -21,7 +21,25 @@ internal static class RegressionInputObservation
     private static readonly ReaderBinding State = new("path", Product + "ApiKeyValidationState.cs", "must-be-absent", RemovedState);
 
     internal static readonly ReaderBinding SdkPin = new("path", "global.json", "committed-sdk-pin", "runner.contracts/binding-cli");
-    internal static IEnumerable<ReaderBinding> Declarations() => [Paths, Text, Sources, Settings, State, SdkPin];
+
+    internal const string DocumentRead = "readme-content";
+    private static readonly ReaderBinding[] Readmes = ReadmeBindings().ToArray();
+
+    // Follow the lists used by the assertions. Historical locations belong
+    // only to the rules for removals, not to the running catalog.
+    private static IEnumerable<ReaderBinding> ReadmeBindings()
+    {
+        const string translations = "repository.presentation/translated-readmes-match-current-source-and-control-names";
+        foreach (var path in RepositoryContractSuite.ProjectReadmePaths)
+        {
+            yield return new("path", path, DocumentRead, "repository.contract/release-build-uses-single-release-switch");
+            yield return new("path", path, DocumentRead, translations);
+        }
+        foreach (var name in PresentationContractSuite.GuideLocales.Keys)
+            yield return new("path", "docs/user-guide/" + name, DocumentRead, translations);
+    }
+
+    internal static IEnumerable<ReaderBinding> Declarations() => [Paths, Text, Sources, Settings, State, SdkPin, .. Readmes];
 
     internal static IEnumerable<RegressionInputReader> Readers(RegressionTreeChange change, bool embeddingChanged = false)
     {
@@ -41,7 +59,11 @@ internal static class RegressionInputObservation
 
         foreach (var reader in FlagInputs.Readers(change, embeddingChanged)) yield return reader;
         if (bytes)
+        {
             foreach (var reader in PlaybackFixtureReaders.For(path, contentChanged: true)) yield return reader;
+            foreach (var readme in Readmes)
+                if (readme.Subject == path) yield return readme.Reader;
+        }
         if (!path.StartsWith(Product, StringComparison.OrdinalIgnoreCase)) yield break;
         if (bytes && extension == ".cs" && Path.GetFileName(path) != "SettingsStore.cs")
             yield return Sources.Reader;

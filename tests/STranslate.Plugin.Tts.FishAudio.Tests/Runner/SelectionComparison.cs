@@ -24,7 +24,8 @@ internal static class SelectionComparison
             var right = change.After is { Kind: "file" } ? change.After.ObjectId : null;
             return reader.Read switch
             {
-                FlagInputs.DiskRead or FlagInputs.EmbeddedRead or PlaybackFixtureReaders.Read or "committed-sdk-pin" =>
+                FlagInputs.DiskRead or FlagInputs.EmbeddedRead or PlaybackFixtureReaders.Read or
+                    RegressionInputObservation.DocumentRead or "committed-sdk-pin" =>
                     left != right,
                 _ => false
             };
