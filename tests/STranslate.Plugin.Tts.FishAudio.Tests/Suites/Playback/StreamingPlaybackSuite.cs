@@ -241,9 +241,11 @@ internal static class StreamingPlaybackSuite
 
     internal static async Task StopsDecodingLargeMp3EventAtPcmBackpressureAsync(byte[] mp3)
     {
+        TestAssertions.AssertEqual(true, mp3.Length >= 4, "Backpressure requires at least an MPEG frame header");
         using var source = new MemoryStream(mp3);
-        var frame = Mp3Frame.LoadFromStream(source) ?? throw new InvalidOperationException("Fixture has no MP3 frame.");
-        var hugeEvent = Enumerable.Range(0, 500).SelectMany(_ => frame.RawData).ToArray();
+        var frame = Mp3Frame.LoadFromStream(source);
+        TestAssertions.AssertNotNull(frame, "Backpressure requires a complete MP3 frame");
+        var hugeEvent = Enumerable.Range(0, 500).SelectMany(_ => frame!.RawData).ToArray();
         var frameDecoder = new StreamingMp3FrameDecoderDouble { FrameBytes = 4608 };
         var input = new StreamingAudioInput();
         var output = new StreamingAudioOutputDouble();
@@ -332,8 +334,23 @@ internal static class StreamingPlaybackSuite
 
     internal static void Mp3RejectsTruncatedFinalFrame(byte[] mp3)
     {
-        using var truncated = new IncrementalMp3Decoder(_ => new StreamingMp3FrameDecoderDouble());
-        foreach (var block in truncated.Decode(mp3.AsMemory(0, mp3.Length - 3))) { }
+        const int removed = 3;
+        TestAssertions.AssertEqual(true, mp3.Length > removed, "Truncation requires a nonempty prefix");
+
+        // Complete also rejects empty input and partial metadata. Establish a
+        // valid control and prove that the cut loses exactly the final frame.
+        var fullFrames = new StreamingMp3FrameDecoderDouble();
+        using (var full = new IncrementalMp3Decoder(_ => fullFrames))
+        {
+            foreach (var block in full.Decode(mp3)) { }
+            TestAssertions.AssertEqual(true, fullFrames.Calls >= 2, "The fixture needs a prefix and a final frame");
+            full.Complete();
+        }
+
+        var prefixFrames = new StreamingMp3FrameDecoderDouble();
+        using var truncated = new IncrementalMp3Decoder(_ => prefixFrames);
+        foreach (var block in truncated.Decode(mp3.AsMemory(0, mp3.Length - removed))) { }
+        TestAssertions.AssertEqual(fullFrames.Calls - 1, prefixFrames.Calls, "Only the final audio frame was cut");
         Throws<InvalidDataException>(truncated.Complete, "Truncated final frame fails at finish");
     }
 
