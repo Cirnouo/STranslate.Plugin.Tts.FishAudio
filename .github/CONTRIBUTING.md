@@ -75,6 +75,8 @@ mise run test -- --rerun-failed .scratch/selected.json
 
 The affected scope includes committed changes since the merge-base with `origin/main`, working-tree edits and untracked files. Shared and unknown inputs expand coverage conservatively. An empty selection fails unless an affected-only check proves that all edits are [exempt documentation changes](../docs/specs/build-and-release.md#local-document-selection). That check still verifies the Release package and writes a separate decision instead of a test report. Review selection reasons and include groups affected by subsequent repairs. Every new PR and main validation commit still runs complete CI.
 
+For [quick local feedback](../docs/specs/build-and-release.md#local-quick-feedback), save a complete run with `mise run test -- --all --results .scratch/full.json` using a fresh path. Later, `mise run test -- --quick .scratch/full.json` runs new and moved cases plus previously fast core cases. Add `--case` to include a specific target. A pass leaves push verification outstanding.
+
 ### Command migration
 
 The former build script has been removed. Pass additional arguments after `--`. Test selectors on a build require `--test`. The baseline option requires `--affected`, which `check` supplies automatically.

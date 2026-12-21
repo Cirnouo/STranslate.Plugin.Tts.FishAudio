@@ -214,6 +214,23 @@ Choose a narrow scope you are willing to inspect. A directory includes descendan
 
 Replay binds the original file or directory kind, HEAD, membership and raw bytes. A file replaced by a directory expires the replay before the runner inspects any descendants. An unsafe path, link, nested checkout or inaccessible file leaves the result unresolved. Use a local Windows checkout with ordinary paths and an unredirected Git index. Whole-repository requests and wildcard patterns are rejected. This command does not change default inspection, test selection, packaging or push requirements.
 
+### Local quick feedback
+
+For a short development pass, create a local full Release report once with the pinned SDK. Use an unused report path outside build outputs. Keep its generation directory when present. Pass the report explicitly on later runs. The runner never searches for private history.
+
+```text
+mise run test -- --all --results .scratch/full.json
+mise run test -- --quick .scratch/full.json
+mise run test -- --quick .scratch/full.json --case popup.keyboard-state/run
+mise exec -- dotnet run --project tests/STranslate.Plugin.Tts.FishAudio.Tests -c Release -- --quick .scratch/full.json --list --explain
+```
+
+The baseline must be a successful local full run with recorded case times. An unfiltered conservative affected run covering the full catalog also qualifies. Use only reports from the same project. Filtered, incomplete, replay, CI and quick reports are ineligible. If history is missing or unusable, supply a fresh full report or run a specific case without quick selection.
+
+The runner includes every new ID, every ID that moved partitions, and unchanged core IDs previously below 250 milliseconds. A historical aggregate does not provide timings for its new leaves. Explicit cases and groups add targets. The ordinary dependency rules add required cases and retain order among selected cases. Listing uses the same plan without executing it. An empty plan fails. The report stores the baseline run ID without its path.
+
+Timings only guide local feedback. Slow or unchanged cases can still be affected by edits. Do not combine quick selection with partitions, affected selection, all cases, smoke scheduling or failure recovery. A quick pass never authorizes a push or replaces a CI partition. Use the normal verification and recovery commands for those obligations.
+
 ### Runner selection and recovery
 
 Use `--list --explain` on the direct runner to inspect the plan without executing a case. For example, from the repository root after setup, run the following command.
