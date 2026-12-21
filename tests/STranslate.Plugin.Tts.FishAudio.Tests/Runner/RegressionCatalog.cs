@@ -446,6 +446,15 @@ internal static class RegressionCatalog
         AddSync("runner.contracts/language-impact", "core", LanguageImpactSuite.Verify);
         AddSync("runner.contracts/manifest-impact", "core", ManifestImpactSuite.Verify);
         AddSync("runner.contracts/document-impact", "core", DocumentImpactSuite.Verify);
+        AddSync("runner.contracts/doc-new-formats", "core", DocumentMembershipSuite.NewFormats);
+        AddSync("runner.contracts/doc-images", "core", DocumentMembershipSuite.Images);
+        AddSync("runner.contracts/doc-readmes", "core", DocumentMembershipSuite.Readmes);
+        AddSync("runner.contracts/doc-guides", "core", DocumentMembershipSuite.Guides);
+        AddSync("runner.contracts/doc-invalid-objects", "core", DocumentMembershipSuite.InvalidObjects);
+        AddSync("runner.contracts/doc-unknown-roles", "core", DocumentMembershipSuite.UnknownRoles);
+        AddSync("runner.contracts/doc-push-pair", "core", DocumentMembershipSuite.PushPair);
+        AddSync("runner.contracts/doc-ambiguous-names", "core", DocumentMembershipSuite.AmbiguousNames);
+        AddSync("runner.contracts/doc-bindings", "core", DocumentMembershipSuite.Bindings);
         AddSync("runner.contracts/repository-suite-impact", "core", RepositorySuiteImpactSuite.Verify);
         AddSync("runner.contracts/impact", "core", RegressionImpactSuite.Verify);
         Add("runner.contracts/catalog", "core", RegressionCatalogSuite.RunAsync);
