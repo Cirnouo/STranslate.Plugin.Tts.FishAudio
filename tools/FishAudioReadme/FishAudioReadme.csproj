@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <TargetFramework>net10.0-windows</TargetFramework>
+        <UseWPF>true</UseWPF>
+        <Nullable>enable</Nullable>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <IsPackable>false</IsPackable>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\STranslate.Plugin.Tts.FishAudio\STranslate.Plugin.Tts.FishAudio.csproj" />
+        <Content Include="Fixtures\*.json;Fixtures\cover_images\*.jpg" CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
+
+</Project>

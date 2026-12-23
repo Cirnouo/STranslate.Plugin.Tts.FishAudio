@@ -79,7 +79,7 @@ internal static class ManagedBuildSuite
     {
         using var fixture = new Fixture();
         var repo = fixture.Repo;
-        string[] tools = ["FishAudioBuild", "FishAudioRelease", "FishAudioProbe"];
+        string[] tools = ["FishAudioBuild", "FishAudioRelease", "FishAudioProbe", "FishAudioReadme"];
         var outputs = tools.SelectMany(name => new[] { $"tools/{name}/bin", $"tools/{name}/obj" }).Select(repo.At).ToArray();
         foreach (var output in outputs) Directory.CreateDirectory(output);
         var evidence = repo.At("report.json.generations");

@@ -1,0 +1,154 @@
+{
+  "Misuzu": {
+    "_id": "20967b3d497045b78e992924f2f05488",
+    "title": "神尾观铃",
+    "description": "温柔的少女",
+    "author": {
+      "nickname": "nya"
+    },
+    "languages": [
+      "en",
+      "ja",
+      "zh"
+    ],
+    "created_at": "2024-07-20T16:32:30.108Z",
+    "task_count": 3388
+  },
+  "Shiroko": {
+    "_id": "fbe3801050654edfa0ac10aae49fc2dc",
+    "title": "白子",
+    "description": "蔚蓝档案",
+    "author": {
+      "nickname": "yimoxianliu666"
+    },
+    "languages": [
+      "zh",
+      "ja",
+      "en"
+    ],
+    "created_at": "2024-07-24T05:56:36.834Z",
+    "task_count": 916
+  },
+  "FurinaZh": {
+    "_id": "1929ea04f2c141e0bd5625610f95a150",
+    "title": "芙宁娜",
+    "description": "芙宁娜【原神】",
+    "author": {
+      "nickname": "原神"
+    },
+    "languages": [
+      "zh"
+    ],
+    "created_at": "2024-07-05T14:42:50.282Z",
+    "task_count": 9227
+  },
+  "Miku": {
+    "_id": "c382e8ca42b147c0937332d6072e1510",
+    "title": "初音ミク",
+    "description": "若々しい歌声と遊び心のある表現が特徴の、元気スですなボイ。",
+    "author": {
+      "nickname": "Nene"
+    },
+    "languages": [
+      "en",
+      "ja"
+    ],
+    "created_at": "2026-06-30T05:21:13.074Z",
+    "task_count": 2748
+  },
+  "Ai": {
+    "_id": "688dcd7980914225a9e68e5779f6137c",
+    "title": "星野爱",
+    "description": "我推",
+    "author": {
+      "nickname": "cnageemissary"
+    },
+    "languages": [
+      "ja"
+    ],
+    "created_at": "2024-07-08T12:51:29.962Z",
+    "task_count": 1929
+  },
+  "Kurisu": {
+    "_id": "bca27d0c73514e7187f5e98f016c0233",
+    "title": "牧濑红莉栖",
+    "description": "活発で明るい声が特徴の若々しい女性の声です。カジュアルな会話やキャラクターボイスに最適です。",
+    "author": {
+      "nickname": "Wu Nan"
+    },
+    "languages": [
+      "zh",
+      "ja"
+    ],
+    "created_at": "2026-08-19T06:44:43.776Z",
+    "task_count": 439
+  },
+  "Rin": {
+    "_id": "70f4bab034954cc186cab3a69fe3fd2a",
+    "title": "Itoshi Rin",
+    "description": "Bluelock Rin Itoshi",
+    "author": {
+      "nickname": "Lizeth Gallegos"
+    },
+    "languages": [
+      "ja",
+      "en"
+    ],
+    "created_at": "2026-03-26T21:32:08.283Z",
+    "task_count": 18750
+  },
+  "Jinx": {
+    "_id": "57e78bcdc2c74b1a92ae73ebb9ef4e34",
+    "title": "Jinx (Arcane)",
+    "description": "Im jinx ",
+    "author": {
+      "nickname": "Ari :3"
+    },
+    "languages": [
+      "en",
+      "es"
+    ],
+    "created_at": "2025-12-01T16:16:05.231Z",
+    "task_count": 17056
+  },
+  "FurinaEn": {
+    "_id": "25d0790c4c7a4064b67cff578d05c872",
+    "title": "Furina",
+    "description": "An energetic and highly expressive young female voice with a theatrical, confident, and playful tone, suitable for dramatic characters.",
+    "author": {
+      "nickname": "Aynne Margarette Laguerder"
+    },
+    "languages": [
+      "en"
+    ],
+    "created_at": "2026-02-28T05:51:39.163Z",
+    "task_count": 11492
+  },
+  "Gojo": {
+    "_id": "1f77c768ee8b4606b5bd35fd041c63a6",
+    "title": "GOJO",
+    "description": "A deep and authoritative middle-aged male voice speaking Japanese, characterized by a powerful and dramatic delivery reminiscent of an anime protagonist. The tone is intense and measured, making it well-suited for character-driven narratives, gaming, and cinematic projects.",
+    "author": {
+      "nickname": "DJEXO YT"
+    },
+    "languages": [
+      "ja",
+      "ar"
+    ],
+    "created_at": "2025-06-23T14:04:57.127Z",
+    "task_count": 26276
+  },
+  "FurinaJa": {
+    "_id": "3fd70bbcdb6342df8c0c4143b958944b",
+    "title": "Furina",
+    "description": "Furina's JP voice! >.<",
+    "author": {
+      "nickname": "Giss"
+    },
+    "languages": [
+      "ja"
+    ],
+    "created_at": "2026-01-05T02:23:32.864Z",
+    "task_count": 5525
+  }
+}

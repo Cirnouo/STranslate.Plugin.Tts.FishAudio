@@ -71,6 +71,12 @@ description = "Check the release protocol offline"
 shell = "dotnet run --project tools/FishAudioRelease -c Release --"
 run = "--self-test"
 
+[tasks."tools:readme"]
+description = "Render localized README screenshots offline"
+shell = "dotnet run --project tools/FishAudioReadme -c Release --no-restore -p:EnableAutoPackage=false --"
+raw_args = true
+run = "--render"
+
 [tasks."tools:flags"]
 description = "Generate bundled artwork from supplied SVGs with Node and sharp"
 shell = "node"
