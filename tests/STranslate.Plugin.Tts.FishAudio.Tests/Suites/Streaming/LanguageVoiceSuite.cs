@@ -19,9 +19,9 @@ internal static class LanguageVoiceSuite
         {
             var input = new StreamingTextSuite.ReadSentinelSource(prefix + tail, prefix.Length);
             string? sample = null;
-            var result = TextLanguage.Detect(input, text => { sample = text; return "it"; });
+            var result = TextLanguage.Detect(input, text => { sample = text; return "nl"; });
             AssertEqual(prefix, sample, "Use a full scalar window including the body and final surrogate pair");
-            AssertEqual("it", result, "Detection is independent of the preset list");
+            AssertEqual("nl", result, "Detection is independent of the preset list");
         }
 
         const string direction = "[Read the following in a gentle voice as though telling a bedtime story.]<whisper>";
@@ -68,6 +68,31 @@ internal static class LanguageVoiceSuite
         return Task.CompletedTask;
     }
 
+    internal static void OfflineSamplesSelectSavedProfiles()
+    {
+        (string Code, string Text)[] samples =
+        [
+            ("hi", "आज मौसम बहुत अच्छा है और हम अपने दोस्तों के साथ पार्क में घूमने जा रहे हैं।"),
+            ("id", "Saya ingin belajar bahasa Indonesia agar bisa berbicara dengan teman-teman saya."),
+            ("tr", "Bugün hava çok güzel olduğu için arkadaşlarımla birlikte yürüyüşe çıkacağım."),
+            ("vi", "Hôm nay thời tiết rất đẹp nên chúng tôi sẽ đi dạo trong công viên."),
+            ("th", "วันนี้อากาศดีมาก เราจะไปเดินเล่นที่สวนสาธารณะด้วยกัน"),
+            ("el", "Σήμερα ο καιρός είναι πολύ καλός και θα πάμε μια βόλτα στο πάρκο."),
+            ("it", "Oggi è una bella giornata e vorrei fare una passeggiata nel parco con i miei amici."),
+        ];
+        var settings = new Settings { VoiceId = EnglishVoice };
+        foreach (var (code, _) in samples)
+            settings.LanguageVoices.Add(code, new VoiceProfile { VoiceId = (settings.LanguageVoices.Count + 1).ToString("x32") });
+
+        var saved = JsonSerializer.Deserialize<Settings>(JsonSerializer.Serialize(settings))!;
+        AssertEqual(false, saved.IsReadOnly, "Every language assignment must survive a settings reload");
+        foreach (var (code, text) in samples)
+        {
+            AssertEqual(settings.LanguageVoices[code].VoiceId, TextLanguage.SelectVoice(saved, text, null),
+                $"The bundled model selects the saved {code} voice from the text alone");
+        }
+    }
+
     internal static async Task LanguagePresetsSelectOneVoiceOnWireAsync()
     {
         using var network = OverrideNetworkAvailability(false);
@@ -90,7 +115,7 @@ internal static class LanguageVoiceSuite
         (string? Language, string? Reference)[] cases =
         [
             ("en", EnglishVoice), ("zh", ChineseVoice), ("zh-Hans", ChineseVoice), ("zh-Hant", ChineseVoice),
-            ("ja", null), ("fr", defaultId), ("it", defaultId), (null, defaultId),
+            ("ja", null), ("fr", defaultId), ("nl", defaultId), (null, defaultId),
         ];
         var text = "[soft voice]<whisper>Heading.</whisper>\n" + new string('a', 100) + new string('文', 750);
         foreach (var (language, reference) in cases)

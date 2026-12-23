@@ -140,7 +140,6 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Relevance">相關優先</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Popularity">熱門優先</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_CreationTime">最新優先</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Close">關閉</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Voice_CreatedAt">建立時間</sys:String>
     <!-- Guide -->
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountTitle">連結帳戶</sys:String>

@@ -153,7 +153,7 @@ internal static class VoiceLanguageTagsSuite
         }
         AssertEqual("English", VoiceLanguagePresentation.Describe("en", "en").Name, "English display name");
         AssertEqual("Ukrainian", VoiceLanguagePresentation.Describe("uk", "en").Name, "uk is a language, never a country alias");
-        foreach (var (code, country) in new[] { ("uk", "ua"), ("en-gb", "gb"), ("pt-br", "br"), ("zh-hant-tw", "tw"), ("zh-hant-hk", "hk"), ("zh-hans", "cn"), ("sr-latn", "rs") })
+        foreach (var (code, country) in new[] { ("uk", "ua"), ("el", "gr"), ("en-gb", "gb"), ("pt-br", "br"), ("zh-hant-tw", "tw"), ("zh-hant-hk", "hk"), ("zh-hans", "cn"), ("sr-latn", "rs") })
             AssertEqual(country, VoiceLanguagePresentation.Describe(code, "en").Country, "Explicit regions and script-specific neutral cultures select their specific-culture country");
         AssertEqual(new RegionInfo(CultureInfo.CreateSpecificCulture("zh-hant").Name).TwoLetterISORegionName.ToLowerInvariant(),
             VoiceLanguagePresentation.Describe("zh-hant", "en").Country, "Script-only neutral cultures delegate to the runtime's specific-culture region");

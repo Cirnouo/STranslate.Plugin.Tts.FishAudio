@@ -180,7 +180,14 @@ internal static class VoiceProfileSuite
             AssertEqual(false, Row("RemoveProfileButton", "").IsVisible, "The default cannot be removed");
             var defaultWidth = Row("SelectProfileButton", "").ActualWidth;
             Click(picker.AddLanguageButton);
+            AssertEnumerableEqual(SearchAdjustmentSuite.ExpectedLanguages,
+                Children(picker.AvailableRows).OfType<Button>().Where(button => button.Name == "CreateProfileButton")
+                    .Select(button => (string)button.Tag), "Add language offers the same languages in the same order as search");
             var search = picker.LanguageSearch;
+            search.Text = "ELL";
+            Drain();
+            AssertEqual(true, picker.AvailableRows.Items.Count == 1 && Row("CreateProfileButton", "el").IsVisible,
+                "The three-letter Greek language code resolves to el");
             search.Text = "engl";
             Drain();
             AssertEqual(1, picker.AvailableRows.Items.Count, "Search matches a language name");

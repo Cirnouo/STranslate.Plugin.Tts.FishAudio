@@ -85,6 +85,20 @@ public partial class SettingsView : UserControl
             e.Handled = !Configuration.SettingsValidation.IsValidVoiceIdDraft(ReplaceSelection(input, e.Text));
     }
 
+    private void Adjustment_Click(object sender, RoutedEventArgs e)
+    {
+        SearchAdjustments.Toggle();
+        e.Handled = true;
+    }
+
+    private void SearchPanel_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Escape || !SearchAdjustments.IsVisible) return;
+        SearchAdjustments.Visibility = Visibility.Collapsed;
+        AdjustmentButton.Focus();
+        e.Handled = true;
+    }
+
     private void InputClearButton_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not Button { Tag: Control input }) return;

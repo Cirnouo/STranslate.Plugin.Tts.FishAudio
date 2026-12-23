@@ -26,7 +26,7 @@ The [streaming reader](../../STranslate.Plugin.Tts.FishAudio/Streaming/Streaming
 
 The embedded [fastText compact model](https://fasttext.cc/docs/en/language-identification.html) is loaded lazily and shared across operations. It scores all 176 labels on the local machine. Only the top prediction with a score of at least 0.5 is accepted. Weak or absent predictions and detector failures return `und` without logging the sample. A high score cannot guarantee a correct language for a short or mixed input. See the [fixed-sample comparison](../evidences/language-detection-2026-12-23/README.md).
 
-The search menu and presets share the same [ten language codes](../../STranslate.Plugin.Tts.FishAudio/FishAudio/VoiceSearchCriteria.cs). Results `zh`, `zh-Hans` and `zh-Hant` all select `zh`. Unknown, out-of-list and unconfigured languages use the default profile. No lower-ranked language is substituted. An explicitly random matching profile omits `reference_id` even if the default has a fixed Voice ID. Only the selected Voice ID enters the immutable request, with no change to the saved default, editor selection or sample previews. All text events belong to this one session.
+Voice selection uses the same [language codes as the search filters](voice-browsing-and-preview.md#search-and-pagination). Results `zh`, `zh-Hans` and `zh-Hant` all select `zh`. Unknown, out-of-list and unconfigured languages use the default profile. No lower-ranked language is substituted. An explicitly random matching profile omits `reference_id` even if the default has a fixed Voice ID. Only the selected Voice ID enters the immutable request, with no change to the saved default, editor selection or sample previews. All text events belong to this one session.
 
 ## Synthesis and playback
 

@@ -261,20 +261,19 @@ internal static class ControlCursorSuite
     {
         vm.BrowseMode = VoiceBrowseMode.Search; SettingsLayoutSuite.Layout(view, width);
         var adjustment = Visuals(view).OfType<SearchAdjustmentControl>().Single();
-        ((Button)adjustment.FindName("AdjustmentButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        var trigger = (Button)view.FindName("AdjustmentButton");
+        AssertHand(trigger, "The search options button is actionable");
+        trigger.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         SettingsLayoutSuite.Layout(view, width);
-        var popup = (Popup)adjustment.FindName("AdjustmentPopup");
-        AssertEqual(true, popup.IsOpen, "The actual adjustment popup opens");
-        var surface = (FrameworkElement)popup.Child;
-        var buttons = Visuals(surface).OfType<ButtonBase>().Where(button => button.IsVisible).ToArray();
-        AssertEqual(11, buttons.OfType<ToggleButton>().Count(button => button is not RadioButton), "All eleven generated language tiles are exercised");
+        AssertEqual(true, adjustment.IsVisible, "The inline options expand below the input");
+        var buttons = Visuals(adjustment).OfType<ButtonBase>().Where(button => button.IsVisible).ToArray();
+        AssertEqual(SearchAdjustmentSuite.ExpectedLanguages.Count + 1,
+            buttons.OfType<ToggleButton>().Count(button => button is not RadioButton), "Exercise every language tile including All");
         AssertEqual(3, buttons.OfType<RadioButton>().Count(), "All native sort radios are exercised");
-        foreach (var button in buttons.Where(CanPoint)) AssertHand(button, $"Actual adjustment popup action {button.GetType().Name}/{button.Name} is Hand");
-        AssertEnumerableEqual(new[] { "CloseButton" }, buttons.OfType<Button>().Select(button => button.Name),
-            "Close is the only push button in the popup");
-        AssertNative((TextBlock)Visuals(surface).OfType<TextBlock>().First(block => !Ancestors(block).OfType<ButtonBase>().Any()), "Popup heading remains passive");
-        ((Button)adjustment.FindName("CloseButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        foreach (var button in buttons.Where(CanPoint)) AssertHand(button, $"Inline search action {button.GetType().Name}/{button.Name} is Hand");
+        trigger.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         SettingsLayoutSuite.Layout(view, width);
+        AssertEqual(false, adjustment.IsVisible, "The same button collapses the options");
         foreach (var tags in Visuals(view).OfType<VoiceLanguageTags>().Where(control => control.IsVisible).ToArray())
         {
             var more = (Button)tags.FindName("MoreButton");

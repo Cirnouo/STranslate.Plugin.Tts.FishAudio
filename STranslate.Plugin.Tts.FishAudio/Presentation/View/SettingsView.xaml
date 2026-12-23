@@ -502,7 +502,7 @@
                                     <TextBlock x:Name="CardTitleText" Text="{Binding Title}" FontSize="14" FontWeight="Medium" TextTrimming="CharacterEllipsis"
                                                AutomationProperties.HelpText="{Binding Title}" />
                                 </Button>
-                                <TextBlock Text="·" Margin="6,0,6,0" FontSize="11" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                <TextBlock Text="·" Margin="6,0,6,0" FontSize="11" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
                                 <TextBlock Text="{Binding AuthorName}" FontSize="11" FontWeight="Normal" TextTrimming="CharacterEllipsis"
                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                            ToolTip="{Binding AuthorName}" AutomationProperties.Name="{Binding AuthorName}" />
@@ -911,7 +911,7 @@
                                             </TextBlock.Style>
                                         </TextBlock>
                                     </Button>
-                                    <TextBlock Text="·" Margin="6,0,6,0" FontSize="11" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                    <TextBlock Text="·" Margin="6,0,6,0" FontSize="11" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
                                     <TextBlock Text="{Binding CachedVoiceAuthor}" FontSize="11" FontWeight="Normal" TextTrimming="CharacterEllipsis"
                                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                                ToolTip="{Binding CachedVoiceAuthor}" AutomationProperties.Name="{Binding CachedVoiceAuthor}" />
@@ -1131,7 +1131,7 @@
 
                 <Grid MinHeight="36">
                     <!-- 搜索面板 -->
-                    <ikw:SimpleStackPanel Spacing="8"
+                    <ikw:SimpleStackPanel Spacing="8" KeyDown="SearchPanel_KeyDown"
                         Visibility="{Binding IsSearchMode, Converter={StaticResource BtvConverter}}">
                         <DockPanel x:Name="VoiceSearchInputRow" Height="36">
                             <Button DockPanel.Dock="Right" Margin="8,0,0,0" Padding="6"
@@ -1153,9 +1153,35 @@
                                         Command="{Binding ClearSearchQueryCommand}" Click="InputClearButton_Click" Tag="{Binding ElementName=VoiceSearchInput}">
                                     <TextBlock Text="&#xE711;" FontFamily="Segoe MDL2 Assets" FontSize="14" />
                                 </Button>
-                                <view:SearchAdjustmentControl x:Name="SearchAdjustments" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                                <Button x:Name="AdjustmentButton" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,0"
+                                        Width="28" Height="28" MinWidth="0" MinHeight="0" Padding="5" BorderThickness="0"
+                                        Click="Adjustment_Click" ToolTip="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_Adjustments}"
+                                        AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_Adjustments}">
+                                    <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                            <Setter Property="Background" Value="Transparent" />
+                                            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsVisible, ElementName=SearchAdjustments}" Value="True">
+                                                    <Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+                                                    <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                    <Grid Width="16" Height="16">
+                                        <Path Stroke="{Binding Foreground, ElementName=AdjustmentButton}" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                              Data="M1,4 L4,4 M9,4 L15,4 M1,12 L7,12 M12,12 L15,12"/>
+                                        <Ellipse Width="5" Height="5" Stroke="{Binding Foreground, ElementName=AdjustmentButton}" StrokeThickness="1.5" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="4,1.5,0,0"/>
+                                        <Ellipse Width="5" Height="5" Stroke="{Binding Foreground, ElementName=AdjustmentButton}" StrokeThickness="1.5" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="7,9.5,0,0"/>
+                                        <Ellipse Width="4" Height="4" Fill="{DynamicResource AccentFillColorDefaultBrush}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-3,-3">
+                                            <Ellipse.Style><Style TargetType="Ellipse"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding HasSearchAdjustments}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></Ellipse.Style>
+                                        </Ellipse>
+                                    </Grid>
+                                </Button>
                             </Grid>
                         </DockPanel>
+                        <view:SearchAdjustmentControl x:Name="SearchAdjustments"/>
                         <ikw:SimpleStackPanel Spacing="8" Visibility="{Binding HasSearched, Converter={StaticResource BtvConverter}}">
                             <DockPanel LastChildFill="True">
                                 <ToggleButton x:Name="VoiceSearchResultsToggle" DockPanel.Dock="Right" IsChecked="True" IsThreeState="False">

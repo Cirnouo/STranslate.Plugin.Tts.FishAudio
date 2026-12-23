@@ -52,7 +52,7 @@ internal static class InputClearControlSuite
         Check(fixture.Password, fixture.Button("ApiKeyClearButton"), fixture.Button("ApiKeyPasteButton"), fixture.View, stage);
         foreach (var (mode, name, clearName, tailName) in new[]
         {
-            (VoiceBrowseMode.Search, "VoiceSearchInput", "SearchQueryClearButton", "SearchAdjustments"),
+            (VoiceBrowseMode.Search, "VoiceSearchInput", "SearchQueryClearButton", "AdjustmentButton"),
             (VoiceBrowseMode.ById, "VoiceIdInputBox", "VoiceIdClearButton", "VoiceIdPasteButton"),
         })
         {
