@@ -63,8 +63,11 @@
                                         <DataTrigger Binding="{Binding IsAccountStep}" Value="True">
                                             <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_AccountTitle}" />
                                         </DataTrigger>
-                                        <DataTrigger Binding="{Binding IsVoiceStep}" Value="True">
+                                        <DataTrigger Binding="{Binding IsDefaultVoiceStep}" Value="True">
                                             <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_VoiceTitle}" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding IsLanguagePresetsStep}" Value="True">
+                                            <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_PresetsTitle}" />
                                         </DataTrigger>
                                         <DataTrigger Binding="{Binding IsModelStep}" Value="True">
                                             <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_ModelTitle}" />
@@ -103,7 +106,7 @@
                                     Content="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_Site}" NavigateUri="https://fish.audio/" /></InlineUIContainer>
                                 <Run Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_AccountHint}" />
                             </TextBlock>
-                            <WrapPanel x:Name="GuideVoiceHint" Visibility="{Binding IsVoiceStep, Converter={StaticResource VisibleWhen}}">
+                            <WrapPanel x:Name="GuideVoiceHint" Visibility="{Binding IsDefaultVoiceStep, Converter={StaticResource VisibleWhen}}">
                                 <TextBlock TextWrapping="Wrap" Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_VoiceListen}" Margin="0,0,4,0" />
                                 <StackPanel Orientation="Horizontal" Margin="0,0,4,0">
                                     <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Checkmark_16_Regular}" FontSize="15" Margin="0,0,3,0" />
@@ -114,10 +117,13 @@
                                     <TextBlock Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_VoiceLike}" />
                                 </StackPanel>
                             </WrapPanel>
+                            <TextBlock x:Name="LanguagePresetsHint" TextWrapping="Wrap"
+                                       Visibility="{Binding IsLanguagePresetsStep, Converter={StaticResource VisibleWhen}}"
+                                       Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_PresetsHint}" />
                             <StackPanel Visibility="{Binding IsModelStep, Converter={StaticResource VisibleWhen}}">
                                 <DockPanel x:Name="PickedVoice" Visibility="{Binding CachedVoiceId, Converter={StaticResource HasText}}">
                                     <Button x:Name="GuideVoiceAction" DockPanel.Dock="Right" Style="{StaticResource QuietAction}"
-                                            Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" Command="{Binding GuideBackCommand}"
+                                            Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" Command="{Binding GuideChangeVoiceCommand}"
                                             Content="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_Change}" />
                                     <TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis" FontWeight="Medium">
                                         <Run Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Group_Voice}" /> · <Run Text="{Binding CachedVoiceTitle, Mode=OneWay}" />

@@ -2,19 +2,6 @@ using System.Text.Json.Serialization;
 
 namespace STranslate.Plugin.Tts.FishAudio.Configuration;
 
-internal enum GuideProgress
-{
-    Completed = 0,
-    Account = 1,
-    Voice = 2,
-    Model = 3,
-    // Schema 3 already uses 4 for a confirmed skip. New steps keep that decision intact.
-    Skipped = 4,
-    Audio = 5,
-    Prosody = 6,
-    Generation = 7,
-}
-
 [JsonConverter(typeof(SettingsJsonConverter))]
 public sealed class Settings
 {
@@ -30,11 +17,13 @@ public sealed class Settings
     public const bool DefaultConditionOnPreviousChunks = true;
 
     public int SchemaVersion { get; internal set; } = SettingsSchema.Current;
-    internal GuideProgress Guide { get; set; } = GuideProgress.Account;
+    internal GuideProgress Guide { get; set; } = new();
+    internal VoiceProfile DefaultVoice { get; } = new();
+    internal Dictionary<string, VoiceProfile> LanguageVoices { get; set; } = new(StringComparer.Ordinal);
     internal string[] FavoriteVoiceIds { get; set; } = [];
     internal bool FavoriteVoiceImportPending { get; set; }
     public string ApiKey { get; set; } = "";
-    public string VoiceId { get; set; } = "";
+    public string VoiceId { get => DefaultVoice.VoiceId; set => DefaultVoice.VoiceId = value; }
     public string SelectedModel { get; set; } = FishAudioModelPolicy.DefaultModel;
     public double Speed { get; set; } = DefaultSpeed;
     public double Volume { get; set; }
@@ -46,7 +35,7 @@ public sealed class Settings
     public int Mp3Bitrate { get; set; } = DefaultMp3Bitrate;
     public string AudioFormat { get; set; } = DefaultAudioFormat;
     public bool ConditionOnPreviousChunks { get; set; } = DefaultConditionOnPreviousChunks;
-    public CachedVoiceInfo? CachedVoice { get; set; }
+    public CachedVoiceInfo? CachedVoice { get => DefaultVoice.CachedVoice; set => DefaultVoice.CachedVoice = value; }
 
     // Migration changes SchemaVersion in memory. Keep the original version for host read-back.
     internal int SourceSchemaVersion { get; set; } = SettingsSchema.Current;

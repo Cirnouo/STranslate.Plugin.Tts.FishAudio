@@ -7,18 +7,17 @@ namespace STranslate.Plugin.Tts.FishAudio.ViewModel;
 
 public partial class SettingsViewModel
 {
-    // Display order is independent of the stored progress values. Terminal states have no page.
-    private static readonly GuideProgress[] GuideSteps =
-    [
-        GuideProgress.Account, GuideProgress.Voice, GuideProgress.Model,
-        GuideProgress.Audio, GuideProgress.Prosody, GuideProgress.Generation,
-    ];
+    private GuideItem[] _guideSteps = [];
+    private readonly record struct GuideLocation(int Step, bool ChangeDefault = false);
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(GuideStep))]
     [NotifyPropertyChangedFor(nameof(IsGuiding))]
     [NotifyPropertyChangedFor(nameof(IsFullEditor))]
     [NotifyPropertyChangedFor(nameof(IsAccountStep))]
     [NotifyPropertyChangedFor(nameof(IsVoiceStep))]
+    [NotifyPropertyChangedFor(nameof(IsDefaultVoiceStep))]
+    [NotifyPropertyChangedFor(nameof(IsLanguagePresetsStep))]
     [NotifyPropertyChangedFor(nameof(IsModelStep))]
     [NotifyPropertyChangedFor(nameof(IsAudioStep))]
     [NotifyPropertyChangedFor(nameof(IsProsodyStep))]
@@ -29,7 +28,9 @@ public partial class SettingsViewModel
     [NotifyPropertyChangedFor(nameof(RecommendFreeModel))]
     [NotifyCanExecuteChangedFor(nameof(GuideNextCommand))]
     [NotifyCanExecuteChangedFor(nameof(GuideBackCommand))]
-    public partial int GuideStep { get; private set; }
+    private partial GuideLocation Location { get; set; }
+
+    public int GuideStep => Location.Step;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(GuideNextCommand))]
@@ -38,34 +39,37 @@ public partial class SettingsViewModel
 
     public bool IsGuiding => GuideStep != 0;
     public bool IsFullEditor => !IsGuiding;
-    public bool IsAccountStep => CurrentGuidePage == GuideProgress.Account;
-    public bool IsVoiceStep => CurrentGuidePage == GuideProgress.Voice;
-    public bool IsModelStep => CurrentGuidePage == GuideProgress.Model;
-    public bool IsAudioStep => CurrentGuidePage == GuideProgress.Audio;
-    public bool IsProsodyStep => CurrentGuidePage == GuideProgress.Prosody;
-    public bool IsGenerationStep => CurrentGuidePage == GuideProgress.Generation;
-    public int GuideStepCount => GuideSteps.Length;
-    public bool IsLastStep => GuideStep == GuideStepCount;
-    public bool ShowGuideBack => GuideStep > 1;
+    public bool IsAccountStep => CurrentGuidePage == GuideItem.Account;
+    public bool IsVoiceStep => IsDefaultVoiceStep || IsLanguagePresetsStep;
+    public bool IsDefaultVoiceStep => CurrentGuidePage == GuideItem.DefaultVoice;
+    public bool IsLanguagePresetsStep => CurrentGuidePage == GuideItem.LanguagePresets;
+    public bool IsModelStep => CurrentGuidePage == GuideItem.Model;
+    public bool IsAudioStep => CurrentGuidePage == GuideItem.Audio;
+    public bool IsProsodyStep => CurrentGuidePage == GuideItem.Prosody;
+    public bool IsGenerationStep => CurrentGuidePage == GuideItem.Generation;
+    public int GuideStepCount => _guideSteps.Length;
+    public bool IsLastStep => IsGuiding && !Location.ChangeDefault && GuideStep == GuideStepCount;
+    public bool ShowGuideBack => !Location.ChangeDefault && GuideStep > 1;
     public bool ShowVoiceBrowser => IsFullEditor || IsVoiceStep;
     public bool RecommendFreeModel => IsModelStep && FishAudioModelPolicy.IsSupported(FishAudioModelPolicy.S3ProFreeModel);
 
-    private GuideProgress? CurrentGuidePage => IsGuiding ? GuideSteps[GuideStep - 1] : null;
+    private GuideItem? CurrentGuidePage => PageAt(Location);
+    private GuideItem? PageAt(GuideLocation location) => location.ChangeDefault ? GuideItem.DefaultVoice
+        : location.Step == 0 ? null : _guideSteps[location.Step - 1];
     private bool CanContinue => !_isDisposed && IsGuiding && !IsConfirmingSkip;
     private bool CanGoBack => CanContinue && ShowGuideBack;
 
-    private static int StepNumber(GuideProgress progress) => Array.IndexOf(GuideSteps, progress) + 1;
-
     private void InitializeGuide()
     {
-        // A service owns its progress even when no credentials or voice have been saved.
-        if (!_settings.IsReadOnly)
-            GuideStep = StepNumber(_settings.Guide);
+        if (_settings.IsReadOnly) return;
+        _guideSteps = _settings.Guide.Pending.ToArray();
+        if (_guideSteps.Length != 0)
+            Location = new(1);
     }
 
-    partial void OnGuideStepChanged(int oldValue, int newValue)
+    partial void OnLocationChanged(GuideLocation oldValue, GuideLocation newValue)
     {
-        var leavingVoice = oldValue == StepNumber(GuideProgress.Voice);
+        var leavingVoice = PageAt(oldValue) is GuideItem.DefaultVoice or GuideItem.LanguagePresets;
         if (leavingVoice)
             StopGuidePreview();
         IsConfirmingSkip = false;
@@ -73,7 +77,7 @@ public partial class SettingsViewModel
             return;
         if (leavingVoice && !ShowVoiceBrowser)
             CancelFavoritePageLoad();
-        else if (!leavingVoice && oldValue != 0 && ShowVoiceBrowser)
+        else if (!leavingVoice && oldValue.Step != 0 && ShowVoiceBrowser)
             ReloadFavorites();
     }
 
@@ -94,14 +98,30 @@ public partial class SettingsViewModel
     private void GuideNext()
     {
         if (!CanContinue) return;
-        SaveGuideProgress(IsLastStep ? GuideProgress.Completed : GuideSteps[GuideStep]);
+        if (Location.ChangeDefault)
+        {
+            Location = new(GuideStep);
+            return;
+        }
+        var current = _guideSteps[GuideStep - 1];
+        if (_settings.Guide.Pending.Contains(current) && !SaveGuideProgress([current])) return;
+        Location = IsLastStep ? default : new(GuideStep + 1);
     }
 
     [RelayCommand(CanExecute = nameof(CanGoBack))]
     private void GuideBack()
     {
         if (CanGoBack)
-            SaveGuideProgress(GuideSteps[GuideStep - 2]);
+            Location = new(GuideStep - 1);
+    }
+
+    [RelayCommand]
+    private void GuideChangeVoice()
+    {
+        if (!CanContinue || !IsModelStep) return;
+        var defaultIndex = Array.IndexOf(_guideSteps, GuideItem.DefaultVoice);
+        // A resumed round can start on Model. A manual visit must not reopen completed tips.
+        Location = defaultIndex >= 0 ? new(defaultIndex + 1) : new(GuideStep, ChangeDefault: true);
     }
 
     [RelayCommand]
@@ -119,25 +139,31 @@ public partial class SettingsViewModel
     [RelayCommand]
     private void ConfirmSkip()
     {
-        if (IsGuiding && IsConfirmingSkip) SaveGuideProgress(GuideProgress.Skipped);
+        if (IsGuiding && IsConfirmingSkip && SaveGuideProgress(_guideSteps))
+            Location = default;
     }
 
-    private void SaveGuideProgress(GuideProgress progress)
+    private bool SaveGuideProgress(GuideItem[] completed)
     {
-        if (_isDisposed || !IsGuiding || _settings.IsReadOnly) return;
+        if (_isDisposed || !IsGuiding || _settings.IsReadOnly) return false;
         var saved = false;
-        try { saved = UpdateSettingsAndSave(settings => settings.Guide = progress); }
+        try
+        {
+            saved = UpdateSettingsAndSave(settings =>
+            {
+                foreach (var item in completed) settings.Guide.Complete(item);
+            });
+        }
         catch (Exception ex)
         {
             _context.Logger?.LogError("Saving guide progress failed: {Type}", ex.GetType().Name);
         }
-        if (_isDisposed) return;
+        if (_isDisposed) return false;
         if (!saved)
         {
             _context.Snackbar.ShowError(_context.GetTranslation("STranslate_Plugin_Tts_FishAudio_Guide_SaveFailed"));
-            return;
+            return false;
         }
-
-        GuideStep = StepNumber(progress);
+        return true;
     }
 }

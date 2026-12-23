@@ -12,6 +12,9 @@ public sealed class CachedVoiceInfo
         set => _languages = VoiceLanguageMetadata.Normalize(value);
     }
 
+    // Language metadata is normalized into an immutable list on assignment.
+    internal CachedVoiceInfo Copy() => (CachedVoiceInfo)MemberwiseClone();
+
     private DateTimeOffset? _createdAt;
 
     public DateTimeOffset? CreatedAt

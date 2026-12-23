@@ -83,6 +83,8 @@ internal static class RegressionCatalog
         Add("settings.guide/startup-failed-check", "core", () => FirstRunGuideSuite.StartupBalanceAsync(validKey: false, hasVoice: true));
         Add("settings.guide/manual-validation", "core", () => FirstRunGuideSuite.ManualValidationAsync());
         Add("settings.guide/favorite-page", "core", () => FirstRunGuideSuite.FavoritePageAsync());
+        AddSync("settings.storage/nested-profile-edits", "core", GuideStorageSuite.NestedProfileEdits);
+        AddSync("settings.storage/language-assignments", "core", GuideStorageSuite.VoiceAssignments);
         AddSync("settings.storage/service-guide-lifecycle", "core", () => GuideStorageSuite.RoundTripAndMigrate());
         AddSync("settings.storage/favorite-import-per-profile", "core", () => ProfileFavoritesStorageSuite.EachProfileImportsOnce());
         AddSync("settings.storage/favorite-import-recovery", "core", () => ProfileFavoritesStorageSuite.FailedImportCanRecover());

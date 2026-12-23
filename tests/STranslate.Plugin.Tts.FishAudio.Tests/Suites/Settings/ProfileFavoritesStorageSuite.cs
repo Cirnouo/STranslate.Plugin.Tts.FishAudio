@@ -17,8 +17,8 @@ internal static class ProfileFavoritesStorageSuite
         var old = new Profile(directory, Legacy);
         var first = old.Open(out var lease);
         AssertEnumerableEqual(new[] { Second, First }, first.FavoriteVoiceIds, "Legacy order survives first-seen normalization");
-        AssertEqual(GuideProgress.Completed, first.Guide, "An old profile bypasses its unfinished guide");
-        AssertEqual(3, old.Saved.SourceSchemaVersion, "The host must actually store schema 3");
+        AssertEqual(GuideItem.DefaultVoice, first.Guide.Pending.First(), "An old profile starts on the new voice guide");
+        AssertEqual(SettingsSchema.Current, old.Saved.SourceSchemaVersion, "The host must store the upgraded schema");
         AssertEqual(1, old.SaveCount, "The list and migrated settings share one commit");
         var copy = new Profile(directory, old.Json);
         AssertEqual(true, SetIds(old.Context, first, lease, []), "The first service can remove all likes");
@@ -31,7 +31,7 @@ internal static class ProfileFavoritesStorageSuite
         AssertEqual(true, SetIds(other.Context, second, otherLease, [First]), "The second service can remove one like");
         var fresh = new Profile(directory, null);
         var empty = fresh.Open(out var freshLease);
-        AssertEqual(GuideProgress.Account, empty.Guide, "Adding a service starts at Account");
+        AssertEqual(GuideItem.Account, empty.Guide.Pending.First(), "Adding a service starts at Account");
         AssertEqual(0, empty.FavoriteVoiceIds.Length, "A fresh service ignores the shared file");
         AssertEqual(true, SetIds(fresh.Context, empty, freshLease, [Second]), "The new service owns its additions");
 
@@ -91,7 +91,7 @@ internal static class ProfileFavoritesStorageSuite
         AssertEqual(true, settings.NeedsCanonicalSave, "A failed commit remains retryable");
         profile.DropWrites = false;
         SettingsStore.Commit(profile.Context, settings, lease);
-        AssertEqual(3, profile.Saved.SourceSchemaVersion, "Retry follows the object returned by the failed read-back");
+        AssertEqual(SettingsSchema.Current, profile.Saved.SourceSchemaVersion, "Retry follows the object returned by the failed read-back");
         AssertEqual(false, profile.Saved.FavoriteVoiceImportPending, "Missing files do not leave a pending marker");
         AssertEqual(true, SetIds(profile.Context, settings, lease, [First, Second]), "A favorite edit follows the rebound storage");
 
@@ -164,7 +164,7 @@ internal static class ProfileFavoritesStorageSuite
             var profile = new Profile(directory, json);
             var settings = profile.Open(out var lease);
             AssertEqual(true, settings.IsReadOnly, "A damaged membership record cannot be replaced by a canonical empty list");
-            AssertEqual(GuideProgress.Completed, settings.Guide, "A protected profile skips the writable guide");
+            AssertEqual(false, settings.Guide.Pending.Any(), "A protected profile skips the writable guide");
             AssertEqual(1.25, settings.Speed, "Compatible settings remain usable");
             AssertEqual(false, SettingsStore.TryUpdateAndSave(profile.Context, settings, lease, candidate =>
             {
@@ -174,7 +174,7 @@ internal static class ProfileFavoritesStorageSuite
             AssertEqual(0, profile.SaveCount, "Even required cleanup skips host writes");
             AssertEqual(json, profile.Json, "Preserve the exact damaged document");
         }
-        foreach (var schema in new[] { "4", "3,\"SchemaVersion\":3" })
+        foreach (var schema in new[] { "5", "3,\"SchemaVersion\":3" })
         {
             var json = $$"""{"SchemaVersion":{{schema}},"Guide":1,"FavoriteVoiceIds":["{{Second}}"]}""";
             var profile = new Profile(directory, json);

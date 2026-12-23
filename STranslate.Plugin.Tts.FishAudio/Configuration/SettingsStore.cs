@@ -169,6 +169,10 @@ public static class SettingsStore
         }
     }
 
+    private static bool SameVoiceAndGuideChoices(Settings left, Settings right) =>
+        left.VoiceId == right.VoiceId && left.Guide.Matches(right.Guide) &&
+        VoiceProfile.SameAssignments(left.LanguageVoices, right.LanguageVoices);
+
     private static bool Persist(IPluginContext context, Settings settings, SettingsWriteLease writeLease, Settings candidate)
     {
         var storage = writeLease.StorageSettings!;
@@ -178,10 +182,13 @@ public static class SettingsStore
         var outer = writeLease.PendingSave;
         var before = settings.FavoriteVoiceIds;
         var editsFavorites = !before.SequenceEqual(candidate.FavoriteVoiceIds);
-        if (outer is not null && !outer.FavoriteVoiceIds.SequenceEqual(before))
+        // Only Likes have a merge path below. A nested profile or guide edit would
+        // otherwise report success and then disappear when the outer save publishes.
+        if (outer is not null && (!outer.FavoriteVoiceIds.SequenceEqual(before) ||
+            !SameVoiceAndGuideChoices(candidate, settings)))
             return false;
 
-        var verify = candidate.NeedsCanonicalSave || candidate.Guide != storage.Guide || editsFavorites ||
+        var verify = candidate.NeedsCanonicalSave || !SameVoiceAndGuideChoices(candidate, storage) || editsFavorites ||
             candidate.FavoriteVoiceImportPending != storage.FavoriteVoiceImportPending ||
             !candidate.FavoriteVoiceIds.SequenceEqual(storage.FavoriteVoiceIds);
         var snapshot = Clone(storage);
@@ -199,10 +206,10 @@ public static class SettingsStore
                     writeLease.Rebind(persisted);
                 if (persisted is null || persisted.IsReadOnly || persisted.NeedsCanonicalSave ||
                     persisted.SourceSchemaVersion != SettingsSchema.Current ||
-                    persisted.Guide != candidate.Guide ||
+                    !SameVoiceAndGuideChoices(persisted, candidate) ||
                     persisted.FavoriteVoiceImportPending != candidate.FavoriteVoiceImportPending ||
                     !persisted.FavoriteVoiceIds.SequenceEqual(candidate.FavoriteVoiceIds) ||
-                    persisted.ApiKey != candidate.ApiKey || persisted.VoiceId != candidate.VoiceId ||
+                    persisted.ApiKey != candidate.ApiKey ||
                     persisted.SelectedModel != candidate.SelectedModel || settings.ActiveWriteLease != writeLease.Value)
                 {
                     // Leave a different object returned by the SDK intact, including its source version.
@@ -353,7 +360,8 @@ public static class SettingsStore
     {
         target.SchemaVersion = source.SchemaVersion;
         target.SourceSchemaVersion = source.SourceSchemaVersion;
-        target.Guide = source.Guide;
+        target.Guide = source.Guide.Copy();
+        target.LanguageVoices = source.LanguageVoices.ToDictionary(pair => pair.Key, pair => pair.Value.Copy(), StringComparer.Ordinal);
         target.FavoriteVoiceIds = [.. source.FavoriteVoiceIds];
         target.FavoriteVoiceImportPending = source.FavoriteVoiceImportPending;
         target.ApiKey = source.ApiKey;
@@ -370,20 +378,7 @@ public static class SettingsStore
         target.AudioFormat = source.AudioFormat;
         target.Mp3Bitrate = source.Mp3Bitrate;
         target.ConditionOnPreviousChunks = source.ConditionOnPreviousChunks;
-        target.CachedVoice = source.CachedVoice is null
-            ? null
-            : new CachedVoiceInfo
-            {
-                Title = source.CachedVoice.Title,
-                Description = source.CachedVoice.Description,
-                CoverImage = source.CachedVoice.CoverImage,
-                AuthorName = source.CachedVoice.AuthorName,
-                TaskCount = source.CachedVoice.TaskCount,
-                Languages = source.CachedVoice.Languages,
-                CreatedAt = source.CachedVoice.CreatedAt,
-                SampleAudioUrl = source.CachedVoice.SampleAudioUrl,
-                PreviewNeedsVoiceLookup = source.CachedVoice.PreviewNeedsVoiceLookup,
-            };
+        target.CachedVoice = source.CachedVoice?.Copy();
         target.IsReadOnly = source.IsReadOnly;
         target.NeedsCanonicalSave = source.NeedsCanonicalSave;
         target.ReadOnlyReason = source.ReadOnlyReason;

@@ -153,9 +153,11 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_CreationTime">最新优先</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Close">关闭</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Voice_CreatedAt">创建时间</sys:String>
-    <!-- First setup -->
+    <!-- Guide -->
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountTitle">连接账户</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceTitle">选择声音</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceTitle">默认声音</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_PresetsTitle">语言预设</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_PresetsHint">在声音菜单中点「添加语言」，选中语言后即可随机朗读，也可以应用任意声音。卡片上的 × 恢复随机声音，菜单中的 × 删除该语言预设。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_ModelTitle">选择合成模型</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AudioTitle">音频输出</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_ProsodyTitle">调整韵律</sys:String>
@@ -168,7 +170,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Collapse">收起说明</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Site">Fish Audio 官网</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountHint">注册并获取 API Key。粘贴后点击「校验」，测试 API Key 是否有效。校验成功后会显示账户余额。</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceListen">搜索声音，点头像试听。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceListen">未识别语言或没有对应预设时，使用默认声音。点 × 可恢复随机声音。搜索声音，点头像试听。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceApply">应用声音，</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceLike">加入喜欢。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Change">更换</sys:String>
@@ -182,8 +184,8 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_SamplingHint">表现力和多样性会影响朗读的变化程度。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_GenerationHint">延迟模式用于平衡响应速度和音质。文本规范化帮助朗读数字和单位，上下文关联让长文衔接更自然。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_SkipTitle">跳过引导？</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_SkipMessage">已填写的设置会保留。下次打开时将直接进入配置页。</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Stay">继续设置</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_SkipMessage">已填写的设置会保留。今后更新时仍会显示新增指引。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Stay">继续引导</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Confirm">确认跳过</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_SaveFailed">无法保存引导进度，请重试。</sys:String>
 </ResourceDictionary>

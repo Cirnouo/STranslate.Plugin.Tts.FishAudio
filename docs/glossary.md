@@ -5,14 +5,15 @@ Use these terms consistently in code reviews, specifications, API references and
 | Term | Meaning | Distinction |
 |---|---|---|
 | Voice | A voice identity selected for synthesis, normally identified by `reference_id`. | A voice is not the synthesis engine. |
-| Voice ID | The identifier of a Voice. The plugin stores it as `Settings.VoiceId`. | It is independent of the API Key. |
+| Voice ID | The identifier of a Voice. The default profile exposes Settings.VoiceId. Language profiles store their own Voice IDs. | It is independent of the API Key. |
 | TTS model | The synthesis engine selected by the `model` HTTP header, such as `s2-pro`. | UI discussions should say “TTS model” when “model” could mean a Voice. |
 | Provider model entity | A voice metadata object returned by Fish Audio's `/model` endpoints. | `ModelEntity` and related DTO names follow the provider and remain valid code identifiers. |
 | Selected voice | The applied Voice ID and cached metadata shown in the settings selection area. | A card is applied when its ID matches that selection; matching cards still have distinct originating object identities for asynchronous ownership. |
 | Favorite voice | A locally bookmarked Voice ID presented in the UI as Like/Unlike and Liked voices. | Membership survives independently of cached display details, audio and provider accounts. |
 | Public favorite snapshot | Locally persisted display fields and sample availability from a provider observation of a public favorite voice. | The service’s ordered Voice ID list owns membership. The snapshot has its own freshness and supplies no sample URL or account access. |
 | Voice sample / preview | Provider-supplied sample audio played while browsing voices. | Preview playback does not synthesize the user's text. |
-| Random/default voice | The provider's voice choice when the plugin omits `reference_id`. | Omission is not evidence of free synthesis or stable identity across requests. |
+| Voice profile | A default or per-language voice assignment and optional display metadata. | An absent language profile uses the default profile. An empty assignment requests a random voice. |
+| Random voice | The provider's voice choice when the plugin omits `reference_id`. | Omission is not evidence of free synthesis or stable identity across requests. |
 | API Key | A credential used for synthesis, credit and configured account-aware metadata operations. | Keyless voice metadata uses dummy; public sample/cover resources receive no key. Local shape validation is not authentication or entitlement verification. |
 | Credit | The account balance returned by the provider's wallet API. | A delayed or unchanged balance does not prove a synthesis was free. |
 | Synthesis request | One provider operation that turns text into audio. | Transport retries and replacement requests can create additional operations and cost. |

@@ -142,14 +142,16 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_CreationTime">Newest first</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Close">Close</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Voice_CreatedAt">Created</sys:String>
-    <!-- First setup -->
+    <!-- Guide -->
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountTitle">Connect your account</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceTitle">Choose a voice</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceTitle">Default voice</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_PresetsTitle">Language presets</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_PresetsHint">Open the voice menu and select Add language. Each preset starts with a random voice. Apply any voice you like. Select × on the card to return to random, or × in the menu to remove the preset.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_ModelTitle">Choose a TTS model</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AudioTitle">Audio output</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_ProsodyTitle">Adjust prosody</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_GenerationTitle">Generation settings</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Skip">Skip setup</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Skip">Skip guide</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Back">Back</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Next">Next</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Finish">Finish</sys:String>
@@ -157,7 +159,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Collapse">Hide tips</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Site">Fish Audio website</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountHint">Sign up to get an API Key. Paste it and select Validate to check the key. If it’s valid, you’ll see your balance.</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceListen">Find a voice. Click its avatar to listen.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceListen">The default voice is used if the language is unknown or has no preset. Select × for a random voice. Search for a voice and click its avatar to listen.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceApply">Apply the voice.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceLike">Add it to Likes.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Change">Change</sys:String>
@@ -170,9 +172,9 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AutoSamplingHint">This model adjusts Expressiveness and Diversity automatically.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_SamplingHint">Expressiveness and Diversity control how much the reading varies.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_GenerationHint" xml:space="preserve"> Latency Mode balances speed and audio quality. Text Normalization helps read numbers and units aloud. Context Conditioning helps longer passages flow naturally.</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_SkipTitle">Skip setup?</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_SkipMessage">Your settings will be kept. Next time you will open the full settings page.</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Stay">Continue setup</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Confirm">Skip setup</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_SaveFailed">Could not save setup progress. Try again.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_SkipTitle">Skip the guide?</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_SkipMessage">Your settings will be kept. You’ll still see tips for new features in future updates.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Stay">Continue</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Confirm">Skip</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_SaveFailed">Couldn’t save your progress. Try again.</sys:String>
 </ResourceDictionary>

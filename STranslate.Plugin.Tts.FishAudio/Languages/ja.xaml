@@ -142,9 +142,11 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_CreationTime">新着順</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Close">閉じる</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Voice_CreatedAt">作成日時</sys:String>
-    <!-- First setup -->
+    <!-- Guide -->
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountTitle">アカウントを接続</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceTitle">ボイスを選択</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceTitle">既定の音声</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_PresetsTitle">言語別プリセット</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_PresetsHint">ボイスのメニューで「言語を追加」を選びます。最初はランダムで、好きなボイスを適用できます。カードの × でランダムに戻り、メニューの × でプリセットを削除できます。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_ModelTitle">合成モデルを選択</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AudioTitle">音声出力</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_ProsodyTitle">韻律を調整</sys:String>
@@ -157,7 +159,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Collapse">説明を折りたたむ</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Site">Fish Audio 公式サイト</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountHint">登録して API Key を取得してください。キーを貼り付けて「確認」を押すと、有効な場合は残高が表示されます。</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceListen">ボイスを検索し、画像を押して試聴。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceListen">言語を判別できない場合やプリセットがない場合に使うボイスです。× でランダムに戻せます。検索後、画像を押して試聴できます。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceApply">でボイスを適用。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceLike">で「いいね」に追加。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Change">変更</sys:String>
@@ -170,9 +172,9 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AutoSamplingHint">このモデルでは表現力と多様性が自動で調整されます。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_SamplingHint">表現力と多様性で読み上げ方の変化の幅を調整できます。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_GenerationHint">レイテンシモードで応答速度と音質のバランスを調整します。テキスト正規化は数字や単位の読み上げを助け、コンテキスト連携は長文のつながりを自然にします。</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_SkipTitle">初期設定をスキップしますか？</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_SkipMessage">入力済みの設定は保持され、次回から通常の設定画面が開きます。</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Stay">設定を続ける</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_SkipTitle">ガイドをスキップしますか？</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_SkipMessage">入力済みの設定は保持されます。今後の更新で追加されたガイドは引き続き表示されます。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Stay">続ける</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Confirm">スキップする</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_SaveFailed">進行状況を保存できません。もう一度お試しください。</sys:String>
 </ResourceDictionary>

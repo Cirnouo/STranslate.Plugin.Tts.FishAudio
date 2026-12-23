@@ -12,18 +12,18 @@ internal static class StreamingSettingsSuite
         var context = CreateContext();
         ((ContextProxy)context).LoadSettings = () => null!;
         var settings = SettingsStore.Load(context, out _);
-        AssertEqual(3, settings.SchemaVersion, "Missing configuration starts at schema 3");
+        AssertEqual(SettingsSchema.Current, settings.SchemaVersion, "Missing configuration starts at the current schema");
         AssertEqual("pcm", settings.AudioFormat, "Missing configuration starts with PCM");
     }
 
     internal static void LegacyFormatsMigrateAndCurrentDefaultsUsePcm()
     {
-        AssertEqual(3, SettingsSchema.Current, "Streaming settings use schema 3");
+        AssertEqual(4, SettingsSchema.Current, "Streaming settings use schema 4");
         AssertEqual("pcm", new Settings().AudioFormat, "New settings use PCM");
         foreach (var schema in new[] { "", "\"SchemaVersion\":0,", "\"SchemaVersion\":1," })
         {
             var settings = Read("{" + schema + "\"ApiKey\":\"legacy-key\",\"VoiceId\":\"voice\",\"SelectedModel\":\"s2-pro\",\"Mp3Bitrate\":128}");
-            AssertEqual(3, settings.SchemaVersion, "Legacy schema upgrades to 3");
+            AssertEqual(SettingsSchema.Current, settings.SchemaVersion, "Legacy schema upgrades to the current schema");
             AssertEqual("mp3", settings.AudioFormat, "Missing legacy format remains MP3");
             AssertEqual(128, settings.Mp3Bitrate, "Legacy bitrate remains intact");
             AssertEqual("legacy-key", settings.ApiKey, "Migration preserves key");
@@ -37,12 +37,12 @@ internal static class StreamingSettingsSuite
         AssertEqual(true, previous.NeedsCanonicalSave, "A schema 2 profile still needs migration");
         var current = Read("""{"SchemaVersion":3,"Guide":0,"FavoriteVoiceIds":[]}""");
         AssertEqual("pcm", current.AudioFormat, "Missing schema 3 format uses PCM");
-        AssertEqual(false, current.NeedsCanonicalSave, "Current sparse settings retain existing canonical-save semantics");
+        AssertEqual(true, current.NeedsCanonicalSave, "Schema 3 needs profile migration");
 
         AssertEqual("pcm", Read("{\"SchemaVersion\":1,\"AudioFormat\":\"pcm\"}").AudioFormat, "Explicit valid legacy format is preserved");
         AssertEqual("mp3", Read("{\"SchemaVersion\":2,\"AudioFormat\":\"mp3\"}").AudioFormat, "Explicit current MP3 format is preserved");
 
-        foreach (var schema in new[] { 0, 1, 2, 3 })
+        foreach (var schema in new[] { 0, 1, 2, 3, 4 })
         {
             foreach (var valid in new[] { "mp3", "pcm" })
             {
