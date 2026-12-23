@@ -747,7 +747,7 @@ internal static class SearchAdjustmentControlSuite
         ToggleOptions(control);
         AssertEqual(true, IsOpen(control), "The embedded action expands the inline options");
         AssertAdjustmentState(Trigger(control), expanded: true, adjusted: false);
-        AssertEqual(11, Tiles(control).Length, "All and ten approved languages share the toggle group");
+        AssertEqual(SearchAdjustmentSuite.ExpectedLanguages.Count + 1, Tiles(control).Length, "All and every preset share the toggle group");
         AssertEnumerableEqual(new[] { "" }, Selected(control), "All alone is the default");
         AssertEqual(0, http.GetCallCount, "Opening only restores the current filters");
         AssertEqual(false, Visuals(control).OfType<Button>().Any(), "Inline options have no flyout actions");
@@ -783,9 +783,9 @@ internal static class SearchAdjustmentControlSuite
             "An explicit All click captures current text even while the last deselection waits");
         AdvanceLanguageClock(clock, 250);
         AssertEqual(requests, http.GetCallCount, "Clicking automatic All flushes its pending search only once");
-        foreach (var code in new[] { "en", "zh", "de", "ja", "fr", "es", "ko", "ar", "ru", "pt" }) ChangeLanguage(code);
-        AssertEqual(10, Selected(control).Length, "Selecting all ten specifics remains filtered");
-        AssertEqual(false, Tiles(control)[0].IsChecked, "All ten does not select All");
+        foreach (var code in SearchAdjustmentSuite.ExpectedLanguages) ChangeLanguage(code);
+        AssertEnumerableEqual(SearchAdjustmentSuite.ExpectedLanguages, Selected(control), "Selecting every specific stays filtered");
+        AssertEqual(false, Tiles(control)[0].IsChecked, "Selecting every preset leaves All unchecked");
         ChangeLanguage("");
         AssertEnumerableEqual(new[] { "" }, Selected(control), "All clears every specific");
         AdvanceLanguageClock(clock, 250);
@@ -1227,7 +1227,7 @@ internal static class SearchAdjustmentControlSuite
                 AssertInline(view, control);
                 var tiles = Tiles(control);
                 AssertEqual(dpi, VisualTreeHelper.GetDpi(tiles[0]).DpiScaleX, "The inline tiles inherit the input DPI");
-                AssertEnumerableEqual(new[] { "", "en", "zh", "de", "ja", "fr", "es", "ko", "ar", "ru", "pt" }, tiles.Select(tile => (string)tile.Tag), "Preset tiles keep their approved order");
+                AssertEnumerableEqual(SearchAdjustmentSuite.ExpectedLanguages.Prepend(""), tiles.Select(tile => (string)tile.Tag), "Preset tiles keep their approved order");
                 AssertOptionLayout(view, control, tiles);
                 var panel = Part<Panel>(control, "LanguageTiles");
                 Rect Bounds(ToggleButton tile) => tile.TransformToAncestor(panel).TransformBounds(new Rect(tile.RenderSize));
@@ -1239,11 +1239,13 @@ internal static class SearchAdjustmentControlSuite
                     AssertEqual(true, rows[0] >= 3, "Even a constrained Chinese layout fits more than two filters on its first row");
                     if (width == 640)
                     {
-                        AssertEqual(2, rows.Length, "Chinese filters wrap to two rows at normal width");
-                        AssertEqual(true, rows[0] >= 7 && rows.Sum() == 11, "Show all presets without a narrow floating column");
+                        AssertEqual(3, rows.Length, "Chinese filters wrap to three rows at normal width");
+                        AssertEqual(true, rows[0] >= 7 && rows.Sum() == tiles.Length, "Show all presets without a narrow floating column");
                     }
                 }
-                AssertEqual(10, Visuals(panel).OfType<LanguageFlagImage>().Count(item => item.Visibility == Visibility.Visible), "Ten specifics have embedded flags while All has none");
+                AssertEqual(SearchAdjustmentSuite.ExpectedLanguages.Count,
+                    Visuals(panel).OfType<LanguageFlagImage>().Count(item => item.Visibility == Visibility.Visible),
+                    "Every specific language has an embedded flag while All has none");
                 foreach (var tile in tiles)
                 {
                     AssertEqual(true, tile.Focusable && KeyboardNavigation.GetIsTabStop(tile), "Every native toggle remains keyboard reachable");

@@ -6,6 +6,9 @@ using static TestAssertions;
 
 internal static class SearchAdjustmentSuite
 {
+    internal static IReadOnlyList<string> ExpectedLanguages { get; } =
+        ["en", "zh", "de", "ja", "fr", "es", "ko", "ar", "ru", "pt", "hi", "id", "tr", "vi", "th", "el", "it"];
+
     private const string Response = """{"total":24,"items":[{"_id":"11111111111111111111111111111111","title":"Voice"}]}""";
 
     internal static async Task RunRequestsAsync()
@@ -202,7 +205,7 @@ internal static class SearchAdjustmentSuite
         }
     }
 
-    // A scalar boundary, duplicate-key overwrite, input aliasing or all-ten => All
+    // A scalar boundary, duplicate-key overwrite, input aliasing or treating every preset as All
     // would lose requested filters at the real HTTP/publication boundary.
     private static async Task MultipleLanguagesAreOneDetachedRequestAsync()
     {
@@ -236,23 +239,24 @@ internal static class SearchAdjustmentSuite
         vm.SearchQuery = "new";
         await vm.SearchVoicesCommand.ExecuteAsync(null);
         AssertEqual(true, http.LastGetUrl!.Contains("title=new", StringComparison.Ordinal) && http.LastGetUrl.EndsWith("&language=en&language=zh", StringComparison.Ordinal), "Search preserves the immutable applied language set");
-        var allTen = new[] { "pt", "ru", "ar", "ko", "es", "fr", "ja", "de", "zh", "en" };
-        await Apply(vm, allTen, "score");
-        AssertEqual("https://api.fish.audio/model?page_size=6&page_number=1&sort_by=score&title=new&language=en&language=zh&language=de&language=ja&language=fr&language=es&language=ko&language=ar&language=ru&language=pt", http.LastGetUrl, "All ten is a filtered preset set, not All languages");
+        await Apply(vm, ExpectedLanguages.Reverse().ToArray(), "score");
+        var expectedUrl = "https://api.fish.audio/model?page_size=6&page_number=1&sort_by=score&title=new"
+            + string.Concat(ExpectedLanguages.Select(code => "&language=" + code));
+        AssertEqual(expectedUrl, http.LastGetUrl, "Selecting every preset still sends one filter per language in menu order");
         foreach (var invalid in new[] { "", "EN", " en", "uk", null! })
         {
             var before = http.GetCallCount;
             try { await Apply(vm, new[] { "en", invalid }, "score"); throw new InvalidOperationException("Unsupported language was accepted"); }
             catch (ArgumentOutOfRangeException) { }
             AssertEqual(before, http.GetCallCount, "An unsupported language fails before requesting or publishing");
-            AssertEnumerableEqual(allTen.Reverse(), vm.SearchLanguages, "Invalid languages cannot partially change applied intent");
+            AssertEnumerableEqual(ExpectedLanguages, vm.SearchLanguages, "Invalid languages cannot partially change applied intent");
             AssertEqual("score", vm.SearchSort, "Invalid languages cannot partially change applied sort");
         }
         var beforeInvalidSort = http.GetCallCount;
         try { await Apply(vm, ["de"], "invalid"); throw new InvalidOperationException("Unsupported sort was accepted"); }
         catch (ArgumentOutOfRangeException) { }
         AssertEqual(beforeInvalidSort, http.GetCallCount, "An unsupported sort cannot issue a GET");
-        AssertEnumerableEqual(allTen.Reverse(), vm.SearchLanguages, "Invalid sort cannot partially publish a new language set");
+        AssertEnumerableEqual(ExpectedLanguages, vm.SearchLanguages, "Invalid sort cannot partially publish a new language set");
         await Apply(vm, Array.Empty<string>(), "score");
         AssertEqual(false, http.LastGetUrl!.Contains("&language=", StringComparison.Ordinal), "An empty set omits language entirely");
     }
@@ -266,7 +270,7 @@ internal static class SearchAdjustmentSuite
         http.GetResponseJson = Response;
         var context = CreateContext(settings: settings, httpService: service);
         using var vm = new SettingsViewModel(context, settings) { SearchQuery = "visible & 日本語/+" };
-        foreach (var language in new string?[] { null, "en", "zh", "de", "ja", "fr", "es", "ko", "ar", "ru", "pt" })
+        foreach (var language in ExpectedLanguages.Prepend<string?>(null))
         foreach (var sort in new[] { "score", "task_count", "created_at" })
         {
             var before = http.GetCallCount;
@@ -278,8 +282,9 @@ internal static class SearchAdjustmentSuite
             AssertEqual("Bearer accepted-key", http.LastGetOptions!.Headers!["Authorization"], "Search captures accepted credentials separately");
             AssertEqual(TimeSpan.FromSeconds(15), http.LastGetOptions.Timeout, "Metadata timeout remains fifteen seconds");
         }
-        await Apply(vm, ["pt"], "created_at");
-        AssertEqual(34, http.GetCallCount, "Applying unchanged options explicitly refreshes exactly once");
+        var beforeRefresh = http.GetCallCount;
+        await Apply(vm, [ExpectedLanguages[^1]], "created_at");
+        AssertEqual(beforeRefresh + 1, http.GetCallCount, "Applying unchanged options explicitly refreshes exactly once");
         AssertEqual(0, ((ContextProxy)(object)context).SaveCount, "Session search options never persist settings");
     }
 

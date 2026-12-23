@@ -12,6 +12,7 @@ internal static class RegressionCatalog
         Add("streaming.entry/detection-cancellation-and-failure", "core", LanguageVoiceSuite.DetectionCancellationAndFailureAsync);
         Add("streaming.text/language-sample-stops-at-first-window", "core", LanguageVoiceSuite.LanguageSampleStopsAtFirstWindowAsync);
         Add("streaming.text/offline-language-model-recognizes-fixed-corpus", "core", LanguageVoiceSuite.OfflineLanguageModelRecognizesFixedCorpusAsync);
+        AddSync("streaming.text/offline-samples-select-saved-profiles", "core", LanguageVoiceSuite.OfflineSamplesSelectSavedProfiles);
         Add("streaming.entry/formal-playback-uses-session-without-whole-buffer-host-audio", "core", () => StreamingEntrySuite.FormalPlaybackUsesSessionWithoutWholeBufferHostAudioAsync());
         Add("streaming.entry/snapshot-stays-immutable-while-settings-are-edited", "core", () => StreamingEntrySuite.SnapshotStaysImmutableWhileSettingsAreEditedAsync());
         Add("streaming.entry/supersession-waits-for-output-cleanup-across-three-calls", "core", () => StreamingEntrySuite.SupersessionWaitsForOutputCleanupAcrossThreeCallsAsync());

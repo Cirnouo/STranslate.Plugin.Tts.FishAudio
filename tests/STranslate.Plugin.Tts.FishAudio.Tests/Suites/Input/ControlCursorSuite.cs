@@ -267,7 +267,8 @@ internal static class ControlCursorSuite
         SettingsLayoutSuite.Layout(view, width);
         AssertEqual(true, adjustment.IsVisible, "The inline options expand below the input");
         var buttons = Visuals(adjustment).OfType<ButtonBase>().Where(button => button.IsVisible).ToArray();
-        AssertEqual(11, buttons.OfType<ToggleButton>().Count(button => button is not RadioButton), "All eleven generated language tiles are exercised");
+        AssertEqual(SearchAdjustmentSuite.ExpectedLanguages.Count + 1,
+            buttons.OfType<ToggleButton>().Count(button => button is not RadioButton), "Exercise every language tile including All");
         AssertEqual(3, buttons.OfType<RadioButton>().Count(), "All native sort radios are exercised");
         foreach (var button in buttons.Where(CanPoint)) AssertHand(button, $"Inline search action {button.GetType().Name}/{button.Name} is Hand");
         trigger.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));

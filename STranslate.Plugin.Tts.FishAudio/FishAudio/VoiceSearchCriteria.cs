@@ -5,7 +5,11 @@ internal enum VoiceSearchSort { Score, TaskCount, CreatedAt }
 // Session menu intent only; it has no query, credential or response lifetime.
 internal sealed class VoiceSearchOptions
 {
-    internal static IReadOnlyList<string> PresetLanguages { get; } = Array.AsReadOnly(new[] { "en", "zh", "de", "ja", "fr", "es", "ko", "ar", "ru", "pt" });
+    internal static IReadOnlyList<string> PresetLanguages { get; } = Array.AsReadOnly<string>(
+    [
+        "en", "zh", "de", "ja", "fr", "es", "ko", "ar", "ru", "pt",
+        "hi", "id", "tr", "vi", "th", "el", "it",
+    ]);
     internal IReadOnlyList<string> Languages { get; }
     internal VoiceSearchSort Sort { get; }
     internal string SortParameter => Sort switch
