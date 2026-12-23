@@ -46,7 +46,7 @@ mise run setup
 mise tasks
 ```
 
-Setup selects the exact .NET SDK from global.json, checks Git and the Windows Desktop Runtime and restores the plugin, regression runner, build tool, API probe and release tool. No shell activation or Fish Audio key is required. For SDK problems, compare `mise exec -- dotnet --version` and `mise exec -- dotnet --list-sdks` with global.json and check DOTNET_ROOT. Run `mise install` if automatic installation is disabled. For download or restore failures, check Microsoft and NuGet connectivity.
+Setup selects the exact .NET SDK from global.json, checks Git and the Windows Desktop Runtime and restores the plugin, regression runner, build tool, API probe, README renderer and release tool. No shell activation or Fish Audio key is required. For SDK problems, compare `mise exec -- dotnet --version` and `mise exec -- dotnet --list-sdks` with global.json and check DOTNET_ROOT. Run `mise install` if automatic installation is disabled. For download or restore failures, check Microsoft and NuGet connectivity.
 
 ### Build and verify
 
@@ -59,6 +59,7 @@ Setup selects the exact .NET SDK from global.json, checks Git and the Windows De
 | `mise run clean` | Remove plugin and regression intermediates without building the plugin. |
 | `mise run clean:all` | Also clean the maintained tools' bin and obj directories. |
 | `mise run verify:package` | Inspect the existing root package. Add `-- --package <file> --against-output <directory>` to compare a specific package against build output. Either option works alone. |
+| `mise run tools:readme` | Regenerate the seven localized screenshot sets offline. See the [renderer guide](../tools/FishAudioReadme/README.md) and [README maintenance policy](../docs/policies/documentation.md#maintaining-the-project-overviews). |
 | `mise run test:probe` and `mise run test:release` | Run the separate offline tool checks. |
 
 Ordinary builds clean first. Both cleanup modes preserve the root `STranslate.Plugin.Tts.FishAudio.spkg` and the default reports. A retained package only proves a previous package exists. Build-time verification compares the new package to this build before replacing the root file. Keep custom reports and their generation directories outside cleanable outputs.

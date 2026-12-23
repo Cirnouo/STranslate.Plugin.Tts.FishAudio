@@ -71,6 +71,7 @@
 
     <ItemGroup>
         <InternalsVisibleTo Include="STranslate.Plugin.Tts.FishAudio.Tests" />
+        <InternalsVisibleTo Include="FishAudioReadme" />
     </ItemGroup>
 
     <!-- A plugin library does not copy every NuGet runtime asset by default. Keep

@@ -22,6 +22,7 @@
 <img align="right" width="41%" src="assets/en/voices.svg" alt="Community voices" />
 
 - **Voice discovery**  Search the Fish Audio community library by name and filter by language. Browse pages of samples, from narration to character voices. Use an ID to select the right voice when names match, and save favorites on this device.
+- **Automatic voice selection**  The plugin detects the language from the opening words and uses the matching preset for the entire reading. If there’s no match, it uses the default voice.
 - **Streaming speech**  The plugin sends text in chunks and plays audio as it arrives. You can listen before the entire text is ready. Context conditioning uses earlier chunks from the current reading.
 - **Synthesis controls**  Choose a model and adjust speed, volume and latency. Some models also support loudness normalization, expressiveness and diversity.
 - **Interface languages**  Follows STranslate and supports 简体中文, 繁體中文, English, 日本語, 한국어, Русский and Türkçe.
@@ -66,6 +67,15 @@ Download `STranslate.Plugin.Tts.FishAudio.spkg` from [Releases](https://github.c
 
 <table>
   <thead>
+    <tr><th width="100%">Language presets</th></tr>
+  </thead>
+  <tbody>
+    <tr><td align="center">At the top right of “Voice”, select “Default voice”, then “Add language”. Choose a voice for each language.<br><br><img src="assets/en/language-presets.png" alt="Open voice menu with the default voice, Furina for English, a random voice for French and Add language." width="100%" /></td></tr>
+  </tbody>
+</table>
+
+<table>
+  <thead>
     <tr><th width="44%">Look up an ID</th><th width="56%">Generation</th></tr>
   </thead>
   <tbody>
@@ -96,7 +106,7 @@ The examples combine Fish Audio community listings in a custom order. Language t
 
 ### Read aloud with the selected voice
 
-When you first open settings for a new service, a six-step guide highlights each section in turn. You can edit the highlighted settings directly and collapse the tips.
+New services show the full guide when you first open settings. After an update, you’ll see only new tips you haven’t finished. You can edit the highlighted settings directly and collapse the tips.
 
 You can move between steps and finish without a key or voice. Close settings to resume later, or skip the guide after confirmation. Reading aloud requires a valid API key.
 

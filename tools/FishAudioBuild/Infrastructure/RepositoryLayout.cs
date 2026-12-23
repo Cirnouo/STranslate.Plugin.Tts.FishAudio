@@ -5,7 +5,7 @@ internal sealed class RepositoryLayout(string root)
     internal const string Plugin = "STranslate.Plugin.Tts.FishAudio";
     internal const string Runner = Plugin + ".Tests";
     internal const string Package = Plugin + ".spkg";
-    internal static readonly string[] Tools = ["FishAudioBuild", "FishAudioProbe", "FishAudioRelease"];
+    internal static readonly string[] Tools = ["FishAudioBuild", "FishAudioProbe", "FishAudioReadme", "FishAudioRelease"];
     internal static readonly string[] Projects =
     [
         $"{Plugin}/{Plugin}.csproj", $"tests/{Runner}/{Runner}.csproj",

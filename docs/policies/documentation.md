@@ -37,6 +37,20 @@ Keep task-specific plans, review notes and session task lists in ignored local w
 
 Published changelog sections describe the version that shipped. Follow the [release policy](releases.md#changelog-editing-workflow) before editing CHANGELOG: verify the latest published stable baseline, use canonical English category headings with Chinese prose, and record cumulative net changes rather than development iterations. Do not retroactively rewrite a published section to describe a later refactor. Historical release checks must not require Unreleased to remain empty. Verify the final documentation state after the last edit, including changelog updates, under the [verification policy](verification.md).
 
+## Maintaining the project overviews
+
+Start with the [Simplified Chinese overview](../../README.md) for structure. Use [CONTRIBUTING](../../.github/CONTRIBUTING.md#prepare-and-build) for the Windows environment and the [renderer guide](../../tools/FishAudioReadme/README.md) for commands and troubleshooting.
+
+- **Images only.** Render to staging and compare the affected scenes in all seven languages. Replace only images that show a changed control or need a visual correction. Keep the existing filenames, links, explanatory text and layout unless the pictured behavior or alternative text also changed.
+- **Product copy.** Check the visible behavior and each language’s [UI strings](../../STranslate.Plugin.Tts.FishAudio/Languages/) before translating. Keep feature summaries brief. Match the adjacent heading, short instruction and localized screenshot when adding a usage example. Describe the full guide for new services and pending new tips after upgrades without promising a fixed step count.
+- **User guides.** When a change affects setup, choices, costs or recovery, update the five detailed guides for the same user tasks. Keep their links and inbound anchors working. Preserve the English-guide labels in Russian and Turkish.
+
+Keep the centered identity, language switcher, badges, section order and historical anchors. Retain current announcements between the feature list and installation, with the mainland network warning first in Simplified Chinese only. Follow [DD-029](../adr/current/DD-029.md) for placement. The announcement count changes when an offer ends or guidance is retired.
+
+The wide and narrow banners combine light and dark views of the same selection and results, with an empty search field. Keep the examples’ published names and language tags, their portraits and the corresponding Voice ID table aligned. The localized `voices.svg` galleries are static artwork. Their speaker symbols are decorative. Edit those galleries and the shared icon separately from WPF captures.
+
+Before submitting, review the seven overviews in light and dark themes at 900 and 360 pixels of content width. Verify the narrow banner switch, image decoding, local targets, anchors, alternative text, text direction, Markdown emphasis, table widths and the expanded ID list. Inspect popup positions, flags, portraits, selected rows and localized labels at full size for clipping. Check the final diff for unrelated media changes and keep local preview files, machine paths, temporary asset locations and session material out of the repository.
+
 ## User guidance boundaries
 
 Organize guides around user tasks: first reading, choosing a voice, understanding model/cost choices, adjusting speech, selecting a format and recovering from failure. Lead with the next useful action, keep optional setup after the first successful path, and use short steps or compact comparison tables where they reduce reading effort. Keep the five guide versions aligned in tasks and consequences rather than forcing a line-for-line translation.

@@ -22,6 +22,7 @@
 <img align="right" width="41%" src="assets/tr/voices.svg" alt="Topluluk sesleri" />
 
 - **Ses keşfi**  Fish Audio topluluğunun ses kataloğunda ada göre arayın ve dile göre filtreleyin. Sayfalar arasında gezinerek farklı anlatıcı ve karakter seslerini dinleyin. Aynı adlı sesleri ID ile ayırt edebilir, beğendiklerinizi cihazınıza kaydedebilirsiniz.
+- **Otomatik ses seçimi**  Eklenti metnin başından dili algılar ve tüm metni o dil için seçtiğiniz sesle okur. Eşleşen bir ön ayar yoksa varsayılan sesi kullanır.
 - **Akışla seslendirme**  Eklenti metni parçalar hâlinde gönderir ve gelen sesi oynatır. Tüm metnin hazır olmasını beklemeden dinlemeye başlayabilirsiniz. Bağlam kullanımı açıkken aynı okumanın önceki parçaları dikkate alınır.
 - **Sentez ayarları**  Modeli seçin, hızı, ses düzeyini ve gecikme modunu ayarlayın. Bazı modellerde ses yüksekliğini normalleştirebilir, ifade gücünü ve çeşitliliği değiştirebilirsiniz.
 - **Arayüz dili**  STranslate dilini izler. Desteklenen diller 简体中文, 繁體中文, English, 日本語, 한국어, Русский ve Türkçe.
@@ -66,6 +67,15 @@ Windows için STranslate ayarlarından eklenti mağazasını açın. **Fish Audi
 
 <table>
   <thead>
+    <tr><th width="100%">Dil ön ayarları</th></tr>
+  </thead>
+  <tbody>
+    <tr><td align="center">“Ses” bölümünün sağ üst köşesindeki “Varsayılan ses” menüsünü açın. “Dil ekle” ile her dil için bir ses seçin.<br><br><img src="assets/tr/language-presets.png" alt="Varsayılan sesi, İngilizce için Furina’yı, Fransızca için rastgele sesi ve “Dil ekle” düğmesini gösteren ses menüsü." width="100%" /></td></tr>
+  </tbody>
+</table>
+
+<table>
+  <thead>
     <tr><th width="44%">ID ile arama</th><th width="56%">Üretim</th></tr>
   </thead>
   <tbody>
@@ -96,9 +106,9 @@ Görseller için Fish Audio topluluğundan seçilen ses kartları örnek bir sı
 
 ### Seçtiğiniz sesle okuma
 
-Yeni bir hizmetin ayarlarını ilk açtığınızda altı adımlı kurulum başlar. Her adımda vurgulanan ayarları doğrudan düzenleyebilir ve ipucu balonundaki açıklamayı daraltabilirsiniz.
+Yeni bir hizmetin ayarlarını ilk açtığınızda rehberin tamamı gösterilir. Güncellemeden sonra yalnızca yeni eklenen ve henüz tamamlamadığınız adımları görürsünüz. Vurgulanan ayarları doğrudan düzenleyebilir ve ipucu balonundaki açıklamayı daraltabilirsiniz.
 
-Anahtar girmeden veya ses seçmeden adımlar arasında gezinebilir ve kurulumu bitirebilirsiniz. Daha sonra kaldığınız yerden devam edebilir veya onay vererek kurulumu atlayabilirsiniz. Sesli okuma için geçerli bir API anahtarı gerekir.
+Anahtar girmeden veya ses seçmeden adımlar arasında gezinebilir ve rehberi bitirebilirsiniz. Daha sonra kaldığınız yerden devam edebilir veya onay vererek rehberi atlayabilirsiniz. Sesli okuma için geçerli bir API anahtarı gerekir.
 
 1. [Fish Audio API Key](https://fish.audio/app/api-keys) değerini **Hesap** bölümüne yapıştırın. Anahtarın geçerliliğini kontrol etmek için **Doğrula** düğmesine basın. Doğrulama başarılı olursa bakiye güncellenir.
 2. **Ses** bölümünde istediğiniz sesi uygulamak için onay işaretine tıklayın. Ön dinleme ve beğenme isteğe bağlıdır.

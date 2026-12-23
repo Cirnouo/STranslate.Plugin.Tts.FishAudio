@@ -53,8 +53,8 @@ internal static class ValidationCommandSuite
         {
             var processes = new RecordingRunner();
             AssertEqual(0, await ValidationCommands.ProjectsAsync(processes, audit), "Maintained projects succeeded");
-            AssertEqual(5, processes.Calls.Count, "All five project graphs checked");
-            AssertEqual(5, processes.Calls.Select(args => args[2]).Distinct().Count(), "Unique project paths");
+            AssertEqual(6, processes.Calls.Count, "All six project graphs checked");
+            AssertEqual(6, processes.Calls.Select(args => args[2]).Distinct().Count(), "Unique project paths");
             foreach (var command in processes.Calls)
             {
                 AssertEqual(true, File.Exists(TestAssertions.FindRepoFile(command[2])), "Project exists");
@@ -82,6 +82,7 @@ internal static class ValidationCommandSuite
                 zip.CreateEntry("repo/STranslate.Plugin.Tts.FishAudio/Main.cs");
                 zip.CreateEntry("repo/tests/STranslate.Plugin.Tts.FishAudio.Tests/Program.cs");
                 zip.CreateEntry("repo/tools/FishAudioProbe/Program.cs");
+                zip.CreateEntry("repo/tools/FishAudioReadme/Program.cs");
                 zip.CreateEntry("repo/tools/FishAudioRelease/Publisher.cs");
                 for (var i = 0; i < copies; i++) zip.CreateEntry($"repo{i}/tools/FishAudioBuild/Program.cs");
             }
