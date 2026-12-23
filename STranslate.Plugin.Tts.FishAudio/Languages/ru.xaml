@@ -142,9 +142,12 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_CreationTime">Сначала новые</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Close">Закрыть</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Voice_CreatedAt">Дата создания</sys:String>
-    <!-- First setup -->
+    <!-- Guide -->
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountTitle">Подключение аккаунта</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceTitle">Выбор голоса</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceTitle">Голос по умолчанию</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_PresetsTitle">Голоса для языков</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_PresetsOff">Включите автовыбор, чтобы справа над карточкой появилось меню голосов. Это также можно сделать позже в разделе «Прочее».</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_PresetsHint">Справа над карточкой откройте «Голос по умолчанию» и нажмите «Добавить язык». Можно оставить случайный голос или выбрать любой. Кнопка × на карточке возвращает случайный выбор, а в меню удаляет настройку языка.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_ModelTitle">Выбор модели синтеза</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AudioTitle">Вывод звука</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_ProsodyTitle">Настройка просодии</sys:String>
@@ -157,7 +160,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Collapse">Скрыть подсказку</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Site">Сайт Fish Audio</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountHint">Зарегистрируйтесь и получите ключ API. Вставьте его и нажмите «Проверить». Если ключ действителен, вы увидите баланс.</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceListen">Найдите голос. Нажмите на аватар, чтобы послушать.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceListen">Если язык не распознан или для него нет настройки, используется этот голос. Нажмите × для случайного выбора. Найдите голос и нажмите на аватар, чтобы послушать.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceApply">Применить голос.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceLike">Отметить «Нравится».</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Change">Сменить</sys:String>
@@ -170,9 +173,23 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AutoSamplingHint">Эта модель сама регулирует выразительность и разнообразие.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_SamplingHint">Выразительность и разнообразие влияют на изменчивость интонации.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_GenerationHint" xml:space="preserve"> Режим задержки позволяет выбрать баланс скорости и качества звука. Нормализация текста помогает читать числа и единицы измерения, а учёт контекста сглаживает переходы в длинном тексте.</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_SkipTitle">Пропустить настройку?</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_SkipMessage">Введённые параметры сохранятся. В следующий раз вы сразу увидите все настройки.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_SkipTitle">Пропустить подсказки?</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_SkipMessage">Ваши настройки сохранятся. Новые подсказки появятся после обновления.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Stay">Продолжить</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Confirm">Пропустить</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_SaveFailed">Не удалось сохранить ход настройки. Повторите попытку.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_SaveFailed">Не удалось сохранить прогресс. Повторите попытку.</sys:String>
+
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_AutoSelect">Автовыбор голоса</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_AutoSelectHint">В меню в правом верхнем углу раздела «Голос» выберите голос для каждого языка. При отключении настройки сохраняются, но используется только голос по умолчанию.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_Default">Голос по умолчанию</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_Switch">Выбрать настраиваемый голос</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_Add">Добавить язык</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_Back">К списку голосов</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_Search">Поиск по названию или коду языка</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_Available">Доступно языков · {0}</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_NoMatch">Подходящих языков нет</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_AlreadyAdded">Этот язык уже добавлен</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_Clear">Сбросить выбор и использовать случайный голос</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_Remove">Удалить настройку для этого языка</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_SaveFailed">Не удалось сохранить настройки голоса. Повторите попытку.</sys:String>
 </ResourceDictionary>

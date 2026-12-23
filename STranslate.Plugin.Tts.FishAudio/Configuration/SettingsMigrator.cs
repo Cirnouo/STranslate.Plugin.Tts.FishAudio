@@ -1,5 +1,6 @@
 using System.IO;
 using System.Text.Json;
+using STranslate.Plugin.Tts.FishAudio.FishAudio;
 
 namespace STranslate.Plugin.Tts.FishAudio.Configuration;
 
@@ -9,6 +10,8 @@ internal static class SettingsMigrator
     [
         "SchemaVersion",
         "Guide",
+        "AutoSelectVoice",
+        "LanguageVoices",
         "FavoriteVoiceIds",
         "FavoriteVoiceImportPending",
         "ApiKey",
@@ -48,9 +51,7 @@ internal static class SettingsMigrator
             throw new JsonException("Fish Audio settings must be a JSON object.");
 
         var properties = CollectProperties(root);
-        // Missing guide data belongs to an existing service. Only a fresh
-        // Settings instance (or explicitly saved progress) enters the guide.
-        var settings = new Settings { Guide = GuideProgress.Completed };
+        var settings = new Settings();
         ReadSchema(properties, settings);
         settings.SourceSchemaVersion = settings.SchemaVersion;
         ReadProfile(properties, settings);
@@ -92,27 +93,40 @@ internal static class SettingsMigrator
 
     private static void ReadProfile(Dictionary<string, List<JsonElement>> properties, Settings settings)
     {
-        if (!settings.IsReadOnly)
+        if (settings.SchemaVersion < SettingsSchema.VoiceProfiles)
+            settings.Guide = GuideProgress.UpgradeLegacy();
+        else
         {
-            ReadInt32(properties, nameof(Settings.Guide), value =>
+            ReadBoolean(properties, nameof(Settings.AutoSelectVoice), value => settings.AutoSelectVoice = value, settings);
+            try
             {
-                var progress = (GuideProgress)value;
-                if (!Enum.IsDefined(progress))
-                    settings.NeedsCanonicalSave = true;
-                else if (settings.SchemaVersion == SettingsSchema.Current || progress == GuideProgress.Skipped)
-                    settings.Guide = progress;
-            }, settings);
+                ReadGuide(properties, settings);
+                ReadLanguageVoices(properties, settings);
+            }
+            catch (InvalidOperationException)
+            {
+                // JsonDocument can tokenize unpaired surrogate escapes and only
+                // reject them when a profile name or value is decoded.
+                if (!settings.IsReadOnly)
+                {
+                    settings.IsReadOnly = true;
+                    settings.ReadOnlyReason = "Invalid Unicode in voice profiles or guide progress";
+                }
+            }
+        }
 
-            if (settings.SchemaVersion < SettingsSchema.Current)
+        if (settings.IsReadOnly)
+            settings.Guide = GuideProgress.Completed;
+        else
+        {
+            if (settings.SchemaVersion < SettingsSchema.ServiceFavorites)
             {
-                // Each older service gets its own chance to import the shared list.
                 settings.FavoriteVoiceImportPending = true;
                 return;
             }
             ReadBoolean(properties, nameof(Settings.FavoriteVoiceImportPending),
                 value => settings.FavoriteVoiceImportPending = value, settings);
-            settings.NeedsCanonicalSave |= !properties.ContainsKey(nameof(Settings.Guide))
-                || !properties.ContainsKey(nameof(Settings.FavoriteVoiceIds));
+            settings.NeedsCanonicalSave |= !properties.ContainsKey(nameof(Settings.FavoriteVoiceIds));
         }
 
         var state = ReadCandidate(properties, nameof(Settings.FavoriteVoiceIds), TryReadFavoriteIds, out string[] ids, settings);
@@ -134,6 +148,73 @@ internal static class SettingsMigrator
                 settings.FavoriteVoiceImportPending = false;
                 settings.NeedsCanonicalSave = true;
             }
+        }
+    }
+
+    private static void ReadGuide(Dictionary<string, List<JsonElement>> properties, Settings settings)
+    {
+        if (!properties.TryGetValue(nameof(Settings.Guide), out var values) ||
+            values.Count != 1 || values[0].ValueKind != JsonValueKind.Object)
+        {
+            settings.Guide = GuideProgress.UpgradeLegacy();
+            settings.NeedsCanonicalSave = true;
+            return;
+        }
+
+        var items = CollectProperties(values[0]);
+        settings.NeedsCanonicalSave |= settings.Guide.Items.Keys.Any(key => !items.ContainsKey(key));
+        foreach (var (name, flags) in items)
+        {
+            if (flags.Count == 1 && SettingsValidation.TryGetInt32(flags[0], out var flag) && flag is 0 or 1)
+                // Keep a newer build's flags when a service is opened by an older schema-4 build.
+                settings.Guide.Items[name] = flag;
+            else
+                settings.NeedsCanonicalSave = true;
+        }
+    }
+
+    private static void ReadLanguageVoices(Dictionary<string, List<JsonElement>> properties, Settings settings)
+    {
+        if (!properties.TryGetValue(nameof(Settings.LanguageVoices), out var values))
+        {
+            settings.NeedsCanonicalSave = true;
+            return;
+        }
+        if (values.Count != 1 || values[0].ValueKind != JsonValueKind.Object)
+        {
+            ProtectAssignments();
+            return;
+        }
+
+        foreach (var (language, entries) in CollectProperties(values[0]))
+        {
+            if (!VoiceSearchOptions.PresetLanguages.Contains(language, StringComparer.Ordinal) ||
+                entries.Count != 1 || entries[0].ValueKind != JsonValueKind.Object)
+            {
+                ProtectAssignments();
+                continue;
+            }
+
+            var fields = CollectProperties(entries[0]);
+            if (ReadCandidate(fields, nameof(VoiceProfile.VoiceId), SettingsValidation.TryGetString,
+                    out string id, settings) != CandidateState.Valid ||
+                id.Length != 0 && !SettingsValidation.IsValidVoiceIdFormat(id))
+            {
+                ProtectAssignments();
+                continue;
+            }
+
+            ReadCachedVoiceCandidate(fields, nameof(VoiceProfile.CachedVoice), out var cached, settings);
+            settings.NeedsCanonicalSave |= fields.Keys.Any(name => name is not ("VoiceId" or "CachedVoice"));
+            settings.LanguageVoices.Add(language, new VoiceProfile { VoiceId = id, CachedVoice = cached });
+        }
+
+        void ProtectAssignments()
+        {
+            // Do not silently drop an unsupported or ambiguous assignment on the next unrelated save.
+            if (settings.IsReadOnly) return;
+            settings.IsReadOnly = true;
+            settings.ReadOnlyReason = "LanguageVoices contains an invalid or duplicated assignment";
         }
     }
 

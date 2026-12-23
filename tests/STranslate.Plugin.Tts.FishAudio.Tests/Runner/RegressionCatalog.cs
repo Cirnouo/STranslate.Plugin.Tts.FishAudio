@@ -5,6 +5,13 @@ internal static class RegressionCatalog
     internal static IReadOnlyList<RegressionCase> Create()
     {
         var cases = new List<RegressionCase>();
+        Add("streaming.entry/language-presets-select-one-voice-on-wire", "core", LanguageVoiceSuite.LanguagePresetsSelectOneVoiceOnWireAsync);
+        Add("streaming.entry/disabled-presets-skip-detection", "core", LanguageVoiceSuite.DisabledPresetsSkipDetectionAsync);
+        Add("streaming.entry/no-presets-skip-detection", "core", LanguageVoiceSuite.NoPresetsSkipDetectionAsync);
+        Add("streaming.entry/language-snapshot-waits-for-retirement", "core", LanguageVoiceSuite.LanguageSnapshotWaitsForRetirementAsync);
+        Add("streaming.entry/detection-cancellation-and-failure", "core", LanguageVoiceSuite.DetectionCancellationAndFailureAsync);
+        Add("streaming.text/language-sample-stops-at-first-window", "core", LanguageVoiceSuite.LanguageSampleStopsAtFirstWindowAsync);
+        Add("streaming.text/offline-language-model-recognizes-fixed-corpus", "core", LanguageVoiceSuite.OfflineLanguageModelRecognizesFixedCorpusAsync);
         Add("streaming.entry/formal-playback-uses-session-without-whole-buffer-host-audio", "core", () => StreamingEntrySuite.FormalPlaybackUsesSessionWithoutWholeBufferHostAudioAsync());
         Add("streaming.entry/snapshot-stays-immutable-while-settings-are-edited", "core", () => StreamingEntrySuite.SnapshotStaysImmutableWhileSettingsAreEditedAsync());
         Add("streaming.entry/supersession-waits-for-output-cleanup-across-three-calls", "core", () => StreamingEntrySuite.SupersessionWaitsForOutputCleanupAcrossThreeCallsAsync());
@@ -83,6 +90,8 @@ internal static class RegressionCatalog
         Add("settings.guide/startup-failed-check", "core", () => FirstRunGuideSuite.StartupBalanceAsync(validKey: false, hasVoice: true));
         Add("settings.guide/manual-validation", "core", () => FirstRunGuideSuite.ManualValidationAsync());
         Add("settings.guide/favorite-page", "core", () => FirstRunGuideSuite.FavoritePageAsync());
+        AddSync("settings.storage/nested-profile-edits", "core", GuideStorageSuite.NestedProfileEdits);
+        AddSync("settings.storage/language-assignments", "core", GuideStorageSuite.VoiceAssignments);
         AddSync("settings.storage/service-guide-lifecycle", "core", () => GuideStorageSuite.RoundTripAndMigrate());
         AddSync("settings.storage/favorite-import-per-profile", "core", () => ProfileFavoritesStorageSuite.EachProfileImportsOnce());
         AddSync("settings.storage/favorite-import-recovery", "core", () => ProfileFavoritesStorageSuite.FailedImportCanRecover());
@@ -304,6 +313,8 @@ internal static class RegressionCatalog
         AddSync("voice.cover-cache/clear-cache-button-uses-localized-text-and-busy-spinner", "core", () => CoverImageCacheSuite.ClearCacheButtonUsesLocalizedTextAndBusySpinner());
         AddSync("settings.proxy/retired-proxy-inputs-are-discarded-and-socket-uses-system-proxy", "core", () => SystemProxyAndSelectedFavoritesSuite.RetiredProxyInputsAreDiscardedAndSocketUsesSystemProxy());
         Add("settings.proxy/retired-proxy-inputs-cannot-block-formal-reading", "core", () => SystemProxyAndSelectedFavoritesSuite.RetiredProxyInputsCannotBlockFormalReadingAsync());
+        AddSync("voice.selection/profile-editing", "core", VoiceProfileSuite.ProfileEditing);
+        Add("voice.selection/profile-preview", "core", VoiceProfileSuite.ProfilePreviewAsync);
         AddSync("voice.selection/selected-favorite-tracks-apply-clear-browse-mutations-and-failed-writes", "core", () => SystemProxyAndSelectedFavoritesSuite.SelectedFavoriteTracksApplyClearBrowseMutationsAndFailedWrites());
         AddSync("voice.selection/matching-cards-toggle-selection-without-changing-favorite-ids", "core", () => VoiceSelectionToggleSuite.MatchingCardsToggleSelectionWithoutChangingFavoriteIds());
         AddSync("voice.selection/removed-origins-cannot-apply-or-clear-matching-current-cards", "core", () => VoiceSelectionToggleSuite.RemovedOriginsCannotApplyOrClearMatchingCurrentCards());
@@ -345,6 +356,7 @@ internal static class RegressionCatalog
         Add("popup.search-adjustment/viewport-diagnostics-preserve-async-completion-and-failures", "core", () => SearchAdjustmentControlSuite.ViewportDiagnosticsPreserveAsyncCompletionAndFailuresAsync());
         AddCases(SearchAdjustmentControlSuite.CreateCases(), "native-popups");
         Add("popup.keyboard-state/run", "native-popups", () => NativeKeyboardStateSuite.RunAsync());
+        Add("popup.profiles/run", "native-popups", VoiceProfileSuite.RunPopupAsync);
         Add("popup.heading/run", "native-popups", () => PopupHeadingSuite.RunAsync());
         Add("popup.direction/run", "native-popups", () => PopupDirectionSuite.RunAsync());
         Add("popup.material/search-brush-lifetime", "native-popups", () => SearchAdjustmentControlSuite.FallbackBrushLifetimeAsync(language: false));

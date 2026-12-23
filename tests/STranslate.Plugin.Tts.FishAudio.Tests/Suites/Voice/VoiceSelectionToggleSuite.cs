@@ -78,8 +78,11 @@ internal static class VoiceSelectionToggleSuite
         ((ContextProxy)(object)context).OnSave = () => throw new IOException("Synthetic selection save failure");
         foreach (var command in new Action[] { () => view.SelectVoiceCommand.Execute(view.SearchResults[0]), () => view.ClearVoiceCommand.Execute(null) })
         {
-            try { command(); throw new InvalidOperationException("Expected selection persistence to fail"); }
-            catch (IOException) { }
+            var feedback = (TestSnackbar)context.Snackbar;
+            feedback.Clear();
+            command();
+            AssertEqual("STranslate_Plugin_Tts_FishAudio_Profile_SaveFailed", feedback.LastError,
+                "Selection errors must be reported without escaping the UI command");
             AssertEqual(before, JsonSerializer.Serialize(runtime), "A failed selection transaction preserves its runtime settings");
             AssertEqual(Id(99), view.VoiceId, "A failed selection transaction must preserve the applied UI Voice ID");
             AssertEqual(true, Applied(current) && view.IsSelectedVoiceFavorite,

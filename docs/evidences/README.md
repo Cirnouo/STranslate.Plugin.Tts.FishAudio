@@ -1,5 +1,7 @@
 # API evidence
 
+[Offline language identification comparison](language-detection-2026-12-23/README.md) records the fixed synthetic samples, Windows ELS and managed detector results, timing boundaries and known short-input errors. No provider requests were made.
+
 Captured snapshots remain byte-identical to their manifests, including historical source paths. The current [regression catalog](../../tests/STranslate.Plugin.Tts.FishAudio.Tests/Runner/RegressionCatalog.cs) identifies test ownership after domain-directory moves.
 
 [2026-10-20 real API evidence and endpoint coverage](2026-10-20/README.md) includes raw audio, sanitized requests and responses, hashes, explicit failure/cancellation outcomes and timing limits. Use [the probe](../../tools/FishAudioProbe/README.md) for reproducible capture and offline safety tests.

@@ -103,12 +103,25 @@ internal static class PopupViewport
         // Changing MaxHeight invalidates the body, but ancestor invalidation is
         // deferred. Refresh its complete owning path before each same-constraint
         // synchronous Measure so neither chrome nor natural size can be reused.
-        for (DependencyObject? current = body; current is UIElement element; current = VisualTreeHelper.GetParent(current))
+        InvalidateMeasurePath(body, surface);
+        surface.Measure(new Size(surface.Width, double.PositiveInfinity));
+    }
+
+    internal static void InvalidateItemsMeasure(ItemsControl items, ScrollViewer body)
+    {
+        // An ItemsSource change invalidates the items host before its presenters.
+        // A synchronous fit decision must include the newly added or removed rows.
+        var host = Descendants(items).OfType<Panel>().FirstOrDefault(panel => panel.IsItemsHost);
+        InvalidateMeasurePath((UIElement?)host ?? items, body);
+    }
+
+    private static void InvalidateMeasurePath(UIElement start, UIElement end)
+    {
+        for (DependencyObject? current = start; current is UIElement element; current = VisualTreeHelper.GetParent(current))
         {
             element.InvalidateMeasure();
-            if (ReferenceEquals(current, surface)) break;
+            if (ReferenceEquals(current, end)) break;
         }
-        surface.Measure(new Size(surface.Width, double.PositiveInfinity));
     }
 
     internal static CustomPopupPlacement[] Place(FrameworkElement anchor, FrameworkElement? owner,

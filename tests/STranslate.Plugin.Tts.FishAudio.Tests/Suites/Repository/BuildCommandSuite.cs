@@ -64,6 +64,9 @@ internal static class BuildCommandSuite
         Missing("MessagePack.dll");
         Missing("MessagePack.Annotations.dll");
         Missing("Microsoft.NET.StringTools.dll");
+        Missing("FastText.Net.dll");
+        Missing("System.Numerics.Tensors.dll");
+        Missing("Assets/Licenses/fastText.LICENSE.txt");
     }
 
     internal static void PackageMissingRussianXamlFails() => Missing("Languages/ru.xaml");

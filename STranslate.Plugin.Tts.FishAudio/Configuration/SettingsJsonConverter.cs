@@ -15,7 +15,24 @@ public sealed class SettingsJsonConverter : JsonConverter<Settings>
     {
         writer.WriteStartObject();
         writer.WriteNumber(nameof(Settings.SchemaVersion), SettingsSchema.Current);
-        writer.WriteNumber(nameof(Settings.Guide), (int)value.Guide);
+        writer.WritePropertyName(nameof(Settings.Guide));
+        writer.WriteStartObject();
+        foreach (var (key, completed) in value.Guide.Items)
+            writer.WriteNumber(key, completed);
+        writer.WriteEndObject();
+        writer.WriteBoolean(nameof(Settings.AutoSelectVoice), value.AutoSelectVoice);
+        writer.WritePropertyName(nameof(Settings.LanguageVoices));
+        writer.WriteStartObject();
+        foreach (var (language, profile) in value.LanguageVoices)
+        {
+            writer.WritePropertyName(language);
+            writer.WriteStartObject();
+            writer.WriteString(nameof(VoiceProfile.VoiceId), profile.VoiceId);
+            writer.WritePropertyName(nameof(VoiceProfile.CachedVoice));
+            JsonSerializer.Serialize(writer, profile.CachedVoice, options);
+            writer.WriteEndObject();
+        }
+        writer.WriteEndObject();
         writer.WritePropertyName(nameof(Settings.FavoriteVoiceIds));
         JsonSerializer.Serialize(writer, value.FavoriteVoiceIds, options);
         if (value.FavoriteVoiceImportPending)

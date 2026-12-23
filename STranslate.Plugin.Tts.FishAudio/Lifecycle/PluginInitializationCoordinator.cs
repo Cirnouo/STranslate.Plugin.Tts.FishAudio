@@ -4,6 +4,7 @@ using STranslate.Plugin.Tts.FishAudio.Configuration;
 using STranslate.Plugin.Tts.FishAudio.FishAudio;
 using STranslate.Plugin.Tts.FishAudio.Presentation;
 using STranslate.Plugin.Tts.FishAudio.Runtime;
+using STranslate.Plugin.Tts.FishAudio.Streaming;
 using STranslate.Plugin.Tts.FishAudio.View;
 using STranslate.Plugin.Tts.FishAudio.ViewModel;
 using System.IO;
@@ -251,7 +252,8 @@ internal sealed class PluginInitializationCoordinator : IDisposable
                 return;
             }
 
-            _initializationPublished?.Invoke(preparedState!.Generation);
+            TextLanguage.WarmUpIfConfigured(preparedState!.Settings);
+            _initializationPublished?.Invoke(preparedState.Generation);
             publicationCompletion!.TrySetResult();
             try
             {

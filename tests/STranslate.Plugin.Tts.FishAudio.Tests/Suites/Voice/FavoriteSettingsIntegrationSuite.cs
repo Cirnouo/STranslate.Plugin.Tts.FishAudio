@@ -54,7 +54,7 @@ internal static class FavoriteSettingsIntegrationSuite
             CachedVoice = new CachedVoiceInfo { Title = "Saved selection", Description = "Selected description", TaskCount = 42 },
             IsS21ProFreePromoDismissed = true,
         }));
-        AssertEqual(3, legacy.SchemaVersion, "Schema 1 upgrades to the profile schema");
+        AssertEqual(SettingsSchema.Current, legacy.SchemaVersion, "Schema 1 upgrades to the profile schema");
         AssertEqual("mp3", legacy.AudioFormat, "Independent favorites must not change the legacy MP3 fallback");
         var expected = SettingsStore.CaptureSnapshot(legacy);
         expected.FavoriteVoiceIds = [Id(1), Id(2)];

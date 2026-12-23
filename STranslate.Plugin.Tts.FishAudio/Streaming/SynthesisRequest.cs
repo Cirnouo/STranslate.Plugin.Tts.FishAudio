@@ -2,11 +2,11 @@ using STranslate.Plugin.Tts.FishAudio.Configuration;
 
 namespace STranslate.Plugin.Tts.FishAudio.Streaming;
 
-// Captured before the first await; streaming never reads mutable Settings.
-internal sealed class SynthesisRequest(Settings settings)
+// Built from the detached entry snapshot after resolving this operation's voice.
+internal sealed class SynthesisRequest(Settings settings, string? voiceId = null)
 {
     internal string ApiKey { get; } = settings.ApiKey;
-    internal string VoiceId { get; } = settings.VoiceId;
+    internal string VoiceId { get; } = voiceId ?? settings.VoiceId;
     internal string Model { get; } = settings.SelectedModel;
     internal string AudioFormat { get; } = settings.AudioFormat;
     internal int Mp3Bitrate { get; } = settings.Mp3Bitrate;

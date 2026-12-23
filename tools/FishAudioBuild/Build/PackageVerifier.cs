@@ -12,6 +12,7 @@ internal static class PackageVerifier
     [
         Manifest, Assembly, "NAudio.Core.dll", "NAudio.WinMM.dll", "MessagePack.dll",
         "MessagePack.Annotations.dll", "Microsoft.NET.StringTools.dll",
+        "FastText.Net.dll", "System.Numerics.Tensors.dll", "Assets/Licenses/fastText.LICENSE.txt",
         "Assets/Licenses/Octicons.LICENSE.txt", "Assets/Licenses/flag-icons.LICENSE.txt",
         .. new[] { "en", "zh-cn", "zh-tw", "ja", "ko", "ru", "tr" }
             .SelectMany(locale => new[] { $"Languages/{locale}.xaml", $"Languages/{locale}.json" })

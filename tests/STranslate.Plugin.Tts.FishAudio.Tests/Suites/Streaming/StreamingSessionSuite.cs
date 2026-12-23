@@ -318,7 +318,7 @@ internal static class StreamingSessionSuite
         public void Dispose() { Disposed = true; inner.Dispose(); }
     }
 
-    private sealed class SessionPlayerDouble : IStreamingAudioPlayer
+    internal sealed class SessionPlayerDouble : IStreamingAudioPlayer
     {
         internal bool HoldStart;
         internal bool HoldDrain;

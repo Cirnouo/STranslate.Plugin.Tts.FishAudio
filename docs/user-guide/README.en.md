@@ -16,18 +16,18 @@ In STranslate on Windows, open **Settings → Plugins → Marketplace**, search 
 
 Search, ID lookup and public-sample previews work without a Key, but still need a connection. Speech synthesis and credit queries require a valid Fish Audio API Key.
 
-When you first open settings for a new service, a six-step guide highlights each section in turn. Edit the highlighted settings directly and collapse or expand the tips as needed. You can go back, move on or finish without entering a key or choosing a voice.
+When you first open settings for a new service, the guide highlights each section in turn. Edit the highlighted settings directly and collapse or expand the tips as needed. You can go back, move on or finish without entering a key or choosing a voice.
 
 1. Create a key on the [official API Key page](https://fish.audio/app/api-keys) and paste it into **API Key** under **Account**. Keep it private and avoid extra spaces or line breaks. Select **Validate** to check the key. A successful check updates your balance.
 2. Search under **Voice**. Select an avatar to hear a sample and the check mark to apply the voice. For a random voice, leave the selection empty or clear it.
-3. Choose a **Synthesis Model** and review the [cost](#playback-and-cost). We recommend `s3-pro-free` when available. If you applied a voice, select **Change** next to its name in the tip to return to voice selection.
+3. Choose a **Synthesis Model** and review the [cost](#playback-and-cost). We recommend `s3-pro-free` when available. If you applied a voice, select **Change** next to its name in the tip to change the default voice.
 4. Under **Audio Output**, keep the default PCM format or switch to MP3 to reduce data use on a slow connection.
 5. Under **Prosody**, adjust speed and volume. The defaults of 1.00 and 0.00 dB keep the original speed and volume.
 6. Under **Generation**, review latency mode, text normalization and context conditioning. You can keep the defaults for your first reading. Select **Finish**.
 
 Return to STranslate and read a short sentence with **Fish Audio TTS** selected.
 
-Each service saves your settings and progress automatically. Close settings partway through and the guide resumes at the same step next time. To skip the guide and keep your edits, select **Skip setup** and confirm. Services with a finished or skipped guide open directly in settings, as do older services with no guide history. Duplicating a service copies its saved progress. The two services then save changes independently.
+Each service saves its settings and guide progress separately. If you close settings, the guide resumes at the first unfinished tip. Select **Skip guide** and confirm to keep your edits and skip the remaining tips. Updates show only new, unfinished tips, even if you skipped an earlier guide. A duplicate service starts with the saved progress of the original.
 
 ### Optional: credits, manual installation and updates
 
@@ -44,6 +44,16 @@ The interface follows the host: Simplified Chinese, Traditional Chinese, English
 ## 2. Choose and manage voices
 
 <a id="voices"></a>
+### Choose voices by language
+
+Open **Default voice** next to **Voice** and select **Add language**. Selecting a language saves it immediately with a random voice. You can apply any voice, regardless of its language label. Select × on the card to return to random, or × in the menu to remove the preset.
+
+**Auto-select voice** is on by default. Turn it off under **Misc** to hide the menu and use the default voice for all readings. Your presets stay saved. To turn it back on, go to **Misc** or use the switch in the **Language presets** tip during the guide.
+
+The plugin identifies the language locally from the beginning of the text and uses one voice for the entire reading. Simplified and Traditional Chinese share one preset. Unknown languages and languages without a preset use the default voice. A random preset stays random. When you upgrade, your existing voice becomes the default.
+
+The plugin loads the language detection model only when automatic selection is on and you have at least one preset. It prepares the model in the background. If you start reading right away, there may be a short wait.
+
 ### Find a voice through three entry points
 
 A voice selects timbre; a model selects the synthesis engine. A voice's community “Model ID” identifies that voice asset, not an engine such as `s2.1-pro`.

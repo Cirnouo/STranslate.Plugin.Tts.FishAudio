@@ -28,7 +28,7 @@ internal static class FirstRunLayoutSuite
         // Match the minimum TTS column and the space reserved for the host scrollbar.
         const int width = 300;
         using var plugin = new Main();
-        plugin.Init(CreateContext(settings: new Settings { Guide = GuideProgress.Generation }));
+        plugin.Init(CreateContext(settings: new Settings { Guide = GuideStorageSuite.ResumeAt(GuideItem.Generation) }));
         var view = (SettingsView)plugin.GetSettingUI();
         var vm = (SettingsViewModel)view.DataContext;
         var host = new iNKORE.UI.WPF.Modern.Controls.ScrollViewerEx
@@ -55,7 +55,7 @@ internal static class FirstRunLayoutSuite
             Layout();
             var bubble = (GuideBubble)view.FindName("Guide");
             var skip = (Button)bubble.FindName("SkipGuide");
-            AssertEqual(6, vm.GuideStep, "Resume at the last section without a credential");
+            AssertEqual(1, vm.GuideStep, "Resume at the last section without a credential");
             CheckHit(skip);
             host.ScrollToEnd();
             Layout();
@@ -137,25 +137,26 @@ internal static class FirstRunLayoutSuite
             Layout();
             var context = $"step {step}, {width}, {dark}, {Label("VoiceTitle")}";
             AssertEqual(step, vm.GuideStep, context);
-            AssertEqual($"{step} / 6", ((TextBlock)Part("StepNumber")).Text, context);
-            AssertEqual(Label(sections[step - 1] + "Title"), ((TextBlock)Part("StepTitle")).Text, context);
-            AssertEqual(Label(step == 6 ? "Finish" : "Next"), ((TextBlock)((Button)Part("GuideNext")).Content).Text, context);
+            var sectionIndex = step <= 2 ? step - 1 : step - 2;
+            AssertEqual($"{step} / 7", ((TextBlock)Part("StepNumber")).Text, context);
+            AssertEqual(Label(step == 3 ? "PresetsTitle" : sections[sectionIndex] + "Title"), ((TextBlock)Part("StepTitle")).Text, context);
+            AssertEqual(Label(step == 7 ? "Finish" : "Next"), ((TextBlock)((Button)Part("GuideNext")).Content).Text, context);
             for (var i = 0; i < sections.Length; i++)
             {
                 var section = Part(sections[i] + "Section");
                 AssertEqual(true, section.IsVisible, $"The editor retains {sections[i]} in {context}");
-                AssertEqual(step == i + 1, section.IsEnabled, $"Only the current section accepts input in {context}");
+                AssertEqual(sectionIndex == i, section.IsEnabled, $"Only the current section accepts input in {context}");
             }
 
             var outline = Bounds(Part("GuideOutline"));
-            var group = Bounds(Part(sections[step - 1] + "Section"));
+            var group = Bounds(Part(sections[sectionIndex] + "Section"));
             var help = Bounds(bubble);
             AssertEqual(true, help.Top >= -1 && help.Bottom <= scroll.ActualHeight + 1 && help.Left >= 0 && help.Right <= width,
                 $"The bubble stays in the host viewport in {context}: {help}");
             AssertEqual(true, outline.Height > 14 && outline.Top >= -1 && outline.Bottom <= scroll.ActualHeight + 1
                 && group.Top <= outline.Top + 8 && group.Bottom >= outline.Bottom - 8,
                 $"The spotlight covers a visible slice of its section in {context}: {outline} / {group}");
-            AssertEqual(true, step is 2 or 6 ? help.Bottom < outline.Top : help.Top > outline.Bottom,
+            AssertEqual(true, step is 2 or 3 or 7 ? help.Bottom < outline.Top : help.Top > outline.Bottom,
                 $"The bubble points at the section without hiding it in {context}");
             var mask = (System.Windows.Shapes.Path)Part("GuideShade");
             var middle = new Point(outline.Left + outline.Width / 2, outline.Top + outline.Height / 2);
@@ -212,8 +213,26 @@ internal static class FirstRunLayoutSuite
             AssertEqual(true, Part("Instructions").IsVisible, "A new step opens expanded");
             InvokeButton("GuideNext");
             CheckLanguages(3);
+            AssertEqual(true, Part("LanguagePresetsHint").IsVisible && !Part("GuideVoiceHint").IsVisible,
+                "The language tip has its own localized explanation");
+            var choice = (iNKORE.UI.WPF.Modern.Controls.ToggleSwitch)Part("GuideAutoSelectVoiceSwitch");
+            var instructions = (TextBlock)Part("LanguagePresetsHint");
+            AssertEqual(true, choice.IsOn && Part("VoiceProfilePicker").IsVisible, "New services show the preset entry");
+            AssertEqual(Label("PresetsHint"), instructions.Text, "Enabled services see the setup instructions");
+            choice.SetCurrentValue(iNKORE.UI.WPF.Modern.Controls.ToggleSwitch.IsOnProperty, false);
+            CheckStep(3);
+            AssertEqual(false, Part("VoiceProfilePicker").IsVisible, "Opting out hides the entry immediately");
+            AssertEqual(Label("PresetsOff"), instructions.Text, "The tip explains how to reveal the menu");
+            choice.SetCurrentValue(iNKORE.UI.WPF.Modern.Controls.ToggleSwitch.IsOnProperty, true);
+            CheckStep(3);
+            AssertEqual(true, Part("VoiceProfilePicker").IsVisible, "Re-enabling reveals the menu in place");
+            AssertEqual(Label("PresetsHint"), instructions.Text, "Activation leads to assignment in the same guide item");
+            InvokeButton("GuideNext");
+            CheckLanguages(4);
             AssertEqual(false, Part("PickedVoice").IsVisible, "The model bubble omits an empty voice");
             AssertEqual(0, http.GetCallCount, "Unconfigured navigation must not fetch credit or voices");
+            InvokeButton("GuideBack");
+            CheckStep(3);
             InvokeButton("GuideBack");
             CheckStep(2);
             InvokeButton("GuideBack");
@@ -235,6 +254,8 @@ internal static class FirstRunLayoutSuite
             AssertEqual(true, Bounds(Part("VoiceSection")).Top >= Bounds(bubble).Bottom, "Applying a voice reveals the start of the group");
             InvokeButton("GuideNext");
             CheckStep(3);
+            InvokeButton("GuideNext");
+            CheckStep(4);
             AssertEqual(voice.Title, ((TextBlock)Part("SelectedTitleText")).Text, "The editor retains the applied voice");
             AssertEqual(Label("Change"), ((Button)Part("GuideVoiceAction")).Content, "The bubble can return to voice selection");
             vm.SelectedModel = FishAudioModelPolicy.S3ProModel;
@@ -246,42 +267,44 @@ internal static class FirstRunLayoutSuite
             vm.ClearVoiceCommand.Execute(null);
             InvokeButton("GuideNext");
             CheckStep(3);
+            InvokeButton("GuideNext");
+            CheckStep(4);
             AssertEqual(false, Part("GuideVoiceAction").IsVisible, "Removing a voice also removes the change action");
             InvokeButton("GuideNext");
-            CheckLanguages(4);
+            CheckLanguages(5);
             AssertEqual(Label("PcmHint"), ((TextBlock)Part("AudioHint")).Text, "The default format has a PCM hint");
             vm.AudioFormat = "mp3";
-            CheckStep(4);
+            CheckStep(5);
             AssertEqual(Label("Mp3Hint"), ((TextBlock)Part("AudioHint")).Text, "Changing format explains the bitrate");
             AssertEqual(true, Part("Mp3BitrateSelector").IsVisible, "The real bitrate control expands inside the spotlight");
             vm.AudioFormat = "pcm";
             InvokeButton("GuideNext");
-            CheckLanguages(5);
+            CheckLanguages(6);
             AssertEqual(string.Empty, ((System.Windows.Documents.Run)bubble.FindName("LoudnessHint")).Text, "S3 has no loudness switch");
             InvokeButton("GuideNext");
-            CheckLanguages(6);
+            CheckLanguages(7);
             AssertEqual(Label("AutoSamplingHint"), ((System.Windows.Documents.Run)bubble.FindName("SamplingHint")).Text,
                 "S3 explains automatic sampling");
             scroll.Height = 604;
-            CheckStep(6);
+            CheckStep(7);
             scroll.Content = null;
             Layout();
             scroll.Content = view;
-            CheckStep(6);
+            CheckStep(7);
             scroll.ScrollToEnd();
-            CheckStep(6);
+            CheckStep(7);
             AssertEqual(true, Bounds(Part("GenerationSection")).Bottom <= scroll.ActualHeight, "Even the last control can be reached");
-            for (var step = 5; step >= 3; --step)
+            for (var step = 6; step >= 4; --step)
             {
                 InvokeButton("GuideBack");
                 CheckStep(step);
             }
             vm.SelectedAvailableModel = FishAudioModelPolicy.S2ProModel;
-            for (var step = 4; step <= 6; ++step)
+            for (var step = 5; step <= 7; ++step)
             {
                 InvokeButton("GuideNext");
                 CheckStep(step);
-                if (step == 5)
+                if (step == 6)
                     AssertEqual(Label("LoudnessHint"), ((System.Windows.Documents.Run)bubble.FindName("LoudnessHint")).Text,
                         "S2 explains loudness normalization");
             }

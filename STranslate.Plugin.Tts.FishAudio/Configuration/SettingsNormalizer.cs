@@ -13,10 +13,19 @@ public static class SettingsNormalizer
     {
         var changed = NormalizeSelectedModel(settings);
 
-        if (!Enum.IsDefined(settings.Guide) || settings.IsReadOnly && settings.Guide is not GuideProgress.Completed)
+        if (settings.IsReadOnly && settings.Guide.Pending.Any())
         {
             settings.Guide = GuideProgress.Completed;
             changed = true;
+        }
+
+        foreach (var profile in settings.LanguageVoices.Values)
+        {
+            if (profile.VoiceId.Length == 0 && profile.CachedVoice is not null)
+            {
+                profile.CachedVoice = null;
+                changed = true;
+            }
         }
 
         if (!AudioFormats.Contains(settings.AudioFormat, StringComparer.Ordinal))

@@ -149,7 +149,10 @@ internal static class AvatarPreviewSuite
             AssertEqual(Visibility.Visible, button.Visibility, "Only artwork hides; the action remains available");
             AssertEqual(view.FindResource("STranslate_Plugin_Tts_FishAudio_PlaySample"), AutomationProperties.GetName(button), "Idle action has its existing accessible name");
         }
-        var originalBounds = controls.Select(button => button.TranslatePoint(new Point(), Card(button))).ToArray();
+        // Compare directly in the owning card. Translating through the root and back
+        // can round an unchanged 17 DIP offset to 16.999999999999943.
+        static Point PositionInCard(Button button) => button.TransformToAncestor(Card(button)).Transform(new Point());
+        var originalBounds = controls.Select(PositionInCard).ToArray();
         SaveProof("idle-no-cover");
         try
         {
@@ -198,7 +201,7 @@ internal static class AvatarPreviewSuite
                 SetHover(browseRoot, hoveredAtEnd); Layout();
                 player.RaiseEnded(); Layout();
                 for (var i = 0; i < controls.Length; i++)
-                    AssertEqual(originalBounds[i], controls[i].TranslatePoint(new Point(), Card(controls[i])), "Hover/preparing/playing/end never shifts the avatar allocation within its card");
+                    AssertEqual(originalBounds[i], PositionInCard(controls[i]), "Hover/preparing/playing/end never shifts the avatar allocation within its card");
                 AssertEqual(false, vm.IsDisplayVoicePreviewActive || item.IsPreviewActive, "The player's natural completion retires the existing owner");
                 AssertEqual(hoveredAtEnd ? 1d : 0d, Overlay(browse).Opacity, "Natural end restores hover-only artwork despite retained mouse focus");
                 AssertEqual(0d, Overlay(selected).Opacity, "Natural end hides the unhovered selected avatar");
