@@ -1008,9 +1008,8 @@ internal static class SearchAdjustmentControlSuite
         AssertEqual(true, ReferenceEquals(PresentationSource.FromVisual(row), PresentationSource.FromVisual(Tiles(control)[0])),
             "Language choices share the input's native window");
         var offset = control.TranslatePoint(new Point(), row);
-        if (!(Math.Abs(offset.X) <= 1 && Math.Abs(offset.Y - row.ActualHeight - 8) <= 1
-            && Math.Abs(row.ActualWidth - control.ActualWidth) <= 1))
-            throw new InlinePlacementException($"Options fill the row immediately below the input ({offset}, {row.RenderSize}, {control.RenderSize})");
+        AssertEqual(true, Math.Abs(offset.X) <= 1 && Math.Abs(offset.Y - row.ActualHeight - 8) <= 1
+            && Math.Abs(row.ActualWidth - control.ActualWidth) <= 1, $"Options fill the row immediately below the input ({offset}, {row.RenderSize}, {control.RenderSize})");
     }
 
     private static async Task ResultsFollowInlineOptions(Action<string> stage)
@@ -1186,13 +1185,25 @@ internal static class SearchAdjustmentControlSuite
             var control = Control(view);
             var input = (TextBox)view.FindName("VoiceSearchInput");
             input.Text = new string('W', 160); input.CaretIndex = input.Text.Length;
-            // Materialize lazy native text views before actual root DPI, preserving
-            // the runner's established voice-card first-use ordering.
+            // Hidden participates in the existing layout without opening the filters.
+            // Attach their lazy templates before setting the fixture DPI so they receive
+            // the same DPI change as the input, even on a 100% desktop.
             stage("native text materialization begin");
-            SettingsLayoutSuite.Layout(view, 480);
-            _ = input.GetRectFromCharacterIndex(input.Text.Length);
-            stage("native text ready; root DPI setup begin");
-            VisualTreeHelper.SetRootDpi(view, new DpiScale(dpi, dpi));
+            AssertEqual(Visibility.Collapsed, control.Visibility, "Search options start collapsed");
+            control.Visibility = Visibility.Hidden;
+            try
+            {
+                SettingsLayoutSuite.Layout(view, 480);
+                _ = input.GetRectFromCharacterIndex(input.Text.Length);
+                AssertEqual(true, Tiles(control)[0].IsDescendantOf(view) && Visuals(control).OfType<LanguageFlagImage>().Any(),
+                    "The option templates belong to the visual tree before setting DPI");
+                stage("native text ready; root DPI setup begin");
+                VisualTreeHelper.SetRootDpi(view, new DpiScale(dpi, dpi));
+            }
+            finally
+            {
+                control.Visibility = Visibility.Collapsed;
+            }
             stage("root DPI setup ready");
             foreach (var width in new[] { 320d, 400d, 480d, 640d })
             {
@@ -1230,17 +1241,16 @@ internal static class SearchAdjustmentControlSuite
                 foreach (var element in Visuals(control).OfType<FrameworkElement>())
                 {
                     if (element is not (ToggleButton or TextBlock or LanguageFlagImage)) continue;
-                    var scale = VisualTreeHelper.GetDpi(element);
-                    if (scale.DpiScaleX != dpi || scale.DpiScaleY != dpi)
-                        throw new InlineDpiException($"{element.GetType().Name} should inherit the input DPI ({dpi})");
+                    var actual = VisualTreeHelper.GetDpi(element);
+                    AssertEqual((dpi, dpi), (actual.DpiScaleX, actual.DpiScaleY),
+                        $"The inline {element.GetType().Name} shares the input DPI");
                 }
                 AssertEnumerableEqual(SearchAdjustmentSuite.ExpectedLanguages.Prepend(""), tiles.Select(tile => (string)tile.Tag), "Preset tiles keep their approved order");
                 AssertOptionLayout(view, control, tiles);
                 var panel = Part<Panel>(control, "LanguageTiles");
                 Rect Bounds(ToggleButton tile) => tile.TransformToAncestor(panel).TransformBounds(new Rect(tile.RenderSize));
                 var beforeSelection = tiles.Select(Bounds).ToArray();
-                if (!beforeSelection.All(rect => rect.Height == 28))
-                    throw new FilterHeightException("Each supported caption fits a compact single-line target");
+                AssertEqual(true, beforeSelection.All(rect => rect.Height == 28), "Each supported caption fits a compact single-line target");
                 if (locale == "zh-cn")
                 {
                     var rows = beforeSelection.GroupBy(rect => rect.Top).Select(row => row.Count()).ToArray();
@@ -1270,8 +1280,7 @@ internal static class SearchAdjustmentControlSuite
                 if (capture)
                     SaveInlineProof(surface, $"{locale}-{(dark ? "dark" : "light")}-{width:0}-all-accentfixture-inline125", proofDirectory);
                 Toggle(control, "en"); Toggle(control, "zh");
-                if (!beforeSelection.SequenceEqual(tiles.Select(Bounds)))
-                    throw new FilterSelectionBoundsException("Changing selection cannot move or resize any pill");
+                AssertEnumerableEqual(beforeSelection, tiles.Select(Bounds), "Changing selection cannot move or resize any pill");
                 foreach (var tile in tiles)
                 {
                     var selected = tile.IsChecked == true;
@@ -1362,17 +1371,6 @@ internal static class SearchAdjustmentControlSuite
         }
     }
 
-    // The child runner deliberately reports only the exception type. Keep individual
-    // geometry failures distinguishable without publishing captions, paths or messages.
-    private sealed class InlinePlacementException(string message) : InvalidOperationException(message);
-    private sealed class InlineDpiException(string message) : InvalidOperationException(message);
-    private sealed class FilterFlowException(string message) : InvalidOperationException(message);
-    private sealed class FilterHeightException(string message) : InvalidOperationException(message);
-    private sealed class FilterCaptionException(string message) : InvalidOperationException(message);
-    private sealed class FilterSelectionBoundsException(string message) : InvalidOperationException(message);
-    private sealed class SortTargetException(string message) : InvalidOperationException(message);
-    private sealed class SortCaptionException(string message) : InvalidOperationException(message);
-
     private static void AssertLanguagePills(FrameworkElement control, ToggleButton[] tiles)
     {
         var panel = Part<Panel>(control, "LanguageTiles");
@@ -1389,9 +1387,9 @@ internal static class SearchAdjustmentControlSuite
                 nextLeft = 0;
                 rowTop = rowBottom + 6;
             }
-            if (!(Math.Abs(bounds.Left - nextLeft) <= .1 && Math.Abs(bounds.Top - rowTop) <= .1
-                && bounds.Right <= panel.ActualWidth + .1 && bounds.Bottom <= panel.ActualHeight + .1))
-                throw new FilterFlowException($"Pills fill each row in reading order with four-DIP gaps and six DIP between rows ({tile.Tag}, {bounds}, width {panel.ActualWidth})");
+            AssertEqual(true, Math.Abs(bounds.Left - nextLeft) <= .1 && Math.Abs(bounds.Top - rowTop) <= .1
+                && bounds.Right <= panel.ActualWidth + .1 && bounds.Bottom <= panel.ActualHeight + .1,
+                $"Pills fill each row in reading order with four-DIP gaps and six DIP between rows ({tile.Tag}, {bounds}, width {panel.ActualWidth})");
             var label = Visuals(tile).OfType<TextBlock>().Single();
             AssertCompleteLabel(label, tile, AutomationProperties.GetName(tile));
             AssertEqual(12d, label.FontSize, "The compact caption retains the hint's readable size");
@@ -1407,8 +1405,8 @@ internal static class SearchAdjustmentControlSuite
         AssertLanguagePills(control, tiles);
         var segments = Part<UniformGrid>(control, "SortSegments");
         var position = segments.TranslatePoint(default, control);
-        if (!(position.X >= 16 && position.X < 30 && position.X + segments.ActualWidth <= control.ActualWidth + 1))
-            throw new SortTargetException("Sort choices start beside the icon and stay within the inline panel");
+        AssertEqual(true, position.X >= 16 && position.X < 30 && position.X + segments.ActualWidth <= control.ActualWidth + 1,
+            "Sort choices start beside the icon and stay within the inline panel");
         var choices = segments.Children.OfType<RadioButton>().ToArray();
         AssertEnumerableEqual(new[] { "RelevanceRadio", "PopularityRadio", "CreationRadio" }, choices.Select(item => item.Name),
             "The three native radio choices retain the established reading order");
@@ -1416,9 +1414,9 @@ internal static class SearchAdjustmentControlSuite
         foreach (var choice in choices)
         {
             var bounds = choice.TransformToAncestor(segments).TransformBounds(new Rect(choice.RenderSize));
-            if (!(bounds.Left >= edge - .1 && bounds.Right <= segments.ActualWidth + .1 && bounds.Height >= 32
-                && Math.Abs(bounds.Top) < .1 && Math.Abs(bounds.Bottom - segments.ActualHeight) < .1))
-                throw new SortTargetException("The three sort targets share one nonoverlapping row");
+            AssertEqual(true, bounds.Left >= edge - .1 && bounds.Right <= segments.ActualWidth + .1 && bounds.Height >= 32
+                && Math.Abs(bounds.Top) < .1 && Math.Abs(bounds.Bottom - segments.ActualHeight) < .1,
+                "The three sort targets share one nonoverlapping row");
             AssertEqual(true, Math.Abs(bounds.Width - choices[0].ActualWidth) <= 1, "Every sort target receives equal width");
             edge = bounds.Right;
             AssertEqual(true, string.IsNullOrEmpty(choice.GroupName) && ReferenceEquals(choice.Parent, segments),
@@ -1443,13 +1441,9 @@ internal static class SearchAdjustmentControlSuite
         TextOptions.SetTextFormattingMode(full, TextOptions.GetTextFormattingMode(label));
         full.Measure(new Size(label.ActualWidth + .01, double.PositiveInfinity));
         var bounds = label.TransformToAncestor(cell).TransformBounds(new Rect(label.RenderSize));
-        if (!(bounds.Left >= -.1 && bounds.Top >= -.1 && bounds.Right <= cell.ActualWidth + .1
-            && bounds.Bottom <= cell.ActualHeight + .1 && bounds.Width > 0 && bounds.Height + 1 >= full.DesiredSize.Height))
-        {
-            var message = $"The native caption fits its cell with all wrapped lines visible ({expected}, {bounds}, {cell.RenderSize}, {full.DesiredSize})";
-            if (cell is RadioButton) throw new SortCaptionException(message);
-            throw new FilterCaptionException(message);
-        }
+        AssertEqual(true, bounds.Left >= -.1 && bounds.Top >= -.1 && bounds.Right <= cell.ActualWidth + .1
+            && bounds.Bottom <= cell.ActualHeight + .1 && bounds.Width > 0 && bounds.Height + 1 >= full.DesiredSize.Height,
+            $"The native caption fits its cell with all wrapped lines visible ({expected})");
     }
 
     private static void AssertOptionFocus(SettingsView view, ButtonBase target)
