@@ -70,6 +70,8 @@ public partial class SettingsViewModel
     partial void OnLocationChanged(GuideLocation oldValue, GuideLocation newValue)
     {
         var leavingVoice = PageAt(oldValue) is GuideItem.DefaultVoice or GuideItem.LanguagePresets;
+        if (IsDefaultVoiceStep || IsModelStep)
+            SelectDefaultVoiceProfile();
         if (leavingVoice)
             StopGuidePreview();
         IsConfirmingSkip = false;

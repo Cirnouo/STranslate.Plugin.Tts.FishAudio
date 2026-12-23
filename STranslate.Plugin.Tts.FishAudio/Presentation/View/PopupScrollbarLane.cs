@@ -29,8 +29,16 @@ internal sealed class PopupScrollbarLane(ScrollViewer viewer)
         _active = false;
         viewer.LayoutUpdated -= LayoutUpdated;
         viewer.Unloaded -= Unloaded;
-        viewer.Padding = _originalPadding;
+        ResetForPageChange();
+    }
+
+    // Two pages can share one viewer. Let the next layout measure the new page's
+    // own scrollbar instead of immediately reading the previous page's part.
+    internal void ResetForPageChange()
+    {
+        if (_reserved == 0) return;
         _reserved = 0;
+        viewer.Padding = _originalPadding;
     }
 
     private void Unloaded(object sender, RoutedEventArgs args) => End();
@@ -43,7 +51,7 @@ internal sealed class PopupScrollbarLane(ScrollViewer viewer)
         var bounds = bar.TransformToAncestor(viewer).TransformBounds(new Rect(bar.RenderSize));
         var lane = Math.Max(bounds.Width, viewer.ActualWidth - bounds.Left) + 4;
         // A lane can grow for an expanded/replaced native part, but cannot oscillate
-        // around the overflow threshold during this open lifetime.
+        // around the overflow threshold while displaying the same page.
         if (!double.IsFinite(lane) || lane <= _reserved + .01) return;
         _reserved = lane;
         viewer.Padding = new Thickness(_originalPadding.Left, _originalPadding.Top,

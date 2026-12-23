@@ -146,7 +146,8 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountTitle">アカウントを接続</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceTitle">既定の音声</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_PresetsTitle">言語別プリセット</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_PresetsHint">ボイスのメニューで「言語を追加」を選びます。最初はランダムで、好きなボイスを適用できます。カードの × でランダムに戻り、メニューの × でプリセットを削除できます。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_PresetsOff">オンにするとボイスカードの右上にプリセットメニューが表示されます。後で「その他」からも有効にできます。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_PresetsHint">カード右上の「既定の音声」から「言語を追加」を選びます。最初はランダムで、好きなボイスを適用できます。カードの × でランダムに戻り、メニューの × でプリセットを削除できます。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_ModelTitle">合成モデルを選択</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AudioTitle">音声出力</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_ProsodyTitle">韻律を調整</sys:String>
@@ -177,4 +178,18 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Stay">続ける</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Confirm">スキップする</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_SaveFailed">進行状況を保存できません。もう一度お試しください。</sys:String>
+
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_AutoSelect">言語で音声を自動選択</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_AutoSelectHint">「ボイス」欄の右上にあるメニューで、言語ごとにボイスを指定できます。オフにしても設定は残り、既定の音声だけを使います。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_Default">既定の音声</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_Switch">設定する音声を切り替える</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_Add">言語を追加</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_Back">音声プリセットに戻る</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_Search">言語名またはコードで検索</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_Available">追加できる言語 · {0} 件</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_NoMatch">一致する言語はありません</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_AlreadyAdded">この言語にはすでにプリセットがあります</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_Clear">音声を解除してランダムに選ぶ</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_Remove">この言語のプリセットを削除</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_SaveFailed">音声設定を保存できませんでした。もう一度お試しください。</sys:String>
 </ResourceDictionary>

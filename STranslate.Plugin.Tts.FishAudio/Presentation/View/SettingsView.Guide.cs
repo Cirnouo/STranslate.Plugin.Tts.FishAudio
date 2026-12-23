@@ -59,7 +59,7 @@ public partial class SettingsView
     private void GuideStateChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName is not (nameof(SettingsViewModel.GuideStep) or nameof(SettingsViewModel.IsConfirmingSkip)
-            or nameof(SettingsViewModel.VoiceId))) return;
+            or nameof(SettingsViewModel.VoiceId) or nameof(SettingsViewModel.AutoSelectVoice))) return;
         if (!Dispatcher.CheckAccess())
         {
             Dispatcher.BeginInvoke(new Action(() => GuideStateChanged(sender, e)));
@@ -74,6 +74,11 @@ public partial class SettingsView
         else if (e.PropertyName == nameof(vm.IsConfirmingSkip))
         {
             RefreshGuide(confirmationChanged: true);
+        }
+        else if (e.PropertyName == nameof(vm.AutoSelectVoice) && vm.IsLanguagePresetsStep)
+        {
+            Guide.Reset();
+            QueuePlacement(reset: true);
         }
         else if (e.PropertyName == nameof(vm.VoiceId) && vm.IsVoiceStep && vm.VoiceId.Length > 0)
         {

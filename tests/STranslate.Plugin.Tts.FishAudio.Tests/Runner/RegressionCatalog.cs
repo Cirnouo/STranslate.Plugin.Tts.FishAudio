@@ -313,6 +313,8 @@ internal static class RegressionCatalog
         AddSync("voice.cover-cache/clear-cache-button-uses-localized-text-and-busy-spinner", "core", () => CoverImageCacheSuite.ClearCacheButtonUsesLocalizedTextAndBusySpinner());
         AddSync("settings.proxy/retired-proxy-inputs-are-discarded-and-socket-uses-system-proxy", "core", () => SystemProxyAndSelectedFavoritesSuite.RetiredProxyInputsAreDiscardedAndSocketUsesSystemProxy());
         Add("settings.proxy/retired-proxy-inputs-cannot-block-formal-reading", "core", () => SystemProxyAndSelectedFavoritesSuite.RetiredProxyInputsCannotBlockFormalReadingAsync());
+        AddSync("voice.selection/profile-editing", "core", VoiceProfileSuite.ProfileEditing);
+        Add("voice.selection/profile-preview", "core", VoiceProfileSuite.ProfilePreviewAsync);
         AddSync("voice.selection/selected-favorite-tracks-apply-clear-browse-mutations-and-failed-writes", "core", () => SystemProxyAndSelectedFavoritesSuite.SelectedFavoriteTracksApplyClearBrowseMutationsAndFailedWrites());
         AddSync("voice.selection/matching-cards-toggle-selection-without-changing-favorite-ids", "core", () => VoiceSelectionToggleSuite.MatchingCardsToggleSelectionWithoutChangingFavoriteIds());
         AddSync("voice.selection/removed-origins-cannot-apply-or-clear-matching-current-cards", "core", () => VoiceSelectionToggleSuite.RemovedOriginsCannotApplyOrClearMatchingCurrentCards());
@@ -354,6 +356,7 @@ internal static class RegressionCatalog
         Add("popup.search-adjustment/viewport-diagnostics-preserve-async-completion-and-failures", "core", () => SearchAdjustmentControlSuite.ViewportDiagnosticsPreserveAsyncCompletionAndFailuresAsync());
         AddCases(SearchAdjustmentControlSuite.CreateCases(), "native-popups");
         Add("popup.keyboard-state/run", "native-popups", () => NativeKeyboardStateSuite.RunAsync());
+        Add("popup.profiles/run", "native-popups", VoiceProfileSuite.RunPopupAsync);
         Add("popup.heading/run", "native-popups", () => PopupHeadingSuite.RunAsync());
         Add("popup.direction/run", "native-popups", () => PopupDirectionSuite.RunAsync());
         Add("popup.material/search-brush-lifetime", "native-popups", () => SearchAdjustmentControlSuite.FallbackBrushLifetimeAsync(language: false));

@@ -23,6 +23,7 @@ internal sealed class PreviewRefreshCoordinator : IDisposable
     private readonly Func<bool> _getCachedVoicePreviewNeedsVoiceLookup;
     private readonly Func<string> _getVoiceId;
     private readonly Func<string> _getSettingsVoiceId;
+    private readonly Func<string> _getProfileLanguage;
     private readonly Func<List<VoiceSearchItem>> _getSearchResults;
     private readonly Func<string?> _getPreviewingVoiceId;
     private readonly Action _stopPreview;
@@ -53,7 +54,8 @@ internal sealed class PreviewRefreshCoordinator : IDisposable
         Func<bool> isFacadeDisposed, TimeProvider? timeProvider = null,
         Action<string?>? applyPreparingState = null, Action<Action>? runOnUiThread = null,
         Action<VoiceSearchItem>? cardRefreshed = null, VoiceMetadataCache? metadataCache = null, Func<string>? getApiKey = null,
-        Func<bool>? getCachedVoicePreviewNeedsVoiceLookup = null)
+        Func<bool>? getCachedVoicePreviewNeedsVoiceLookup = null,
+        Func<string>? getProfileLanguage = null)
     {
         _context = context;
         _getApiKey = getApiKey ?? (() => "");
@@ -62,6 +64,7 @@ internal sealed class PreviewRefreshCoordinator : IDisposable
         _getCachedVoicePreviewNeedsVoiceLookup = getCachedVoicePreviewNeedsVoiceLookup ?? (() => false);
         _getVoiceId = getVoiceId;
         _getSettingsVoiceId = getSettingsVoiceId;
+        _getProfileLanguage = getProfileLanguage ?? (() => "");
         _getSearchResults = getSearchResults;
         _getPreviewingVoiceId = getPreviewingVoiceId;
         _stopPreview = stopPreview;
@@ -84,7 +87,7 @@ internal sealed class PreviewRefreshCoordinator : IDisposable
         var url = _getCachedVoiceSampleUrl();
         var needsVoiceLookup = _getCachedVoicePreviewNeedsVoiceLookup();
         return string.IsNullOrEmpty(id) || (string.IsNullOrEmpty(url) && !needsVoiceLookup && !HasActivePreview(id))
-            ? Task.CompletedTask : ToggleAsync(new(id, null), url, needsVoiceLookup);
+            ? Task.CompletedTask : ToggleAsync(new(id, null, _getProfileLanguage()), url, needsVoiceLookup);
     }
 
     internal Task ToggleSearchItemPreviewAsync(VoiceSearchItem? item) =>
@@ -208,7 +211,7 @@ internal sealed class PreviewRefreshCoordinator : IDisposable
                 var cached = VoiceDiscoveryCoordinator.CreateCachedVoiceInfo(model);
                 if (!_updateSettingsAndSave(settings => IsCurrentDisplayPreviewOperation(operationId, target)
                     && string.Equals(settings.ApiKey, apiKey, StringComparison.Ordinal)
-                    && TryApplyRefreshedCachedVoice(settings, target.VoiceId, cached))) return null;
+                    && TryApplyRefreshedCachedVoice(settings, target.VoiceId, cached, target.Language))) return null;
                 if (!IsCurrentDisplayPreviewOperation(operationId, target)) return null;
                 _applyCachedVoice(cached);
                 url = cached.SampleAudioUrl;
@@ -245,12 +248,14 @@ internal sealed class PreviewRefreshCoordinator : IDisposable
     internal static bool TryApplyRefreshedCachedVoice(
         Settings settings,
         string expectedVoiceId,
-        CachedVoiceInfo cached)
+        CachedVoiceInfo cached,
+        string language = "")
     {
-        if (!string.Equals(settings.VoiceId, expectedVoiceId, StringComparison.Ordinal))
+        var profile = language.Length == 0 ? settings.DefaultVoice : settings.LanguageVoices.GetValueOrDefault(language);
+        if (profile is null || !string.Equals(profile.VoiceId, expectedVoiceId, StringComparison.Ordinal))
             return false;
 
-        settings.CachedVoice = cached;
+        profile.CachedVoice = cached;
         return true;
     }
 
@@ -371,7 +376,8 @@ internal sealed class PreviewRefreshCoordinator : IDisposable
             acceptedOriginRemoved = _acceptedOriginRemoved;
         }
         return target.SearchItem is null
-            ? string.Equals(_getVoiceId(), target.VoiceId, StringComparison.Ordinal) && string.Equals(_getSettingsVoiceId(), target.VoiceId, StringComparison.Ordinal)
+            ? _getProfileLanguage() == target.Language && string.Equals(_getVoiceId(), target.VoiceId, StringComparison.Ordinal)
+                && string.Equals(_getSettingsVoiceId(), target.VoiceId, StringComparison.Ordinal)
             : string.Equals(target.SearchItem.Id, target.VoiceId, StringComparison.Ordinal)
                 && (acceptedOriginRemoved || _getSearchResults().Contains(target.SearchItem));
     }
@@ -423,5 +429,5 @@ internal sealed class PreviewRefreshCoordinator : IDisposable
         PublishPreparingState();
         _stopPreview();
     }
-    private readonly record struct PreviewRefreshTarget(string VoiceId, VoiceSearchItem? SearchItem);
+    private readonly record struct PreviewRefreshTarget(string VoiceId, VoiceSearchItem? SearchItem, string Language = "");
 }

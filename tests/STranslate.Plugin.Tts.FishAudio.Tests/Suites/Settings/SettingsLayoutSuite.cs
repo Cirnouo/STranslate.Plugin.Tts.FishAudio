@@ -358,13 +358,14 @@ internal static class SettingsLayoutSuite
             Layout(view);
         }
         var clear = Descendants(view).OfType<Button>().Single(button => ReferenceEquals(button.Command, viewModel.ClearVoiceCommand));
-        AssertBareIcon(clear, "\uE711", "Clear");
+        const string clearVoiceAction = "Clear voice and use a random voice";
+        AssertBareIcon(clear, "\uE711", clearVoiceAction);
         var actions = new[] { searchItem, byIdItem, favoriteItem }.Select(item =>
             VisualDescendants(view).OfType<Button>().Single(button =>
                 ReferenceEquals(button.Command, viewModel.SelectVoiceCommand) && ReferenceEquals(button.CommandParameter, item))).ToArray();
         foreach (var action in actions)
         {
-            AssertBareIcon(action, "\uE711", "Clear");
+            AssertBareIcon(action, "\uE711", clearVoiceAction);
             AssertEqual(true, action.IsEnabled, "Every matching card, including an ID-only placeholder, must allow clearing selection");
             AssertEqual(clear.Template, action.Template, "Selected and browse selection actions must share their bare icon template");
         }
@@ -386,7 +387,7 @@ internal static class SettingsLayoutSuite
         foreach (var action in actions)
         {
             AssertEqual("\uE711", action.Content, "Applying a voice must synchronize every matching card to Cross");
-            AssertEqual("Clear", AutomationProperties.GetName(action), "Every matching card must expose the Clear action");
+            AssertEqual(clearVoiceAction, AutomationProperties.GetName(action), "Every matching card must expose the Clear action");
             AssertEqual(true, action.IsEnabled, "An applied placeholder must regain its enabled Cross");
         }
 

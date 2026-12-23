@@ -146,7 +146,8 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountTitle">Подключение аккаунта</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceTitle">Голос по умолчанию</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_PresetsTitle">Голоса для языков</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_PresetsHint">В меню голосов выберите «Добавить язык». Сначала голос выбирается случайно. Можно назначить любой голос. Кнопка × на карточке возвращает случайный выбор, а в меню удаляет настройку языка.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_PresetsOff">Включите автовыбор, чтобы справа над карточкой появилось меню голосов. Это также можно сделать позже в разделе «Прочее».</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_PresetsHint">Справа над карточкой откройте «Голос по умолчанию» и нажмите «Добавить язык». Можно оставить случайный голос или выбрать любой. Кнопка × на карточке возвращает случайный выбор, а в меню удаляет настройку языка.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_ModelTitle">Выбор модели синтеза</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AudioTitle">Вывод звука</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_ProsodyTitle">Настройка просодии</sys:String>
@@ -177,4 +178,18 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Stay">Продолжить</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Confirm">Пропустить</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_SaveFailed">Не удалось сохранить прогресс. Повторите попытку.</sys:String>
+
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_AutoSelect">Автовыбор голоса</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_AutoSelectHint">В меню в правом верхнем углу раздела «Голос» выберите голос для каждого языка. При отключении настройки сохраняются, но используется только голос по умолчанию.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_Default">Голос по умолчанию</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_Switch">Выбрать настраиваемый голос</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_Add">Добавить язык</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_Back">К списку голосов</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_Search">Поиск по названию или коду языка</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_Available">Доступно языков · {0}</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_NoMatch">Подходящих языков нет</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_AlreadyAdded">Этот язык уже добавлен</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_Clear">Сбросить выбор и использовать случайный голос</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_Remove">Удалить настройку для этого языка</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_SaveFailed">Не удалось сохранить настройки голоса. Повторите попытку.</sys:String>
 </ResourceDictionary>

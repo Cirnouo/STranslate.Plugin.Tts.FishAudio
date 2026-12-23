@@ -146,7 +146,8 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountTitle">Hesabınızı bağlayın</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceTitle">Varsayılan ses</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_PresetsTitle">Dil ön ayarları</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_PresetsHint">Ses menüsünden Dil ekle’yi seçin. Başlangıçta ses rastgele seçilir. İstediğiniz sesi uygulayabilirsiniz. Karttaki × rastgele seçime döner, menüdeki × ise dil ön ayarını siler.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_PresetsOff">Açtığınızda ses kartının sağ üstünde ön ayar menüsü görünür. Daha sonra Diğer bölümünden de açabilirsiniz.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_PresetsHint">Kartın sağ üstündeki Varsayılan ses menüsünden Dil ekle’yi seçin. Sesi rastgele bırakabilir veya istediğiniz sesi uygulayabilirsiniz. Karttaki × rastgele seçime döner, menüdeki × ise dil ön ayarını siler.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_ModelTitle">Sentez modeli seçin</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AudioTitle">Ses çıkışı</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_ProsodyTitle">Prozodiyi ayarlayın</sys:String>
@@ -177,4 +178,18 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Stay">Devam et</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Confirm">Atla</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_SaveFailed">İlerleme kaydedilemedi. Tekrar deneyin.</sys:String>
+
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_AutoSelect">Otomatik ses seçimi</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_AutoSelectHint">Ses bölümünün sağ üst köşesindeki menüden her dil için bir ses seçin. Kapattığınızda ön ayarlar korunur ve yalnızca varsayılan ses kullanılır.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_Default">Varsayılan ses</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_Switch">Düzenlenecek sesi seç</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_Add">Dil ekle</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_Back">Ses ön ayarlarına dön</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_Search">Dil adına veya koduna göre ara</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_Available">Eklenebilecek dil sayısı · {0}</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_NoMatch">Eşleşen dil yok</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_AlreadyAdded">Bu dil için zaten bir ön ayar var</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_Clear">Sesi temizle ve rastgele bir ses kullan</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_Remove">Bu dilin ön ayarını kaldır</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_SaveFailed">Ses ayarı kaydedilemedi. Tekrar deneyin.</sys:String>
 </ResourceDictionary>

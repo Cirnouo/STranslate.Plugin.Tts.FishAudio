@@ -215,6 +215,18 @@ internal static class FirstRunLayoutSuite
             CheckLanguages(3);
             AssertEqual(true, Part("LanguagePresetsHint").IsVisible && !Part("GuideVoiceHint").IsVisible,
                 "The language tip has its own localized explanation");
+            var choice = (iNKORE.UI.WPF.Modern.Controls.ToggleSwitch)Part("GuideAutoSelectVoiceSwitch");
+            var instructions = (TextBlock)Part("LanguagePresetsHint");
+            AssertEqual(true, choice.IsOn && Part("VoiceProfilePicker").IsVisible, "New services show the preset entry");
+            AssertEqual(Label("PresetsHint"), instructions.Text, "Enabled services see the setup instructions");
+            choice.SetCurrentValue(iNKORE.UI.WPF.Modern.Controls.ToggleSwitch.IsOnProperty, false);
+            CheckStep(3);
+            AssertEqual(false, Part("VoiceProfilePicker").IsVisible, "Opting out hides the entry immediately");
+            AssertEqual(Label("PresetsOff"), instructions.Text, "The tip explains how to reveal the menu");
+            choice.SetCurrentValue(iNKORE.UI.WPF.Modern.Controls.ToggleSwitch.IsOnProperty, true);
+            CheckStep(3);
+            AssertEqual(true, Part("VoiceProfilePicker").IsVisible, "Re-enabling reveals the menu in place");
+            AssertEqual(Label("PresetsHint"), instructions.Text, "Activation leads to assignment in the same guide item");
             InvokeButton("GuideNext");
             CheckLanguages(4);
             AssertEqual(false, Part("PickedVoice").IsVisible, "The model bubble omits an empty voice");

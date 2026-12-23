@@ -117,9 +117,27 @@
                                     <TextBlock Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_VoiceLike}" />
                                 </StackPanel>
                             </WrapPanel>
-                            <TextBlock x:Name="LanguagePresetsHint" TextWrapping="Wrap"
-                                       Visibility="{Binding IsLanguagePresetsStep, Converter={StaticResource VisibleWhen}}"
-                                       Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_PresetsHint}" />
+                            <StackPanel Visibility="{Binding IsLanguagePresetsStep, Converter={StaticResource VisibleWhen}}">
+                                <DockPanel Margin="0,0,0,4">
+                                    <ui:ToggleSwitch x:Name="GuideAutoSelectVoiceSwitch" DockPanel.Dock="Right" MinWidth="0"
+                                                     IsOn="{Binding AutoSelectVoice, Mode=TwoWay}" Margin="8,0,0,0"
+                                                     AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Profile_AutoSelect}" />
+                                    <TextBlock VerticalAlignment="Center" TextWrapping="Wrap"
+                                               Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Profile_AutoSelect}" />
+                                </DockPanel>
+                                <TextBlock x:Name="LanguagePresetsHint" TextWrapping="Wrap">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_PresetsOff}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding AutoSelectVoice}" Value="True">
+                                                    <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_PresetsHint}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </StackPanel>
                             <StackPanel Visibility="{Binding IsModelStep, Converter={StaticResource VisibleWhen}}">
                                 <DockPanel x:Name="PickedVoice" Visibility="{Binding CachedVoiceId, Converter={StaticResource HasText}}">
                                     <Button x:Name="GuideVoiceAction" DockPanel.Dock="Right" Style="{StaticResource QuietAction}"

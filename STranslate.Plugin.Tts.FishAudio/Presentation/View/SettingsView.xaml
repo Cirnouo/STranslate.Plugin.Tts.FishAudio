@@ -482,8 +482,8 @@
                                             <Style.Triggers>
                                                 <DataTrigger Binding="{Binding IsApplied}" Value="True">
                                                     <Setter Property="Content" Value="&#xE711;" />
-                                                    <Setter Property="ToolTip" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_ClearVoice}" />
-                                                    <Setter Property="AutomationProperties.Name" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_ClearVoice}" />
+                                                    <Setter Property="ToolTip" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Profile_Clear}" />
+                                                    <Setter Property="AutomationProperties.Name" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Profile_Clear}" />
                                                 </DataTrigger>
                                             </Style.Triggers>
                                         </Style>
@@ -711,8 +711,13 @@
             <!-- ════════ 声音 ════════ -->
 
             <ikw:SimpleStackPanel x:Name="VoiceSection" Spacing="12">
-                <TextBlock Margin="0,8,0,0" FontSize="14" FontWeight="SemiBold"
-                           Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Group_Voice}" />
+                <DockPanel Margin="0,4,0,0">
+                    <TextBlock FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,8,0"
+                               Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Group_Voice}" />
+                    <view:VoiceProfileControl x:Name="VoiceProfilePicker" HorizontalAlignment="Right"
+                                              LanguageCode="{Binding VoiceProfileLanguage}"
+                                              Visibility="{Binding AutoSelectVoice, Converter={StaticResource BtvConverter}}" />
+                </DockPanel>
 
                 <!-- 展示区：已选声音 -->
                 <Border x:Name="SelectedVoiceCard" Style="{StaticResource VoiceCardSurfaceStyle}"
@@ -726,12 +731,25 @@
                                 <Style TargetType="Grid">
                                     <Setter Property="Visibility" Value="Collapsed" />
                                     <Style.Triggers>
+                                        <DataTrigger Binding="{Binding CachedVoiceId}" Value="{x:Null}"><Setter Property="Visibility" Value="Visible" /></DataTrigger>
                                         <DataTrigger Binding="{Binding CachedVoiceCoverUrl, Converter={StaticResource StringToVisibilityConverter}}" Value="Visible"><Setter Property="Visibility" Value="Visible" /></DataTrigger>
                                         <DataTrigger Binding="{Binding CachedVoiceHasPreviewSample}" Value="True"><Setter Property="Visibility" Value="Visible" /></DataTrigger>
                                         <DataTrigger Binding="{Binding IsDisplayVoicePreviewActive}" Value="True"><Setter Property="Visibility" Value="Visible" /></DataTrigger>
                                     </Style.Triggers>
                                 </Style>
                             </Grid.Style>
+                            <view:RandomVoiceAvatar x:Name="SelectedRandomAvatar">
+                                <view:RandomVoiceAvatar.Style>
+                                    <Style TargetType="view:RandomVoiceAvatar">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding CachedVoiceId}" Value="{x:Null}">
+                                                <Setter Property="Visibility" Value="Visible" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </view:RandomVoiceAvatar.Style>
+                            </view:RandomVoiceAvatar>
                             <Ellipse Width="56" Height="56"
                                      Visibility="{Binding CachedVoiceCoverUrl, Converter={StaticResource StringToVisibilityConverter}}">
                                 <Ellipse.Fill>
@@ -865,8 +883,8 @@
                                         Style="{StaticResource BareIconButtonStyle}"
                                         Command="{Binding ClearVoiceCommand}"
                                         Content="&#xE711;"
-                                        ToolTip="{DynamicResource STranslate_Plugin_Tts_FishAudio_ClearVoice}"
-                                        AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_ClearVoice}"
+                                        ToolTip="{DynamicResource STranslate_Plugin_Tts_FishAudio_Profile_Clear}"
+                                        AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Profile_Clear}"
                                         Visibility="{Binding CachedVoiceId, Converter={StaticResource StringToVisibilityConverter}}" />
                                 </StackPanel>
                                 <view:VoiceHeaderPanel MinHeight="32" UseLayoutRounding="False" ClipToBounds="True"
@@ -1620,6 +1638,16 @@
 
                     <TextBlock Margin="0,8,0,0" FontSize="14" FontWeight="SemiBold"
                                Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Group_Misc}" />
+
+                    <ui:SettingsCard Initialized="SettingsCard_Initialized"
+                        Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_Profile_AutoSelect}"
+                        Description="{DynamicResource STranslate_Plugin_Tts_FishAudio_Profile_AutoSelectHint}">
+                        <ui:SettingsCard.HeaderIcon>
+                            <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Translate_24_Regular}" />
+                        </ui:SettingsCard.HeaderIcon>
+                        <ui:ToggleSwitch x:Name="AutoSelectVoiceSwitch" IsOn="{Binding AutoSelectVoice, Mode=TwoWay}"
+                                         AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Profile_AutoSelect}" />
+                    </ui:SettingsCard>
 
                     <ui:SettingsCard Initialized="SettingsCard_Initialized" Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_Cache}">
                         <ui:SettingsCard.Description>

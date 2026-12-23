@@ -396,11 +396,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
             resolveCoverImageUrl: ResolveCoverImageUrl,
             syncPreviewStateToResults: SyncPreviewStateToResults,
             setVoiceIdWithoutSaving: SetVoiceIdWithoutSaving,
-            persistSelectedVoice: (voiceId, cached) => UpdateSettingsAndSave(settings =>
-            {
-                settings.VoiceId = voiceId;
-                settings.CachedVoice = cached;
-            }),
+            persistSelectedVoice: SaveSelectedVoice,
             applyCachedVoice: ApplyCachedVoice,
             setVoiceIdError: value => VoiceIdError = value,
             setSubmittingVoiceId: value => IsSubmittingVoiceId = value,
@@ -415,7 +411,8 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
             getCachedVoiceSampleUrl: () => CachedVoiceSampleUrl,
             getCachedVoicePreviewNeedsVoiceLookup: () => CachedVoicePreviewNeedsVoiceLookup,
             getVoiceId: () => VoiceId,
-            getSettingsVoiceId: () => _settings.VoiceId,
+            getSettingsVoiceId: () => EditedVoiceProfile(_settings)?.VoiceId ?? "",
+            getProfileLanguage: () => VoiceProfileLanguage,
             getSearchResults: GetVoiceCards,
             getPreviewingVoiceId: () => _previewPlayback.PreviewingVoiceId,
             stopPreview: _previewPlayback.Stop,
@@ -573,12 +570,12 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
                 isCurrent = ReferenceEquals(_settings.CredentialIdentity, credentialIdentity)
                     && string.Equals(_settings.ApiKey, apiKey, StringComparison.Ordinal)
                     && string.Equals(_settings.VoiceId, expectedVoiceId, StringComparison.Ordinal);
-            if (_isDisposed || !isCurrent || !string.Equals(VoiceId, expectedVoiceId, StringComparison.Ordinal))
-            {
-                return;
-            }
-
-            ApplyCachedVoice(cached);
+            if (_isDisposed || !isCurrent) return;
+            // Startup refresh always belongs to the default profile.
+            if (VoiceProfileLanguage.Length != 0)
+                VoiceProfilesChanged?.Invoke();
+            else if (string.Equals(VoiceId, expectedVoiceId, StringComparison.Ordinal))
+                ApplyCachedVoice(cached);
         });
     }
 
@@ -700,14 +697,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private void ClearVoice()
     {
-        if (!UpdateSettingsAndSave(settings =>
-            {
-                settings.VoiceId = "";
-                settings.CachedVoice = null;
-            }))
-        {
-            return;
-        }
+        if (!SaveSelectedVoice("", null)) return;
 
         SetVoiceIdWithoutSaving("");
         ApplyCachedVoice(null);
@@ -715,6 +705,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
 
     private void ApplyCachedVoice(CachedVoiceInfo? cached)
     {
+        var revision = ++_voiceDisplayRevision;
         if (cached is null || string.IsNullOrEmpty(cached.Title))
         {
             CachedVoiceId = SettingsValidation.IsValidVoiceIdFormat(VoiceId) ? VoiceId : null;
@@ -728,6 +719,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
             CachedVoiceLanguages = [];
             CachedVoiceCreatedAt = null;
             UpdatePreviewState();
+            VoiceProfilesChanged?.Invoke();
             return;
         }
 
@@ -737,7 +729,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         var cachedVoiceId = CachedVoiceId;
         CachedVoiceCoverUrl = ResolveCoverImageUrl(cachedVoiceId, cached.CoverImage, 128, url =>
         {
-            if (CachedVoiceId == cachedVoiceId)
+            if (!_isDisposed && revision == _voiceDisplayRevision && CachedVoiceId == cachedVoiceId)
                 CachedVoiceCoverUrl = url;
         });
         CachedVoiceAuthor = cached.AuthorName;
@@ -748,6 +740,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         CachedVoiceCreatedAt = cached.CreatedAt;
 
         UpdatePreviewState();
+        VoiceProfilesChanged?.Invoke();
     }
 
     // ── 缓存管理 ──
@@ -770,8 +763,8 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         foreach (var item in GetVoiceCards())
             item.CoverUrl = FishAudioApi.BuildCoverUrl(item.CoverImage);
 
-        if (!string.IsNullOrEmpty(CachedVoiceId) && _settings.CachedVoice is not null)
-            CachedVoiceCoverUrl = FishAudioApi.BuildCoverUrl(_settings.CachedVoice.CoverImage, 128);
+        if (!string.IsNullOrEmpty(CachedVoiceId) && EditedVoiceProfile(_settings)?.CachedVoice is { } cached)
+            CachedVoiceCoverUrl = FishAudioApi.BuildCoverUrl(cached.CoverImage, 128);
     }
 
     private string ResolveCoverImageUrl(string voiceId, string coverImage, int displayWidth, Action<string>? onCacheReady = null)
@@ -885,10 +878,15 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
                 CancelFavoritePageLoad();
                 return;
             case nameof(VoiceId):
+                if (!_suppressSettingsSave && !SaveSelectedVoice(VoiceId, null))
+                {
+                    SetVoiceIdWithoutSaving(EditedVoiceProfile(_settings)?.VoiceId ?? "");
+                    return;
+                }
                 SyncFavoriteState();
                 _previewRefreshCoordinator.CancelDisplayPreviewOperation();
-                updateSettings = settings => settings.VoiceId = VoiceId;
-                break;
+                if (!_suppressSettingsSave) ApplyCachedVoice(null);
+                return;
             case nameof(Speed): updateSettings = settings => settings.Speed = Speed; break;
             case nameof(Volume): updateSettings = settings => settings.Volume = Volume; break;
             case nameof(NormalizeLoudness): updateSettings = settings => settings.NormalizeLoudness = NormalizeLoudness; break;
