@@ -5,6 +5,13 @@ internal static class RegressionCatalog
     internal static IReadOnlyList<RegressionCase> Create()
     {
         var cases = new List<RegressionCase>();
+        Add("streaming.entry/language-presets-select-one-voice-on-wire", "core", LanguageVoiceSuite.LanguagePresetsSelectOneVoiceOnWireAsync);
+        Add("streaming.entry/disabled-presets-skip-detection", "core", LanguageVoiceSuite.DisabledPresetsSkipDetectionAsync);
+        Add("streaming.entry/no-presets-skip-detection", "core", LanguageVoiceSuite.NoPresetsSkipDetectionAsync);
+        Add("streaming.entry/language-snapshot-waits-for-retirement", "core", LanguageVoiceSuite.LanguageSnapshotWaitsForRetirementAsync);
+        Add("streaming.entry/detection-cancellation-and-failure", "core", LanguageVoiceSuite.DetectionCancellationAndFailureAsync);
+        Add("streaming.text/language-sample-stops-at-first-window", "core", LanguageVoiceSuite.LanguageSampleStopsAtFirstWindowAsync);
+        Add("streaming.text/offline-language-model-recognizes-fixed-corpus", "core", LanguageVoiceSuite.OfflineLanguageModelRecognizesFixedCorpusAsync);
         Add("streaming.entry/formal-playback-uses-session-without-whole-buffer-host-audio", "core", () => StreamingEntrySuite.FormalPlaybackUsesSessionWithoutWholeBufferHostAudioAsync());
         Add("streaming.entry/snapshot-stays-immutable-while-settings-are-edited", "core", () => StreamingEntrySuite.SnapshotStaysImmutableWhileSettingsAreEditedAsync());
         Add("streaming.entry/supersession-waits-for-output-cleanup-across-three-calls", "core", () => StreamingEntrySuite.SupersessionWaitsForOutputCleanupAcrossThreeCallsAsync());

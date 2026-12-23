@@ -145,7 +145,7 @@ internal sealed class NativeStreamingTtsSession : IStreamingTtsSession
         while (reader.HasRemaining)
         {
             token.ThrowIfCancellationRequested();
-            var chunk = reader.ReadNext(firstWindow ? 100 : 300);
+            var chunk = reader.ReadNext(firstWindow ? StreamingTextReader.FirstWindowScalars : 300);
             firstWindow = false;
             await Send(FishAudioStreamingProtocol.Text(chunk.Text)).ConfigureAwait(false);
             if (chunk.FlushSafe)

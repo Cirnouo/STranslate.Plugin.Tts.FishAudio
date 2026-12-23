@@ -10,6 +10,7 @@ internal static class SettingsMigrator
     [
         "SchemaVersion",
         "Guide",
+        "AutoSelectVoice",
         "LanguageVoices",
         "FavoriteVoiceIds",
         "FavoriteVoiceImportPending",
@@ -96,6 +97,7 @@ internal static class SettingsMigrator
             settings.Guide = GuideProgress.UpgradeLegacy();
         else
         {
+            ReadBoolean(properties, nameof(Settings.AutoSelectVoice), value => settings.AutoSelectVoice = value, settings);
             try
             {
                 ReadGuide(properties, settings);

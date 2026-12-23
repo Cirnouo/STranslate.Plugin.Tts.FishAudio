@@ -20,6 +20,7 @@ public sealed class SettingsJsonConverter : JsonConverter<Settings>
         foreach (var (key, completed) in value.Guide.Items)
             writer.WriteNumber(key, completed);
         writer.WriteEndObject();
+        writer.WriteBoolean(nameof(Settings.AutoSelectVoice), value.AutoSelectVoice);
         writer.WritePropertyName(nameof(Settings.LanguageVoices));
         writer.WriteStartObject();
         foreach (var (language, profile) in value.LanguageVoices)

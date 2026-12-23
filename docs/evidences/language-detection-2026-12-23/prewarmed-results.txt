@@ -1,0 +1,19 @@
+UTC: 2026-12-23T10:46:11.1917243+00:00
+run=1 mode=pre-detect cpuLoadBeforePct=82
+mode=pre-detect warmupMs=116.5183
+mode=pre-detect firstMs=0.3706 warmN=100 p50Ms=0.0365 p95Ms=0.1127
+run=2 mode=pre-detect cpuLoadBeforePct=79
+mode=pre-detect warmupMs=121.4473
+mode=pre-detect firstMs=0.3683 warmN=100 p50Ms=0.0473 p95Ms=0.1483
+run=3 mode=pre-detect cpuLoadBeforePct=70
+mode=pre-detect warmupMs=95.0914
+mode=pre-detect firstMs=0.2850 warmN=100 p50Ms=0.0750 p95Ms=0.1242
+run=1 mode=pre-select cpuLoadBeforePct=60
+mode=pre-select warmupMs=89.0838
+mode=pre-select firstMs=0.3498 warmN=100 p50Ms=0.0570 p95Ms=0.0879
+run=2 mode=pre-select cpuLoadBeforePct=88
+mode=pre-select warmupMs=155.2348
+mode=pre-select firstMs=0.4705 warmN=100 p50Ms=0.0521 p95Ms=0.0873
+run=3 mode=pre-select cpuLoadBeforePct=90
+mode=pre-select warmupMs=75.1307
+mode=pre-select firstMs=0.2550 warmN=100 p50Ms=0.0439 p95Ms=0.0645

@@ -23,6 +23,8 @@ internal static class GuideStorageSuite
             .Concat(Enumerable.Range(0, 10).Select(i => $",\"Guide\":{i}")))
         {
             var original = Read($"{{\"SchemaVersion\":{schema},\"FavoriteVoiceIds\":[]{cursor}}}");
+            AssertEqual(true, original.AutoSelectVoice && !original.UsesLanguagePresets,
+                "Upgrades enable the menu without loading a model before the first assignment");
             AssertEnumerableEqual(added, original.Guide.Pending, "Upgrades only introduce new tips, even after a skip");
             AssertEqual(schema < 3, original.FavoriteVoiceImportPending, "An empty per-service list stays empty");
             AssertEqual(true, original.NeedsCanonicalSave, "The original version still has to be upgraded on disk");
@@ -103,6 +105,7 @@ internal static class GuideStorageSuite
         AssertEqual(id, legacy.DefaultVoice.VoiceId, "Existing selection becomes the default");
         AssertEqual("Default", legacy.DefaultVoice.CachedVoice!.Title, "Keep the existing display data");
         AssertEqual(0, legacy.LanguageVoices.Count, "Upgrades do not inject language assignments");
+        legacy.AutoSelectVoice = false;
         var disk = Reload(legacy);
         var context = ContextProxy.CreateContext();
         var proxy = (ContextProxy)context;
@@ -112,6 +115,7 @@ internal static class GuideStorageSuite
         var settings = SettingsStore.Load(context, out var lease);
         bool Add() => SettingsStore.TryUpdateAndSave(context, settings, lease, candidate =>
         {
+            candidate.AutoSelectVoice = true;
             candidate.LanguageVoices.Add("zh", new VoiceProfile());
             candidate.LanguageVoices.Add("en", new VoiceProfile
             {
@@ -119,17 +123,26 @@ internal static class GuideStorageSuite
             });
             return true;
         });
+        AssertEqual(false, settings.AutoSelectVoice, "An explicit opt-out survives reload");
         AssertEqual(false, Add(), "A silently dropped language change must fail");
+        AssertEqual(false, settings.AutoSelectVoice, "A dropped write cannot enable detection");
         AssertEqual(0, settings.LanguageVoices.Count, "Failed writes cannot affect speech");
         drop = false;
         AssertEqual(true, Add(), "Retry writes through the rebound host object");
         var snapshot = SettingsStore.CaptureSnapshot(settings);
+        AssertEqual(true, disk.AutoSelectVoice && snapshot.UsesLanguagePresets, "The switch survives a verified save and snapshot");
         snapshot.LanguageVoices["en"].CachedVoice!.Title = "Changed";
         snapshot.LanguageVoices.Clear();
         AssertEqual("Example", settings.LanguageVoices["en"].CachedVoice!.Title, "Nested metadata is detached");
         AssertEqual("ja", disk.LanguageVoices["en"].CachedVoice!.Languages.Single(), "A mismatched language is allowed");
         AssertEqual("", disk.LanguageVoices["zh"].VoiceId, "Random survives a disk round trip");
         drop = true;
+        AssertEqual(false, SettingsStore.TryUpdateAndSave(context, settings, lease, candidate =>
+        {
+            candidate.AutoSelectVoice = false;
+            return true;
+        }), "Readback must detect a dropped switch-only write");
+        AssertEqual(true, settings.AutoSelectVoice, "A dropped opt-out is not published");
         AssertEqual(false, SettingsStore.TryUpdateAndSave(context, settings, lease,
             candidate => candidate.LanguageVoices.Remove("zh")), "A dropped removal of a random profile must fail");
         AssertEqual(true, settings.LanguageVoices.ContainsKey("zh"), "Retain the assignment after a failed deletion");

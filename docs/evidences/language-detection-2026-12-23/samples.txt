@@ -1,0 +1,34 @@
+en.short|Could you please open the window?
+en.body|The train leaves at nine tomorrow morning. We should arrive a little early so that we can buy tickets and find our seats.
+zh.short|请问去图书馆怎么走？
+zh.body|周末我们打算坐地铁去博物馆，看看最近刚刚开放的展览。听说那里有很多孩子们喜欢的互动装置，还能亲手做一件小礼物带回家。
+zh.shortTrad|這裡的風景真漂亮！
+zh.bodyTrad|星期天下午，我們沿著河岸散步，發現一家新開的書店。店裡有很多關於旅行的書，還能一邊喝咖啡，一邊欣賞窗外的風景。
+de.short|Wie spät ist es jetzt?
+de.body|Am Wochenende fahren wir mit dem Fahrrad an den See. Wenn das Wetter schön bleibt, können wir dort zusammen schwimmen gehen.
+ja.short|おはようございます。
+ja.body|昨日は家族と一緒に新しい映画を見に行きました。とても面白かったので、今度は友達にも紹介したいと思います。
+fr.short|Où se trouve la gare ?
+fr.body|Nous avons décidé de visiter le musée demain matin. Après la visite, nous irons déjeuner dans un petit restaurant près de la rivière.
+es.short|¿Dónde está la estación de tren?
+es.body|Esta mañana hemos salido a caminar por el parque. Como hacía buen tiempo, decidimos sentarnos junto al lago para leer un rato.
+ko.short|오늘 날씨가 어때요?
+ko.body|주말에는 친구들과 함께 가까운 산에 올라갈 예정입니다. 날씨가 좋으면 정상에서 도시 전체를 한눈에 볼 수 있다고 합니다.
+ar.short|أين تقع محطة القطار؟
+ar.body|ذهبنا صباح اليوم إلى المكتبة العامة بحثًا عن كتب جديدة للأطفال. وبعد ذلك جلسنا في حديقة قريبة وتحدثنا عن خطط السفر في الصيف.
+ru.short|Как пройти к вокзалу?
+ru.body|Сегодня утром мы решили прогуляться по набережной. По дороге мы встретили старых друзей и зашли вместе в небольшое кафе.
+pt.short|Onde fica a estação de trem?
+pt.body|Hoje de manhã saímos para caminhar no parque. Como o tempo estava agradável, decidimos descansar à sombra de uma árvore.
+it.outside|Domani andiamo a visitare il museo e poi ci fermiamo a mangiare qualcosa in centro.
+und.numeric|2026
+und.punct|？！……
+und.emoji|🌍🎶🙂
+ambiguous.today|今日
+ambiguous.tokyo|東京
+ambiguous.ok|OK
+ambiguous.ciao|Ciao
+example.hans|欢迎回来
+example.hant|歡迎回來
+example.hello|Bonjour
+example.early|早上好

@@ -15,6 +15,7 @@ public class Main : ITtsPlugin
 {
     private readonly PluginInitializationCoordinator _initializationCoordinator;
     private readonly Func<IStreamingTtsSession>? _streamingSessionFactory;
+    private readonly Func<string, string?>? _detectLanguage;
     private readonly VoiceMetadataCache _voiceMetadataCache = new();
     private readonly object _playbackGate = new();
     private ActivePlayback? _activePlayback;
@@ -30,9 +31,11 @@ public class Main : ITtsPlugin
         Action? startupSettingsRevisionPublished = null,
         Action<long>? initializationGenerationDeclared = null,
         Action<long>? initializationPublished = null,
-        Func<IStreamingTtsSession>? streamingSessionFactory = null)
+        Func<IStreamingTtsSession>? streamingSessionFactory = null,
+        Func<string, string?>? detectLanguage = null)
     {
         _streamingSessionFactory = streamingSessionFactory;
+        _detectLanguage = detectLanguage;
         _initializationCoordinator = new PluginInitializationCoordinator(
             viewModelFactory ?? ((context, settings, lease, creditCycle) => new SettingsViewModel(
                 context, settings, null, null, startupCreditRefreshCycle: creditCycle,
@@ -100,7 +103,6 @@ public class Main : ITtsPlugin
             return;
         }
 
-        var request = new SynthesisRequest(operation.Settings);
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, operation.LifetimeToken);
         var active = new ActivePlayback(cancellation);
         ActivePlayback? previous;
@@ -123,6 +125,17 @@ public class Main : ITtsPlugin
             cancellation.Token.ThrowIfCancellationRequested();
             keyOperationStarted = true;
             operation.ViewModel?.BeginApiKeyOperation();
+            var voiceId = operation.Settings.VoiceId;
+            if (operation.Settings.UsesLanguagePresets)
+            {
+                // A very early request can arrive while the shared warm-up is still running.
+                // Cancellation stops this wait without aborting the model for other services.
+                if (_detectLanguage is null)
+                    await TextLanguage.WarmUpAsync().WaitAsync(cancellation.Token).ConfigureAwait(false);
+                voiceId = TextLanguage.SelectVoice(operation.Settings, text, _detectLanguage);
+            }
+            cancellation.Token.ThrowIfCancellationRequested();
+            var request = new SynthesisRequest(operation.Settings, voiceId);
             using var session = _streamingSessionFactory is { } factory
                 ? factory()
                 : new NativeStreamingTtsSession(observer: observation => operation.Context.Logger?.LogInformation(

@@ -170,7 +170,8 @@ public static class SettingsStore
     }
 
     private static bool SameVoiceAndGuideChoices(Settings left, Settings right) =>
-        left.VoiceId == right.VoiceId && left.Guide.Matches(right.Guide) &&
+        left.AutoSelectVoice == right.AutoSelectVoice && left.VoiceId == right.VoiceId &&
+        left.Guide.Matches(right.Guide) &&
         VoiceProfile.SameAssignments(left.LanguageVoices, right.LanguageVoices);
 
     private static bool Persist(IPluginContext context, Settings settings, SettingsWriteLease writeLease, Settings candidate)
@@ -361,6 +362,7 @@ public static class SettingsStore
         target.SchemaVersion = source.SchemaVersion;
         target.SourceSchemaVersion = source.SourceSchemaVersion;
         target.Guide = source.Guide.Copy();
+        target.AutoSelectVoice = source.AutoSelectVoice;
         target.LanguageVoices = source.LanguageVoices.ToDictionary(pair => pair.Key, pair => pair.Value.Copy(), StringComparer.Ordinal);
         target.FavoriteVoiceIds = [.. source.FavoriteVoiceIds];
         target.FavoriteVoiceImportPending = source.FavoriteVoiceImportPending;

@@ -48,6 +48,10 @@
         <Content Include="Assets\Licenses\flag-icons.LICENSE.txt">
             <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
         </Content>
+        <Content Include="Assets\Licenses\fastText.LICENSE.txt">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </Content>
+        <EmbeddedResource Include="Assets\lid.176.ftz" LogicalName="lid.176.ftz" />
         <EmbeddedResource Include="Assets\Flags\countries.png;Assets\Flags\countries.json;Assets\Flags\language.png" />
         <Content Include="icon.png">
             <CopyToOutputDirectory>Always</CopyToOutputDirectory>
@@ -62,6 +66,7 @@
         <PackageReference Include="NAudio.Core" Version="2.3.0" />
         <PackageReference Include="NAudio.WinMM" Version="2.3.0" />
         <PackageReference Include="MessagePack" Version="3.1.12" />
+        <PackageReference Include="FastText.Net" Version="0.2.1" />
     </ItemGroup>
 
     <ItemGroup>
@@ -69,7 +74,7 @@
     </ItemGroup>
 
     <!-- A plugin library does not copy every NuGet runtime asset by default. Keep
-         host SDK/UI dependencies shared, and copy only private audio/WS runtimes.
+         host SDK/UI dependencies shared, and copy only private audio, WS and detection runtimes.
          Use resolved runtime assets so NuGet chooses the compatible framework. -->
     <Target Name="IncludePreviewRuntimeDependencies"
             AfterTargets="ResolveLockFileCopyLocalFiles"
@@ -79,6 +84,10 @@
                 Condition="'%(RuntimeCopyLocalItems.NuGetPackageId)' == 'NAudio.Core' and '%(RuntimeCopyLocalItems.Filename)' == 'NAudio.Core' and '%(RuntimeCopyLocalItems.Extension)' == '.dll'" />
             <_FishAudioPreviewWinMMRuntime Include="@(RuntimeCopyLocalItems)"
                 Condition="'%(RuntimeCopyLocalItems.NuGetPackageId)' == 'NAudio.WinMM' and '%(RuntimeCopyLocalItems.Filename)' == 'NAudio.WinMM' and '%(RuntimeCopyLocalItems.Extension)' == '.dll'" />
+            <_FishAudioLanguageRuntime Include="@(RuntimeCopyLocalItems)"
+                Condition="'%(RuntimeCopyLocalItems.NuGetPackageId)' == 'FastText.Net' and '%(RuntimeCopyLocalItems.Filename)' == 'FastText.Net' and '%(RuntimeCopyLocalItems.Extension)' == '.dll'" />
+            <_FishAudioTensorsRuntime Include="@(RuntimeCopyLocalItems)"
+                Condition="'%(RuntimeCopyLocalItems.NuGetPackageId)' == 'System.Numerics.Tensors' and '%(RuntimeCopyLocalItems.Filename)' == 'System.Numerics.Tensors' and '%(RuntimeCopyLocalItems.Extension)' == '.dll'" />
             <_FishAudioMessagePackRuntime Include="@(RuntimeCopyLocalItems)"
                 Condition="'%(RuntimeCopyLocalItems.NuGetPackageId)' == 'MessagePack' and '%(RuntimeCopyLocalItems.Filename)' == 'MessagePack' and '%(RuntimeCopyLocalItems.Extension)' == '.dll'" />
             <_FishAudioMessagePackAnnotationsRuntime Include="@(RuntimeCopyLocalItems)"
@@ -90,8 +99,10 @@
                Text="Preview runtime resolution must provide exactly NAudio.Core.dll and NAudio.WinMM.dll before packaging." />
         <Error Condition="'@(_FishAudioMessagePackRuntime->Count())' != '1' or '@(_FishAudioMessagePackAnnotationsRuntime->Count())' != '1' or '@(_FishAudioStringToolsRuntime->Count())' != '1'"
                Text="Streaming runtime resolution must provide MessagePack.dll, MessagePack.Annotations.dll and Microsoft.NET.StringTools.dll before packaging." />
+        <Error Condition="'@(_FishAudioLanguageRuntime->Count())' != '1' or '@(_FishAudioTensorsRuntime->Count())' != '1'"
+               Text="Offline detection requires FastText.Net.dll and System.Numerics.Tensors.dll before packaging." />
         <ItemGroup>
-            <ReferenceCopyLocalPaths Include="@(_FishAudioPreviewCoreRuntime);@(_FishAudioPreviewWinMMRuntime);@(_FishAudioMessagePackRuntime);@(_FishAudioMessagePackAnnotationsRuntime);@(_FishAudioStringToolsRuntime)"
+            <ReferenceCopyLocalPaths Include="@(_FishAudioLanguageRuntime);@(_FishAudioTensorsRuntime);@(_FishAudioPreviewCoreRuntime);@(_FishAudioPreviewWinMMRuntime);@(_FishAudioMessagePackRuntime);@(_FishAudioMessagePackAnnotationsRuntime);@(_FishAudioStringToolsRuntime)"
                                      Exclude="@(ReferenceCopyLocalPaths)"
                                      KeepDuplicates="false" />
         </ItemGroup>

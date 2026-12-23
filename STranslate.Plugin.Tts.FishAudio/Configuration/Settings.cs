@@ -18,6 +18,8 @@ public sealed class Settings
 
     public int SchemaVersion { get; internal set; } = SettingsSchema.Current;
     internal GuideProgress Guide { get; set; } = new();
+    internal bool AutoSelectVoice { get; set; } = true;
+    internal bool UsesLanguagePresets => AutoSelectVoice && LanguageVoices.Count != 0;
     internal VoiceProfile DefaultVoice { get; } = new();
     internal Dictionary<string, VoiceProfile> LanguageVoices { get; set; } = new(StringComparer.Ordinal);
     internal string[] FavoriteVoiceIds { get; set; } = [];

@@ -18,10 +18,48 @@ internal readonly record struct StreamingTextChunk(string Text, bool FlushSafe, 
 
 internal sealed class StreamingTextReader(IStreamingTextSource source)
 {
+    internal const int FirstWindowScalars = 100;
     private int _position;
     private readonly MarkupState _markup = new();
     private bool _readable;
     internal bool HasRemaining => _position < source.Length;
+
+    // Detection includes the whole first window, even after a short heading.
+    // Directions and tags consume the same budget as speech and never extend it.
+    internal static string ReadLanguageSample(IStreamingTextSource source)
+    {
+        var text = new StringBuilder(FirstWindowScalars);
+        var markup = new MarkupState();
+        var hasLetter = false;
+        var position = 0;
+        for (var i = 0; i < FirstWindowScalars && position < source.Length; i++)
+        {
+            var start = text.Length;
+            var rune = ReadScalar(source, ref position, text);
+            if (!markup.Accept(rune) || markup.InPhoneme)
+            {
+                // Discard only the detection copy. Keep adjacent words separated.
+                text.Length = start;
+                if (start > 0 && !char.IsWhiteSpace(text[start - 1])) text.Append(' ');
+                continue;
+            }
+            hasLetter |= Rune.IsLetter(rune);
+        }
+        return hasLetter ? text.ToString() : "";
+    }
+
+    private static Rune ReadScalar(IStreamingTextSource source, ref int position, StringBuilder text)
+    {
+        var c = source[position++];
+        text.Append(c);
+        if (char.IsHighSurrogate(c) && position < source.Length && char.IsLowSurrogate(source[position]))
+        {
+            var low = source[position++];
+            text.Append(low);
+            return new Rune(c, low);
+        }
+        return char.IsSurrogate(c) ? Rune.ReplacementChar : new Rune(c);
+    }
 
     internal StreamingTextChunk ReadNext(int target)
     {
@@ -33,17 +71,7 @@ internal sealed class StreamingTextReader(IStreamingTextSource source)
         var safe = 0;
         for (var scalars = 0; scalars < target && HasRemaining; scalars++)
         {
-            var c = source[_position++];
-            text.Append(c);
-            Rune rune;
-            if (char.IsHighSurrogate(c) && _position < source.Length && char.IsLowSurrogate(source[_position]))
-            {
-                var low = source[_position++];
-                text.Append(low);
-                rune = new Rune(c, low);
-            }
-            else
-                rune = char.IsSurrogate(c) ? Rune.ReplacementChar : new Rune(c);
+            var rune = ReadScalar(source, ref _position, text);
 
             if (_markup.Accept(rune) && !Rune.IsWhiteSpace(rune) && !Rune.IsPunctuation(rune) && !Rune.IsControl(rune))
                 _readable = true;
@@ -77,6 +105,7 @@ internal sealed class StreamingTextReader(IStreamingTextSource source)
         private int _directionDepth;
         private bool _inToken;
         private bool _longToken;
+        internal bool InPhoneme => _phonemeDepth != 0;
         internal bool IsSafe => !_inToken && _directionDepth == 0 && _phonemeDepth == 0 && !_depth.Any(d => d != 0);
 
         internal bool Accept(Rune rune)

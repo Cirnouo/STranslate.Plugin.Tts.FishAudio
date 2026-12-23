@@ -1,0 +1,52 @@
+UTC: 2026-12-23T10:43:35.1154301+00:00
+OS: Microsoft Windows 10.0.26200
+Logical processors: 4
+Stopwatch frequency: 10000000
+run=1 mode=off cpuLoadBeforePct=18
+mode=off initMs=122.3156 warmState=not-started loadedAfterInit=False loadedAfterCalls=False warmWaitMs= selected=default
+mode=off firstMs=10.9007 warmN=100 p50Ms=0.0272 p95Ms=0.0798
+run=2 mode=off cpuLoadBeforePct=11
+mode=off initMs=89.5185 warmState=not-started loadedAfterInit=False loadedAfterCalls=False warmWaitMs= selected=default
+mode=off firstMs=9.6233 warmN=100 p50Ms=0.0216 p95Ms=0.0712
+run=3 mode=off cpuLoadBeforePct=17
+mode=off initMs=91.5726 warmState=not-started loadedAfterInit=False loadedAfterCalls=False warmWaitMs= selected=default
+mode=off firstMs=12.5778 warmN=100 p50Ms=0.0178 p95Ms=0.0492
+run=1 mode=empty cpuLoadBeforePct=14
+mode=empty initMs=78.3992 warmState=not-started loadedAfterInit=False loadedAfterCalls=False warmWaitMs= selected=default
+mode=empty firstMs=8.4210 warmN=100 p50Ms=0.0162 p95Ms=0.0734
+run=2 mode=empty cpuLoadBeforePct=8
+mode=empty initMs=88.7483 warmState=not-started loadedAfterInit=False loadedAfterCalls=False warmWaitMs= selected=default
+mode=empty firstMs=8.1353 warmN=100 p50Ms=0.0161 p95Ms=0.0445
+run=3 mode=empty cpuLoadBeforePct=13
+mode=empty initMs=82.7252 warmState=not-started loadedAfterInit=False loadedAfterCalls=False warmWaitMs= selected=default
+mode=empty firstMs=7.7792 warmN=100 p50Ms=0.0119 p95Ms=0.0419
+run=1 mode=immediate cpuLoadBeforePct=20
+mode=immediate initMs=72.3759 warmState=unobserved-before-first loadedAfterInit=False loadedAfterCalls=True warmWaitMs= selected=en
+mode=immediate firstMs=132.5922 warmN=100 p50Ms=0.0865 p95Ms=0.1735
+run=2 mode=immediate cpuLoadBeforePct=8
+mode=immediate initMs=87.6602 warmState=unobserved-before-first loadedAfterInit=False loadedAfterCalls=True warmWaitMs= selected=en
+mode=immediate firstMs=65.1518 warmN=100 p50Ms=0.1480 p95Ms=0.2465
+run=3 mode=immediate cpuLoadBeforePct=14
+mode=immediate initMs=89.6754 warmState=unobserved-before-first loadedAfterInit=False loadedAfterCalls=True warmWaitMs= selected=en
+mode=immediate firstMs=75.5479 warmN=100 p50Ms=0.0909 p95Ms=0.2525
+run=1 mode=prewarm cpuLoadBeforePct=8
+mode=prewarm initMs=104.6256 warmState=Running loadedAfterInit=False loadedAfterCalls=True warmWaitMs=69.1469 selected=en
+mode=prewarm firstMs=11.9313 warmN=100 p50Ms=0.0813 p95Ms=0.2317
+run=2 mode=prewarm cpuLoadBeforePct=16
+mode=prewarm initMs=78.5294 warmState=Running loadedAfterInit=False loadedAfterCalls=True warmWaitMs=66.7428 selected=en
+mode=prewarm firstMs=11.1357 warmN=100 p50Ms=0.0778 p95Ms=0.1324
+run=3 mode=prewarm cpuLoadBeforePct=18
+mode=prewarm initMs=101.2422 warmState=Running loadedAfterInit=False loadedAfterCalls=True warmWaitMs=84.6400 selected=en
+mode=prewarm firstMs=5.0635 warmN=100 p50Ms=0.1047 p95Ms=0.2378
+run=1 mode=detect cpuLoadBeforePct=15
+mode=detect firstMs=120.3259 warmN=100 p50Ms=0.0337 p95Ms=0.0489
+run=2 mode=detect cpuLoadBeforePct=12
+mode=detect firstMs=122.7772 warmN=100 p50Ms=0.0560 p95Ms=0.0871
+run=3 mode=detect cpuLoadBeforePct=10
+mode=detect firstMs=106.3918 warmN=100 p50Ms=0.0332 p95Ms=0.0451
+run=1 mode=warmup cpuLoadBeforePct=18
+mode=warmup firstMs=140.3817 warmN=100 p50Ms=0.0328 p95Ms=0.0521
+run=2 mode=warmup cpuLoadBeforePct=16
+mode=warmup firstMs=136.6611 warmN=100 p50Ms=0.0952 p95Ms=0.1727
+run=3 mode=warmup cpuLoadBeforePct=14
+mode=warmup firstMs=131.8440 warmN=100 p50Ms=0.0839 p95Ms=0.1397
