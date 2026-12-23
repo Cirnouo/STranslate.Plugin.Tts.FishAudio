@@ -22,7 +22,7 @@ internal static class PopupDirectionSuite
         // failure diagnostics keep their separate bounds.
         foreach (var language in new[] { false, true })
         {
-            var client = language ? "language" : "search";
+            var client = language ? "language" : "profile";
             await SearchAdjustmentControlSuite.ObserveMatrixActionAsync($"{client}-natural-sides",
                 stage => NaturalSides(language, language ? null : directory, stage), prefix: "popup-direction", details: "five measured side policies.");
             await SearchAdjustmentControlSuite.ObserveMatrixActionAsync($"{client}-lifetime",
@@ -81,7 +81,7 @@ internal static class PopupDirectionSuite
             fixture.Close();
             stage(name);
         }
-        fixture.AssertSearchState(changed: false);
+        fixture.AssertSelection("");
         stage("source/owner cleanup");
     }
 
@@ -189,19 +189,19 @@ internal static class PopupDirectionSuite
         AssertSide(fixture, false, "reopen reverses the constrained side");
         AssertEqual(true, Math.Abs(natural - fixture.Surface.ActualHeight) < 1, "A retired constrained DesiredSize cannot shrink the next complete open");
         var live = PresentationSource.FromVisual(fixture.Surface);
-        fixture.ChangeFilters();
+        fixture.SelectProfile();
         var previousHeight = fixture.Root.Height;
         fixture.Configure(natural + 24, fixture.OppositeCapacity(natural + 24));
         AssertEqual(true, fixture.Root.Height != previousHeight, "The live reversal includes the original owner resize stimulus");
         AssertSide(fixture, true, "live owner resize and trigger movement reverse capacities");
         AssertEqual(true, ReferenceEquals(live, PresentationSource.FromVisual(fixture.Surface)), "Live geometry changes retain the current native source");
-        fixture.AssertFilters();
+        fixture.AssertSelection(language ? "" : "en");
         fixture.AssertFixedChrome();
         previousHeight = fixture.Root.Height;
         fixture.Configure(fixture.OppositeCapacity(natural + 40), natural + 40);
         AssertEqual(true, fixture.Root.Height != previousHeight, "The second live reversal resizes the same owner again");
         AssertSide(fixture, false, "second live owner resize reverses capacities again");
-        fixture.AssertFilters();
+        fixture.AssertSelection(language ? "" : "en");
         stage("constrained reopen and two live geometry reversals");
         fixture.Close();
 
@@ -220,7 +220,7 @@ internal static class PopupDirectionSuite
         AssertSide(fixture, true, "restored sufficient viewport reopens");
         fixture.AssertFixedChrome();
         fixture.Close();
-        fixture.AssertSearchState(changed: !language);
+        fixture.AssertSelection(language ? "" : "en");
         stage("across-trigger fallback, height refusal, restored reopen and cleanup");
     }
 
@@ -236,6 +236,9 @@ internal static class PopupDirectionSuite
             $"{name}: choose the declared side with the native screen-transform gap");
         AssertEqual(true, top.X >= bounds.Left - 1 && top.Y >= bounds.Top - 1 && bottom.X <= bounds.Right + 1 && bottom.Y <= bounds.Bottom + 1,
             $"{name}: retain both-axis owner/work-area containment");
+        if (fixture.AlignRight)
+            AssertNear(fixture.Anchor.PointToScreen(new Point(fixture.Anchor.ActualWidth, 0)).X, bottom.X,
+                $"{name}: the profile popup aligns with the trigger's right edge");
     }
 
     private static void Save(FrameworkElement surface, string path)
@@ -259,6 +262,7 @@ internal static class PopupDirectionSuite
     {
         private readonly SettingsViewModel _viewModel;
         private readonly TestHttpServiceProxy _http;
+        private readonly ContextProxy _host;
         private readonly FrameworkElement _control;
         private readonly Popup _popup;
         private readonly HwndSource _source;
@@ -269,18 +273,23 @@ internal static class PopupDirectionSuite
         internal ScrollViewer Body { get; }
         internal FrameworkElement Anchor { get; }
         internal bool IsOpen => _popup.IsOpen;
-        internal bool AlignRight => _control is SearchAdjustmentControl;
-        internal double MaximumBodyHeight => _control is VoiceLanguageTags ? 280 : double.PositiveInfinity;
-        internal IntPtr MaterialHandle => _control is VoiceLanguageTags tags ? tags.Material.Handle : ((SearchAdjustmentControl)_control).Material.Handle;
+        internal bool AlignRight => _control is VoiceProfileControl;
+        internal double MaximumBodyHeight => _control is VoiceLanguageTags ? 280 : 248;
+        internal IntPtr MaterialHandle => _control is VoiceLanguageTags tags ? tags.Material.Handle : ((VoiceProfileControl)_control).Material.Handle;
 
         internal Fixture(bool language)
         {
             var settings = new Settings();
+            // Four rows fit the natural body cap, yet still require scrolling on a constrained side.
+            if (!language)
+                foreach (var code in new[] { "en", "ja", "zh" })
+                    settings.LanguageVoices.Add(code, new VoiceProfile());
             var (service, http) = TestHttpServiceProxy.Create();
             _http = http;
             _http.GetResponseJson = """{"total":0,"items":[]}""";
-            _viewModel = new SettingsViewModel(CreateContext(settings: settings, httpService: service), settings,
-                null, null, discoveryTimeProvider: new ManualStreamingTimeProvider());
+            var context = CreateContext(settings: settings, httpService: service);
+            _host = (ContextProxy)(object)context;
+            _viewModel = new SettingsViewModel(context, settings);
             Root.Resources.MergedDictionaries.Add(new ThemeResources { RequestedTheme = ApplicationTheme.Light });
             Root.Resources.MergedDictionaries.Add(new XamlControlsResources());
             Root.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri(FindRepoFile("STranslate.Plugin.Tts.FishAudio/Languages/en.xaml"), UriKind.Absolute) });
@@ -290,13 +299,15 @@ internal static class PopupDirectionSuite
             Root.Resources["AccentTextFillColorPrimaryBrush"] = Brushes.DodgerBlue;
             _control = language
                 ? new VoiceLanguageTags { Width = 190, Languages = ["en", "zh", "de", "ja", "fr", "es", "ko", "ar", "ru", "pt", "it", "nl", "pl", "tr", "hi", "vi", "th", "id"] }
-                : new SearchAdjustmentControl { DataContext = _viewModel };
-            Canvas.SetLeft(_control, language ? 180 : 350);
+                : new VoiceProfileControl { Width = 140, DataContext = _viewModel };
+            if (_control is VoiceProfileControl picker)
+                picker.SetBinding(VoiceProfileControl.LanguageCodeProperty, nameof(SettingsViewModel.VoiceProfileLanguage));
+            Canvas.SetLeft(_control, language ? 180 : 240);
             Root.Children.Add(_control);
             Surface = (Border)_control.FindName("PopupSurface");
             Body = (ScrollViewer)_control.FindName("PopupScroll");
-            Anchor = (FrameworkElement)_control.FindName(language ? "MoreButton" : "AdjustmentButton");
-            _popup = (Popup)_control.FindName(language ? "LanguagePopup" : "AdjustmentPopup");
+            Anchor = (FrameworkElement)_control.FindName(language ? "MoreButton" : "ProfileTrigger");
+            _popup = (Popup)_control.FindName(language ? "LanguagePopup" : "ProfilePopup");
             var work = VoiceLanguageTags.MonitorWorkArea(new Point(120, 120));
             var dpi = VisualTreeHelper.GetDpi(new DrawingVisual());
             _source = new HwndSource(new HwndSourceParameters("Fish Audio popup direction fixture")
@@ -318,12 +329,13 @@ internal static class PopupDirectionSuite
 
         internal bool Prepare(Rect? bounds = null)
         {
-            FrameworkElement[] chrome = _control is VoiceLanguageTags
-                ? [(FrameworkElement)_control.FindName("RemainingCount")]
-                : [(FrameworkElement)_control.FindName("PopupHeader")];
+            FrameworkElement[] chrome = _control is VoiceProfileControl picker
+                ? [picker.BackButton, picker.AddLanguageButton]
+                : [(FrameworkElement)_control.FindName("RemainingCount")];
+            var width = Surface.Width;
             return bounds is { } explicitBounds
-                ? PopupViewport.PrepareWithinBounds(Anchor, Surface, Body, chrome, AlignRight ? 324 : 290, MaximumBodyHeight, explicitBounds)
-                : PopupViewport.Prepare(Anchor, Root, [], Surface, Body, chrome, AlignRight ? 324 : 290, MaximumBodyHeight);
+                ? PopupViewport.PrepareWithinBounds(Anchor, Surface, Body, chrome, width, MaximumBodyHeight, explicitBounds)
+                : PopupViewport.Prepare(Anchor, Root, [], Surface, Body, chrome, width, MaximumBodyHeight);
         }
         internal (double Above, double Below) Capacities()
         {
@@ -367,35 +379,27 @@ internal static class PopupDirectionSuite
         }
         internal void AssertFixedChrome()
         {
-            foreach (var name in _control is VoiceLanguageTags ? new[] { "RemainingCount" } : new[] { "PopupHeader", "CloseButton" })
+            foreach (var name in _control is VoiceLanguageTags ? new[] { "RemainingCount" } : new[] { "AddFooter", "AddLanguageButton" })
             {
                 var part = (FrameworkElement)_control.FindName(name);
+                AssertEqual(true, part.IsVisible && part.ActualHeight > 0, "The fixed popup controls remain visible");
                 var bounds = part.TransformToAncestor(Surface).TransformBounds(new Rect(part.RenderSize));
                 AssertEqual(true, bounds.Left >= 0 && bounds.Right <= Surface.ActualWidth + .1 && bounds.Top >= 0 && bounds.Bottom <= Surface.ActualHeight + .1,
                     "Localized fixed chrome stays complete and reachable outside scrolling");
             }
         }
-        internal void ChangeFilters()
+        internal void SelectProfile()
         {
-            if (_control is SearchAdjustmentControl search)
-            {
-                ((Panel)search.FindName("LanguageTiles")).Children.OfType<ToggleButton>().Single(tile => (string)tile.Tag == "en").IsChecked = true;
-                ((RadioButton)search.FindName("CreationRadio")).IsChecked = true;
-            }
+            if (_control is VoiceProfileControl)
+                AssertEqual(true, _viewModel.SelectVoiceProfile("en"), "The live editor can switch to an existing language");
         }
-        internal void AssertFilters()
+        internal void AssertSelection(string language)
         {
-            if (_control is SearchAdjustmentControl search)
-            {
-                AssertEqual(true, ((Panel)search.FindName("LanguageTiles")).Children.OfType<ToggleButton>().Single(tile => (string)tile.Tag == "en").IsChecked, "Live geometry preserves language selections");
-                AssertEqual(true, ((RadioButton)search.FindName("CreationRadio")).IsChecked, "Live geometry preserves sort selections");
-            }
-        }
-        internal void AssertSearchState(bool changed)
-        {
-            AssertEqual(changed ? "en" : "", string.Join(",", _viewModel.SearchLanguages), "Layout and dismissal keep the latest languages");
-            AssertEqual(changed ? "created_at" : "score", _viewModel.SearchSort, "Layout and dismissal keep the latest sort");
-            AssertEqual(changed ? 1 : 0, _http.GetCallCount, "The immediate sort change includes the pending language");
+            AssertEqual(language, _viewModel.VoiceProfileLanguage, "Layout and dismissal keep the active voice profile");
+            if (_control is VoiceProfileControl picker)
+                AssertEqual(language, picker.LanguageCode, "The compiled profile trigger retains the selected language");
+            AssertEqual(0, _host.SaveCount, "Menu geometry and transient profile selection never save settings");
+            AssertEqual(0, _http.GetCallCount, "Menu geometry and transient profile selection never start a search");
         }
         internal void AssertCompleteNatural() => AssertEqual(true, Body.ExtentHeight <= Body.ViewportHeight + .1,
             "The independent initial natural-height oracle must expose its complete body without viewport scrolling");

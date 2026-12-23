@@ -46,21 +46,19 @@ internal static class SearchAdjustmentControlSuite
             if (!string.IsNullOrEmpty(proofDirectory)) contexts.AddRange([("zh-cn", false), ("zh-cn", true)]);
             foreach (var (locale, dark) in contexts)
                 await ObserveMatrixActionAsync($"proof/{locale}/{dark}", stage => GeometryAndFlags(locale, dark, 1.25, stage, proofDirectory));
-            await RunOnStaThreadAsync(() => ShortViewportKeepsPopupInsideVisibleArea(proofDirectory));
+            await RunOnStaThreadAsync(() => ShortViewportScrollsWithPage(proofDirectory));
             return;
         }
         if (group is "lifetime")
         {
-            await RunOnStaThreadAsync(OverlayOwnershipAndLifetime);
+            await RunOnStaThreadAsync(InlineLifetime);
             await RunOnStaThreadAsync(WindowAndScrollLifetime);
-            await RunOnStaThreadAsync(PopupMaterialUsesItsOwnNonlayeredSource);
-            await RunMaterialFallbackAsync();
+            foreach (var testCase in VoiceProfileMaterialSuite.CreateMaterialCases()) await testCase.Run();
             return;
         }
         if (group is "material")
         {
-            await RunOnStaThreadAsync(PopupMaterialUsesItsOwnNonlayeredSource);
-            await RunMaterialFallbackAsync();
+            foreach (var testCase in VoiceProfileMaterialSuite.CreateMaterialCases()) await testCase.Run();
             return;
         }
         if (group is "radio")
@@ -70,8 +68,8 @@ internal static class SearchAdjustmentControlSuite
         }
         if (group is "edges")
         {
-            await RunOnStaThreadAsync(() => ShortViewportKeepsPopupInsideVisibleArea(proofDirectory));
-            await ObserveViewportActionAsync(ViewportClampsAcrossTriggerOrRefuses);
+            await RunOnStaThreadAsync(() => ShortViewportScrollsWithPage(proofDirectory));
+            await ObserveViewportActionAsync(ResultsFollowInlineOptions);
             return;
         }
         if (group is "titles")
@@ -95,13 +93,12 @@ internal static class SearchAdjustmentControlSuite
         {
             ("popup.search-adjustment/native/drafts-apply-tile-input", () => RunOnStaThreadAsync(LanguageChangesCoalesceAsync)),
             ("popup.search-adjustment/native/held-apply-reopens-intent", () => RunOnStaThreadAsync(PendingRefreshKeepsLatestSelectionAsync)),
-            ("popup.search-adjustment/native/overlay-ownership", () => RunOnStaThreadAsync(OverlayOwnershipAndLifetime)),
+            ("popup.search-adjustment/native/overlay-ownership", () => RunOnStaThreadAsync(InlineLifetime)),
             ("popup.search-adjustment/native/window-scroll-lifetime", () => RunOnStaThreadAsync(WindowAndScrollLifetime)),
-            ("popup.search-adjustment/native/short-viewport", () => RunOnStaThreadAsync(() => ShortViewportKeepsPopupInsideVisibleArea(proofDirectory))),
-            ("popup.search-adjustment/native/viewport-lifecycle", () => ObserveViewportActionAsync(ViewportClampsAcrossTriggerOrRefuses)),
-            ("popup.search-adjustment/native/material-own-source", () => RunOnStaThreadAsync(PopupMaterialUsesItsOwnNonlayeredSource)),
+            ("popup.search-adjustment/native/short-viewport", () => RunOnStaThreadAsync(() => ShortViewportScrollsWithPage(proofDirectory))),
+            ("popup.search-adjustment/native/viewport-lifecycle", () => ObserveViewportActionAsync(ResultsFollowInlineOptions)),
         });
-        cases.AddRange(CreateMaterialFallbackCases());
+        cases.AddRange(VoiceProfileMaterialSuite.CreateMaterialCases());
         cases.AddRange(CreateGeometryCases(proofDirectory));
         return cases;
     }
@@ -587,165 +584,32 @@ internal static class SearchAdjustmentControlSuite
     private static FrameworkElement Control(SettingsView view)
     {
         var control = view.FindName("SearchAdjustments") as FrameworkElement;
-        AssertNotNull(control, "The compiled search row must embed the search adjustment action");
+        AssertNotNull(control, "Search options belong to the compiled settings view");
         return control!;
     }
 
-    private static void PopupMaterialUsesItsOwnNonlayeredSource()
-    {
-        var settings = new Settings();
-        using var vm = new SettingsViewModel(CreateContext(settings: settings), settings);
-        var view = SettingsLayoutSuite.CreateThemedView(vm);
-        using var ownerSource = Attach(view);
-        var control = Control(view);
-        Open(control);
-        try
-        {
-            var surface = Part<Border>(control, "PopupSurface");
-            var popupSource = (HwndSource)PresentationSource.FromVisual(surface);
-            AssertEqual(false, ReferenceEquals(ownerSource, popupSource), "Material must target the exact Popup source, never the host source");
-            if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22621))
-                AssertEqual(false, popupSource.UsesPerPixelOpacity, "The supported Mica compatibility path must create a nonlayered Popup before applying DWM material");
-            var material = ((SearchAdjustmentControl)control).Material;
-            Console.WriteLine($"[popup-material/search] hwnd=0x{popupSource.Handle:X}; owner=0x{ownerSource.Handle:X}; layered={popupSource.UsesPerPixelOpacity}; frameHR=0x{material.Result.FrameHResult:X8}; readHR=0x{material.Result.ReadbackHResult:X8}; type={material.Result.BackdropType}; accepted={material.AttributeAccepted}; visibleMaterial=UNVERIFIED");
-            if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22621) && material.Failure is null && material.Result.FrameHResult >= 0 && material.Result.ReadbackHResult >= 0)
-                AssertEqual(2, material.Result.BackdropType, "The existing toolkit request must read back the host Mica family, never Desktop Acrylic");
-            AssertEqual(material.AttributeAccepted, surface.Background is SolidColorBrush { Color.A: 0 }, "Only a successful exact-HWND frame/readback enables a transparent WPF surface");
-            Click(control, "CloseButton");
-            AssertEqual(IntPtr.Zero, material.Handle, "Close retires the owned popup source");
-        }
-        finally { Part<Popup>(control, "AdjustmentPopup").IsOpen = false; Drain(); }
-    }
-
-    private static async Task RunMaterialFallbackAsync()
-    {
-        foreach (var testCase in CreateMaterialFallbackCases())
-            await testCase.Run();
-    }
-
-    private static IReadOnlyList<(string Id, Func<Task> Run)> CreateMaterialFallbackCases()
-    {
-        var cases = new List<(string Id, Func<Task> Run)>();
-        foreach (var supported in new[] { false, true })
-        foreach (var (name, result) in new[]
-        {
-            ("mica", new PopupBackdropResult(0, 0, 2)),
-            ("acrylic", new PopupBackdropResult(0, 0, 3)),
-            ("readback-failure", new PopupBackdropResult(0, unchecked((int)0x80004005), 2)),
-            ("frame-failure", new PopupBackdropResult(unchecked((int)0x80004005), 0, 2)),
-        })
-            cases.Add(($"popup.search-adjustment/native/material-fallback/{(supported ? "supported" : "unsupported")}/{name}",
-                () => RunOnStaThreadAsync(() => PopupMaterialFallbackAndSourceLifetimes(supported, result))));
-        return cases;
-    }
-
-    private static void PopupMaterialFallbackAndSourceLifetimes(bool supported, PopupBackdropResult result)
-    {
-        var settings = new Settings();
-        using var vm = new SettingsViewModel(CreateContext(settings: settings), settings);
-        var view = SettingsLayoutSuite.CreateThemedView(vm);
-        using var ownerSource = Attach(view);
-        var surface = new Border { Width = 140, Height = 100, CornerRadius = new CornerRadius(8) };
-        var popup = new Popup { PlacementTarget = Control(view), Child = surface, StaysOpen = true };
-        var api = new TestPopupBackdropApi { IsSupported = supported, Result = result };
-        var material = new PopupMaterial(popup, surface, api);
-        try
-        {
-            material.Begin(); popup.IsOpen = true; Drain();
-            var first = (HwndSource)PresentationSource.FromVisual(surface);
-            var accepted = supported && result == new PopupBackdropResult(0, 0, 2);
-            AssertEqual(!supported, first.UsesPerPixelOpacity, "Capability selects the source configuration before creation");
-            AssertEqual(accepted, material.AttributeAccepted, "Only successful frame/readback Mica type 2 enables transparent material; Acrylic type 3 is rejected");
-            AssertEqual(accepted ? (byte)0 : (byte)255, ((SolidColorBrush)surface.Background).Color.A, "Accepted Mica clears the shell; every fallback stays explicitly opaque");
-            AssertEqual(supported ? 1 : 0, api.Applied.Count, "Unsupported platforms never attempt native material");
-            AssertEqual(false, api.Applied.Contains(ownerSource.Handle), "No fallback or application may target the owner HWND");
-            surface.Resources["FlyoutPresenterBackground"] = Brushes.Black; Drain();
-            AssertEqual(accepted ? (byte)0 : (byte)255, ((SolidColorBrush)surface.Background).Color.A, "Live theme replacement preserves the accepted/opaque decision");
-            if (supported) AssertEqual((first.Handle, true), api.Chrome[^1], "Theme updates target only the live popup source with the new dark state");
-            popup.IsOpen = false; Drain();
-            AssertEqual(IntPtr.Zero, material.Handle, "Closed popup retires material ownership");
-            var calls = api.Chrome.Count;
-            surface.Resources["FlyoutPresenterBackground"] = Brushes.Red; Drain();
-            AssertEqual(calls, api.Chrome.Count, "Retired theme callbacks cannot update stale sources");
-            material.Begin(); popup.IsOpen = true; Drain();
-            var second = (HwndSource)PresentationSource.FromVisual(surface);
-            AssertEqual(false, ReferenceEquals(first, second), "Reopen reacquires the newly created Popup source");
-            AssertEqual(accepted, material.AttributeAccepted, "Reopen evaluates the new source independently");
-            surface.Resources["FlyoutPresenterBackground"] = Brushes.White; Drain();
-            if (supported) AssertEqual((second.Handle, false), api.Chrome[^1], "Reopened theme changes target the new live source only");
-            AssertEqual(false, api.Chrome.Any(call => call.Handle == ownerSource.Handle), "Native theme updates never target the owner HWND");
-        }
-        finally { popup.IsOpen = false; material.End(); Drain(); }
-    }
-
-    internal static Task FallbackBrushLifetimeAsync(bool language) => RunOnStaThreadAsync(() =>
-    {
-        const string brushKey = "FlyoutPresenterBackground";
-        var api = new TestPopupBackdropApi
-        {
-            IsSupported = true,
-            Result = new PopupBackdropResult(unchecked((int)0x80263001), 0, 2), // DWM_E_COMPOSITIONDISABLED
-        };
-        var settings = new Settings();
-        using var vm = new SettingsViewModel(CreateContext(settings: settings), settings);
-        var owner = new Canvas { Width = 480, Height = 580, DataContext = vm };
-        SettingsLayoutSuite.ApplyTheme(owner);
-        FrameworkElement control = language
-            ? new VoiceLanguageTags(api) { Width = 160, Languages = ["en", "zh", "de", "ja", "fr", "es", "ko", "ru"] }
-            : new SearchAdjustmentControl(api);
-        Canvas.SetLeft(control, language ? 120 : 400);
-        Canvas.SetTop(control, 12);
-        owner.Children.Add(control);
-        using var ownerSource = Attach(owner);
-        var surface = Part<Border>(control, "PopupSurface");
-        var popup = Part<Popup>(control, language ? "LanguagePopup" : "AdjustmentPopup");
-        var trigger = language ? "MoreButton" : "AdjustmentButton";
-        var brush = new SolidColorBrush(Colors.Black);
-        surface.Resources[brushKey] = brush;
-        try
-        {
-            AssertEqual(false, brush.IsFrozen, "First use must not inherit a previously frozen theme brush");
-            Click(control, trigger);
-            Drain();
-            AssertEqual(true, popup.IsOpen, "Failed frame extension must leave the compiled popup open");
-            var source = (HwndSource)PresentationSource.FromVisual(surface);
-            AssertEqual(source.Handle, api.Applied.Single(), "The fallback belongs to the popup HWND");
-            AssertEqual(brush, surface.Background, "Opaque fallback must retain the theme brush");
-
-            // The language pill template freezes the resource during creation.
-            // Search can receive the same notification while the popup is open.
-            if (!brush.IsFrozen) brush.Freeze();
-            AssertEqual(brush.Color, source.CompositionTarget.BackgroundColor, "Freezing preserves the opaque composition background");
-            var replacement = new SolidColorBrush(Colors.White);
-            surface.Resources[brushKey] = replacement;
-            AssertEqual(replacement, surface.Background, "A live theme replacement must reach the fallback surface");
-            AssertEqual(replacement.Color, source.CompositionTarget.BackgroundColor, "The native source tracks the replacement brush");
-            AssertEqual((source.Handle, false), api.Chrome[^1], "The new light palette updates the live chrome");
-            Click(control, trigger);
-            Drain();
-            AssertEqual(false, popup.IsOpen, "The same trigger closes the popup after a brush change");
-            var calls = api.Chrome.Count;
-            surface.Resources[brushKey] = Brushes.Red;
-            AssertEqual(Brushes.Red, surface.Background, "Closing restores the shell's dynamic background");
-            AssertEqual(calls, api.Chrome.Count, "A retired source receives no theme changes");
-        }
-        finally { popup.IsOpen = false; Drain(); }
-    });
-
-    private sealed class TestPopupBackdropApi : IPopupBackdropApi
-    {
-        public bool IsSupported { get; init; }
-        internal PopupBackdropResult Result { get; init; }
-        internal List<IntPtr> Applied { get; } = [];
-        public PopupBackdropResult Apply(IntPtr handle, bool dark) { Applied.Add(handle); return Result; }
-        internal List<(IntPtr Handle, bool Dark)> Chrome { get; } = [];
-        public void UpdateChrome(IntPtr handle, bool dark) { Chrome.Add((handle, dark)); }
-        public void Remove(IntPtr handle) { }
-    }
     private static T Part<T>(FrameworkElement control, string name) where T : class => (T)control.FindName(name);
-    private static void Click(FrameworkElement control, string name) => Part<Button>(control, name).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-    private static void Open(FrameworkElement control) { Click(control, "AdjustmentButton"); Drain(); }
-    private static bool IsOpen(FrameworkElement control) => Part<Popup>(control, "AdjustmentPopup").IsOpen;
+    private static Button Trigger(FrameworkElement control) =>
+        Part<Button>(AncestorsAndSelf(control).OfType<SettingsView>().Single(), "AdjustmentButton");
+    private static void ToggleOptions(FrameworkElement control)
+    {
+        Trigger(control).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Drain();
+    }
+    private static bool IsOpen(FrameworkElement control) => control.IsVisible;
+
+    private static void AssertAdjustmentState(Button trigger, bool expanded, bool adjusted)
+    {
+        var icon = (Grid)trigger.Content;
+        var ink = trigger.FindResource(expanded ? "AccentTextFillColorPrimaryBrush" : "TextFillColorSecondaryBrush");
+        var strokes = icon.Children.OfType<System.Windows.Shapes.Shape>().Where(shape => shape.Stroke is not null).ToArray();
+        AssertEqual(3, strokes.Length, "The lines and both knobs have visible strokes");
+        foreach (var stroke in strokes)
+            AssertEqual(ink, stroke.Stroke, "The sliders reflect expansion independently of the applied filters");
+        var indicator = icon.Children.OfType<System.Windows.Shapes.Ellipse>().Single(shape => shape.Fill is not null);
+        AssertEqual(adjusted, indicator.IsVisible, "The dot reflects nondefault criteria independently of expansion");
+    }
+
     private static void Drain() => Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);
     private static HwndSource Attach(FrameworkElement view, int width = 480)
     {
@@ -772,7 +636,7 @@ internal static class SearchAdjustmentControlSuite
         var view = SettingsLayoutSuite.CreateThemedView(vm);
         using var source = Attach(view);
         var control = Control(view);
-        Open(control);
+        ToggleOptions(control);
         AssertEqual("Relevance first", Part<RadioButton>(control, "RelevanceRadio").Content as string,
             "Each native sort choice presents only its readable title without helper descriptions");
         AssertEqual("Most used first", Part<RadioButton>(control, "PopularityRadio").Content as string, "Popularity retains its rich title");
@@ -792,7 +656,7 @@ internal static class SearchAdjustmentControlSuite
             phases.Add($"{key}/after-drain: {State()}");
             try { AssertEqual(previous != true, tile.IsChecked, "Enter and Space keep native local toggle behavior"); }
             catch { foreach (var phase in phases) Console.WriteLine($"[search-keyboard] {phase}"); throw; }
-            AssertEqual(true, IsOpen(control), "Tile keyboard activation preserves the popup");
+            AssertEqual(true, IsOpen(control), "Tile keyboard activation preserves the panel");
             AssertEqual(requests, http.GetCallCount, "A keyboard language toggle waits just like a click");
             AdvanceLanguageClock(clock, 250);
             AssertEqual(++requests, http.GetCallCount, "Each isolated keyboard toggle starts exactly one search");
@@ -808,14 +672,13 @@ internal static class SearchAdjustmentControlSuite
             });
             Drain();
             AssertEqual(true, choice.IsChecked, "Native keyboard activation selects the focused segment");
-            AssertEqual(true, IsOpen(control), "Radio activation keeps the popup open");
+            AssertEqual(true, IsOpen(control), "Radio activation keeps the panel open");
             AssertEqual(++requests, http.GetCallCount, "Each keyboard sort change starts exactly one search");
         }
         AssertEqual("task_count", vm.SearchSort, "The last keyboard selection is active immediately");
-        var close = Part<Button>(control, "CloseButton");
-        close.Focus(); LocalKey(close, Key.Enter); Drain();
-        AssertEqual(false, IsOpen(control), "Keyboard Close dismisses the popup");
-        AssertEqual(requests, http.GetCallCount, "Keyboard Close never submits the options again");
+        AssertEqual(true, Escape(Part<RadioButton>(control, "PopularityRadio")).Handled, "Escape collapses options from a radio");
+        AssertEqual(false, IsOpen(control), "Escape collapses the inline options");
+        AssertEqual(requests, http.GetCallCount, "Collapsing never submits the options again");
         await vm.SearchVoicesCommand.ExecuteAsync(null);
         AssertEqual(requests + 1, http.GetCallCount, "Explicit Search remains available with the new filters");
     }
@@ -848,8 +711,6 @@ internal static class SearchAdjustmentControlSuite
     }
 
     private static ToggleButton[] Tiles(FrameworkElement control) => Part<Panel>(control, "LanguageTiles").Children.OfType<ToggleButton>().ToArray();
-    private static IEnumerable<FrameworkElement> SearchOptions(FrameworkElement control) =>
-        Tiles(control).Concat<FrameworkElement>(Part<UniformGrid>(control, "SortSegments").Children.OfType<RadioButton>());
 
     private static void Toggle(FrameworkElement control, string code)
     {
@@ -876,21 +737,27 @@ internal static class SearchAdjustmentControlSuite
         using var vm = new SettingsViewModel(CreateContext(settings: settings, httpService: service), settings,
             null, null, discoveryTimeProvider: clock);
         var view = SettingsLayoutSuite.CreateThemedView(vm);
+        // The hidden STA has no application accent palette.
+        var accent = new SolidColorBrush(Color.FromRgb(0, 95, 184));
+        view.Resources["AccentTextFillColorPrimaryBrush"] = accent;
+        view.Resources["AccentFillColorDefaultBrush"] = accent;
         using var source = Attach(view);
         var control = Control(view);
-        Open(control);
-        AssertEqual(true, IsOpen(control), "The embedded action opens a native popup");
+        AssertAdjustmentState(Trigger(control), expanded: false, adjusted: false);
+        ToggleOptions(control);
+        AssertEqual(true, IsOpen(control), "The embedded action expands the inline options");
+        AssertAdjustmentState(Trigger(control), expanded: true, adjusted: false);
         AssertEqual(11, Tiles(control).Length, "All and ten approved languages share the toggle group");
         AssertEnumerableEqual(new[] { "" }, Selected(control), "All alone is the default");
         AssertEqual(0, http.GetCallCount, "Opening only restores the current filters");
-        AssertEqual(null, control.FindName("PopupFooter"), "No footer remains below the sort choices");
+        AssertEqual(false, Visuals(control).OfType<Button>().Any(), "Inline options have no flyout actions");
         var requests = 0;
         void ChangeLanguage(string language)
         {
             Toggle(control, language);
             if (language.Length == 0) requests++;
             AssertEqual(requests, http.GetCallCount, "Only an explicit All selection submits immediately");
-            AssertEqual(true, IsOpen(control), "Multi-selection keeps the popup open");
+            AssertEqual(true, IsOpen(control), "Multi-selection keeps the panel open");
             AssertEnumerableEqual(Selected(control).Where(code => code.Length > 0), vm.SearchLanguages, "Visible filters are active immediately");
         }
 
@@ -930,22 +797,21 @@ internal static class SearchAdjustmentControlSuite
         Part<RadioButton>(control, "PopularityRadio").IsChecked = true;
         AssertEqual(++requests, http.GetCallCount, "Changing sort submits the complete set exactly once");
         AssertEqual("https://api.fish.audio/model?page_size=6&page_number=1&sort_by=task_count&title=visible%20%26%20query&language=en&language=ja", http.LastGetUrl, "The new sort captures visible text and canonical language order");
-        Click(control, "CloseButton");
-        AssertEqual(false, IsOpen(control), "Close dismisses the popup");
-        Open(control);
+        ToggleOptions(control);
+        AssertEqual(false, IsOpen(control), "The input button collapses the options");
+        AssertAdjustmentState(Trigger(control), expanded: false, adjusted: true);
+        ToggleOptions(control);
         AssertEnumerableEqual(new[] { "en", "ja" }, Selected(control), "Reopening restores the latest selections");
-        var surface = Part<Border>(control, "PopupSurface");
-        Part<ScrollViewer>(control, "PopupScroll").ScrollToVerticalOffset(50); Drain();
-        AssertEqual(true, IsOpen(control), "Internal scrolling preserves the popup");
         AdvanceLanguageClock(clock, 250);
         AssertEqual(requests, http.GetCallCount, "The new sort supersedes the pending language request across reopening");
         ChangeLanguage("ru");
-        AssertEqual(true, Escape(surface).Handled, "Escape is consumed by the adjustment overlay");
+        AssertEqual(true, Escape(Tiles(control)[1]).Handled, "Escape is consumed inside the options");
         AssertEqual(false, IsOpen(control), "Escape closes adjustments directly");
-        AssertEqual(true, Part<Button>(control, "AdjustmentButton").IsKeyboardFocused, "Escape returns focus to the embedded trigger");
-        Open(control);
+        AssertAdjustmentState(Trigger(control), expanded: false, adjusted: true);
+        AssertEqual(true, Trigger(control).IsKeyboardFocused, "Escape returns focus to the embedded trigger");
+        ToggleOptions(control);
         AssertEnumerableEqual(new[] { "en", "ja", "ru" }, Selected(control), "Escape keeps the last selection");
-        Click(control, "AdjustmentButton");
+        ToggleOptions(control);
         input.RaiseEvent(new RoutedEventArgs(UIElement.LostFocusEvent)); Drain();
         AssertEqual(requests, http.GetCallCount, "Escape, trigger dismissal and blur do not flush a pending request");
         AdvanceLanguageClock(clock, 250);
@@ -981,15 +847,15 @@ internal static class SearchAdjustmentControlSuite
         http.GetAsyncHandler = (_, _, token) => { first = token; return held.Task; };
         try
         {
-            Open(control); Toggle(control, "en");
+            ToggleOptions(control); Toggle(control, "en");
             AssertEqual(2, http.GetCallCount, "The old page stays usable throughout the quiet period");
             AdvanceLanguageClock(clock, 250);
             AssertEqual(3, http.GetCallCount, "The settled filter starts a page-one search");
-            AssertEqual(true, IsOpen(control), "The popup stays open while results are pending");
+            AssertEqual(true, IsOpen(control), "The panel stays open while results are pending");
             AssertEqual(true, vm.HasSearchAdjustments, "The indicator reflects pending intent");
             AssertEqual(true, ReferenceEquals(cards, vm.SearchResults), "Pending refresh retains successful result identities");
             AssertEqual(2, vm.SearchPage, "Pending refresh retains successful navigation");
-            Click(control, "CloseButton"); Open(control);
+            ToggleOptions(control); ToggleOptions(control);
             AssertEnumerableEqual(new[] { "en" }, Selected(control), "A pending selection survives reopening");
             AssertEqual(false, first.IsCancellationRequested, "Dismissal does not cancel an accepted refresh");
             http.GetAsyncHandler = null;
@@ -1002,54 +868,49 @@ internal static class SearchAdjustmentControlSuite
             await Task.Run(() => held.SetResult(response));
             Drain();
             AssertEqual("Latest", vm.SearchResults.Single().Title, "An older response cannot replace the new results");
-            AssertEqual(true, IsOpen(control), "Publishing results keeps the popup open");
+            AssertEqual(true, IsOpen(control), "Publishing results keeps the panel open");
             http.GetAsyncHandler = (_, _, _) => Task.FromException<string>(new TimeoutException());
             Toggle(control, "de");
             AdvanceLanguageClock(clock, 250);
             AssertEqual(5, http.GetCallCount, "A failed refresh is never retried");
             AssertEqual("Latest", vm.SearchResults.Single().Title, "A failed refresh retains the previous successful results");
-            Click(control, "CloseButton"); Open(control);
+            ToggleOptions(control); ToggleOptions(control);
             AssertEnumerableEqual(new[] { "en", "de" }, Selected(control), "Failed refresh retains the selected languages");
             AssertEqual(true, Part<RadioButton>(control, "CreationRadio").IsChecked, "Reopen retains the selected sort");
             AssertEqual(5, http.GetCallCount, "Reopening does not retry a failed refresh");
-            Click(control, "CloseButton");
+            ToggleOptions(control);
         }
         finally { held.TrySetResult(response); vm.Dispose(); Drain(); }
     }
 
-    // The per-view token prevents competing overlays, stale releases and leaked
-    // input subscriptions after tab/rebind/unload/ancestor-scroll retirement.
-    private static void OverlayOwnershipAndLifetime()
+    private static void InlineLifetime()
     {
         var settings = new Settings { VoiceId = AppliedKey, CachedVoice = new() { Title = "Voice", Languages = new[] { "en", "zh", "de", "ja", "fr", "es", "ko", "ar", "ru", "pt" } } };
         using var vm = new SettingsViewModel(CreateContext(settings: settings), settings);
         var view = SettingsLayoutSuite.CreateThemedView(vm);
         using var source = Attach(view, 400);
         var control = Control(view);
+        AssertEqual(Visibility.Collapsed, control.Visibility, "Options occupy no space at startup");
+        ToggleOptions(control);
         var tags = Visuals(view).OfType<VoiceLanguageTags>().First();
         tags.OpenPopup();
-        AssertEqual(true, tags.IsPopupOpen, "The selected card supplies a real overflow overlay");
-        Open(control);
-        AssertEqual(false, tags.IsPopupOpen, "Search adjustments retire language overflow");
-        tags.OpenPopup();
-        AssertEqual(false, IsOpen(control), "Language overflow retires search adjustments");
+        AssertEqual(true, tags.IsPopupOpen && IsOpen(control), "Language overflow and inline options can coexist");
         tags.ClosePopup();
-        Open(control);
-        vm.BrowseMode = VoiceBrowseMode.ById; Drain();
-        AssertEqual(false, IsOpen(control), "Changing browse tabs closes the search overlay");
-        vm.BrowseMode = VoiceBrowseMode.Search; Drain();
-        Open(control);
-        control.DataContext = new object();
-        AssertEqual(false, IsOpen(control), "Rebinding closes the overlay and retires subscriptions");
-        control.DataContext = vm;
-        Open(control);
-        control.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent));
-        AssertEqual(false, IsOpen(control), "Unloading closes the overlay");
-        Open(control);
         var outside = (TextBox)view.FindName("VoiceSearchInput");
         InputManager.Current.ProcessInput(new MouseButtonEventArgs(Mouse.PrimaryDevice, Environment.TickCount, MouseButton.Left)
         { RoutedEvent = Mouse.PreviewMouseDownEvent, Source = outside });
-        AssertEqual(false, IsOpen(control), "Outside presses close the overlay");
+        AssertEqual(true, IsOpen(control), "Editing the query leaves filters visible");
+        vm.BrowseMode = VoiceBrowseMode.ById; Drain();
+        AssertEqual(false, IsOpen(control), "Other browse modes have no search options");
+        vm.BrowseMode = VoiceBrowseMode.Search; Drain();
+        AssertEqual(Visibility.Collapsed, control.Visibility, "Returning to Search starts collapsed");
+        ToggleOptions(control);
+        control.DataContext = new object();
+        AssertEqual(false, IsOpen(control), "Rebinding hides the previous service's options");
+        control.DataContext = vm;
+        ToggleOptions(control);
+        control.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent));
+        AssertEqual(false, IsOpen(control), "Unloading collapses the options");
     }
 
     private static void WindowAndScrollLifetime()
@@ -1058,86 +919,58 @@ internal static class SearchAdjustmentControlSuite
         using var vm = new SettingsViewModel(CreateContext(settings: settings), settings);
         var view = SettingsLayoutSuite.CreateThemedView(vm);
         var scroll = new ScrollViewer { Content = view, Height = 320 };
-        var window = new Window { Content = scroll, Width = 480, Height = 340, Left = 120, Top = 120, Opacity = 0,
+        var window = new Window { Content = scroll, Width = 620, Height = 340, Left = 120, Top = 120, Opacity = 0,
             ShowInTaskbar = false, ShowActivated = false, WindowStyle = WindowStyle.None };
         try
         {
             window.Show(); Drain();
             var control = Control(view);
-            control.BringIntoView(); Drain();
-            Open(control);
-            AssertEqual(true, IsOpen(control), "A compiled Window owns the adjustment popup");
-            window.Left += 10; window.Width = 400; Drain();
-            AssertEqual(true, IsOpen(control), "Moving/resizing the native owner repositions without dropping ownership");
-            scroll.ScrollToVerticalOffset(scroll.VerticalOffset + 50); Drain();
-            AssertEqual(false, IsOpen(control), "Ancestor page scrolling retires the overlay");
-            control.BringIntoView(); Drain(); Open(control);
-            window.Hide(); Drain();
-            AssertEqual(false, IsOpen(control), "Hiding the owner closes the popup");
-            window.Show(); Drain(); Open(control);
+            Trigger(control).BringIntoView(); Drain();
+            ToggleOptions(control);
+            AssertInline(view, control);
+            var wideHeight = control.ActualHeight;
+            window.Left += 10; window.Width = 340; Drain();
+            AssertInline(view, control);
+            AssertEqual(true, control.ActualHeight > wideHeight, "Narrowing the window wraps options in place");
+            scroll.ScrollToTop(); Drain();
+            var top = control.TranslatePoint(new Point(), scroll).Y;
+            scroll.ScrollToVerticalOffset(50); Drain();
+            AssertEqual(true, scroll.VerticalOffset > 0 && Math.Abs(control.TranslatePoint(new Point(), scroll).Y + scroll.VerticalOffset - top) <= 1,
+                "Options scroll together with the rest of the page");
+            AssertInline(view, control);
             typeof(Window).GetMethod("OnDeactivated", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(window, [EventArgs.Empty]);
-            AssertEqual(false, IsOpen(control), "Window deactivation retires input subscriptions and the native child");
+            AssertEqual(true, IsOpen(control), "Window deactivation leaves the inline layout intact");
+            window.Hide(); Drain();
+            AssertEqual(false, IsOpen(control), "Hiding the owner hides the search section");
         }
         finally { window.Close(); }
     }
 
-    // Monitor-only Y clamping lets an options popup extend below a short host
-    // window. Both anchor edges must fit the actually visible ancestor viewport.
-    private static void ShortViewportKeepsPopupInsideVisibleArea(string? proofDirectory = null)
+    private static void ShortViewportScrollsWithPage(string? proofDirectory = null)
     {
         var settings = new Settings();
         using var vm = new SettingsViewModel(CreateContext(settings: settings), settings);
         var view = SettingsLayoutSuite.CreateThemedView(vm);
-        // Same labeled headless accent fixture as the locale matrix; the host
-        // supplies these native resources in actual installed-window acceptance.
-        view.Resources["AccentFillColorDefaultBrush"] = new SolidColorBrush(Color.FromRgb(0x00, 0x5F, 0xB8));
-        view.Resources["AccentTextFillColorPrimaryBrush"] = view.Resources["AccentFillColorDefaultBrush"];
-        var scroll = new ScrollViewer { Content = view, Height = 240, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
-        var dpi = VisualTreeHelper.GetDpi(new DrawingVisual());
-        using var source = new HwndSource(new HwndSourceParameters("Fish Audio short visible popup viewport fixture")
-        { Width = (int)(400 * dpi.DpiScaleX), Height = (int)(240 * dpi.DpiScaleY), WindowStyle = unchecked((int)0x80000000), PositionX = 120, PositionY = 120 });
-        source.RootVisual = scroll;
-        SettingsLayoutSuite.Layout(scroll, 400);
+        var scroll = new ScrollViewer { Content = view, Height = 130, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        using var source = Attach(scroll, 340);
         var control = Control(view);
-        var naturalTop = control.TransformToAncestor(view).Transform(new Point()).Y;
-        foreach (var nearBottom in new[] { true, false })
+        Trigger(control).BringIntoView(); Drain();
+        var previousExtent = scroll.ExtentHeight;
+        ToggleOptions(control);
+        AssertInline(view, control);
+        AssertEqual(true, scroll.ExtentHeight >= previousExtent + control.ActualHeight - 1,
+            "Expanding contributes the whole panel to page layout even in a short viewport");
+        AssertEqual(false, Visuals(control).OfType<ScrollViewer>().Any(), "The filters do not create a second scroll region");
+        foreach (var target in new FrameworkElement[] { Part<RadioButton>(control, "CreationRadio"), Tiles(control)[0] })
         {
-            scroll.ScrollToVerticalOffset(Math.Max(0, naturalTop - (nearBottom ? 190 : 12)));
-            Drain(); Open(control);
-            var surface = Part<Border>(control, "PopupSurface");
-            var presenter = Visuals(scroll).OfType<ScrollContentPresenter>().First();
-            var viewportTop = presenter.PointToScreen(new Point()).Y;
-            var viewportBottom = presenter.PointToScreen(new Point(0, presenter.ActualHeight)).Y;
-            var popupTop = surface.PointToScreen(new Point()).Y;
-            var popupBottom = surface.PointToScreen(new Point(0, surface.ActualHeight)).Y;
-            AssertEqual(true, popupTop >= viewportTop + 7 * dpi.DpiScaleY - 1 && popupBottom <= viewportBottom - 7 * dpi.DpiScaleY + 1,
-                $"The popup remains inside the short visible viewport at both anchor edges ({nearBottom}: popup {popupTop}..{popupBottom}; viewport {viewportTop}..{viewportBottom})");
-            var trigger = Part<Button>(control, "AdjustmentButton");
-            var triggerTop = trigger.PointToScreen(new Point()).Y;
-            var triggerBottom = trigger.PointToScreen(new Point(0, trigger.ActualHeight)).Y;
-            AssertEqual(true, nearBottom ? popupBottom <= triggerTop - 7 * dpi.DpiScaleY + 1 : popupTop >= triggerBottom + 7 * dpi.DpiScaleY - 1,
-                "A short viewport chooses the available side of the trigger with a visible gap");
-            var contentScroll = Part<ScrollViewer>(control, "PopupScroll");
-            AssertEqual(true, contentScroll.ExtentHeight > contentScroll.ViewportHeight, "A popup taller than available space scrolls internally");
-            AssertScrollbarExclusion(contentScroll, SearchOptions(control), "search language tiles");
-            AssertFixedActions(control, surface);
-            Tiles(control).Last().BringIntoView(); Drain();
-            AssertEqual(true, IsOpen(control), "Bringing a clipped tile into view scrolls only the internal body");
-            AssertEqual(true, contentScroll.VerticalOffset > 0, "Keyboard/focus BringIntoView can reach the final language row");
-            var oldBar = (ScrollBar)contentScroll.Template.FindName("PART_VerticalScrollBar", contentScroll);
-            var oldLane = contentScroll.Padding.Right;
-            oldBar.Width = oldBar.ActualWidth + 8; Drain();
-            AssertScrollbarExclusion(contentScroll, SearchOptions(control), "expanded replacement width");
-            AssertEqual(true, contentScroll.Padding.Right > oldLane, "A wider actual scrollbar increases the owned lane");
-            var template = contentScroll.Template;
-            contentScroll.Template = null; contentScroll.UpdateLayout();
-            contentScroll.Template = template; contentScroll.UpdateLayout(); Drain();
-            AssertEqual(false, ReferenceEquals(oldBar, contentScroll.Template.FindName("PART_VerticalScrollBar", contentScroll)), "Template replacement realizes a new scrollbar part");
-            AssertScrollbarExclusion(contentScroll, SearchOptions(control), "replacement native template");
-            SavePopupProof(surface, $"short-viewport-{(nearBottom ? "above" : "below")}-native{dpi.DpiScaleX * 100:0}", proofDirectory);
-            Click(control, "CloseButton");
-            AssertEqual(0d, contentScroll.Padding.Right, "Close detaches and restores the viewer's original padding");
+            target.BringIntoView(); Drain();
+            var bounds = target.TransformToAncestor(scroll).TransformBounds(new Rect(target.RenderSize));
+            AssertEqual(true, bounds.Top >= -1 && bounds.Bottom <= scroll.ActualHeight + 1, "Page scrolling can reach both ends of the filter panel");
+            AssertInline(view, control);
         }
+        if (proofDirectory is not null) SaveInlineProof(control, "inline-short-viewport", proofDirectory);
+        ToggleOptions(control);
+        AssertEqual(true, Math.Abs(previousExtent - scroll.ExtentHeight) <= 1, "Collapsing restores the original page extent");
     }
 
     internal static void AssertScrollbarExclusion(ScrollViewer viewer, IEnumerable<FrameworkElement> content, string context)
@@ -1166,7 +999,20 @@ internal static class SearchAdjustmentControlSuite
         for (DependencyObject? current = item; current is not null; current = VisualTreeHelper.GetParent(current)) yield return current;
     }
 
-    private static async Task ViewportClampsAcrossTriggerOrRefuses(Action<string> stage)
+    private static void AssertInline(SettingsView view, FrameworkElement control)
+    {
+        var row = Part<FrameworkElement>(view, "VoiceSearchInputRow");
+        AssertEqual(true, IsOpen(control) && control.ActualHeight > 0, "Search options have a visible layout slot");
+        AssertEqual(true, ReferenceEquals(VisualTreeHelper.GetParent(row), VisualTreeHelper.GetParent(control)),
+            "Options and input occupy the same layout panel");
+        AssertEqual(true, ReferenceEquals(PresentationSource.FromVisual(row), PresentationSource.FromVisual(Tiles(control)[0])),
+            "Language choices share the input's native window");
+        var offset = control.TranslatePoint(new Point(), row);
+        AssertEqual(true, Math.Abs(offset.X) <= 1 && Math.Abs(offset.Y - row.ActualHeight - 8) <= 1
+            && Math.Abs(row.ActualWidth - control.ActualWidth) <= 1, $"Options fill the row immediately below the input ({offset}, {row.RenderSize}, {control.RenderSize})");
+    }
+
+    private static async Task ResultsFollowInlineOptions(Action<string> stage)
     {
         stage("fake search setup begin");
         var settings = new Settings();
@@ -1197,172 +1043,50 @@ internal static class SearchAdjustmentControlSuite
         SettingsLayoutSuite.Layout(scroll, 400);
         stage("initial source layout end");
         var control = Control(view);
-        stage("initial scroll and original drain begin");
-        scroll.ScrollToVerticalOffset(control.TransformToAncestor(view).Transform(new Point()).Y - 76); Drain();
-        stage("initial scroll and original drain end");
-        stage("search/centered vertical open" + " begin");
-        Open(control);
-        stage("search/centered vertical open" + " end");
-        AssertEqual(true, IsOpen(control), "A centered trigger can use the complete visible viewport when neither side fits fixed chrome and an option");
-        var surface = Part<Border>(control, "PopupSurface");
-        var trigger = Part<Button>(control, "AdjustmentButton");
-        AssertEqual(true, surface.PointToScreen(new Point()).Y < trigger.PointToScreen(new Point()).Y
-            && surface.PointToScreen(new Point(0, surface.ActualHeight)).Y > trigger.PointToScreen(new Point(0, trigger.ActualHeight)).Y,
-            "The useful constrained popup can clamp across the trigger");
-        stage("search/setup" + "/fixed actions begin");
-        AssertFixedActions(control, surface);
-        stage("search/setup" + "/fixed actions end");
-        stage("search/setup close" + " begin");
-        Click(control, "CloseButton");
-        stage("search/setup close" + " end");
-        stage("height refusal layout and drain begin");
-        scroll.Height = 70; SettingsLayoutSuite.Layout(scroll, 400); Drain();
-        stage("height refusal layout and drain end");
-        stage("search/height refusal open" + " begin");
-        Open(control);
-        stage("search/height refusal open" + " end");
-        AssertEqual(false, IsOpen(control), "A viewport smaller than measured fixed chrome coherently refuses the popup");
-        AssertEqual(false, (bool)control.GetType().GetField("_ownsInput", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(control)!,
-            "Refusal retires input and overlay ownership");
-
-        scroll.Height = 280;
-        stage("height refusal assertions complete");
-        foreach (var (locale, dark) in new[] { ("en", false), ("ru", true) })
+        var results = Part<FrameworkElement>(view, "VoiceSearchResultsToggle");
+        foreach (var width in new[] { 400, 320, 400 })
         {
-            stage("search/" + locale + "/locale-theme begin");
-            scroll.Width = 400;
-            stage("search/" + locale + "/dictionary replace begin");
-            SetLocale(view, locale);
-            view.Resources.MergedDictionaries.OfType<ThemeResources>().Single().RequestedTheme = dark ? ApplicationTheme.Dark : ApplicationTheme.Light;
-            ThemeManager.SetRequestedTheme(view, dark ? ElementTheme.Dark : ElementTheme.Light);
-            stage("search/" + locale + "/locale-theme replacement end");
-            stage("search/" + locale + "/locale wide layout-drain" + " begin");
+            stage($"width={width}: checking results before and after expansion");
+            scroll.Width = width;
             SettingsLayoutSuite.Layout(scroll, 400); Drain();
-            stage("search/" + locale + "/locale wide layout-drain" + " end");
-            stage("search/" + locale + "/locale wide open" + " begin");
-            Open(control);
-            stage("search/" + locale + "/locale wide open" + " end");
-            AssertEqual(true, IsOpen(control), "A sufficiently wide viewport opens with native localized actions");
-            stage("search/" + locale + "/locale wide" + "/fixed actions begin");
-            AssertFixedActions(control, surface);
-            stage("search/" + locale + "/locale wide" + "/fixed actions end");
-            stage("search/" + locale + "/locale wide" + "/fixed captions begin");
-            AssertFixedCaptions(control, surface);
-            stage("search/" + locale + "/locale wide" + "/fixed captions end");
-            var heading = Part<DockPanel>(control, "PopupHeader").Children.OfType<TextBlock>().Single();
-            var close = Part<Button>(control, "CloseButton");
-            var requiredWidth = heading.DesiredSize.Width + close.ActualWidth + close.Margin.Left
-                + surface.Padding.Left + surface.Padding.Right + surface.BorderThickness.Left + surface.BorderThickness.Right;
-            var presenter = Visuals(scroll).OfType<ScrollContentPresenter>().First();
-            var viewportOverhead = scroll.ActualWidth - presenter.ActualWidth + 16;
-            stage("search/" + locale + "/narrow begin");
-            scroll.Width = requiredWidth - 2 + viewportOverhead;
-            stage("search/" + locale + "/locale narrow layout-drain" + " begin");
-            SettingsLayoutSuite.Layout(scroll, 400); Drain();
-            stage("search/" + locale + "/locale narrow layout-drain" + " end");
-            var rejectedWidth = (presenter.PointToScreen(new Point(presenter.ActualWidth, 0)).X - presenter.PointToScreen(new Point()).X)
-                / PopupViewport.ScreenScale(control).DpiScaleX - 16;
-            AssertEqual(false, IsOpen(control), "Narrowing an open viewport below its complete native header width closes the popup");
-            stage("search/" + locale + "/locale narrow retirement" + " begin");
-            AssertHorizontalRetirement(control, view);
-            stage("search/" + locale + "/locale narrow retirement" + " complete");
-            stage("search/" + locale + "/locale narrow open" + " begin");
-            Open(control);
-            stage("search/" + locale + "/locale narrow open" + " end");
-            AssertEqual(false, IsOpen(control), "A tall viewport narrower than localized fixed actions refuses reopening");
-            stage("search/" + locale + "/locale narrow retirement" + " begin");
-            AssertHorizontalRetirement(control, view);
-            stage("search/" + locale + "/locale narrow retirement" + " complete");
-            if (locale == "ru")
+            AssertEqual(true, results.IsVisible, "The completed search exposes its result header");
+            double Top() => results.TranslatePoint(new Point(), view).Y;
+            var before = Top();
+            ToggleOptions(control);
+            AssertInline(view, control);
+            var bounds = control.TransformToAncestor(view).TransformBounds(new Rect(control.RenderSize));
+            AssertEqual(true, Top() >= bounds.Bottom && Top() - before >= bounds.Height - 1,
+                "The results move down as filters expand");
+            AssertEnumerableEqual(new[] { "en" }, Selected(control), "Resizing preserves applied languages");
+            AssertEqual(true, Part<RadioButton>(control, "PopularityRadio").IsChecked, "Resizing preserves the sort order");
+            ToggleOptions(control);
+            AssertEqual(true, Math.Abs(Top() - before) <= 1, "Collapsing restores the results without a gap");
+            if (width == 320)
             {
-                stage("search/ru/original 150 width begin");
-                scroll.Width = 150;
-                stage("search/ru refusal layout-drain" + " begin");
-                SettingsLayoutSuite.Layout(scroll, 400); Drain();
-                stage("search/ru refusal layout-drain" + " end");
-                foreach (var attempt in new[] { 1, 2 })
-                {
-                    stage("search/ru/refusal attempt " + attempt + "/open" + " begin");
-                    Open(control);
-                    stage("search/ru/refusal attempt " + attempt + "/open" + " end");
-                    AssertEqual(false, IsOpen(control), $"The original 150-DIP Russian narrow viewport refuses open {attempt}");
-                    stage("search/ru/original refusal retirement" + " begin");
-                    AssertHorizontalRetirement(control, view);
-                    stage("search/ru/original refusal retirement" + " complete");
-                }
+                SetLocale(view, "ru");
+                view.Resources.MergedDictionaries.OfType<ThemeResources>().Single().RequestedTheme = ApplicationTheme.Dark;
+                ThemeManager.SetRequestedTheme(view, ElementTheme.Dark);
+                Drain();
             }
-            stage("search/" + locale + "/width retirement invariants begin");
-            AssertEqual(requestCount, http.GetCallCount, "Width retirement and refused reopening issue no GET");
-            AssertEqual(true, ReferenceEquals(successfulResults, vm.SearchResults), "Width refusal retains successful result objects");
-            AssertEnumerableEqual(new[] { "en" }, vm.SearchLanguages, "Width retirement preserves the active languages");
-            AssertEqual("task_count", vm.SearchSort, "Width retirement preserves the active sort");
-            AssertEqual(1, vm.SearchPage, "Width retirement preserves successful pagination");
-            stage("search/" + locale + "/width retirement invariants complete");
-
-            stage("search/" + locale + "/sufficient width restore begin");
-            scroll.Width = requiredWidth + 2 + viewportOverhead;
-            stage("search/" + locale + "/locale restored layout-drain-open" + " begin");
-            SettingsLayoutSuite.Layout(scroll, 400); Drain(); Open(control);
-            stage("search/" + locale + "/locale restored layout-drain-open" + " end");
-            AssertEqual(true, IsOpen(control), "Restoring enough width reopens without a forced maximum-width floor");
-            stage("search/" + locale + "/locale restored" + "/fixed actions begin");
-            AssertFixedActions(control, surface);
-            stage("search/" + locale + "/locale restored" + "/fixed actions end");
-            stage("search/" + locale + "/locale restored" + "/fixed captions begin");
-            AssertFixedCaptions(control, surface);
-            stage("search/" + locale + "/locale restored" + "/fixed captions end");
-            AssertLanguagePills(control, Tiles(control));
-            AssertEnumerableEqual(new[] { "en" }, Selected(control), "Reopen restores successful languages after width retirement");
-            AssertEqual(true, Part<RadioButton>(control, "PopularityRadio").IsChecked, "Reopen restores successful sort");
-            var top = surface.PointToScreen(new Point());
-            var bottom = surface.PointToScreen(new Point(surface.ActualWidth, surface.ActualHeight));
-            var visibleTop = presenter.PointToScreen(new Point());
-            var visibleBottom = presenter.PointToScreen(new Point(presenter.ActualWidth, presenter.ActualHeight));
-            AssertEqual(true, top.X >= visibleTop.X && bottom.X <= visibleBottom.X + 1 && top.Y >= visibleTop.Y && bottom.Y <= visibleBottom.Y + 1,
-                "The reopened shell remains inside the complete visible viewport on both axes");
-            Console.WriteLine($"[popup-horizontal/{locale}/{(dark ? "dark" : "light")}] rendered boundary={requiredWidth:0.###} DIP; rejected requested={requiredWidth - 2:0.###}/actual={rejectedWidth:0.###}; reopened shell={surface.ActualWidth:0.###}; viewport={presenter.ActualWidth:0.###}x{presenter.ActualHeight:0.###}; sourceDpi={PopupViewport.ScreenScale(control).DpiScaleX:0.##}; popupDpi={VisualTreeHelper.GetDpi(surface).DpiScaleX:0.##}; captions complete; selection/noGET/cleanup preserved");
-            stage("search/" + locale + "/close" + " begin");
-            Click(control, "CloseButton");
-            stage("search/" + locale + "/close" + " end");
-            stage("search/" + locale + "/locale restored retirement" + " begin");
-            AssertHorizontalRetirement(control, view);
-            stage("search/" + locale + "/locale restored retirement" + " complete");
         }
-        stage("search/original 400 restore begin");
-        scroll.Width = 400;
-        stage("search/400 restored layout-drain-open" + " begin");
-        SettingsLayoutSuite.Layout(scroll, 400); Drain(); Open(control);
-        stage("search/400 restored layout-drain-open" + " end");
-        AssertEqual(true, IsOpen(control), "Restoring the original 400-DIP viewport reopens after repeated narrow refusal");
-        stage("search/400 restored" + "/fixed actions begin");
-        AssertFixedActions(control, surface);
-        stage("search/400 restored" + "/fixed actions end");
-        stage("search/400 restored" + "/fixed captions begin");
-        AssertFixedCaptions(control, surface);
-        stage("search/400 restored" + "/fixed captions end");
-        stage("search/400 restored close" + " begin");
-        Click(control, "CloseButton");
-        stage("search/400 restored close" + " end");
-        stage("search/400 restored retirement" + " begin");
-        AssertHorizontalRetirement(control, view);
-        stage("search/400 restored retirement" + " complete");
-        AssertEqual(requestCount, http.GetCallCount, "All width-only transitions leave the last successful request untouched");
-        stage("search original 400 restoration and no-GET complete");
+        AssertEqual(requestCount, http.GetCallCount, "Resizing, opening and closing never repeat the search");
+        AssertEqual(true, ReferenceEquals(successfulResults, vm.SearchResults), "The previous results keep their identity");
 
-        // The shared helper must use this shell's own fixed count, not impose the
-        // search header's larger width on read-only language overflow.
         stage("language control construction begin");
         var tags = new VoiceLanguageTags { Languages = new[] { "en", "zh", "de", "ja", "fr", "es", "ko", "ar", "ru", "pt", "it", "nl" } };
         tags.Resources.MergedDictionaries.Add(view.Resources);
         stage("language construction and original resource attachment end");
         stage("same-source scroll content replacement begin");
+        // Keep the width boundary independent of the Russian heading's wrapped height.
+        // The narrow language fixture needs its original 280-DIP vertical viewport.
+        scroll.Height = 280;
         scroll.Content = tags;
         stage("same-source scroll content replacement end");
         scroll.Width = 150;
         stage("language initial layout-drain-open begin");
         SettingsLayoutSuite.Layout(scroll, 400); Drain(); tags.OpenPopup(); Drain();
         stage("language initial layout-drain-open end");
-        AssertEqual(true, tags.IsPopupOpen, "Language overflow can open below the search header's width requirement");
+        AssertEqual(true, tags.IsPopupOpen, "Language overflow opens at its own narrow width");
         var languageSurface = (Border)tags.FindName("PopupSurface");
         var count = (TextBlock)tags.FindName("RemainingCount");
         var languageMinimum = count.ActualWidth + count.Margin.Left + languageSurface.Padding.Left + languageSurface.Padding.Right
@@ -1382,7 +1106,7 @@ internal static class SearchAdjustmentControlSuite
         AssertEqual(false, (bool)typeof(VoiceLanguageTags).GetField("_ownsPopupInput", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(tags)!,
             "Language width retirement detaches input");
         AssertEqual(0d, ((ScrollViewer)tags.FindName("PopupScroll")).Padding.Right, "Language width retirement restores scrollbar padding");
-        AssertEqual(false, Escape(scroll).Handled, "Retired language input cannot consume Escape");
+        AssertEqual(false, PopupEscape(scroll).Handled, "Retired language input cannot consume Escape");
         stage("language material input padding and Escape retirement complete");
         stage("language insufficient reopen begin");
         tags.OpenPopup(); Drain();
@@ -1405,38 +1129,13 @@ internal static class SearchAdjustmentControlSuite
         stage("all body assertions complete; original source then VM disposals pending");
     }
 
-    private static void AssertHorizontalRetirement(FrameworkElement control, FrameworkElement root)
+    private static KeyEventArgs PopupEscape(FrameworkElement root)
     {
-        object? Field(string name) => control.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(control);
-        AssertEqual(false, (bool)Field("_ownsInput")!, "Horizontal retirement detaches input");
-        AssertEqual<object?>(null, Field("_owner"), "Horizontal retirement releases the overlay owner");
-        AssertEqual<object?>(null, Field("_window"), "Horizontal retirement releases window subscriptions");
-        AssertEqual(0, ((System.Collections.ICollection)Field("_scrollOwners")!).Count, "Horizontal retirement releases ancestor subscriptions");
-        AssertEqual(IntPtr.Zero, ((SearchAdjustmentControl)control).Material.Handle, "Horizontal retirement releases material/source ownership");
-        AssertEqual(0d, Part<ScrollViewer>(control, "PopupScroll").Padding.Right, "Horizontal retirement restores original scrollbar padding");
-        AssertEqual(false, Escape(root).Handled, "Retired input handlers cannot consume subsequent Escape");
+        var key = new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(root)!, Environment.TickCount, Key.Escape) { RoutedEvent = Keyboard.PreviewKeyDownEvent };
+        InputManager.Current.ProcessInput(key); return key;
     }
 
-    private static void AssertFixedCaptions(FrameworkElement control, Border surface)
-    {
-        var heading = Part<DockPanel>(control, "PopupHeader").Children.OfType<TextBlock>().Single();
-        var close = Part<Button>(control, "CloseButton");
-        var title = heading.TransformToAncestor(surface).TransformBounds(new Rect(heading.RenderSize));
-        var button = close.TransformToAncestor(surface).TransformBounds(new Rect(close.RenderSize));
-        AssertEqual(true, title.Left >= 0 && title.Right <= button.Left - close.Margin.Left + .1
-            && title.Top >= 0 && title.Bottom <= surface.ActualHeight + .1 && title.Width + .1 >= heading.DesiredSize.Width,
-            "The localized header stays visible without overlapping Close");
-    }
-
-    private static void AssertFixedActions(FrameworkElement control, Border surface)
-    {
-        var button = Part<Button>(control, "CloseButton");
-        var bounds = button.TransformToAncestor(surface).TransformBounds(new Rect(button.RenderSize));
-        AssertEqual(true, bounds.Top >= 0 && bounds.Bottom <= surface.ActualHeight + .1 && bounds.Left >= 0 && bounds.Right <= surface.ActualWidth + .1,
-            "Close remains fully inside the constrained shell");
-    }
-
-    private static void SavePopupProof(FrameworkElement surface, string name, string? proofDirectory = null)
+    private static void SaveInlineProof(FrameworkElement surface, string name, string? proofDirectory = null)
     {
         var directory = proofDirectory ?? Path.Combine(RegressionSource.FindSourceRoot() ?? throw new DirectoryNotFoundException("Missing regression checkout."), ".superpowers", "sdd", "2026-10-24-voice-search-and-controls", "task-13-candidate-proofs");
         Directory.CreateDirectory(directory);
@@ -1457,7 +1156,7 @@ internal static class SearchAdjustmentControlSuite
     }
 
     // Incorrect inset/padding/DPI conversion or missing/mismatched tile flags must
-    // fail against the actual themed TextBox viewport and popup presentation source.
+    // fail against the actual themed TextBox viewport and inline layout.
     private static void GeometryAndFlags(string locale, bool dark, double dpi, Action<string> stage, string? proofDirectory = null)
     {
         stage("ViewModel construction begin");
@@ -1481,11 +1180,9 @@ internal static class SearchAdjustmentControlSuite
         stage("locale/theme ready (concrete accent fixture); source attach/layout begin");
         var source = Attach(view, 640);
         stage("source attach/layout ready");
-        FrameworkElement? diagnosticControl = null;
         try
         {
             var control = Control(view);
-            diagnosticControl = control;
             var input = (TextBox)view.FindName("VoiceSearchInput");
             input.Text = new string('W', 160); input.CaretIndex = input.Text.Length;
             // Materialize lazy native text views before actual root DPI, preserving
@@ -1504,7 +1201,8 @@ internal static class SearchAdjustmentControlSuite
                 input.CaretIndex = input.Text.Length;
                 input.ScrollToHorizontalOffset(double.MaxValue); Drain();
                 AssertEqual(dpi, VisualTreeHelper.GetDpi(input).DpiScaleX, "The native input receives the requested actual DPI");
-                var button = Part<Button>(control, "AdjustmentButton");
+                var button = Trigger(control);
+                AssertAdjustmentState(button, expanded: false, adjusted: false);
                 AssertEqual(28d, button.ActualWidth, "Embedded action keeps a 28-DIP hit target");
                 AssertEqual(28d, button.ActualHeight, "Embedded action keeps a 28-DIP hit target");
                 var buttonBounds = button.TransformToAncestor(view).TransformBounds(new Rect(button.RenderSize));
@@ -1521,35 +1219,14 @@ internal static class SearchAdjustmentControlSuite
                 AssertEqual(true, caret.Right <= input.ActualWidth - 34, $"The final caret remains within the reserved text viewport ({locale}/{dpi}/{width}: {caret.Right}/{input.ActualWidth}, offset {input.HorizontalOffset})");
                 AssertEqual(true, caret.Right <= clear.TranslatePoint(new Point(), input).X, "The terminal native caret ends before clear");
                 var requests = http.GetCallCount;
-                stage($"width={width}: main popup begin");
-                Open(control);
-                stage($"width={width}: main popup open/drain ready");
-                var surface = Part<Border>(control, "PopupSurface");
-                AssertEqual(true, surface.ActualWidth <= 324 && surface.ActualWidth >= 280, "Popup body is 324 DIP or clamped to the narrow viewport");
-                var left = surface.PointToScreen(new Point()).X;
-                var right = surface.PointToScreen(new Point(surface.ActualWidth, 0)).X;
-                var ownerLeft = view.PointToScreen(new Point()).X;
-                var ownerRight = view.PointToScreen(new Point(view.ActualWidth, 0)).X;
-                // Explicit visual-root DPI exercises text/layout. The separate native
-                // HWND still uses its monitor's screen transform, not that injection.
-                var screenScale = (ownerRight - ownerLeft) / view.ActualWidth;
-                AssertEqual(true, left >= ownerLeft + 7 * screenScale - 1 && right <= ownerRight - 7 * screenScale + 1, $"Device-pixel placement contains the native Popup in the settings viewport ({locale}/{dpi}/{width}: {left}..{right} owner {ownerLeft}..{ownerRight}, popupDpi={VisualTreeHelper.GetDpi(surface).DpiScaleX}, viewDpi={VisualTreeHelper.GetDpi(view).DpiScaleX})");
-                AssertEqual(true, ((SearchAdjustmentControl)control).Material.AttributeAccepted
-                    ? surface.Background is SolidColorBrush { Color.A: 0 }
-                    : surface.Background is SolidColorBrush { Color.A: 255 }, "Surface uses accepted native material or explicit native opaque fallback");
+                stage($"width={width}: inline options begin");
+                ToggleOptions(control);
+                stage($"width={width}: inline options open/drain ready");
+                AssertAdjustmentState(button, expanded: true, adjusted: false);
+                var surface = control;
+                AssertInline(view, control);
                 var tiles = Tiles(control);
-                var contentViewer = Part<ScrollViewer>(control, "PopupScroll");
-                Console.WriteLine($"[popup-dpi] ownerRequested={dpi:0.##}; ownerActual={VisualTreeHelper.GetDpi(view).DpiScaleX:0.##}; popupActual={VisualTreeHelper.GetDpi(surface).DpiScaleX:0.##}; tileActual={VisualTreeHelper.GetDpi(tiles[0]).DpiScaleX:0.##}; OSdisplay=UNCHANGED");
-                if (contentViewer.ScrollableHeight > 0)
-                {
-                    AssertScrollbarExclusion(contentViewer, SearchOptions(control), $"{locale}/{dark}/{dpi}/{width} tiles");
-                    AssertFixedActions(control, surface);
-                    Part<RadioButton>(control, "CreationRadio").BringIntoView(); Drain();
-                    var finalBounds = Part<RadioButton>(control, "CreationRadio").TransformToAncestor(contentViewer).TransformBounds(new Rect(Part<RadioButton>(control, "CreationRadio").RenderSize));
-                    AssertEqual(true, finalBounds.Top >= -.1 && finalBounds.Bottom <= contentViewer.ActualHeight + .1, "BringIntoView reaches the final native sort choice");
-                    AssertFixedActions(control, surface);
-                    contentViewer.ScrollToTop(); Drain();
-                }
+                AssertEqual(dpi, VisualTreeHelper.GetDpi(tiles[0]).DpiScaleX, "The inline tiles inherit the input DPI");
                 AssertEnumerableEqual(new[] { "", "en", "zh", "de", "ja", "fr", "es", "ko", "ar", "ru", "pt" }, tiles.Select(tile => (string)tile.Tag), "Preset tiles keep their approved order");
                 AssertOptionLayout(view, control, tiles);
                 var panel = Part<Panel>(control, "LanguageTiles");
@@ -1559,11 +1236,11 @@ internal static class SearchAdjustmentControlSuite
                 if (locale == "zh-cn")
                 {
                     var rows = beforeSelection.GroupBy(rect => rect.Top).Select(row => row.Count()).ToArray();
-                    AssertEqual(true, rows[0] >= 3, "Even a constrained Chinese popup fits more than two filters on its first row");
+                    AssertEqual(true, rows[0] >= 3, "Even a constrained Chinese layout fits more than two filters on its first row");
                     if (width == 640)
                     {
-                        AssertEqual(324d, surface.ActualWidth, "The full popup keeps its original width");
-                        AssertEnumerableEqual(new[] { 4, 4, 3 }, rows, "The full Chinese popup fits eleven captions in three rows, starting with All");
+                        AssertEqual(2, rows.Length, "Chinese filters wrap to two rows at normal width");
+                        AssertEqual(true, rows[0] >= 7 && rows.Sum() == 11, "Show all presets without a narrow floating column");
                     }
                 }
                 AssertEqual(10, Visuals(panel).OfType<LanguageFlagImage>().Count(item => item.Visibility == Visibility.Visible), "Ten specifics have embedded flags while All has none");
@@ -1581,9 +1258,9 @@ internal static class SearchAdjustmentControlSuite
                 var capture = dpi == 1.25 && (locale == "en" || (locale == "ru" && width == 320)
                     || (locale == "zh-cn" && !string.IsNullOrEmpty(proofDirectory)));
                 if (capture)
-                    SavePopupProof(surface, $"{locale}-{(dark ? "dark" : "light")}-{width:0}-all-accentfixture-owner125-popup{VisualTreeHelper.GetDpi(surface).DpiScaleX * 100:0}", proofDirectory);
+                    SaveInlineProof(surface, $"{locale}-{(dark ? "dark" : "light")}-{width:0}-all-accentfixture-inline125", proofDirectory);
                 Toggle(control, "en"); Toggle(control, "zh");
-                AssertEnumerableEqual(beforeSelection, tiles.Select(Bounds), "Showing and hiding checks cannot move or resize any pill");
+                AssertEnumerableEqual(beforeSelection, tiles.Select(Bounds), "Changing selection cannot move or resize any pill");
                 foreach (var tile in tiles)
                 {
                     var selected = tile.IsChecked == true;
@@ -1592,23 +1269,26 @@ internal static class SearchAdjustmentControlSuite
                     if (selected)
                         AssertEqual(true, ReferenceEquals(view.FindResource("AccentFillColorDefaultBrush"), border.BorderBrush), "Selected tiles resolve the current native accent resource");
                     var label = Visuals(tile).OfType<TextBlock>().Single();
-                    var ink = selected ? "AccentTextFillColorPrimaryBrush" : "TextFillColorPrimaryBrush";
+                    var ink = selected ? "TextOnAccentFillColorPrimaryBrush" : "TextFillColorPrimaryBrush";
                     AssertEqual(true, ReferenceEquals(view.FindResource(ink), label.Foreground), "Checked and unchecked labels follow the current palette");
-                    var check = Visuals(tile).OfType<System.Windows.Shapes.Path>().Single();
-                    AssertEqual(selected ? Visibility.Visible : Visibility.Hidden, check.Visibility, "Only selected tiles show the decorative check");
-                    AssertEqual(false, check.Focusable, "The check adds no separate focus target");
+                    AssertEqual(true, ReferenceEquals(border.Background, tile.Background), "The actual surface follows its selection");
+                    if (selected)
+                        AssertEqual(view.FindResource("AccentFillColorDefaultBrush"), border.Background,
+                            "Selected languages use a solid accent fill");
+                    else if (!tile.IsMouseOver)
+                        AssertEqual(true, border.Background is SolidColorBrush { Color.A: 0 }, "Unselected languages only have a thin outline");
+                    AssertEqual(false, Visuals(tile).OfType<System.Windows.Shapes.Path>().Any(), "Flags and labels need no checkmark lane");
                 }
                 if (capture)
-                    SavePopupProof(surface, $"{locale}-{(dark ? "dark" : "light")}-{width:0}-multiple-accentfixture-owner125-popup{VisualTreeHelper.GetDpi(surface).DpiScaleX * 100:0}", proofDirectory);
+                    SaveInlineProof(surface, $"{locale}-{(dark ? "dark" : "light")}-{width:0}-multiple-accentfixture-inline125", proofDirectory);
                 foreach (var next in UiLocales.All)
                 {
                     stage($"width={width}: locale={next} begin");
                     SetLocale(view, next); Drain();
                     stage($"width={width}: locale={next} replacement/drain ready");
                     AssertEnumerableEqual(new[] { "en", "zh" }, Selected(control), "Live locale replacement preserves the entire selection");
-                    AssertEqual(true, IsOpen(control), "Live locale replacement updates the same open popup");
+                    AssertEqual(true, IsOpen(control), "Live locale replacement updates the expanded options");
                     AssertLocalizedOptions(view, control);
-                    if (contentViewer.ScrollableHeight > 0) AssertScrollbarExclusion(contentViewer, SearchOptions(control), $"live {next} tiles");
                     foreach (var tile in tiles)
                     {
                         var code = (string)tile.Tag;
@@ -1620,9 +1300,9 @@ internal static class SearchAdjustmentControlSuite
                 SetLocale(view, locale); Drain();
                 view.Resources.MergedDictionaries.OfType<ThemeResources>().Single().RequestedTheme = dark ? ApplicationTheme.Light : ApplicationTheme.Dark;
                 ThemeManager.SetRequestedTheme(view, dark ? ElementTheme.Light : ElementTheme.Dark); Drain();
-                AssertEqual(true, IsOpen(control), "A live theme change preserves selections and the same popup lifetime");
+                AssertEqual(true, IsOpen(control), "A live theme change preserves selections and the expanded panel");
+                AssertAdjustmentState(button, expanded: true, adjusted: true);
                 AssertOptionLayout(view, control, tiles);
-                if (contentViewer.ScrollableHeight > 0) AssertScrollbarExclusion(contentViewer, SearchOptions(control), "live theme replacement");
                 view.Resources.MergedDictionaries.OfType<ThemeResources>().Single().RequestedTheme = dark ? ApplicationTheme.Dark : ApplicationTheme.Light;
                 ThemeManager.SetRequestedTheme(view, dark ? ElementTheme.Dark : ElementTheme.Light); Drain();
                 var relevance = Part<RadioButton>(control, "RelevanceRadio").Content as string;
@@ -1631,17 +1311,17 @@ internal static class SearchAdjustmentControlSuite
                 AdvanceLanguageClock(clock, 250);
                 AssertEqual(requests + 1, http.GetCallCount, "Both selections refresh together");
                 Toggle(control, "");
-                stage($"width={width}: popup cleanup begin");
-                Click(control, "CloseButton");
+                stage($"width={width}: inline cleanup begin");
+                ToggleOptions(control);
                 AssertEqual(requests + 2, http.GetCallCount, "Clearing the filters issues exactly one search before the next width");
-                stage($"width={width}: popup cleanup ready open={IsOpen(control)} inputOwned={control.GetType().GetField("_ownsInput", BindingFlags.Instance | BindingFlags.NonPublic)?.GetValue(control)}");
+                stage($"width={width}: inline cleanup ready open={IsOpen(control)}");
             }
         }
         finally
         {
             stage("HwndSource cleanup begin");
             source.Dispose();
-            stage($"HwndSource cleanup ready inputOwned={diagnosticControl?.GetType().GetField("_ownsInput", BindingFlags.Instance | BindingFlags.NonPublic)?.GetValue(diagnosticControl)}");
+            stage($"HwndSource cleanup ready");
         }
     }
 
@@ -1649,9 +1329,15 @@ internal static class SearchAdjustmentControlSuite
     private static void AssertLocalizedOptions(FrameworkElement view, FrameworkElement control)
     {
         string Caption(string key) => (string)view.FindResource("STranslate_Plugin_Tts_FishAudio_Search_" + key);
-        var heading = Part<WrapPanel>(control, "LanguageHeading");
-        AssertEnumerableEqual(new[] { Caption("Language"), Caption("Multiple") }, heading.Children.OfType<TextBlock>().Select(label => label.Text),
-            "The language heading and multi-select hint follow the current locale independently");
+        var panel = Part<Panel>(control, "LanguageTiles");
+        AssertEqual(Caption("Language"), AutomationProperties.GetName(panel), "Localized accessible language group");
+        foreach (var tile in Tiles(control))
+        {
+            var peer = UIElementAutomationPeer.CreatePeerForElement(tile)!;
+            AssertEqual(Caption((string)tile.Tag == "" ? "Language" : "Multiple"), peer.GetHelpText(),
+                "Each language exposes the localized selection hint to assistive technology");
+        }
+        AssertEqual(Caption("Sort"), AutomationProperties.GetName(Part<UniformGrid>(control, "SortSegments")), "Localized sort group");
         foreach (var (name, key) in new[] { ("RelevanceRadio", "Relevance"), ("PopularityRadio", "Popularity"), ("CreationRadio", "CreationTime") })
         {
             var choice = Part<RadioButton>(control, name);
@@ -1659,19 +1345,17 @@ internal static class SearchAdjustmentControlSuite
             var expected = Caption(key);
             AssertEqual(expected, choice.Content as string, "Changing locale updates the sort option");
             AssertEqual(expected, label.Text, "The visible segment uses the complete localized title");
-            AssertEqual(expected, AutomationProperties.GetName(choice), "Each radio exposes its full localized title");
+            var peer = UIElementAutomationPeer.CreatePeerForElement(choice)!;
+            AssertEqual(expected, peer.GetName(), "Each radio exposes its full localized title");
+            AssertEqual(Caption("Sort"), peer.GetHelpText(), "Each radio identifies the sort group to assistive technology");
         }
     }
 
     private static void AssertLanguagePills(FrameworkElement control, ToggleButton[] tiles)
     {
         var panel = Part<Panel>(control, "LanguageTiles");
-        var heading = Part<WrapPanel>(control, "LanguageHeading");
-        var headingEnd = heading.TranslatePoint(new Point(0, heading.ActualHeight), panel);
-        AssertEqual(true, Math.Abs(headingEnd.X) <= .1 && Math.Abs(headingEnd.Y + 6) <= .1,
-            "The language heading and hint sit above the first row of pills");
-        foreach (var label in heading.Children.OfType<TextBlock>()) AssertCompleteLabel(label, heading, label.Text);
-
+        AssertEqual(true, Math.Abs(panel.TranslatePoint(new Point(), control).Y) <= 1,
+            "Filters begin immediately below the search input without a second heading");
         var nextLeft = 0d;
         var rowTop = 0d;
         var rowBottom = 0d;
@@ -1700,6 +1384,9 @@ internal static class SearchAdjustmentControlSuite
         AssertLocalizedOptions(view, control);
         AssertLanguagePills(control, tiles);
         var segments = Part<UniformGrid>(control, "SortSegments");
+        var position = segments.TranslatePoint(default, control);
+        AssertEqual(true, position.X >= 16 && position.X < 30 && position.X + segments.ActualWidth <= control.ActualWidth + 1,
+            "Sort choices start beside the icon and stay within the inline panel");
         var choices = segments.Children.OfType<RadioButton>().ToArray();
         AssertEnumerableEqual(new[] { "RelevanceRadio", "PopularityRadio", "CreationRadio" }, choices.Select(item => item.Name),
             "The three native radio choices retain the established reading order");
@@ -1712,7 +1399,8 @@ internal static class SearchAdjustmentControlSuite
                 "The three sort targets share one nonoverlapping row");
             AssertEqual(true, Math.Abs(bounds.Width - choices[0].ActualWidth) <= 1, "Every sort target receives equal width");
             edge = bounds.Right;
-            AssertEqual("SearchSort", choice.GroupName, "The three segments remain one native radio group");
+            AssertEqual(true, string.IsNullOrEmpty(choice.GroupName) && ReferenceEquals(choice.Parent, segments),
+                "The sort group belongs to this service's panel");
             AssertEqual(true, choice.Focusable && KeyboardNavigation.GetIsTabStop(choice), "Native radio choices stay keyboard reachable");
             var label = (TextBlock)choice.Template.FindName("SegmentLabel", choice);
             AssertCompleteLabel(label, choice, (string)choice.Content);
@@ -1738,9 +1426,9 @@ internal static class SearchAdjustmentControlSuite
             $"The native caption fits its cell with all wrapped lines visible ({expected})");
     }
 
-    private static void AssertPopupFocus(SettingsView view, ButtonBase target)
+    private static void AssertOptionFocus(SettingsView view, ButtonBase target)
     {
-        // Opening the popup and clicking a control can both set IsKeyboardFocused.
+        // Opening the panel and clicking a control can both set IsKeyboardFocused.
         // The template must keep the same pixels, including the selected pill's single outline.
         var previous = target.IsKeyboardFocused;
         try
@@ -1756,7 +1444,7 @@ internal static class SearchAdjustmentControlSuite
         finally { SettingsInputInteractionSuite.SetNativeState(target, "IsKeyboardFocusedPropertyKey", previous, typeof(UIElement)); }
 
         // Render the keyboard-only adorner independently of the hidden HWND's OS focus.
-        AssertNotNull(target.FocusVisualStyle, "The popup retains a keyboard navigation cue");
+        AssertNotNull(target.FocusVisualStyle, "The panel retains a keyboard navigation cue");
         var cue = new Control { Style = target.FocusVisualStyle, Resources = view.Resources };
         cue.Measure(target.RenderSize);
         cue.Arrange(new Rect(target.RenderSize));
@@ -1764,9 +1452,18 @@ internal static class SearchAdjustmentControlSuite
         var pixels = Pixels(bitmap);
         var ink = Enumerable.Range(0, pixels.Length).Where(i => (pixels[i] >> 24) != 0).ToArray();
         AssertEqual(true, ink.Length > 0, "The keyboard cue must be visible");
-        AssertEqual(true, ink.All(i => Math.Abs(i % bitmap.PixelWidth - bitmap.PixelWidth / 2) < bitmap.PixelWidth / 3 &&
-            i / bitmap.PixelWidth >= bitmap.PixelHeight * .75 && i / bitmap.PixelWidth < bitmap.PixelHeight - 1),
-            "Keyboard ink stays below the label and clear of the selection outline");
+        if (target is RadioButton)
+        {
+            AssertEqual(true, ink.Any(i => i / bitmap.PixelWidth < bitmap.PixelHeight / 4)
+                && ink.Any(i => i / bitmap.PixelWidth > bitmap.PixelHeight * .75),
+                "The sort focus outline remains distinct from the selection underline");
+        }
+        else
+        {
+            AssertEqual(true, ink.All(i => Math.Abs(i % bitmap.PixelWidth - bitmap.PixelWidth / 2) < bitmap.PixelWidth / 3 &&
+                i / bitmap.PixelWidth >= bitmap.PixelHeight * .75 && i / bitmap.PixelWidth < bitmap.PixelHeight - 1),
+                "Keyboard ink stays below the label and clear of the selection outline");
+        }
 
         static int[] Pixels(BitmapSource image)
         {
@@ -1791,21 +1488,28 @@ internal static class SearchAdjustmentControlSuite
         var accent = new SolidColorBrush(dark ? Color.FromRgb(0x4C, 0xC2, 0xFF) : Color.FromRgb(0x00, 0x5F, 0xB8));
         view.Resources["AccentTextFillColorPrimaryBrush"] = accent;
         view.Resources["AccentFillColorDefaultBrush"] = accent;
-        using var source = Attach(view);
+        var otherSettings = new Settings();
+        using var otherVm = new SettingsViewModel(CreateContext(settings: otherSettings), otherSettings);
+        var otherView = SettingsLayoutSuite.CreateThemedView(otherVm);
+        using var source = Attach(new StackPanel { Children = { view, otherView } });
+        var other = Control(otherView);
+        ToggleOptions(other);
         var control = Control(view);
-        Open(control);
+        ToggleOptions(control);
         try
         {
             var segments = Part<UniformGrid>(control, "SortSegments");
             var choices = segments.Children.OfType<RadioButton>().ToArray();
-            AssertEqual(true, PresentationSource.FromVisual(segments) is HwndSource popup && popup != source,
-                "The segment template is rendered in the native popup source");
+            AssertEqual(true, ReferenceEquals(source, PresentationSource.FromVisual(segments)),
+                "The segment template uses the same window as the search input");
             var tiles = Tiles(control);
-            foreach (var option in new ButtonBase[] { tiles[0], tiles[1], choices[0], choices[1], Part<Button>(control, "CloseButton") })
-                AssertPopupFocus(view, option);
+            foreach (var option in new ButtonBase[] { tiles[0], tiles[1], choices[0], choices[1] })
+                AssertOptionFocus(view, option);
             Toggle(control, "en");
             var requests = 0;
             AssertEqual(requests, http.GetCallCount, "The language request waits for further changes");
+            AssertEqual(true, segments.ActualWidth < control.ActualWidth - 32, "The sort group keeps its natural width on a wide row");
+            var initialWidths = choices.Select(choice => choice.ActualWidth).ToArray();
             foreach (var selected in new[] { 1, 2, 0 })
             {
                 var target = choices[selected];
@@ -1814,10 +1518,13 @@ internal static class SearchAdjustmentControlSuite
                 var provider = (ISelectionItemProvider)peer.GetPattern(PatternInterface.SelectionItem)!;
                 provider.Select();
                 Drain();
-                AssertEqual(true, provider.IsSelected && IsOpen(control), "Selecting a segment leaves the popup open");
+                AssertEqual(true, provider.IsSelected && IsOpen(control), "Selecting a segment leaves the panel open");
+                AssertEqual(true, Part<RadioButton>(other, "RelevanceRadio").IsChecked,
+                    "Selecting a sort leaves the other service's radio checked in a shared window");
                 AssertEnumerableEqual(new[] { "en" }, Selected(control), "Changing sort retains the language selection");
                 AssertEqual(++requests, http.GetCallCount, "Selecting one native segment refreshes once");
                 AssertOptionLayout(view, control, Tiles(control));
+                AssertEnumerableEqual(initialWidths, choices.Select(choice => choice.ActualWidth), "Sort selection preserves every hit target");
                 foreach (var choice in choices)
                 {
                     var active = choice == target;
@@ -1826,10 +1533,19 @@ internal static class SearchAdjustmentControlSuite
                     var label = (TextBlock)choice.Template.FindName("SegmentLabel", choice);
                     var ink = active ? "AccentTextFillColorPrimaryBrush" : "TextFillColorSecondaryBrush";
                     AssertEqual(view.FindResource(ink), label.Foreground, "Sort text follows the themed selection color");
+                    var marker = (Border)choice.Template.FindName("SortIndicator", choice);
+                    AssertEqual(active, marker.IsVisible, "Only the active choice has an underline");
+                    AssertEqual(view.FindResource("AccentFillColorDefaultBrush"), marker.Background, "The underline follows the current accent");
                     if (active)
-                        AssertEqual(view.FindResource("CardBackgroundFillColorDefaultBrush"), surface.Background, "The selected segment uses the themed card fill");
-                    else if (!choice.IsMouseOver)
-                        AssertEqual(true, surface.Background is SolidColorBrush { Color.A: 0 }, "Idle segments are transparent");
+                    {
+                        var line = marker.TransformToAncestor(choice).TransformBounds(new Rect(marker.RenderSize));
+                        var caption = label.TransformToAncestor(choice).TransformBounds(new Rect(label.RenderSize));
+                        AssertEqual(true, line.Width == 16 && line.Height == 2 && line.Top >= caption.Bottom
+                            && Math.Abs(line.Left + line.Width / 2 - choice.ActualWidth / 2) <= 1,
+                            "The short underline sits centered below the selected caption");
+                    }
+                    if (!choice.IsMouseOver)
+                        AssertEqual(true, surface.Background is SolidColorBrush { Color.A: 0 }, "Unhovered sort choices have no background fill");
 
                     foreach (var x in new[] { 2d, choice.ActualWidth / 2, choice.ActualWidth - 2 })
                     {
@@ -1839,7 +1555,7 @@ internal static class SearchAdjustmentControlSuite
                             "The label and both padded edges hit the same radio");
                     }
 
-                    // Render on transparency to distinguish the filled selection from text-only idle choices.
+                    // An opaque segment would hide the page surface behind the label.
                     var bitmap = RenderGlyph(surface);
                     var pixels = new byte[bitmap.PixelWidth * bitmap.PixelHeight * 4];
                     bitmap.CopyPixels(pixels, bitmap.PixelWidth * 4, 0);
@@ -1847,12 +1563,12 @@ internal static class SearchAdjustmentControlSuite
                     for (var alpha = 3; alpha < pixels.Length; alpha += 4)
                         if (pixels[alpha] != 0) painted++;
                     var coverage = (double)painted / (bitmap.PixelWidth * bitmap.PixelHeight);
-                    AssertEqual(true, active ? coverage > .75 : choice.IsMouseOver || coverage is > 0 and < .65,
-                        "The rendered selection fills the segment while idle choices show readable text on transparency");
+                    AssertEqual(true, choice.IsMouseOver || coverage is > 0 and < .65,
+                        "Labels and the selection marker render on transparency");
                 }
             }
         }
-        finally { Click(control, "CloseButton"); }
+        finally { ToggleOptions(control); }
     }
 
     private static RenderTargetBitmap RenderGlyph(FrameworkElement glyph, FrameworkElement? resourceOwner = null)
@@ -1881,8 +1597,8 @@ internal static class SearchAdjustmentControlSuite
     }
     private static KeyEventArgs Escape(FrameworkElement root)
     {
-        var key = new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(root)!, Environment.TickCount, Key.Escape) { RoutedEvent = Keyboard.PreviewKeyDownEvent };
-        InputManager.Current.ProcessInput(key); return key;
+        var key = new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(root)!, Environment.TickCount, Key.Escape) { RoutedEvent = Keyboard.KeyDownEvent };
+        root.RaiseEvent(key); return key;
     }
     private static void SetLocale(FrameworkElement view, string locale)
     {

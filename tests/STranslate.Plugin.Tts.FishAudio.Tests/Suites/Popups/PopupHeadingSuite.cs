@@ -18,34 +18,34 @@ internal static class PopupHeadingSuite
     internal static async Task RunAsync()
     {
         LeaseOwnershipAndFailures();
-        await RunOnStaThreadAsync(CompiledSearchHeading);
+        await RunOnStaThreadAsync(CompiledProfileHeading);
         await RunOnStaThreadAsync(CompiledLanguageHeading);
         foreach (var stage in new[] { "read", "write", "update" })
             await RunOnStaThreadAsync(() => HeadingFailureDoesNotAffectMaterialOrInput(stage));
         await RunOnStaThreadAsync(SourceReplacementAndDestroyedRetirement);
     }
 
-    private static void CompiledSearchHeading()
+    private static void CompiledProfileHeading()
     {
+        const string key = "STranslate_Plugin_Tts_FishAudio_Profile_Switch";
         var settings = new Settings();
         using var vm = new SettingsViewModel(CreateContext(settings: settings), settings);
         var view = SettingsLayoutSuite.CreateThemedView(vm);
         using var owner = Attach(view);
-        var control = (SearchAdjustmentControl)view.FindName("SearchAdjustments");
-        var popup = (Popup)control.FindName("AdjustmentPopup");
+        var picker = (VoiceProfileControl)view.FindName("VoiceProfilePicker");
         try
         {
-            ((Button)control.FindName("AdjustmentButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            picker.ProfileTrigger.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Drain();
-            var surface = (Border)control.FindName("PopupSurface");
-            AssertHeadingAndLocales(view, surface, "STranslate_Plugin_Tts_FishAudio_Search_Adjustments");
-            var first = (HwndSource)PresentationSource.FromVisual(surface);
-            popup.IsOpen = false; Drain();
-            ((Button)control.FindName("AdjustmentButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); Drain();
-            AssertEqual(false, ReferenceEquals(first, PresentationSource.FromVisual(surface)), "Reopening owns a fresh source and heading lease");
-            AssertHeading(surface, "STranslate_Plugin_Tts_FishAudio_Search_Adjustments");
+            AssertEqual(true, picker.ProfilePopup.IsOpen, "The compiled profile menu opens before checking native identity");
+            AssertHeadingAndLocales(view, picker.PopupSurface, key);
+            var first = (HwndSource)PresentationSource.FromVisual(picker.PopupSurface);
+            picker.ClosePopup(); Drain();
+            picker.ProfileTrigger.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); Drain();
+            AssertEqual(false, ReferenceEquals(first, PresentationSource.FromVisual(picker.PopupSurface)), "Reopening owns a fresh source and heading lease");
+            AssertHeading(picker.PopupSurface, key);
         }
-        finally { popup.IsOpen = false; Drain(); }
+        finally { picker.ClosePopup(); Drain(); }
     }
 
     private static void CompiledLanguageHeading()
