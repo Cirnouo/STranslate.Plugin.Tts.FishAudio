@@ -71,15 +71,11 @@ The model notice can affect line wrapping, scrolling and whole-page text searche
 
 ### Local quick feedback
 
-For a short development pass, create a local full Release report once with the pinned SDK. Use an unused report path outside build outputs. Keep its generation directory when present. Pass the report explicitly on later runs. The runner never searches for private history.
+Use `mise run test:quick` for local feedback. Add `-- --case <id>` or `-- --group <name>` for a target. With no usable history, an untargeted run announces and runs the full serial Release catalog in order. A cold targeted invocation runs just the requested selection and its prerequisites. Use that form to reproduce a failure before the first successful baseline. A successful `mise run test` or `mise run test -- --all` also refreshes timings. A timing record describes a completed test catalog and its published report. Subsequent build cleanup can still fail the command. Neither timings nor a fast pass provide push evidence.
 
-```text
-mise run test -- --all --results .scratch/full.json
-mise run test -- --quick .scratch/full.json
-mise run test -- --quick .scratch/full.json --case popup.keyboard-state/run --results .scratch/attempt.json
-mise run test -- --quick .scratch/full.json --quick-failed .scratch/attempt.json
-mise exec -- dotnet run --project tests/STranslate.Plugin.Tts.FishAudio.Tests -c Release -- --quick .scratch/full.json --list --explain
-```
+The runner owns two 16-byte run IDs under `.scratch/test-runs`. One identifies the last successful full baseline. The other identifies the latest automatic or ordinary full attempt, including interrupted work. Neither contains a path. The runner reads only those reports and their immutable generations. A missing or incompatible report, an unresolved former failure or a baseline older than 30 days requires fresh timings for automatic selection. Keep this directory when reusing a checkout. Other selections, explicit result paths, Debug, parallel, push and CI runs leave these pointers alone.
+
+For manual diagnosis, pass `--quick <full-report>` and optionally `--quick-failed <previous-report>` through `mise run test --`. Use `--list --explain` on the direct runner to inspect a plan. Keep the generations beside any saved report.
 
 The baseline must be a successful local full run with recorded case times. An unfiltered conservative affected run covering the full catalog also qualifies. Use only reports from the same project. Filtered, incomplete, replay, CI and quick reports are ineligible. If history is missing or unusable, supply a fresh full report or run a specific case without quick selection.
 
