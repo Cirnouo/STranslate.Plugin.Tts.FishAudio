@@ -9,6 +9,7 @@ internal static class DocumentImpactSuite
     internal static void Verify()
     {
         var registry = RegressionCatalog.Create();
+        LanguageCorpus(registry);
         AddedProviderUpdate(registry);
         RecoverReviewedEdits(registry);
         RegressionImpactSelection Select(params RegressionChange[] changes) =>
@@ -163,6 +164,26 @@ internal static class DocumentImpactSuite
             AssertEqual(true, RegressionImpact.SelectPushChanges(registry, batch.WithPrevious(changed)).ConservativeFallback,
                 "An addition cannot hide a deletion, alias, unsupported input or unresolved object");
         }
+    }
+
+    private static void LanguageCorpus(IReadOnlyList<RegressionCase> registry)
+    {
+        const string reader = "streaming.text/offline-language-model-recognizes-fixed-corpus";
+        var corpus = Edit("docs/evidences/language-detection-2026-12-23/samples.txt");
+        var changes = new RegressionChanges(new string('a', 40), [corpus]);
+        var prose = new RegressionChanges(new string('b', 40), [Edit("docs/glossary.md")]);
+        var previous = new RegressionSourceIdentity
+        {
+            Available = true, Dirty = true, DirtyScopeRecorded = true, Commit = changes.BaseCommit,
+            Tree = new string('c', 40), Fingerprint = new string('d', 64),
+            DirtyRuleIds = [RegressionImpact.ScopeVersion, "glossary-prose"]
+        };
+        foreach (var selection in new[] { RegressionImpact.SelectChanges(registry, changes),
+            RegressionImpact.SelectPushChanges(registry, prose.WithPrevious(changes)),
+            RegressionImpact.Recover(registry, previous, changes, ["docs/glossary.md"]) })
+            AssertEqual(true, selection.Ids.SetEquals([reader]), "The language sample is a runtime input even under docs");
+        AssertEqual(true, RegressionImpact.SelectChanges(registry.Where(item => item.Id != reader).ToArray(), changes)
+            .ConservativeFallback, "A missing corpus reader cannot exempt the input");
     }
 
     private static RegressionChange Edit(string path) => new(path, 'M', "100644", "100644");

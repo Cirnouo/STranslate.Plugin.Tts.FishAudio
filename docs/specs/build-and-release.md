@@ -34,6 +34,8 @@ Setup does not change Git configuration. The hook enforces the check only for pu
 
 ### Local document selection
 
+The [fixed language corpus](../evidences/language-detection-2026-12-23/samples.txt) is a test input. Regular content edits select the offline language recognition case, including on the previous-tip side of a push.
+
 Affected checks use the [document consumer map](../../tests/STranslate.Plugin.Tts.FishAudio.Tests/Runner/DocumentImpact.cs) for same-mode modifications of tracked regular files. Reviewed decision records, release history, project overviews and guides select their reading contracts. Other document edits retain repository coverage.
 
 An addition must have an absent old object, a nonzero new object and modes `000000` to `100644`. A deletion requires the reverse evidence. A move retains the obligations of both paths. When either push comparison contains such a change, conflicting case spellings of a path prevent narrowing. Identical spellings keep the effects of both comparisons.

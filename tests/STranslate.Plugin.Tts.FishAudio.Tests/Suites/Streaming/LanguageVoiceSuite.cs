@@ -9,6 +9,7 @@ using static TestAssertions;
 
 internal static class LanguageVoiceSuite
 {
+    internal const string CorpusPath = "docs/evidences/language-detection-2026-12-23/samples.txt";
     private const string EnglishVoice = "11111111111111111111111111111111";
     private const string ChineseVoice = "22222222222222222222222222222222";
 
@@ -51,7 +52,7 @@ internal static class LanguageVoiceSuite
         using var runtime = File.OpenRead(library);
         AssertEqual("EB5FB09627423B88107840D12C5D98CA511FB9E0FB5E22C3D2206C174972EF33",
             Convert.ToHexString(SHA256.HashData(runtime)), "Use the pinned CLD2 runtime and language data");
-        var corpus = FindRepoFile("docs/evidences/language-detection-2026-12-23/samples.txt");
+        var corpus = FindRepoFile(CorpusPath);
         var checkedSamples = 0;
         foreach (var line in File.ReadLines(corpus))
         {

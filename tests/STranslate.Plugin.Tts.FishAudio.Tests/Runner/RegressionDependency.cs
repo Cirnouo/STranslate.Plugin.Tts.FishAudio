@@ -10,6 +10,8 @@ internal sealed record RegressionDependency(string Rule, string[] Groups, string
     internal static RegressionDependency Analyze(string path)
     {
         if (IsSharedInput(path)) return new("shared-input", [], []);
+        if (path == LanguageVoiceSuite.CorpusPath)
+            return new("language-corpus", [], ["streaming.text/offline-language-model-recognizes-fixed-corpus"]);
         if (path.StartsWith("docs/", StringComparison.Ordinal) || path.EndsWith(".md", StringComparison.OrdinalIgnoreCase))
             return new("documentation-contracts", ["repository"], []);
 
