@@ -1,5 +1,7 @@
 # API evidence
 
+[CLD2 and v1.5.0 voice selection](language-detection-2026-12-24/README.md) compares short selections across 17 languages using the x64 host loader and packaged detectors.
+
 [Offline language identification comparison](language-detection-2026-12-23/README.md) records the fixed synthetic samples, Windows ELS and managed detector results, timing boundaries and known short-input errors. No provider requests were made.
 
 Captured snapshots remain byte-identical to their manifests, including historical source paths. The current [regression catalog](../../tests/STranslate.Plugin.Tts.FishAudio.Tests/Runner/RegressionCatalog.cs) identifies test ownership after domain-directory moves.
