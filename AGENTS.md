@@ -10,7 +10,9 @@ This is a Windows/WPF .NET 10 plugin using STranslate.Plugin 1.0.16. `Main` is t
 
 Keep credentials, private text, signed resource URLs and personal machine paths out of public files and diagnostics. Ordinary behavioral regressions are offline and require neither a Fish Audio key nor an audio device; CI dependency audits and code scanning have their own external service boundaries. Never silently retry synthesis or select another model. Real synthesis needs the API evidence policy's explicit cost controls. Preserve raw evidence bytes and their `.gitattributes` treatment; do not run blanket text normalization over captured data.
 
-Use meaningful behavior/compatibility regressions at fake network, clock, storage and audio boundaries. The regression project is an executable runner: register new scenarios in its `RegressionCatalog`, dispatched by `Program.cs`. Check the final intended file state and the actual distributable. Use `mise run test` for full Windows Release verification and `mise run check` for affected regressions. The verification policy owns affected local pre-push selection. Report failures and verification limits accurately. A leftover package or software output-start signal is not proof of a successful current build or audible output.
+Use meaningful regressions with fake network, clock, storage and audio boundaries. Register each independent scenario in `RegressionCatalog`. The executable runner dispatches it through `Program.cs`. Check the final intended state and the actual distributable.
+
+Before committing, test as needed. Use `mise run test:quick` for local feedback, `mise run check` to check affected working-tree changes and `mise run test` for complete Windows Release verification. Before pushing a signed branch, follow the [verified push procedure](docs/specs/build-and-release.md#verifying-a-branch-update). Only a fresh check for that update can authorize the push. Report failures and verification limits accurately. A leftover package or software output-start signal is not proof of a successful current build or audible output.
 
 ## Read before the relevant action
 
