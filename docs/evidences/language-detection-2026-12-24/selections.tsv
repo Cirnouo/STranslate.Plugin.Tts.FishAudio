@@ -1,0 +1,124 @@
+expected	v1.5.0	cld2	text
+zh	zh	zh	请核对收件地址
+zh	zh	default	稍等一下
+zh	default	zh	取消下载
+zh	zh	zh	无法访问此页面
+zh	zh	zh	准备开始下一轮测试
+zh	zh	zh	我已经把资料发给你了
+zh	default	zh	更新设置
+zh	zh	zh	现在重新启动应用
+zh	zh	default	正在整理照片
+zh	ja	zh	修改完成后请保存
+zh	zh	zh	刚才那句话是什么意思
+zh	zh	zh	从这里可以看到远处的大桥
+zh	zh	zh	显示更多选项
+zh	zh	default	欢迎使用
+zh	zh	zh	需要管理员权限
+zh	zh	default	大家好
+zh	ja	zh	到家了告诉我一声
+zh	zh	zh	请把窗口移到屏幕左侧
+zh	ja	zh	開啟通知
+zh	zh	zh	網頁無法顯示
+zh	zh	zh	你已經到家了嗎
+zh	zh	zh	我想訂一張明天的車票
+zh	default	zh	還原預設值
+zh	zh	zh	關閉視窗
+zh	default	zh	帳號或密碼錯誤
+zh	zh	default	先暫停一下
+zh	zh	zh	稍後再說
+zh	zh	zh	選擇語言
+zh	default	zh	儲存變更
+zh	zh	zh	連線逾時
+zh	zh	zh	謝謝你的幫忙
+zh	zh	zh	請確認檔案是否已下載
+zh	zh	zh	這段文字需要翻譯嗎
+zh	zh	zh	說明文件
+zh	zh	zh	今天要去哪裡
+zh	ja	zh	系統會自動儲存您的設定
+ja	ja	ja	株式会社大阪商事
+ja	ja	ja	日本経済新聞
+ja	ja	ja	東京都千代田区
+ja	ja	ja	東海道新幹線
+ja	ja	ja	市役所駐車場
+ja	ja	ja	営業終了
+ja	ja	ja	運転免許証
+ja	ja	ja	横浜市立大学
+ja	ja	ja	電気通信事業法
+ja	ja	ja	環境設定
+ja	zh	ja	利用規約
+ja	ja	ja	乗車券発売中
+ja	default	ja	ただいま
+ja	ja	ja	いつもありがとうございます
+ja	ja	ja	あとでもう一度試してください
+ja	ja	ja	次の駅で降ります
+ja	ja	ja	ご確認ください
+ja	ja	ja	変換できませんでした
+ja	ja	ja	あしたはどこへ行きますか
+ja	ja	ja	ご利用の前にお読みください
+ja	ja	ja	すぐに戻ります
+ja	ja	ja	時計を合わせる
+ja	ja	ja	明日の予定を教えて
+ja	ja	ja	あと五分で着きます
+ja	ja	ja	もう少しお待ちください
+ja	ja	ja	設定を保存しました
+ja	ja	ja	ここをクリック
+ja	ja	ja	ショートカットキー
+ja	ja	ja	ご注文はお決まりですか
+ja	ja	ja	新しいタブを開く
+ja	ja	ja	やり直す
+ja	ja	ja	アカウントを作成
+ja	ja	ja	この画面を閉じます
+ja	ja	ja	よくある質問
+ja	ja	ja	いつでも連絡してください
+ja	ja	ja	コーヒーを一杯ください
+en	default	en	Save changes
+en	default	en	Check for updates
+en	en	en	Try again later
+en	en	en	Where is the nearest bookstore?
+en	en	en	Can you tell me how to find the right setting?
+en	en	en	The appointment was moved to next Thursday.
+en	en	en	Thank you very much
+en	en	en	I hope the weather stays nice tomorrow.
+ko	ko	ko	잠시만 기다려 주세요
+ko	ko	ko	다음 페이지
+ko	ko	ko	저장하지 않고 닫기
+ko	ko	ko	내일 도서관에서 만날까요?
+de	de	de	Vielen Dank für Ihre Hilfe.
+de	de	de	Einstellungen speichern
+de	de	de	Wo ist der Bahnhof?
+fr	default	fr	Veuillez patienter un instant.
+fr	fr	default	Je voudrais un café.
+fr	fr	en	Enregistrer les modifications
+es	es	es	¿Cómo puedo llegar al centro?
+es	default	default	Guardar cambios
+es	es	default	Gracias por tu ayuda.
+ar	ar	ar	أين أجد هذا الكتاب؟
+ar	ar	ar	يرجى المحاولة مرة أخرى
+ar	ar	default	شكرا جزيلا
+ru	ru	ru	Попробуйте ещё раз
+ru	default	default	Доброе утро!
+ru	ru	ru	Мне нужно купить билет на завтра.
+pt	pt	pt	Obrigado pela ajuda.
+pt	pt	pt	Você pode falar mais devagar?
+pt	pt	pt	Salvar alterações
+hi	hi	hi	कृपया फिर से प्रयास करें
+hi	hi	hi	मैं कल सुबह घर जाऊँगा।
+hi	hi	hi	आप कैसे हैं?
+id	default	id	Silakan coba lagi.
+id	default	id	Terima kasih banyak.
+id	id	id	Saya ingin membeli tiket kereta api.
+tr	tr	tr	Lütfen tekrar deneyin.
+tr	tr	tr	Yarın nereye gidiyoruz?
+tr	tr	tr	Teşekkürler
+vi	vi	vi	Vui lòng thử lại.
+vi	vi	vi	Cảm ơn bạn rất nhiều.
+vi	vi	vi	Tôi muốn đặt một bàn cho hai người.
+th	th	th	กรุณาลองอีกครั้ง
+th	th	th	วันนี้อากาศเป็นอย่างไร
+th	th	th	ขอบคุณมาก
+el	el	el	Δοκιμάστε ξανά.
+el	el	el	Πόσο κάνει αυτό;
+el	el	el	Καλημέρα σας
+it	it	it	Grazie per il tuo aiuto.
+it	it	it	Vorrei un bicchiere d'acqua.
+it	fr	default	Salva le modifiche

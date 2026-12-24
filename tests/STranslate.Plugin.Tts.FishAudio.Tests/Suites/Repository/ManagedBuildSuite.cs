@@ -150,7 +150,9 @@ internal static class ManagedBuildSuite
             using var zip = ZipFile.Open(path, ZipArchiveMode.Create);
             var names = new List<string> { dll, "plugin.json", "icon.png", "NAudio.Core.dll", "NAudio.WinMM.dll",
                 "MessagePack.dll", "MessagePack.Annotations.dll", "Microsoft.NET.StringTools.dll",
-                "FastText.Net.dll", "System.Numerics.Tensors.dll", "Assets/Licenses/fastText.LICENSE.txt",
+                RepositoryLayout.Plugin + ".deps.json",
+                "Panlingo.LanguageIdentification.CLD2.dll", "Panlingo.LanguageIdentification.CLD2.Native.dll",
+                "runtimes/win-x64/native/libcld2.dll", "Assets/Licenses/CLD2.LICENSE.txt",
                 "Assets/Licenses/Octicons.LICENSE.txt", "Assets/Licenses/flag-icons.LICENSE.txt" };
             foreach (var language in new[] { "en", "zh-cn", "zh-tw", "ja", "ko", "ru", "tr" })
             {

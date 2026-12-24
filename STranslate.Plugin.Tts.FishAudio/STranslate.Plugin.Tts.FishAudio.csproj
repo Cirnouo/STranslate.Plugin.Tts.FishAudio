@@ -48,10 +48,9 @@
         <Content Include="Assets\Licenses\flag-icons.LICENSE.txt">
             <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
         </Content>
-        <Content Include="Assets\Licenses\fastText.LICENSE.txt">
+        <Content Include="Assets\Licenses\CLD2.LICENSE.txt">
             <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
         </Content>
-        <EmbeddedResource Include="Assets\lid.176.ftz" LogicalName="lid.176.ftz" />
         <EmbeddedResource Include="Assets\Flags\countries.png;Assets\Flags\countries.json;Assets\Flags\language.png" />
         <Content Include="icon.png">
             <CopyToOutputDirectory>Always</CopyToOutputDirectory>
@@ -66,7 +65,7 @@
         <PackageReference Include="NAudio.Core" Version="2.3.0" />
         <PackageReference Include="NAudio.WinMM" Version="2.3.0" />
         <PackageReference Include="MessagePack" Version="3.1.12" />
-        <PackageReference Include="FastText.Net" Version="0.2.1" />
+        <PackageReference Include="Panlingo.LanguageIdentification.CLD2" Version="0.8.1" />
     </ItemGroup>
 
     <ItemGroup>
@@ -85,10 +84,11 @@
                 Condition="'%(RuntimeCopyLocalItems.NuGetPackageId)' == 'NAudio.Core' and '%(RuntimeCopyLocalItems.Filename)' == 'NAudio.Core' and '%(RuntimeCopyLocalItems.Extension)' == '.dll'" />
             <_FishAudioPreviewWinMMRuntime Include="@(RuntimeCopyLocalItems)"
                 Condition="'%(RuntimeCopyLocalItems.NuGetPackageId)' == 'NAudio.WinMM' and '%(RuntimeCopyLocalItems.Filename)' == 'NAudio.WinMM' and '%(RuntimeCopyLocalItems.Extension)' == '.dll'" />
-            <_FishAudioLanguageRuntime Include="@(RuntimeCopyLocalItems)"
-                Condition="'%(RuntimeCopyLocalItems.NuGetPackageId)' == 'FastText.Net' and '%(RuntimeCopyLocalItems.Filename)' == 'FastText.Net' and '%(RuntimeCopyLocalItems.Extension)' == '.dll'" />
-            <_FishAudioTensorsRuntime Include="@(RuntimeCopyLocalItems)"
-                Condition="'%(RuntimeCopyLocalItems.NuGetPackageId)' == 'System.Numerics.Tensors' and '%(RuntimeCopyLocalItems.Filename)' == 'System.Numerics.Tensors' and '%(RuntimeCopyLocalItems.Extension)' == '.dll'" />
+            <_FishAudioCldRuntime Include="@(RuntimeCopyLocalItems)"
+                Condition="'%(RuntimeCopyLocalItems.NuGetPackageId)' == 'Panlingo.LanguageIdentification.CLD2' or '%(RuntimeCopyLocalItems.NuGetPackageId)' == 'Panlingo.LanguageIdentification.CLD2.Native'" />
+            <!-- Keep the RID directory from NuGet for the host's AssemblyDependencyResolver. -->
+            <_FishAudioCldNative Include="@(RuntimeTargetsCopyLocalItems)"
+                Condition="'%(RuntimeTargetsCopyLocalItems.NuGetPackageId)' == 'Panlingo.LanguageIdentification.CLD2.Native' and '%(RuntimeTargetsCopyLocalItems.PathInPackage)' == 'runtimes/win-x64/native/libcld2.dll'" />
             <_FishAudioMessagePackRuntime Include="@(RuntimeCopyLocalItems)"
                 Condition="'%(RuntimeCopyLocalItems.NuGetPackageId)' == 'MessagePack' and '%(RuntimeCopyLocalItems.Filename)' == 'MessagePack' and '%(RuntimeCopyLocalItems.Extension)' == '.dll'" />
             <_FishAudioMessagePackAnnotationsRuntime Include="@(RuntimeCopyLocalItems)"
@@ -100,10 +100,10 @@
                Text="Preview runtime resolution must provide exactly NAudio.Core.dll and NAudio.WinMM.dll before packaging." />
         <Error Condition="'@(_FishAudioMessagePackRuntime->Count())' != '1' or '@(_FishAudioMessagePackAnnotationsRuntime->Count())' != '1' or '@(_FishAudioStringToolsRuntime->Count())' != '1'"
                Text="Streaming runtime resolution must provide MessagePack.dll, MessagePack.Annotations.dll and Microsoft.NET.StringTools.dll before packaging." />
-        <Error Condition="'@(_FishAudioLanguageRuntime->Count())' != '1' or '@(_FishAudioTensorsRuntime->Count())' != '1'"
-               Text="Offline detection requires FastText.Net.dll and System.Numerics.Tensors.dll before packaging." />
+        <Error Condition="'@(_FishAudioCldRuntime->Count())' != '2' or '@(_FishAudioCldNative->Count())' != '1'"
+               Text="Offline detection requires the CLD2 assemblies and win-x64 native runtime before packaging." />
         <ItemGroup>
-            <ReferenceCopyLocalPaths Include="@(_FishAudioLanguageRuntime);@(_FishAudioTensorsRuntime);@(_FishAudioPreviewCoreRuntime);@(_FishAudioPreviewWinMMRuntime);@(_FishAudioMessagePackRuntime);@(_FishAudioMessagePackAnnotationsRuntime);@(_FishAudioStringToolsRuntime)"
+            <ReferenceCopyLocalPaths Include="@(_FishAudioCldRuntime);@(_FishAudioCldNative);@(_FishAudioPreviewCoreRuntime);@(_FishAudioPreviewWinMMRuntime);@(_FishAudioMessagePackRuntime);@(_FishAudioMessagePackAnnotationsRuntime);@(_FishAudioStringToolsRuntime)"
                                      Exclude="@(ReferenceCopyLocalPaths)"
                                      KeepDuplicates="false" />
         </ItemGroup>
