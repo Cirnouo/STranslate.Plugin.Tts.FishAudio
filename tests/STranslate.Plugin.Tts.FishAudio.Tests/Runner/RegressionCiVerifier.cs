@@ -284,7 +284,7 @@ internal static class RegressionCiVerifier
         ValidateIdentity(canonical.Report.Source, canonical.Report.Configuration, canonical.Report.Sdk, canonical.Report.Ci, expected, partition, attempt);
         ValidateIdentity(zero.Report.Source, zero.Report.Configuration, zero.Report.Sdk, zero.Report.Ci, expected, partition, attempt);
         ValidateIdentity(report.Source, report.Configuration, report.Sdk, report.Ci, expected, partition, attempt);
-        Require(report.Complete && report.FinishedUtc is not null && report.ElapsedMilliseconds >= 0 &&
+        Require(report.Parallel is null && report.QuickBaselineId is null && report.SmokeIds is null && report.Complete && report.FinishedUtc is not null && report.ElapsedMilliseconds >= 0 &&
             report.Cases.Select(item => (item.Id, item.Partition)).SequenceEqual(registry.Select(item => (item.Id, item.Partition))) &&
             report.Cases.All(IsCleanPass), "incomplete-ci-coverage");
         var requests = report.Cases.Select(item => item.ChildRequestId).Distinct(StringComparer.Ordinal).ToArray();
@@ -382,7 +382,9 @@ internal static class RegressionCiVerifier
         Require(ci.Repository == expected.Repository && ci.WorkflowRunId == expected.WorkflowRunId && ci.Attempt == attempt, "ci-context-mismatch");
     }
 
-    private static bool IsCleanPass(RegressionCaseResult item) => item.Outcome == "passed" && item.ElapsedMilliseconds >= 0 &&
+    private static bool IsCleanPass(RegressionCaseResult item) => item.Outcome == "passed" &&
+        item.InputBlock is null && item.BlockedBy is null &&
+        item.ElapsedMilliseconds >= 0 &&
         item.ExceptionType is null && item.FailureStage is null && item.InfrastructureCode is null &&
         item.ChildInfrastructureExceptionType is null && item.SecondaryExceptionType is null && item.SecondaryFailureStage is null &&
         item.ChildExitCode is null or 0 && item.SlowActionWarnings >= 0;

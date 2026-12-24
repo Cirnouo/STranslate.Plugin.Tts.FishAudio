@@ -2,6 +2,8 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Reflection;
 
+internal enum RegressionHistory { Recovery, Timings, Unfinished }
+
 internal sealed class RegressionReport
 {
     internal static readonly JsonSerializerOptions JsonOptions = new()
@@ -17,11 +19,18 @@ internal sealed class RegressionReport
     public DateTimeOffset StartedUtc { get; set; } = DateTimeOffset.UtcNow;
     public DateTimeOffset? FinishedUtc { get; set; }
     public RegressionSourceIdentity Source { get; set; } = new();
+    public string[]? DirtyDocumentEdits { get; set; }
+    internal string[]? VerifiedDocumentEdits { get; private set; }
     public string Configuration { get; set; } = BuildMetadata("RegressionBuildConfiguration");
     public string Sdk { get; set; } = BuildMetadata("RegressionBuildSdk");
     public string Runtime { get; set; } = Environment.Version.ToString();
     public RegressionCiIdentity? Ci { get; set; }
     public string[] Invocation { get; set; } = [];
+    public string[]? SmokeIds { get; set; }
+    public bool? Parallel { get; set; }
+    public string? QuickBaselineId { get; set; }
+    public string? QuickFailedId { get; set; }
+    internal Dictionary<string, RegressionQuickStage>? QuickStages { get; init; }
     public string? PreviousRunId { get; set; }
     public bool SourceChangedSincePreviousRun { get; set; }
     public bool BuildChangedSincePreviousRun { get; set; }
@@ -46,38 +55,81 @@ internal sealed class RegressionReport
         return value is { Length: > 0 and < 100 } && value.All(character => char.IsAsciiLetterOrDigit(character) || character is '.' or '-' or '+') ? value : "unavailable";
     }
 
-    internal static RegressionReport Read(string path)
+    internal static RegressionReport Read(string path) => Read(path, RegressionHistory.Recovery);
+
+    internal static RegressionReport Read(string path, RegressionHistory history)
     {
         var fullPath = Path.GetFullPath(path);
         byte[] canonicalBytes;
         try { canonicalBytes = ReadBytes(fullPath); }
-        catch (IOException error) when ((error is FileNotFoundException || (error.HResult & 0xffff) is 32 or 33) && Directory.Exists(GenerationsRoot(fullPath)))
+        catch (IOException error) when (history != RegressionHistory.Timings && (error is FileNotFoundException || (error.HResult & 0xffff) is 32 or 33) && Directory.Exists(GenerationsRoot(fullPath)))
         {
-            var recovered = ReadGenerations(fullPath, expectedRunId: null).Latest;
+            var recovered = ReadGenerations(fullPath, expectedRunId: null, history).Latest;
             // A held projection cannot authenticate its run/source identity. Keep
             // durable outcomes, but require the existing conservative recovery.
             recovered.Source.Available = false;
             return recovered;
         }
-        var canonical = Parse(canonicalBytes);
+        var canonical = Parse(canonicalBytes, history);
         if (!Directory.Exists(GenerationsRoot(fullPath))) return canonical;
-        var generations = ReadGenerations(fullPath, canonical.RunId);
+        var generations = ReadGenerations(fullPath, canonical.RunId, history);
         var projectedPath = GenerationPath(fullPath, canonical.RunId, canonical.Generation);
-        if (!File.Exists(projectedPath) || !canonicalBytes.AsSpan().SequenceEqual(ReadBytes(projectedPath)))
+        if (!File.Exists(projectedPath) || !canonicalBytes.AsSpan().SequenceEqual(ReadBytes(projectedPath)) ||
+            Identity(canonical) != Identity(generations.Latest) ||
+            history == RegressionHistory.Timings && canonical.Generation != generations.Latest.Generation)
             throw new RegressionSelectionException("report-projection-mismatch");
+        generations.Latest.VerifiedDocumentEdits = generations.Latest.DirtyDocumentEdits;
         return generations.Latest;
     }
 
-    private static RegressionReport Parse(byte[] bytes)
+    private static RegressionReport Parse(byte[] bytes, RegressionHistory history = RegressionHistory.Recovery)
     {
+        if (history != RegressionHistory.Recovery) RegressionQuick.RequireEvidence(bytes, history);
         var report = JsonSerializer.Deserialize<RegressionReport>(bytes, JsonOptions);
         if (report is null || report.SchemaVersion != 1 || report.Generation < 0 || report.Source is null || report.Cases is null ||
             !RegressionSelection.IsSafeId(report.RunId) || report.Cases.Count == 0 ||
+            report.QuickFailedId is not null && (report.QuickBaselineId is null || !RegressionSelection.IsSafeId(report.QuickFailedId)) ||
             report.Cases.Any(item => item is null || !RegressionSelection.IsSafeId(item.Id) ||
                 item.Outcome is not ("passed" or "failed" or "timed-out" or "not-run" or "running")) ||
             report.Cases.Select(item => item.Id).Distinct(StringComparer.Ordinal).Count() != report.Cases.Count)
             throw new RegressionSelectionException("invalid-report");
+        if (report.Cases.Any(item => item.BlockedBy is not null || item.InputBlock is not null)) ValidateBlocks(report);
         return report;
+    }
+
+    private static void ValidateBlocks(RegressionReport report)
+    {
+        var prior = new Dictionary<string, RegressionCaseResult>(StringComparer.Ordinal);
+        foreach (var row in report.Cases)
+        {
+            if (row.InputBlock is { } input && (report.Complete || row.Outcome != "not-run" ||
+                row.ChildRequestId is not null || row.BlockedBy is not null || !input.Valid))
+                throw new RegressionSelectionException("invalid-report");
+            if (row.BlockedBy is { } ids && (report.Complete || row.Outcome != "not-run" || ids.Length == 0 ||
+                ids.Distinct(StringComparer.Ordinal).Count() != ids.Length ||
+                ids.Any(id => string.IsNullOrEmpty(id) || !prior.TryGetValue(id, out var before) ||
+                    before.Partition != row.Partition || (before.Outcome is not ("failed" or "timed-out") &&
+                        before.BlockedBy is null && before.InputBlock is null))))
+                throw new RegressionSelectionException("invalid-report");
+            prior.Add(row.Id, row);
+        }
+    }
+
+    // A local exemption is a selection decision. It cannot be replayed or submitted as a completed case report.
+    internal static void WriteExemption(string path, RegressionSourceIdentity source, RegressionChanges changes, string[] reasons)
+    {
+        var fullPath = Path.GetFullPath(path);
+        if (File.Exists(fullPath) || Directory.Exists(GenerationsRoot(fullPath)))
+            throw new RegressionSelectionException("results-already-exist");
+        var decision = new
+        {
+            Kind = "regression-exemption-v1", Outcome = "NoTestsSelected", RegressionImpact.ScopeVersion,
+            changes.BaseCommit, changes.PreviousTip, Source = source,
+            ChangedFileCount = changes.Files.Select(file => file.Path).Distinct(StringComparer.Ordinal).Count(), Reasons = reasons,
+            Configuration = BuildMetadata("RegressionBuildConfiguration"), Sdk = BuildMetadata("RegressionBuildSdk")
+        };
+        Directory.CreateDirectory(Path.GetDirectoryName(fullPath)!);
+        PublishNew(fullPath, JsonSerializer.SerializeToUtf8Bytes(decision, JsonOptions));
     }
 
     internal void Create(string path)
@@ -133,7 +185,7 @@ internal sealed class RegressionReport
     internal static string RunDirectory(string path, string runId) => Path.Combine(GenerationsRoot(path), runId);
     internal static string GenerationPath(string path, string runId, long generation) => Path.Combine(RunDirectory(path, runId), $"{generation:D20}.json");
 
-    private static (RegressionReport Initial, RegressionReport Latest) ReadGenerations(string path, string? expectedRunId)
+    private static (RegressionReport Initial, RegressionReport Latest) ReadGenerations(string path, string? expectedRunId, RegressionHistory history)
     {
         var owners = Directory.GetDirectories(GenerationsRoot(path));
         if (owners.Length != 1 || !Guid.TryParseExact(Path.GetFileName(owners[0]), "N", out _))
@@ -150,8 +202,8 @@ internal sealed class RegressionReport
                 generation < 0 || name != $"{generation:D20}")
                 throw new RegressionSelectionException("invalid-report-generation-name");
         }
-        var initial = Parse(ReadBytes(GenerationPath(path, runId, 0)));
-        var latest = Parse(ReadBytes(committed[^1]));
+        var initial = Parse(ReadBytes(GenerationPath(path, runId, 0)), history);
+        var latest = Parse(ReadBytes(committed[^1]), history);
         var latestNumber = long.Parse(Path.GetFileNameWithoutExtension(committed[^1]), System.Globalization.CultureInfo.InvariantCulture);
         if (initial.RunId != runId || initial.Generation != 0 || latest.RunId != runId || latest.Generation != latestNumber || Identity(initial) != Identity(latest))
             throw new RegressionSelectionException("report-generation-identity-mismatch");
@@ -160,8 +212,8 @@ internal sealed class RegressionReport
 
     internal static string Identity(RegressionReport report) => JsonSerializer.Serialize(new
     {
-        report.SchemaVersion, report.RunId, report.StartedUtc, report.Source, report.Configuration, report.Sdk, report.Runtime, report.Ci,
-        report.Invocation, report.PreviousRunId, report.SourceChangedSincePreviousRun, report.BuildChangedSincePreviousRun,
+        report.SchemaVersion, report.RunId, report.StartedUtc, report.Source, report.DirtyDocumentEdits, report.Configuration, report.Sdk, report.Runtime, report.Ci,
+        report.Invocation, report.SmokeIds, report.Parallel, report.QuickBaselineId, report.QuickFailedId, report.PreviousRunId, report.SourceChangedSincePreviousRun, report.BuildChangedSincePreviousRun,
         report.ConservativeAffectedFallback, report.SelectionReasons, report.RecommendedGroups,
         Cases = report.Cases.Select(item => new { item.Id, item.Partition }).ToArray()
     }, JsonOptions);
@@ -222,6 +274,8 @@ internal sealed class RegressionCaseResult
     public string? FailureStage { get; set; }
     public string? InfrastructureCode { get; set; }
     public string? ChildRequestId { get; set; }
+    public string[]? BlockedBy { get; set; }
+    public RegressionFixtureBlock? InputBlock { get; set; }
     public int? ChildExitCode { get; set; }
     public string? ChildInfrastructureExceptionType { get; set; }
     public string? SecondaryExceptionType { get; set; }

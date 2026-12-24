@@ -83,28 +83,41 @@ internal static class TestAssertions
         return count;
     }
 
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Exception, object> Failures = new();
+
+    internal static bool IsAssertion(Exception error) => Failures.TryGetValue(error, out _);
+
+    // Preserve the original exception type. Callers can report a wrapped
+    // failure, but only the exact exception created here identifies an assertion.
+    private static InvalidOperationException Assertion(string message)
+    {
+        var error = new InvalidOperationException(message);
+        Failures.Add(error, new object());
+        return error;
+    }
+
     internal static void AssertEqual<T>(T expected, T actual, string message)
     {
         if (!EqualityComparer<T>.Default.Equals(expected, actual))
-            throw new InvalidOperationException($"{message}. Expected: {expected}; Actual: {actual}");
+            throw Assertion($"{message}. Expected: {expected}; Actual: {actual}");
     }
 
     internal static void AssertNotNull(object? value, string message)
     {
         if (value is null)
-            throw new InvalidOperationException(message);
+            throw Assertion(message);
     }
 
     internal static void AssertSequenceEqual(byte[] expected, byte[]? actual, string message)
     {
         if (actual is null || !expected.SequenceEqual(actual))
-            throw new InvalidOperationException($"{message}. Expected: [{string.Join(", ", expected)}]; Actual: [{(actual is null ? "null" : string.Join(", ", actual))}]");
+            throw Assertion($"{message}. Expected: [{string.Join(", ", expected)}]; Actual: [{(actual is null ? "null" : string.Join(", ", actual))}]");
     }
 
     internal static void AssertEnumerableEqual<T>(IEnumerable<T> expected, IEnumerable<T>? actual, string message)
     {
         if (actual is null || !expected.SequenceEqual(actual))
-            throw new InvalidOperationException($"{message}. Expected: [{string.Join(", ", expected)}]; Actual: [{(actual is null ? "null" : string.Join(", ", actual))}]");
+            throw Assertion($"{message}. Expected: [{string.Join(", ", expected)}]; Actual: [{(actual is null ? "null" : string.Join(", ", actual))}]");
     }
 
     internal static Dictionary<string, object> AssertDictionary(object? value, string message)
@@ -112,7 +125,7 @@ internal static class TestAssertions
         if (value is Dictionary<string, object> dictionary)
             return dictionary;
 
-        throw new InvalidOperationException(message);
+        throw Assertion(message);
     }
 
     internal static Dictionary<string, string> AssertHeaders(Options? options, string message)
@@ -120,6 +133,6 @@ internal static class TestAssertions
         if (options?.Headers is { } headers)
             return headers;
 
-        throw new InvalidOperationException(message);
+        throw Assertion(message);
     }
 }

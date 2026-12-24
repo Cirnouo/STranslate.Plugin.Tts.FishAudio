@@ -11,6 +11,7 @@ internal static class RunnerContractSuite
         await RunStageAsync("streaming-owner-aliases", StreamingOwnerAliasesPreserveSelectionAndReplayAsync);
         await RunStageAsync("safe-final-failures", FinalFailureSummaryIncludesEveryFailedOwnerAsync);
         await RunStageAsync("durable-report-generations", RegressionReportSuite.RunAsync);
+        RunStage("selection-plan", PlanCombinesIndependentObligationsBeforeFiltering);
         await RunStageAsync("selection-union", SelectionUnionsInCatalogOrderAndConstrainsPartitionsAsync);
         await RunStageAsync("invalid-selection", InvalidAndEmptySelectionsCannotExecuteAsync);
         await RunStageAsync("metadata-list", ListingNeverExecutesAsync);
@@ -18,9 +19,7 @@ internal static class RunnerContractSuite
         await RunStageAsync("durable-replay", FailureIsDurableAndReplayDoesNotRewriteItAsync);
         await RunStageAsync("incremental-results", IncrementalResultsPrecedeDelegatesAsync);
         RunStage("shared-impact", ImpactSelectionKeepsSharedAndUnknownDependenciesConservative);
-        RunStage("leaf-impact", LeafImpactRulesAvoidUnrelatedLayoutAndExplainSharedExpansion);
         RunStage("scoped-recovery", RecoveryMapsCleanRepairsAndRetainsRevertedDirtyScope);
-        RunStage("direct-consumers", ProviderAndPreviewLeafRulesRetainDirectConsumers);
         await RunStageAsync("source-checkout-owner", SourceIdentityAndAffectedScopeIgnoreForeignWorkingDirectoryAsync);
     }
 
@@ -40,6 +39,23 @@ internal static class RunnerContractSuite
     {
         try { Console.Error.WriteLine($"Runner contract stage failed: {stage}."); }
         catch { /* Failure-only safe metadata cannot replace the original exception. */ }
+    }
+
+    private static void PlanCombinesIndependentObligationsBeforeFiltering()
+    {
+        var calls = new List<string>();
+        var registry = Registry(calls);
+        var previous = new RegressionReport
+        {
+            Cases = [new() { Id = "settings.storage/write", Partition = "core", Outcome = "not-run" }]
+        };
+        var options = RegressionSelection.Parse(["--affected", "--case", "cards.layout/basic", "--partition", "core"]);
+        var affected = new RegressionImpactSelection(["settings.storage/read"], false, ["storage-rule"], ["settings.storage"]);
+        var plan = RegressionPlan.Create(registry, options, previous, [affected, affected], false);
+        Require(plan.Cases.Select(item => item.Id).SequenceEqual(["settings.storage/read", "settings.storage/write"]) &&
+            plan.RecommendedGroups.SequenceEqual(["settings.storage"]) && !plan.ConservativeFallback,
+            "Affected and unfinished responsibilities survive deduplication before the partition filter.");
+        Require(calls.Count == 0, "Computing a plan never executes a fixture.");
     }
 
     private static async Task SelectionUnionsInCatalogOrderAndConstrainsPartitionsAsync()
@@ -124,6 +140,61 @@ internal static class RunnerContractSuite
         RegressionCase Fake(string id, string partition) => new(id, partition, () => { calls.Add(id); return Task.CompletedTask; });
     }
 
+    internal static async Task SplitMp3AliasAsync()
+    {
+        const string old = "playback.streaming/mp3-truncation-and-oversized-metadata";
+        const string frame = "playback.streaming/mp3-truncated-final-frame";
+        const string header = "playback.streaming/mp3-oversized-id3-metadata";
+        var registry = RegressionCatalog.Create();
+        Require(!registry.Any(item => item.Id == old) &&
+            RegressionCaseAliases.Resolve(old, registry).SequenceEqual([frame, header]),
+            "Both independent MP3 checks replace the former case in the actual catalog.");
+        foreach (var id in new[] { frame, header })
+            Require(RegressionSelection.Parse(["--case", id]).ExplicitIds(registry).SetEquals([id]),
+                "A single MP3 selector can run independently.");
+
+        using var fixture = new RunnerFixture();
+        var calls = new List<string>();
+        RegressionCase Owner(string id) => new(id, "core", () => { calls.Add(id); return Task.CompletedTask; });
+        RegressionCase[] cases = [Owner(header), Owner("playback.streaming/mp3-frame-backpressure"), Owner(frame)];
+        foreach (var selector in new[] { "--case", "--group" })
+        {
+            calls.Clear();
+            Require(await fixture.RunAsync([selector, old, "--case", header], cases) == 0 &&
+                calls.SequenceEqual([header, frame]), "Each replacement runs once in catalog order and the sibling stays unselected.");
+            calls.Clear();
+            Require(await fixture.RunAsync([selector, old], [cases[0], cases[1]]) != 0 && calls.Count == 0,
+                "A missing replacement prevents partial dispatch.");
+            Require(await fixture.RunAsync([selector, old], [.. cases, Owner(old)]) == 0 && calls.SequenceEqual([old]),
+                "A current exact ID takes precedence.");
+        }
+
+        var source = await RegressionSource.CaptureAsync();
+        source.RecordDirtyScope(cases);
+        foreach (var outcome in new[] { "failed", "timed-out", "running", "not-run", "passed" })
+        {
+            var previous = new RegressionReport
+            {
+                Source = source.Identity,
+                Cases = [new() { Id = old, Partition = "core", Outcome = outcome }]
+            };
+            var input = Path.Combine(fixture.DirectoryPath, "old-mp3-" + outcome + ".json");
+            previous.Create(input);
+            var original = File.ReadAllBytes(input);
+            calls.Clear();
+            var exit = await fixture.RunAsync(["--rerun-failed", input], cases);
+            Require(outcome == "passed" ? exit != 0 && calls.Count == 0 : exit == 0 && calls.SequenceEqual([header, frame]),
+                "Only unfinished aggregate work expands into both MP3 cases.");
+            if (outcome == "failed")
+            {
+                calls.Clear();
+                Require(await fixture.RunAsync(["--rerun-failed", input], [cases[2]]) != 0 && calls.Count == 0,
+                    "Recovery requires both replacements.");
+            }
+            Require(original.SequenceEqual(File.ReadAllBytes(input)), "Recovery preserves the original MP3 report.");
+        }
+    }
+
     private static async Task StreamingOwnerAliasesPreserveSelectionAndReplayAsync()
     {
         using var fixture = new RunnerFixture();
@@ -132,7 +203,7 @@ internal static class RunnerContractSuite
         {
             var registry = RegressionCatalog.Create();
             var selected = RegressionSelection.Parse(["--list", "--case", "playback.streaming/run-all"]).ExplicitIds(registry);
-            Require(selected.Count == 22 && !registry.Any(item => item.Id == "playback.streaming/run-all"), "Default registration contains exactly the independent streaming leaves, with the old aggregate reserved as an alias.");
+            Require(selected.Count == 23 && !registry.Any(item => item.Id == "playback.streaming/run-all"), "Default registration contains exactly the independent streaming leaves, with the old aggregate reserved as an alias.");
             Require(telemetry.Count == 0, "Creating and selecting streaming descriptors never runs action telemetry or fixtures.");
         }
         var calls = new List<string>();
@@ -255,7 +326,18 @@ internal static class RunnerContractSuite
         var calls = new List<string>();
         Require(await fixture.RunAsync(["--list", "--group", "settings"], Registry(calls)) == 0, "Listing a valid selection succeeds.");
         Require(calls.Count == 0, "Metadata listing never invokes a registered delegate.");
-        Require(fixture.Output.Contains("settings.storage/read", StringComparison.Ordinal), "Listing exposes stable IDs.");
+        Require(fixture.Output.ReplaceLineEndings("\n") ==
+            "settings.storage/read\tcore\nsettings.storage/write\tcore\nSelected 2 case(s).\n",
+            "Plain listing retains the original two columns in catalog order.");
+        var registry = Registry(calls);
+        registry[2] = registry[2] with { Requires = [registry[0].Id] };
+        Require(await fixture.RunAsync(["--list", "--explain", "--case", registry[2].Id], registry) == 0,
+            "Explaining one owner includes its required predecessor.");
+        Require(fixture.Output.ReplaceLineEndings("\n") ==
+            "settings.storage/read\tcore\tbecause=\trequires=\trequired-by=settings.storage/write\tafter=\n" +
+            "settings.storage/write\tcore\tbecause=explicit-selection\trequires=settings.storage/read\trequired-by=\tafter=\n" +
+            "Selected 2 case(s).\n", "The explained listing names each obligation without running it.");
+        Require(calls.Count == 0, "Explanation is metadata only.");
         Require(!File.Exists(fixture.ReportPath), "Listing does not create a misleading execution report.");
     }
 
@@ -345,62 +427,55 @@ internal static class RunnerContractSuite
         Require(docs.Ids.SetEquals(["repository.contract/readme"]) && !docs.ConservativeFallback, "Documentation maps to repository contracts without invoking native delegates.");
         Require(RegressionImpact.Select(registry, []).Ids.Count == 0, "An unchanged source set selects no affected cases.");
         Require(RegressionImpact.Select(registry, null).Ids.Count == 3, "Unavailable Git/base evidence conservatively selects all cases.");
-        var staleMap = RegressionImpact.Select(registry, ["docs/specs/build-and-release.md", "STranslate.Plugin.Tts.FishAudio/Presentation/PreviewPlaybackController.cs"]);
+        var staleMap = RegressionImpact.Select(registry, ["docs/specs/build-and-release.md", "STranslate.Plugin.Tts.FishAudio/Presentation/PreviewAudioDownloader.cs"]);
         Require(staleMap.ConservativeFallback && staleMap.Ids.Count == 3, "A matched documentation path cannot hide an unmatched later rule category.");
-    }
-
-    private static void LeafImpactRulesAvoidUnrelatedLayoutAndExplainSharedExpansion()
-    {
-        var ids = new[] { "preview.ownership/failure", "preview.search-retention/selection", "preview.accepted-continuity/owner", "cards.avatar/ring", "cards.layout/header", "cards.description/text", "popup.direction/placement", "input.cursor/hand", "numeric.geometry/value", "input.settings/drag", "input.settings/native/copy/en", "settings.storage/precision" };
-        var registry = ids.Select(id => new RegressionCase(id, "core", () => Task.CompletedTask)).ToArray();
-        var preview = RegressionImpact.Select(registry, ["STranslate.Plugin.Tts.FishAudio/Presentation/PreviewPlaybackController.cs"]);
-        Require(preview.Ids.SetEquals(["preview.ownership/failure", "preview.search-retention/selection", "preview.accepted-continuity/owner", "cards.avatar/ring"]), "A preview ownership leaf includes retained/accepted avatar compatibility without unrelated card layout.");
-        Require(preview.RuleIds.SequenceEqual(["preview-ownership"]) && preview.RecommendedGroups.Contains("cards.avatar", StringComparer.Ordinal), "A leaf recommendation carries a fixed safe rule and logical groups.");
-        var popup = RegressionImpact.Select(registry, ["STranslate.Plugin.Tts.FishAudio/Presentation/View/PopupViewport.cs"]);
-        Require(popup.Ids.SetEquals(["popup.direction/placement", "input.cursor/hand"]), "A shared popup helper expands to cursor compatibility.");
-        var numeric = RegressionImpact.Select(registry, ["STranslate.Plugin.Tts.FishAudio/Presentation/View/NumericSlider.cs"]);
-        Require(numeric.Ids.SetEquals(["numeric.geometry/value", "input.settings/drag", "input.settings/native/copy/en", "input.cursor/hand", "settings.storage/precision"]), "Slider changes retain passive display, input, cursor and precision coverage.");
-        var header = RegressionImpact.Select(registry, ["STranslate.Plugin.Tts.FishAudio/Presentation/View/VoiceHeaderPanel.cs"]);
-        Require(header.Ids.SetEquals(["cards.layout/header", "cards.description/text", "cards.avatar/ring", "input.settings/native/copy/en", "input.cursor/hand"]),
-            "Header layout includes copy targets, cursor routing, avatar independence and description compatibility without unrelated slider tests.");
-        var description = RegressionImpact.Select(registry, ["STranslate.Plugin.Tts.FishAudio/Presentation/View/VoiceDescriptionLine.cs"]);
-        Require(!description.ConservativeFallback && description.Ids.SetEquals(header.Ids),
-            "Description measurement selects native cards and their input compatibility checks.");
-        var shared = RegressionImpact.Select(registry, ["STranslate.Plugin.Tts.FishAudio/Presentation/View/SettingsView.xaml"]);
-        Require(shared.Ids.Count == ids.Length && shared.RuleIds.SequenceEqual(["shared-input"]), "The shared compiled settings root conservatively expands to all partitions.");
     }
 
     private static void RecoveryMapsCleanRepairsAndRetainsRevertedDirtyScope()
     {
-        var registry = new[]
-        {
-            new RegressionCase("preview.ownership/failure", "core", () => Task.CompletedTask),
-            new RegressionCase("cards.avatar/ring", "native-cards", () => Task.CompletedTask),
-            new RegressionCase("cards.layout/header", "native-cards", () => Task.CompletedTask)
-        };
+        var registry = RegressionCatalog.Create();
         var clean = CleanSourceFixture();
-        var repair = RegressionImpact.Recover(registry, clean, ["STranslate.Plugin.Tts.FishAudio/Presentation/PreviewPlaybackController.cs"]);
-        Require(repair.Ids.SetEquals(["preview.ownership/failure", "cards.avatar/ring"]) && !repair.ConservativeFallback, "A clean-baseline preview repair adds its ownership/compatibility groups without unrelated layout.");
+        foreach (var file in new[] { "PreviewRefreshCoordinator.cs", "PreviewPlaybackController.cs" })
+        {
+            var owner = RegressionImpact.Recover(registry, clean, new(clean.Commit!,
+                [new("STranslate.Plugin.Tts.FishAudio/Presentation/" + file, 'M', "100644", "100644")]));
+            Require(owner.ConservativeFallback && owner.Ids.Count == registry.Count,
+                "A clean recovery must include shared preview consumers even if the earlier run was focused.");
+        }
+        var repair = RegressionImpact.Recover(registry, clean, new(clean.Commit!,
+            [new("STranslate.Plugin.Tts.FishAudio/Presentation/PreviewAudioDownloader.cs", 'M', "100644", "100644")]));
+        Require(!repair.ConservativeFallback && repair.Ids.Contains("settings.guide/pending-preview") &&
+            repair.Ids.Any(id => id.StartsWith("cards.avatar/", StringComparison.Ordinal)) &&
+            !repair.Ids.Any(id => id.StartsWith("cards.layout/", StringComparison.Ordinal)),
+            "Clean recovery includes the preview's guide and avatar consumers without unrelated layout.");
         var dirty = new RegressionSourceIdentity
         {
             Available = true, Commit = new string('a', 40), Dirty = true, DirtyScopeRecorded = true,
-            DirtyAffectedIds = ["preview.ownership/failure", "cards.avatar/ring"]
+            DirtyRuleIds = [RegressionImpact.ScopeVersion, "preview-ownership"],
+            DirtyAffectedIds = repair.Ids.ToArray()
         };
-        var reverted = RegressionImpact.Recover(registry, dirty, []);
-        Require(reverted.Ids.SetEquals(["preview.ownership/failure", "cards.avatar/ring"]), "Reverted dirty preview edits retain the previous affected scope even when the current tree matches its commit.");
+        var reverted = RegressionImpact.Recover(registry, dirty, new(dirty.Commit!, []));
+        Require(reverted.Ids.SetEquals(repair.Ids), "Reverted dirty preview edits retain the previous affected scope even when the current tree matches its commit.");
+        dirty.DirtyRuleIds = ["impact-v5", "preview-ownership"];
+        var incompatible = RegressionImpact.Recover(registry, dirty, new(dirty.Commit!, []));
+        Require(incompatible.ConservativeFallback && incompatible.Ids.SetEquals(registry.Select(item => item.Id)),
+            "A previous preview selection cannot exclude shared consumers after a revert.");
+        dirty.DirtyRuleIds = ["preview-ownership"];
+        Require(RegressionImpact.Recover(registry, dirty, new(dirty.Commit!, [])).ConservativeFallback,
+            "A dirty report from a selector that missed cross-suite dependencies cannot narrow recovery.");
         dirty.DirtyScopeRecorded = false;
-        Require(RegressionImpact.Recover(registry, dirty, []).ConservativeFallback, "Old dirty reports without scope metadata fall back to all coverage.");
+        Require(RegressionImpact.Recover(registry, dirty, new(dirty.Commit!, [])).ConservativeFallback, "Old dirty reports without scope metadata fall back to all coverage.");
     }
 
     private static void CleanSourceIdentityConsistencyDoesNotDependOnCallerState()
     {
         var registry = Registry([]);
         var consistent = CleanSourceFixture();
-        var unchanged = RegressionImpact.Recover(registry, consistent, []);
+        var unchanged = RegressionImpact.Recover(registry, consistent, new(consistent.Commit!, []));
         Require(unchanged.Ids.Count == 0 && !unchanged.ConservativeFallback, "A consistent clean identity can retain unchanged successful coverage.");
         var tampered = CleanSourceFixture();
         tampered.Fingerprint = new string('0', 64);
-        var inconsistent = RegressionImpact.Recover(registry, tampered, []);
+        var inconsistent = RegressionImpact.Recover(registry, tampered, new(tampered.Commit!, []));
         Require(inconsistent.ConservativeFallback && inconsistent.Ids.Count == registry.Length,
             "An inconsistent clean commit/tree/fingerprint cannot retain prior successes even with an empty changed-path set.");
     }
@@ -411,26 +486,6 @@ internal static class RunnerContractSuite
         // Independently captured SHA-256 of the two canonical Git hash lines, with no dirty bytes.
         Fingerprint = "63bdfe090637cf9ff5d40017247b9958fa898fc5c95978a0d28594eb745d27a5"
     };
-
-    private static void ProviderAndPreviewLeafRulesRetainDirectConsumers()
-    {
-        // These are the actual catalog owners of direct PreviewRefreshCoordinator/GetCredit/PostTts consumers.
-        var ids = new[]
-        {
-            "preview.ownership/display-preview-refreshes-cached-voice-and-plays-latest-url",
-            "voice.language/run-all",
-            "settings.credit/manual-credit-refresh-shows-balance-and-success",
-            "numeric.top-p/raw-settings-cannot-send-zero-through-http-or-native-payloads",
-            "cards.layout/header"
-        };
-        var registry = ids.Select(id => new RegressionCase(id, "core", () => Task.CompletedTask)).ToArray();
-        var preview = RegressionImpact.Select(registry, ["STranslate.Plugin.Tts.FishAudio/Presentation/PreviewRefreshCoordinator.cs"]);
-        Require(preview.Ids.Contains("voice.language/run-all"), "A preview coordinator change retains its direct language-publication consumer.");
-        Require(!preview.Ids.Contains("cards.layout/header"), "Preview ownership does not expand into unrelated layout.");
-        var provider = RegressionImpact.Select(registry, ["STranslate.Plugin.Tts.FishAudio/FishAudio/FishAudioApi.cs"]);
-        Require(provider.Ids.Contains("settings.credit/manual-credit-refresh-shows-balance-and-success"), "Provider changes include direct GetCredit workflow compatibility.");
-        Require(provider.Ids.Contains("numeric.top-p/raw-settings-cannot-send-zero-through-http-or-native-payloads"), "Provider changes include direct PostTts numeric compatibility.");
-    }
 
     internal const string GitFixtureMode = "--regression-git-fixture";
 
@@ -547,14 +602,14 @@ internal static class RunnerContractSuite
             var expected = await RegressionSource.CaptureAsync();
             Require(expected.Identity.Available, "The runner fixture is bound to its source checkout.");
             var registry = Registry([]);
-            var expectedScope = RegressionImpact.Select(registry, await expected.ChangedPathsAsync("HEAD"));
+            var expectedScope = RegressionImpact.SelectChanges(registry, await expected.ChangesAsync("HEAD"));
             Environment.CurrentDirectory = fixture.DirectoryPath;
             Require(string.Equals(Path.GetFullPath(expected.Root!), RegressionSource.FindSourceRoot(), StringComparison.OrdinalIgnoreCase),
                 "Default popup proofs and source capture share the executable's checkout.");
             var actual = await RegressionSource.CaptureAsync();
             Require(string.Equals(expected.Root, actual.Root, StringComparison.OrdinalIgnoreCase) && expected.Identity.Commit == actual.Identity.Commit,
                 "A foreign checkout as current directory cannot replace the executable's source provenance.");
-            var actualScope = RegressionImpact.Select(registry, await actual.ChangedPathsAsync("HEAD"));
+            var actualScope = RegressionImpact.SelectChanges(registry, await actual.ChangesAsync("HEAD"));
             Require(actualScope.Ids.SetEquals(expectedScope.Ids) && actualScope.ConservativeFallback == expectedScope.ConservativeFallback,
                 "Affected selection follows the executable's checkout rather than foreign documentation changes.");
         }, () => { Environment.CurrentDirectory = originalDirectory; return Task.CompletedTask; },

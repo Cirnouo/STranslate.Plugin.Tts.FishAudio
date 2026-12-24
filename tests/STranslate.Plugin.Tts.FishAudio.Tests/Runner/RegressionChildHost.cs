@@ -22,8 +22,11 @@ internal static class RegressionChildHost
         }
         var selected = request.LegacyArguments is not null || request.Probe is not null ? Array.Empty<RegressionCase>() :
             registry.Where(item => request.CaseIds.Contains(item.Id, StringComparer.Ordinal)).ToArray();
+        selected = request.QuickStages is { } stages ? RegressionSchedule.QuickOrder(selected, stages) :
+            RegressionSchedule.Order(selected, request.SmokeFirst == true);
         if (request.LegacyArguments is null && request.Probe is null &&
-            (!selected.Select(item => item.Id).SequenceEqual(request.CaseIds, StringComparer.Ordinal) || selected.Any(item => item.Partition != request.Partition))) return 2;
+            !RegressionSchedule.Matches(request, selected)) return 2;
+        RegressionFixtureBatch.Bind(selected, request.Fixtures);
         return await RunCasesAsync(request, physicalProtocolOutput, async index =>
         {
             if (request.Probe is not null) await RunProbeAsync(request, args[1]);
@@ -57,6 +60,13 @@ internal static class RegressionChildHost
             }
             catch (Exception error)
             {
+                if (TestAssertions.IsAssertion(error))
+                    manifest.AssertionModule = typeof(RegressionChildHost).Module.ModuleVersionId;
+                // A completed quick callback can end a child without being an assertion.
+                // Do not infer this from a type name in recovered or secondary diagnostics.
+                else if (request.QuickStages is not null && error.GetType() == typeof(InvalidOperationException) &&
+                    error.InnerException is null)
+                    manifest.QuickFailureModule = typeof(RegressionChildHost).Module.ModuleVersionId;
                 result.Outcome = error is RegressionExecutionTimeoutException ? "timed-out" : "failed";
                 result.ExceptionType = error.GetType().FullName ?? error.GetType().Name;
                 result.FailureStage = error is RegressionExecutionTimeoutException ? "action-guard" : "case";

@@ -18,6 +18,8 @@ internal static class RegressionReportSuite
         CanonicalAndLatestGenerationTamperingCannotAuthorizeReuse();
         UnreadableOrMissingCanonicalRecoveryIsConservative();
         BareSchemaOneReportsRemainCompatible();
+        DocumentEvidenceRequiresMatchingGenerations();
+        ExemptionsAreBoundToSourceAndCannotBeReplayed();
     }
 
     private static void HeldCanonicalCannotFailDurableUpdatesOrRepeatActions()
@@ -337,6 +339,67 @@ internal static class RegressionReportSuite
         AssertEqual(false, RegressionReport.Read(fixture.Path).Source.Available, "A missing projection recovers only conservative coverage from its unique validated owner");
         Directory.CreateDirectory(RegressionReport.RunDirectory(fixture.Path, Guid.NewGuid().ToString("N")));
         ExpectRejected(() => RegressionReport.Read(fixture.Path), "An unreadable canonical cannot choose between multiple sidecar owners");
+    }
+
+    private static void ExemptionsAreBoundToSourceAndCannotBeReplayed()
+    {
+        using var fixture = new ReportFixture();
+        var source = fixture.Report().Source;
+        var current = fixture.Report().Source;
+        var changes = new RegressionChanges(new string('d', 40), [new("docs/glossary.md", 'M', "100644", "100644")]);
+        bool Matches(RegressionChanges? observed) => RegressionSource.MatchesSnapshot(source, changes, current, observed);
+        AssertEqual(true, Matches(changes) && !Matches(null) && !Matches(changes with { Files = [] }) &&
+            !Matches(changes with { BaseCommit = new string('e', 40) }), "An exemption requires the same diff and resolved base");
+        current.Fingerprint = new string('f', 64);
+        AssertEqual(false, Matches(changes), "Changes to the same file invalidate the original decision");
+
+        void Write() => RegressionReport.WriteExemption(fixture.Path, source, changes, ["prose"]);
+        Write();
+        var bytes = File.ReadAllBytes(fixture.Path);
+        var decision = JsonNode.Parse(bytes)!.AsObject();
+        AssertEqual(true, decision["kind"]!.GetValue<string>() == "regression-exemption-v1" &&
+            decision["outcome"]!.GetValue<string>() == "NoTestsSelected" &&
+            decision["baseCommit"]!.GetValue<string>() == changes.BaseCommit &&
+            !decision.ContainsKey("cases") && !decision.ContainsKey("complete"),
+            "A local exemption records a decision without claiming a completed run");
+        ExpectRejected(Write, "A decision cannot overwrite existing evidence");
+        ExpectRejected(() => RegressionReport.Read(fixture.Path), "A decision is not a replayable regression report");
+        AssertEqual(true, bytes.SequenceEqual(File.ReadAllBytes(fixture.Path)), "A rejected write preserves the first decision");
+    }
+
+    private static void DocumentEvidenceRequiresMatchingGenerations()
+    {
+        using var fixture = new ReportFixture();
+        var report = fixture.Report();
+        report.Source.Dirty = true;
+        report.Source.DirtyScopeRecorded = true;
+        report.Source.DirtyRuleIds = [RegressionImpact.ScopeVersion, "glossary-prose"];
+        report.Cases[0].Id = "repository.ci/managed-entrypoints";
+        report.DirtyDocumentEdits = ["docs/glossary.md"];
+        report.Create(fixture.Path);
+        report.Write(fixture.Path);
+        var middle = RegressionReport.GenerationPath(fixture.Path, report.RunId, report.Generation);
+        var projection = File.ReadAllBytes(middle);
+        report.Write(fixture.Path);
+        File.WriteAllBytes(fixture.Path, projection);
+        var recovered = RegressionReport.Read(fixture.Path);
+        AssertEqual(true, recovered.Generation == 2 && recovered.VerifiedDocumentEdits is ["docs/glossary.md"],
+            "A stale projection with a matching identity retains the latest document evidence");
+        var repair = RegressionImpact.Recover(RegressionCatalog.Create(), recovered.Source,
+            new(recovered.Source.Commit!, []), recovered.VerifiedDocumentEdits);
+        AssertEqual(true, !repair.ConservativeFallback && repair.Ids.Count == 0 && !repair.NoTestsSelected,
+            "A verified empty repair defers to the replay planner without granting an exemption");
+        var bare = fixture.Path + ".copy";
+        File.WriteAllBytes(bare, projection);
+        AssertEqual(true, RegressionReport.Read(bare).VerifiedDocumentEdits is null,
+            "A copied projection cannot authenticate a previous empty scope");
+        var node = JsonNode.Parse(projection)!;
+        node["dirtyDocumentEdits"]![0] = "AGENTS.md";
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(node);
+        File.WriteAllBytes(middle, bytes);
+        File.WriteAllBytes(fixture.Path, bytes);
+        ExpectRejected(() => RegressionReport.Read(fixture.Path),
+            "A matching intermediate projection and sidecar must still agree with the run owner");
     }
 
     private static void BareSchemaOneReportsRemainCompatible()

@@ -14,6 +14,10 @@ internal sealed class RegressionChildRequest
     [JsonRequired] public string Sdk { get; set; } = "";
     public RegressionCiIdentity? Ci { get; set; }
     [JsonRequired] public string ManifestPath { get; set; } = "";
+    public Guid? ExpectedModule { get; set; }
+    public bool? SmokeFirst { get; set; }
+    public Dictionary<string, RegressionQuickStage>? QuickStages { get; set; }
+    public RegressionFixtureProof[]? Fixtures { get; set; }
     public string[]? LegacyArguments { get; set; }
     // Only fixed offline subprocess probes are admitted, never arbitrary code/arguments.
     public string? Probe { get; set; }
@@ -29,6 +33,10 @@ internal sealed class RegressionChildManifest
     [JsonRequired] public string Configuration { get; set; } = "";
     [JsonRequired] public string Sdk { get; set; } = "";
     public RegressionCiIdentity? Ci { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Guid? AssertionModule { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Guid? QuickFailureModule { get; set; }
     [JsonRequired] public bool Final { get; set; }
     [JsonRequired] public bool Complete { get; set; }
     [JsonRequired] public List<RegressionCaseResult> Cases { get; set; } = [];
@@ -53,6 +61,7 @@ internal sealed class RegressionProcessEvent
     [JsonRequired] public long Timestamp { get; set; }
     [JsonRequired] public long Frequency { get; set; } = Stopwatch.Frequency;
     [JsonRequired] public long QueuedTimestamp { get; set; }
+    public int Sequence { get; set; }
     [JsonRequired] public int Snapshot { get; set; }
 }
 
@@ -64,6 +73,7 @@ internal static class RegressionProcessProtocol
     internal static readonly JsonSerializerOptions Options = new(RegressionReport.JsonOptions)
     {
         WriteIndented = false,
+        AllowDuplicateProperties = false,
         UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow
     };
 
@@ -106,6 +116,15 @@ internal static class RegressionProcessProtocol
     internal static void ValidateRequest(RegressionChildRequest request)
     {
         request.Ci?.Validate(request.Partition);
+        if (request.QuickStages is not null && (request.SmokeFirst is not null || request.Partition != "core" ||
+            request.Ci is not null || request.Probe is not null || request.LegacyArguments is not null))
+            throw new InvalidDataException("invalid-child-request");
+        if (request.SmokeFirst is not null && (request.SmokeFirst != true || request.Partition != "core" ||
+            request.Ci is not null || request.Probe is not null || request.LegacyArguments is not null))
+            throw new InvalidDataException("invalid-child-request");
+        if (request.ExpectedModule is { } expected && (expected != typeof(RegressionChildHost).Module.ModuleVersionId ||
+            request.LegacyArguments is not null || request.Probe is not null))
+            throw new InvalidDataException("invalid-child-request");
         if (request.Version != 1 || !Guid.TryParseExact(request.RequestId, "N", out _) ||
             !Guid.TryParseExact(request.RunId, "N", out _) || !Partitions.Contains(request.Partition, StringComparer.Ordinal) ||
             request.CaseIds is not { Length: > 0 } || request.CaseIds.Any(id => !RegressionSelection.IsSafeId(id)) ||
@@ -135,9 +154,19 @@ internal static class RegressionProcessProtocol
                 (item.Outcome is "failed" or "timed-out") != !string.IsNullOrWhiteSpace(item.ExceptionType) ||
                 (item.ExceptionType is not null && (item.ExceptionType.Length > 256 || !item.ExceptionType.All(character => char.IsAsciiLetterOrDigit(character) || character is '.' or '_' or '+' or '`'))) ||
                 (item.FailureStage is not null && item.FailureStage is not ("case" or "action-guard")) ||
+                item.InputBlock is not null || item.BlockedBy is not null ||
                 item.SecondaryExceptionType is not null || item.SecondaryFailureStage is not null) ||
             manifest.Complete != (manifest.Final && manifest.Cases.All(item => item.Outcome == "passed")) ||
             (manifest.Final && manifest.Cases.Any(item => item.Outcome == "running")))
+            throw new InvalidDataException("invalid-child-manifest");
+        if (manifest.QuickFailureModule is not null && (manifest.AssertionModule is not null ||
+            request.QuickStages is null || request.Partition != "core" || request.Ci is not null ||
+            request.LegacyArguments is not null || request.Probe is not null || request.SmokeFirst is not null))
+            throw new InvalidDataException("invalid-child-manifest");
+        if ((manifest.AssertionModule ?? manifest.QuickFailureModule) is { } module &&
+            (module != typeof(RegressionChildHost).Module.ModuleVersionId ||
+             !manifest.Cases.Any(item => item.Outcome == "failed" && item.FailureStage == "case" &&
+                 item.ExceptionType == typeof(InvalidOperationException).FullName)))
             throw new InvalidDataException("invalid-child-manifest");
         var outstanding = false;
         var failed = false;
@@ -153,6 +182,7 @@ internal static class RegressionProcessProtocol
 internal sealed class RegressionProtocolWriter(TextWriter physicalOutput, RegressionChildRequest request)
 {
     private readonly object _gate = new();
+    private int _attempted;
 
     internal void Publish(string kind, string caseId = "", RegressionActionEvent? action = null, int snapshot = 0)
     {
@@ -165,6 +195,9 @@ internal sealed class RegressionProtocolWriter(TextWriter physicalOutput, Regres
         };
         lock (_gate)
         {
+            // Action observers can absorb a failed write. Number the attempt
+            // before writing so the next delivered event reveals such a gap.
+            record.Sequence = ++_attempted;
             physicalOutput.WriteLine(RegressionProcessProtocol.Prefix + JsonSerializer.Serialize(record, RegressionProcessProtocol.Options));
             physicalOutput.Flush();
         }

@@ -22,7 +22,11 @@ internal static class RegressionCatalog
         Add("streaming.entry/cancellation-probe-observes-synchronous-retirement", "core", () => StreamingEntrySuite.CancellationProbeObservesSynchronousRetirementAsync());
         Add("streaming.entry/cancellation-probe-retains-only-active-observation", "core", () => StreamingEntrySuite.CancellationProbeRetainsOnlyActiveObservationAsync());
         Add("streaming.entry/transport-failures-do-not-expose-credentials", "core", () => StreamingEntrySuite.TransportFailuresDoNotExposeCredentialsAsync());
-        AddSync("settings.streaming/missing-configuration-loads-pcm", "core", () => StreamingSettingsSuite.MissingConfigurationLoadsPcm());
+        cases.Add(new RegressionCase("settings.streaming/missing-configuration-loads-pcm", "core", () =>
+        {
+            StreamingSettingsSuite.MissingConfigurationLoadsPcm();
+            return Task.CompletedTask;
+        }) { Smoke = true });
         AddSync("settings.streaming/legacy-formats-migrate-and-current-defaults-use-pcm", "core", () => StreamingSettingsSuite.LegacyFormatsMigrateAndCurrentDefaultsUsePcm());
         AddSync("settings.streaming/future-and-duplicate-schemas-remain-read-only", "core", () => StreamingSettingsSuite.FutureAndDuplicateSchemasRemainReadOnly());
         AddSync("settings.streaming/invalid-streaming-field-types-default-independently", "core", () => StreamingSettingsSuite.InvalidStreamingFieldTypesDefaultIndependently());
@@ -54,9 +58,10 @@ internal static class RegressionCatalog
         AddSync("repository.contract/release112-metadata-is-complete", "core", () => RepositoryContractSuite.Release112MetadataIsComplete());
         AddSync("repository.contract/release111-metadata-is-complete", "core", () => RepositoryContractSuite.Release111MetadataIsComplete());
         AddSync("repository.contract/release110-metadata-is-complete", "core", () => RepositoryContractSuite.Release110MetadataIsComplete());
+        AddSync("repository.contract/manifest-version", "core", RepositoryContractSuite.ManifestVersion);
         AddSync("repository.contract/plugin-sdk-version", "core", () => RepositoryContractSuite.PackageReferenceUsesSupportedSdk());
         AddSync("repository.contract/release-output-is-isolated-from-debug-artifacts", "core", () => RepositoryContractSuite.ReleaseOutputIsIsolatedFromDebugArtifacts());
-        AddSync("repository.contract/release-build-uses-single-release-switch", "core", () => RepositoryContractSuite.ReleaseBuildUsesSingleReleaseSwitch());
+        cases.Add(DocumentFixtureCase.ReleaseCase());
         AddSync("repository.ci/validation-artifact", "core", ToolingContractSuite.ArtifactIdentity);
         Add("repository.ci/managed-entrypoints", "core", ToolingContractSuite.EntrypointsAsync);
         Add("repository.ci/submitted-commit-range", "core", ValidationCommandSuite.SubmittedRangeAsync);
@@ -302,7 +307,7 @@ internal static class RegressionCatalog
         AddSync("repository.presentation/language-resources-match-api-key-rollback", "core", () => PresentationContractSuite.LanguageResourcesMatchApiKeyRollback());
         AddSync("repository.presentation/preview-failure-language-resources-are-complete", "core", () => PresentationContractSuite.PreviewFailureLanguageResourcesAreComplete());
         AddSync("repository.presentation/language-resources-describe-context-conditioning-consistency", "core", () => PresentationContractSuite.LanguageResourcesDescribeContextConditioningConsistency());
-        AddSync("repository.presentation/translated-readmes-match-current-source-and-control-names", "core", () => PresentationContractSuite.TranslatedReadmesMatchCurrentSourceAndControlNames());
+        cases.Add(DocumentFixtureCase.TranslationCase());
         AddSync("voice.cover-cache/cover-image-cache-uses-existing-file", "core", () => CoverImageCacheSuite.CoverImageCacheUsesExistingFile());
         Add("voice.cover-cache/cover-image-cache-creates-missed-file", "core", () => CoverImageCacheSuite.CoverImageCacheCreatesMissedFileAsync());
         Add("voice.cover-cache/cover-image-cache-refreshes-changed-source-after-restart", "core", () => CoverImageCacheSuite.CoverImageCacheRefreshesChangedSourceAfterRestartAsync());
@@ -335,11 +340,21 @@ internal static class RegressionCatalog
         Add("settings.api-key-card/run-all", "native-settings", () => ApiKeySettingsCardSuite.RunAllAsync());
         Add("settings.layout/compiled-view-audio-network-and-fold-interactions", "native-settings", () => SettingsLayoutSuite.CompiledViewAudioNetworkAndFoldInteractionsAsync());
         Add("settings.alignment/run-all", "native-settings", () => SettingsControlAlignmentSuite.RunAllAsync());
-        AddCases(VoiceCardInkSuite.CreateCases(), "native-settings");
-        Add("numeric.glyph/equivalent-native-run-grouping", "native-settings", () => NumericGlyphObservationSuite.EquivalentNativeRunGroupingAsync());
-        AddCases(SettingsLayoutSuite.CreateCompactNumericCases(), "native-settings");
+        var ink = VoiceCardInkSuite.CreateCases();
+        const string capturedInk = "cards.ink/captured-display125-search";
+        foreach (var owner in ink)
+            cases.Add(new RegressionCase(owner.Id, "native-settings", owner.Run)
+                { After = owner.Id == capturedInk ? [] : [capturedInk] });
+        var glyph = new RegressionCase("numeric.glyph/equivalent-native-run-grouping", "native-settings",
+            () => NumericGlyphObservationSuite.EquivalentNativeRunGroupingAsync()) { After = [.. ink.Select(item => item.Id)] };
+        cases.Add(glyph);
+        var compact = SettingsLayoutSuite.CreateCompactNumericCases();
+        var beforeCompact = glyph.After.Add(glyph.Id);
+        foreach (var owner in compact)
+            cases.Add(new RegressionCase(owner.Id, "native-settings", owner.Run) { After = beforeCompact });
         Add("input.clear/run-requests", "core", () => InputClearSuite.RunRequestsAsync());
-        Add("input.clear/run", "native-settings", () => InputClearControlSuite.RunAsync());
+        cases.Add(new RegressionCase("input.clear/run", "native-settings", () => InputClearControlSuite.RunAsync())
+            { After = [.. beforeCompact, .. compact.Select(item => item.Id)] });
         Add("settings.layout/s3-model-controls-follow-capabilities", "native-settings", () => SettingsLayoutSuite.S3ModelControlsFollowCapabilitiesInCompiledSettingsAsync());
         Add("settings.layout/s3-free-latency-remains-visible-after-model-switch", "native-settings", () => SettingsLayoutSuite.S3FreeLatencyRemainsVisibleAfterModelSwitchAsync());
         AddCases(SettingsLayoutSuite.CreateModelNoticeCases(), "native-settings");
@@ -358,8 +373,10 @@ internal static class RegressionCatalog
         Add("voice.search-adjustment/language-retirement", "core", SearchAdjustmentSuite.PendingLanguageSearchRetiresAsync);
         Add("popup.search-adjustment/matrix-diagnostics-preserve-failures-without-retry", "core", () => SearchAdjustmentControlSuite.MatrixDiagnosticsPreserveFailuresWithoutRetryAsync());
         Add("popup.search-adjustment/viewport-diagnostics-preserve-async-completion-and-failures", "core", () => SearchAdjustmentControlSuite.ViewportDiagnosticsPreserveAsyncCompletionAndFailuresAsync());
-        AddCases(SearchAdjustmentControlSuite.CreateCases(), "native-popups");
-        Add("popup.keyboard-state/run", "native-popups", () => NativeKeyboardStateSuite.RunAsync());
+        var search = SearchAdjustmentControlSuite.CreateCases();
+        AddCases(search, "native-popups");
+        cases.Add(new RegressionCase("popup.keyboard-state/run", "native-popups", () => NativeKeyboardStateSuite.RunAsync())
+            { After = [.. search.Select(item => item.Id)] });
         Add("popup.profiles/run", "native-popups", VoiceProfileSuite.RunPopupAsync);
         Add("popup.heading/run", "native-popups", () => PopupHeadingSuite.RunAsync());
         Add("popup.direction/run", "native-popups", () => PopupDirectionSuite.RunAsync());
@@ -374,10 +391,102 @@ internal static class RegressionCatalog
         AddCases(SearchPreviewRetentionSuite.CreateCases(), "native-cards");
         AddCases(AcceptedPreviewContinuitySuite.CreateCases(), "native-cards");
         Add("runner.contracts/selection", "core", RunnerContractSuite.RunAsync);
+        Add("runner.contracts/mp3-case-alias", "core", RunnerContractSuite.SplitMp3AliasAsync);
+        foreach (var size in new[] { 0, 1, 2, 3 })
+        {
+            AddSync($"runner.contracts/mp3-truncation-prefix/{size}", "core", () => PlaybackInputSuite.ShortTruncation(size));
+            Add($"runner.contracts/mp3-backpressure-prefix/{size}", "core", () => PlaybackInputSuite.ShortBackpressureAsync(size));
+        }
+        AddSync("runner.contracts/mp3-header-only", "core", PlaybackInputSuite.HeaderOnly);
+        AddSync("runner.contracts/mp3-single-frame", "core", PlaybackInputSuite.SingleFrame);
+        AddSync("runner.contracts/mp3-metadata-tail", "core", PlaybackInputSuite.MetadataTail);
+        AddSync("runner.contracts/mp3-whole-and-cut", "core", PlaybackInputSuite.WholeAndCut);
+        AddSync("runner.contracts/mp3-invalid-header", "core", PlaybackInputSuite.InvalidHeader);
+        AddSync("runner.contracts/fixture-tone-content", "core", () => RegressionProcessSuite.FixtureContent(PlaybackFixture.Tone));
+        AddSync("runner.contracts/fixture-vbr-content", "core", () => RegressionProcessSuite.FixtureContent(PlaybackFixture.Variable));
+        AddSync("runner.contracts/fixture-push-pair", "core", RegressionProcessSuite.FixturePushPair);
+        AddSync("runner.contracts/fixture-shape", "core", RegressionProcessSuite.FixtureShape);
+        AddSync("runner.contracts/fixture-owner-drift", "core", RegressionProcessSuite.FixtureOwnerDrift);
+        AddSync("runner.contracts/fixture-recovery", "core", RegressionProcessSuite.FixtureRecovery);
         Add("runner.contracts/catalog", "core", RegressionCatalogSuite.RunAsync);
+        Add("runner.process/parallel/scope", "core", RegressionProcessSuite.ParallelScopeAsync);
+        Add("runner.process/parallel/late-cancel", "core", () => RegressionProcessSuite.ParallelDispatchAsync("late-cancel"));
+        Add("runner.process/parallel/drift", "core", () => RegressionProcessSuite.ParallelDispatchAsync("drift"));
+        Add("runner.process/parallel/projection", "core", () => RegressionProcessSuite.ParallelDispatchAsync("projection"));
+        Add("runner.process/parallel/healthy", "core", () => RegressionProcessSuite.ParallelDispatchAsync("healthy"));
+        Add("runner.process/parallel/failure", "core", () => RegressionProcessSuite.ParallelDispatchAsync("failure"));
+        Add("runner.process/parallel/both", "core", () => RegressionProcessSuite.ParallelDispatchAsync("both"));
+        Add("runner.process/parallel/cancel", "core", () => RegressionProcessSuite.ParallelDispatchAsync("cancel"));
+        Add("runner.process/parallel/storage", "core", () => RegressionProcessSuite.ParallelDispatchAsync("storage"));
+        Add("runner.process/parallel/duplicate", "core", () => RegressionProcessSuite.ParallelDispatchAsync("duplicate"));
+        Add("runner.process/parallel/inventory", "core", () => RegressionProcessSuite.ParallelDispatchAsync("inventory"));
+        Add("runner.process/parallel/missing", "core", () => RegressionProcessSuite.ParallelDispatchAsync("missing"));
+        Add("runner.process/parallel/foreign", "core", () => RegressionProcessSuite.ParallelDispatchAsync("foreign"));
+        Add("runner.process/quick/dispatch", "core", RegressionProcessSuite.QuickDispatchAsync);
+        Add("runner.process/quick/same-type", "core", () => RegressionProcessSuite.AssertionEvidenceAsync("same-type", quick: true));
+        Add("runner.process/quick/disposed", "core", () => RegressionProcessSuite.AssertionEvidenceAsync("disposed", quick: true));
+        Add("runner.process/quick/wrapped", "core", () => RegressionProcessSuite.AssertionEvidenceAsync("wrapped", quick: true));
+        Add("runner.process/quick/timeout", "core", () => RegressionProcessSuite.AssertionEvidenceAsync("timeout", quick: true));
+        Add("runner.process/quick/canceled", "core", () => RegressionProcessSuite.AssertionEvidenceAsync("canceled", quick: true));
+        Add("runner.process/quick/open-action", "core", () => RegressionProcessSuite.AssertionEvidenceAsync("open-action", quick: true));
+        Add("runner.process/quick/bad-exit", "core", () => RegressionProcessSuite.AssertionEvidenceAsync("bad-exit", quick: true));
+        Add("runner.process/quick/duplicate-result", "core", () => RegressionProcessSuite.AssertionEvidenceAsync("duplicate-result", quick: true));
+        Add("runner.process/quick/missing-result", "core", () => RegressionProcessSuite.AssertionEvidenceAsync("missing-result", quick: true));
+        Add("runner.process/quick/missing-final-result", "core", () => RegressionProcessSuite.AssertionEvidenceAsync("missing-final-result", quick: true));
+        Add("runner.process/quick/late-rewrite", "core", () => RegressionProcessSuite.AssertionEvidenceAsync("late-rewrite", quick: true));
+        Add("runner.process/quick/active-suffix", "core", () => RegressionProcessSuite.AssertionEvidenceAsync("active-suffix", quick: true));
+        Add("runner.process/quick/missing-sequence", "core", () => RegressionProcessSuite.AssertionEvidenceAsync("missing-sequence", quick: true));
+        Add("runner.process/quick/multiple", "core", () => RegressionProcessSuite.ContinueIndependentAsync("multiple", quick: true));
+        Add("runner.process/quick/drift", "core", () => RegressionProcessSuite.ContinueIndependentAsync("drift", quick: true));
+        Add("runner.process/boundary/assertion", "core", () => RegressionProcessSuite.AssertionEvidenceAsync("assertion"));
+        Add("runner.process/boundary/same-type", "core", () => RegressionProcessSuite.AssertionEvidenceAsync("same-type"));
+        Add("runner.process/boundary/canceled", "core", () => RegressionProcessSuite.AssertionEvidenceAsync("canceled"));
+        Add("runner.process/boundary/missing-sequence", "core", () => RegressionProcessSuite.AssertionEvidenceAsync("missing-sequence"));
+        Add("runner.process/boundary/reverted", "core", () => RegressionProcessSuite.AssertionEvidenceAsync("reverted"));
+        Add("runner.process/boundary/changed-time", "core", () => RegressionProcessSuite.AssertionEvidenceAsync("changed-time"));
+        Add("runner.process/boundary/changed-exception", "core", () => RegressionProcessSuite.AssertionEvidenceAsync("changed-exception"));
+        Add("runner.process/boundary/missing-final", "core", () => RegressionProcessSuite.AssertionEvidenceAsync("missing-final"));
+        Add("runner.process/boundary/bad-exit", "core", () => RegressionProcessSuite.AssertionEvidenceAsync("bad-exit"));
+        Add("runner.process/boundary/unavailable", "core", () => RegressionProcessSuite.AssertionEvidenceAsync("unavailable"));
+        Add("runner.process/boundary/open-action", "core", () => RegressionProcessSuite.AssertionEvidenceAsync("open-action"));
+        Add("runner.process/boundary/late-rewrite", "core", () => RegressionProcessSuite.AssertionEvidenceAsync("late-rewrite"));
+        Add("runner.process/boundary/stale-identity", "core", () => RegressionProcessSuite.AssertionEvidenceAsync("stale-identity"));
+        Add("runner.process/boundary/active-suffix", "core", () => RegressionProcessSuite.AssertionEvidenceAsync("active-suffix"));
+        Add("runner.process/boundary/parent-fields", "core", () => RegressionProcessSuite.AssertionEvidenceAsync("parent-fields"));
+        Add("runner.process/boundary/early-fields", "core", () => RegressionProcessSuite.AssertionEvidenceAsync("early-fields"));
+        Add("runner.process/resume/independent", "core", () => RegressionProcessSuite.ContinueIndependentAsync("independent"));
+        Add("runner.process/resume/all-blocked", "core", () => RegressionProcessSuite.ContinueIndependentAsync("all-blocked"));
+        Add("runner.process/resume/multiple", "core", () => RegressionProcessSuite.ContinueIndependentAsync("multiple"));
+        Add("runner.process/resume/drift", "core", () => RegressionProcessSuite.ContinueIndependentAsync("drift"));
+        Add("runner.process/resume/unmarked", "core", () => RegressionProcessSuite.ContinueIndependentAsync("unmarked"));
+        Add("runner.process/resume/two-blockers", "core", () => RegressionProcessSuite.ContinueIndependentAsync("two-blockers"));
+        Add("runner.process/resume/last-blocker", "core", () => RegressionProcessSuite.ContinueIndependentAsync("last-blocker"));
+        AddSync("runner.process/documents/owners", "core", RegressionProcessSuite.DocumentOwners);
+        AddSync("runner.process/documents/complete", "core", () => RegressionProcessSuite.DocumentBatch("complete"));
+        AddSync("runner.process/documents/overview", "core", () => RegressionProcessSuite.DocumentBatch("overview"));
+        AddSync("runner.process/documents/guide", "core", () => RegressionProcessSuite.DocumentBatch("guide"));
+        AddSync("runner.process/documents/both", "core", () => RegressionProcessSuite.DocumentBatch("both"));
+        AddSync("runner.process/documents/proofs", "core", RegressionProcessSuite.DocumentProofs);
+        AddSync("runner.process/documents/content", "core", RegressionProcessSuite.DocumentContent);
+        AddSync("runner.process/documents/audio", "core", RegressionProcessSuite.DocumentAndAudioProofs);
+        Add("runner.process/fixture/readers", "core", RegressionProcessSuite.FixtureReadersAsync);
+        Add("runner.process/fixture/graph", "core", RegressionProcessSuite.FixtureGraphAsync);
+        Add("runner.process/fixture/proof", "core", RegressionProcessSuite.FixtureProofAsync);
+        Add("runner.process/fixture/tone", "core", () => RegressionProcessSuite.FixtureBatchAsync("tone"));
+        Add("runner.process/fixture/vbr", "core", () => RegressionProcessSuite.FixtureBatchAsync("vbr"));
+        Add("runner.process/fixture/missing", "core", () => RegressionProcessSuite.FixtureBatchAsync("missing"));
+        Add("runner.process/fixture/standalone", "core", () => RegressionProcessSuite.FixtureBatchAsync("standalone"));
+        Add("runner.process/fixture/unrelated", "core", () => RegressionProcessSuite.FixtureBatchAsync("unrelated"));
+        Add("runner.process/fixture/mixed", "core", RegressionProcessSuite.FixtureAndFailureAsync);
+        Add("runner.process/smoke/order", "core", RegressionProcessSuite.SmokeOrderAsync);
+        Add("runner.process/smoke/scope", "core", RegressionProcessSuite.SmokeScopeAsync);
+        Add("runner.process/smoke/success", "core", () => RegressionProcessSuite.SmokeDispatchAsync(false));
+        Add("runner.process/smoke/failure", "core", () => RegressionProcessSuite.SmokeDispatchAsync(true));
+        Add("runner.process/smoke/invalid-native", "core", RegressionProcessSuite.InvalidNativeSmokeAsync);
         Add("runner.process/run-all", "core", RegressionProcessSuite.RunAsync);
         Add("runner.ci/verification", "core", RegressionCiSuite.RunAsync);
         Add("runner.ci/infrastructure", "core", RegressionCiInfrastructureSuite.RunAsync);
+        RegressionCaseGraph.Validate(cases);
         return cases;
 
         void AddCases(IReadOnlyList<(string Id, Func<Task> Run)> descriptors, string partition)

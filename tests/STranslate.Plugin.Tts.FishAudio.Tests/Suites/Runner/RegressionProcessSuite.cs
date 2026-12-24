@@ -5,7 +5,7 @@ using STranslate.Plugin.Tts.FishAudio.Playback;
 using STranslate.Plugin.Tts.FishAudio.Streaming;
 using static TestAssertions;
 
-internal static class RegressionProcessSuite
+internal static partial class RegressionProcessSuite
 {
     internal static async Task RunAsync()
     {

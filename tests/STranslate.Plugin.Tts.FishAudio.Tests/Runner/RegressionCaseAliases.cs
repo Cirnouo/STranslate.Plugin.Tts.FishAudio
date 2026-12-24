@@ -24,13 +24,26 @@ internal static class RegressionCaseAliases
         ["repository.contract/package-reference-uses-sdk1015"] = "repository.contract/plugin-sdk-version",
     };
 
-    internal static bool Contains(string id) => Renamed.ContainsKey(id) || Prefixes.ContainsKey(id);
+    // These former cases cover specific leaves within a larger suite.
+    private static readonly IReadOnlyDictionary<string, string[]> Splits = new Dictionary<string, string[]>(StringComparer.Ordinal)
+    {
+        ["playback.streaming/mp3-truncation-and-oversized-metadata"] =
+            ["playback.streaming/mp3-truncated-final-frame", "playback.streaming/mp3-oversized-id3-metadata"],
+    };
+
+    internal static bool Contains(string id) => Renamed.ContainsKey(id) || Prefixes.ContainsKey(id) || Splits.ContainsKey(id);
 
     internal static string[] Resolve(string id, IReadOnlyList<RegressionCase> registry, string unknownCode = "unknown-case")
     {
         if (registry.Any(item => item.Id == id)) return [id];
         if (Renamed.TryGetValue(id, out var current) && registry.Any(item => item.Id == current))
             return [current];
+        if (Splits.TryGetValue(id, out var targets))
+        {
+            if (targets.Any(target => !registry.Any(item => item.Id == target)))
+                throw new RegressionSelectionException(unknownCode);
+            return [.. targets];
+        }
         if (!Prefixes.TryGetValue(id, out var prefix))
             throw new RegressionSelectionException(unknownCode);
         var leaves = registry.Where(item => item.Id != id && item.Id.StartsWith(prefix, StringComparison.Ordinal)).Select(item => item.Id).ToArray();

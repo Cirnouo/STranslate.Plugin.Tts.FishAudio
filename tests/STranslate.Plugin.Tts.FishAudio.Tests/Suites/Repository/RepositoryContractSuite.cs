@@ -233,6 +233,18 @@ internal static class RepositoryContractSuite
         }
     }
 
+    internal static void ManifestVersion()
+    {
+        var root = RegressionSource.FindSourceRoot() ?? throw new InvalidOperationException("Source checkout unavailable");
+        var path = Path.Combine(root, "STranslate.Plugin.Tts.FishAudio", "plugin.json");
+        using var manifest = JsonDocument.Parse(File.ReadAllBytes(path));
+        var version = manifest.RootElement.EnumerateObject()
+            .Single(property => property.Name.Equals("Version", StringComparison.OrdinalIgnoreCase));
+        AssertEqual("Version", version.Name, "The manifest uses the host's exact version key");
+        // Use the same canonical three-component syntax and Int32 limits as the release publisher.
+        FishAudioRelease.Protocol.Version("v" + version.Value.GetString());
+    }
+
     internal static void PackageReferenceUsesSupportedSdk()
     {
         var project = File.ReadAllText(FindRepoFile(Path.Combine(
@@ -257,14 +269,7 @@ internal static class RepositoryContractSuite
             "Release output should use its own directory so automatic packaging cannot include stale Debug artifacts");
     }
 
-    internal static IEnumerable<string> ProjectReadmePaths => UiLocales.All.Select(locale => locale switch
-    {
-        "zh-cn" => "README.md",
-        "zh-tw" => "docs/README.zh-TW.md",
-        _ => $"docs/README.{locale}.md",
-    });
-
-    internal static void ReleaseBuildUsesSingleReleaseSwitch()
+    internal static void ReleaseBuildUsesSingleReleaseSwitch(IReadOnlyDictionary<string, string> documents)
     {
         var workflow = File.ReadAllText(FindRepoFile(Path.Combine(".github", "workflows", "dotnet.yml")));
         var validationWorkflow = File.ReadAllText(FindRepoFile(Path.Combine(".github", "workflows", "validation.yml")));
@@ -293,9 +298,10 @@ internal static class RepositoryContractSuite
             (workflow + validationWorkflow).Contains("-Configuration", StringComparison.Ordinal),
             "Release workflow should not use the removed -Configuration parameter");
 
-        foreach (var relativePath in ProjectReadmePaths)
+        foreach (var overview in DocumentFixture.Overviews)
         {
-            var readme = File.ReadAllText(FindRepoFile(relativePath));
+            var relativePath = overview.SourcePath;
+            var readme = documents[relativePath];
             AssertEqual(
                 true,
                 readme.Contains(recommendedCommand, StringComparison.Ordinal),
@@ -316,7 +322,7 @@ internal static class RepositoryContractSuite
                      "docs/README.zh-TW.md",
                  })
         {
-            var readme = File.ReadAllText(FindRepoFile(relativePath));
+            var readme = documents[relativePath];
             AssertEqual(
                 false,
                 readme.Contains("（UTC 全日可用）", StringComparison.Ordinal),

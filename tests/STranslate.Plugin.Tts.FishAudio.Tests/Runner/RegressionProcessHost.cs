@@ -22,11 +22,19 @@ internal sealed class RegressionProcessHost : IDisposable
     private readonly Func<ProcessStartInfo, IRegressionChildProcess> _start;
     private readonly RegressionProcessProfile _profile;
     private readonly ProgressReporter? _progress;
+    private readonly CancellationToken _cancellation;
+    private readonly Func<Task<RegressionSourceIdentity>> _recapture;
+    private readonly Func<RegressionFixture, RegressionFixtureLease> _openFixture;
 
-    internal RegressionProcessHost(Func<ProcessStartInfo, IRegressionChildProcess>? start = null, RegressionProcessProfile? profile = null, TextWriter? progressOutput = null)
+    internal RegressionProcessHost(Func<ProcessStartInfo, IRegressionChildProcess>? start = null, RegressionProcessProfile? profile = null,
+        TextWriter? progressOutput = null, Func<Task<RegressionSourceIdentity>>? recapture = null,
+        Func<RegressionFixture, RegressionFixtureLease>? openFixture = null, CancellationToken cancellation = default)
     {
+        _cancellation = cancellation;
         _start = start ?? (info => new SystemChildProcess(info));
         _profile = profile ?? RegressionProcessProfile.Default;
+        _recapture = recapture ?? RecaptureAsync;
+        _openFixture = openFixture ?? (input => input.Open(RegressionSource.FindSourceRoot(), AppContext.BaseDirectory));
         _progress = progressOutput is null ? null : new ProgressReporter(progressOutput);
         if (_profile.Warning <= TimeSpan.Zero || _profile.Hard <= _profile.Warning || _profile.Startup <= TimeSpan.Zero ||
             _profile.Diagnostics <= TimeSpan.Zero || _profile.Diagnostics > TimeSpan.FromSeconds(10))
@@ -37,13 +45,115 @@ internal sealed class RegressionProcessHost : IDisposable
     {
         if (selected.Any(item => !RegressionProcessProtocol.Partitions.Contains(item.Partition, StringComparer.Ordinal)))
             throw new RegressionSelectionException("unsupported-process-partition");
-        foreach (var partition in RegressionProcessProtocol.Partitions)
+        if (report.SmokeIds is not null) RegressionSchedule.ValidateOwners(selected);
+        if (report.SmokeIds is { } ids && (report.Ci is not null ||
+            !ids.SequenceEqual(selected.Where(item => item.Smoke).Select(item => item.Id), StringComparer.Ordinal)))
+            throw new RegressionSelectionException("invalid-smoke-selection");
+        var stages = report.QuickStages;
+        if (stages is not null && (report.Ci is not null || report.SmokeIds is not null || report.QuickBaselineId is null))
+            throw new RegressionSelectionException("invalid-quick-selection");
+        if (report.Parallel is true)
         {
-            var cases = selected.Where(item => item.Partition == partition).ToArray();
-            if (cases.Length == 0) continue;
-            var request = CreateRequest(report, partition, cases.Select(item => item.Id).ToArray(), reportPath);
-            await ExecutePartitionAsync(request, report, reportPath);
+            if (report.Ci is not null || report.SmokeIds is not null || stages is not null ||
+                report.QuickBaselineId is not null || report.PreviousRunId is not null ||
+                report.Configuration != RegressionReport.BuildMetadata("RegressionBuildConfiguration") || !report.Source.Available ||
+                !selected.Select(item => (item.Id, item.Partition)).SequenceEqual(report.Cases.Select(row => (row.Id, row.Partition))) ||
+                report.Cases.Any(row => row.Outcome != "not-run" || row.ChildRequestId is not null ||
+                    row.InputBlock is not null || row.BlockedBy is not null))
+                throw new RegressionSelectionException("invalid-parallel-selection");
+            RegressionCaseGraph.Validate(selected);
+            var pair = new RegressionParallelRun(report, _cancellation);
+            await pair.ExecuteAsync(lane => ExecuteLaneAsync(selected, report, reportPath, lane, pair), _recapture);
+            return;
         }
+        if (stages is not null) selected = RegressionSchedule.QuickOrder(selected, stages);
+        await ExecuteLaneAsync(selected, report, reportPath, RegressionSchedule.Partitions(stages is not null), null);
+    }
+
+    private async Task ExecuteLaneAsync(IReadOnlyList<RegressionCase> selected, RegressionReport report, string reportPath,
+        IEnumerable<string> partitions, RegressionParallelRun? pair)
+    {
+        var stages = report.QuickStages;
+        foreach (var partition in partitions)
+        {
+            pair?.Check();
+            var prioritize = report.SmokeIds is { Length: > 0 } && partition == "core";
+            var original = RegressionSchedule.Order(selected.Where(item => item.Partition == partition).ToArray(), prioritize);
+            using var fixtures = new RegressionFixtureBatch();
+            var cases = fixtures.Prepare(original, report, _openFixture);
+            var filtered = cases.Length != original.Length;
+            if (filtered) Publish(report, reportPath, pair);
+            var continuing = false;
+            while (cases.Length > 0)
+            {
+                pair?.Check();
+                var request = CreateRequest(report, partition, cases.Select(item => item.Id).ToArray(), reportPath);
+                request.Fixtures = fixtures.Proofs(cases);
+                if (prioritize) request.SmokeFirst = true;
+                if (stages is not null && partition == "core")
+                    request.QuickStages = cases.ToDictionary(item => item.Id, item => stages[item.Id], StringComparer.Ordinal);
+                if (continuing) request.ExpectedModule = typeof(RegressionChildHost).Module.ModuleVersionId;
+                var boundary = await ExecutePartitionAsync(request, report, reportPath, pair);
+                pair?.Check();
+                if ((boundary is null && !continuing && !filtered) || report.ProjectionExceptionType is not null) break;
+                cases = Remaining(request, original, cases, report, boundary);
+                Publish(report, reportPath, pair);
+                if (cases.Length == 0 || report.ProjectionExceptionType is not null) break;
+                if (!RegressionProcessProtocol.SameSource(await _recapture(), report.Source))
+                {
+                    if (pair is not null) throw new RegressionSelectionException("parallel-source-changed");
+                    break;
+                }
+                continuing = true;
+            }
+        }
+    }
+
+    private static async Task<RegressionSourceIdentity> RecaptureAsync()
+    {
+        var source = await RegressionSource.CaptureAsync();
+        source.RecordDirtyScope(RegressionCatalog.Create());
+        return source.Identity;
+    }
+
+    // Refresh earlier blocks even when the final child has no suffix. An
+    // already blocked owner may have another prerequisite fail in a later child.
+    private static RegressionCase[] Remaining(RegressionChildRequest request, RegressionCase[] original,
+        RegressionCase[] cases, RegressionReport report, RegressionAssertionBoundary? boundary)
+    {
+        var rows = report.Cases.ToDictionary(item => item.Id, StringComparer.Ordinal);
+        var suffix = new HashSet<string>(StringComparer.Ordinal);
+        if (boundary is not null)
+        {
+            if (boundary.RunId != report.RunId || boundary.RequestId != request.RequestId ||
+                boundary.Partition != request.Partition || boundary.ConfirmedCount < 1 ||
+                boundary.ConfirmedCount >= cases.Length || cases[boundary.ConfirmedCount - 1].Id != boundary.FailedId)
+                throw new InvalidDataException("invalid-assertion-boundary");
+            foreach (var item in cases.Skip(boundary.ConfirmedCount))
+            {
+                var row = rows[item.Id];
+                if (row.Outcome != "not-run" || row.ChildRequestId != request.RequestId || row.BlockedBy is not null)
+                    throw new InvalidDataException("invalid-assertion-suffix");
+                suffix.Add(item.Id);
+            }
+        }
+
+        // A pending prerequisite precedes its consumer in the next child. Only
+        // confirmed suffix rows may join it, never a row from an earlier request.
+        var pending = new List<RegressionCase>();
+        foreach (var item in original)
+        {
+            var row = rows[item.Id];
+            if (row.Outcome != "not-run") continue;
+            var eligible = suffix.Contains(item.Id);
+            if (!eligible && row.BlockedBy is null) continue;
+            var blockers = item.Requires.Where(id =>
+                rows[id].Outcome is "failed" or "timed-out" || rows[id].InputBlock is not null ||
+                rows[id].BlockedBy is not null).ToArray();
+            if (blockers.Length != 0) row.BlockedBy = blockers;
+            else if (eligible) pending.Add(item);
+        }
+        return pending.ToArray();
     }
 
     internal static async Task<int?> TryRunLegacyAsync(string[] args, RegressionProcessHost? host = null)
@@ -77,7 +187,8 @@ internal sealed class RegressionProcessHost : IDisposable
         ManifestPath = Path.Combine(Path.GetDirectoryName(reportPath)!, report.RunId + "." + Guid.NewGuid().ToString("N") + ".child.json")
     };
 
-    internal async Task ExecutePartitionAsync(RegressionChildRequest request, RegressionReport report, string reportPath)
+    internal async Task<RegressionAssertionBoundary?> ExecutePartitionAsync(RegressionChildRequest request, RegressionReport report,
+        string reportPath, RegressionParallelRun? pair = null)
     {
         RegressionProcessProtocol.ValidateRequest(request);
         var requestPath = request.ManifestPath + ".request.json";
@@ -97,6 +208,9 @@ internal sealed class RegressionProcessHost : IDisposable
         long? diagnosticStarted = null;
         var warningsObserved = 0;
         var confirmedCaseCount = 0;
+        var onlyChildResults = true;
+        RegressionChildManifest? observedFailure = null;
+        RegressionChildManifest? observedFinal = null;
         var progressTimestamp = started;
         void LatchHardFailure()
         {
@@ -113,24 +227,33 @@ internal sealed class RegressionProcessHost : IDisposable
                 target.SlowActionWarnings += watchdog.WarningCount - warningsObserved;
                 target.ActionOrdinal = watchdog.CurrentOrdinal;
                 target.QueueToEntryMilliseconds = watchdog.EntryElapsedMilliseconds;
-                report.Write(reportPath);
+                Publish(report, reportPath, pair);
                 _progress?.Publish($"WARN {target.Id}: {watchdog.Stage} guard {target.ActionOrdinal} passed {_profile.Warning.TotalSeconds:0.###}s.");
             }
             warningsObserved = watchdog.WarningCount;
         }
         try
         {
+            pair?.Check();
             child = _start(CreateStartInfo("--regression-child", requestPath));
             // Start both independent drains before observing exit or waiting on any
             // event. Neither drain invokes Console, a writer supplied by a suite,
             // report persistence, or any other potentially blocking diagnostic sink.
-            outputDrain = DrainAsync(child.Output, stdout, record => channel.Writer.TryWrite(record));
-            errorDrain = DrainAsync(child.Error, stderr, null);
+            var output = child.Output;
+            var errorOutput = child.Error;
+            Task ReadOutput() => DrainAsync(output, stdout, record => channel.Writer.TryWrite(record));
+            Task ReadError() => DrainAsync(errorOutput, stderr, null);
+            outputDrain = pair is null ? ReadOutput() : Task.Run(ReadOutput);
+            errorDrain = pair is null ? ReadError() : Task.Run(ReadError);
             while (true)
             {
+                pair?.Check();
                 while (channel.Reader.TryRead(out var record))
                 {
+                    pair?.Check();
                     infrastructureStage = "child-event";
+                    if (observedFailure is not null && record.Kind != "final")
+                        throw new InvalidDataException("invalid-child-event-order");
                     watchdog.Observe(record);
                     LatchHardFailure();
                     PublishWarnings();
@@ -141,7 +264,7 @@ internal sealed class RegressionProcessHost : IDisposable
                         if (record.Kind == "case-start" && target.Outcome == "not-run")
                         {
                             target.Outcome = "running";
-                            report.Write(reportPath);
+                            Publish(report, reportPath, pair);
                         }
                         if (record.Kind == "queued") target.ActionOrdinal = record.Ordinal;
                         if (record.Kind == "entered") target.QueueToEntryMilliseconds = watchdog.EntryElapsedMilliseconds;
@@ -153,13 +276,22 @@ internal sealed class RegressionProcessHost : IDisposable
                         if (record.Snapshot != expectedSnapshot || expectedSnapshot <= 0) throw new InvalidDataException("invalid-child-snapshot");
                         if (record.Kind == "final" && watchdog.CompletedCaseCount != confirmedCaseCount)
                             throw new InvalidDataException("incomplete-child-case-events");
-                        MergeManifest(request, targets, requireFinal: record.Kind == "final", snapshot: expectedSnapshot,
+                        var observed = MergeManifest(request, targets, requireFinal: record.Kind == "final", snapshot: expectedSnapshot,
                             maximumPassedCases: record.Kind == "case-finished" ? expectedSnapshot : confirmedCaseCount,
                             incompleteRoot: record.Kind == "case-finished" && watchdog.CaseFinishedWithIncompleteRoot);
-                        if (record.Kind == "case-finished") confirmedCaseCount = expectedSnapshot;
-                        report.Write(reportPath);
+                        if (record.Kind == "case-finished")
+                        {
+                            onlyChildResults &= RegressionAssertionBoundary.HasOnlyChildResults(observed);
+                            confirmedCaseCount = expectedSnapshot;
+                            if (observed.Cases[expectedSnapshot - 1].Outcome != "passed") observedFailure = observed;
+                        }
+                        else observedFinal = observed;
+                        Publish(report, reportPath, pair);
                         if (record.Kind == "case-finished" && target is not null)
                             _progress?.Publish($"{target.Outcome} {target.Id} ({target.ElapsedMilliseconds} ms).");
+                        // Allow the other supervisor to run without advancing this
+                        // watchdog past the timestamps of already queued events.
+                        if (pair is not null) await Task.Yield();
                     }
                 }
                 if (stdout.ProtocolFault || stderr.ProtocolFault)
@@ -228,6 +360,9 @@ internal sealed class RegressionProcessHost : IDisposable
                     throw new InvalidDataException("invalid-final-child-snapshot");
                 if (!watchdog.Ready || !watchdog.Final || child.ExitCode != (manifest.Complete ? 0 : 1))
                     throw new InvalidDataException("incomplete-child-exit");
+                if (!onlyChildResults) return null;
+                return RegressionAssertionBoundary.Confirm(request, watchdog, confirmedCaseCount, observedFailure,
+                    observedFinal, manifest);
             }
         }
         catch (Exception error)
@@ -235,18 +370,37 @@ internal sealed class RegressionProcessHost : IDisposable
             // Observe can latch hard expiry before another protocol/report/cleanup
             // fault throws. Promote that ownership before any late evidence merge.
             LatchHardFailure();
+            var sharedStop = pair is not null && (error is OperationCanceledException || pair.Owns(error));
             var secondaryStage = infrastructureStage;
             int? exitCode = null;
             try { exitCode = child?.ExitCode; } catch { }
             try { child?.KillTree(); }
             catch { /* The evidence/guard failure owns the outcome. */ }
+            if (child is null) pair?.Stop(error);
             if (child is not null)
             {
                 diagnosticStarted ??= Stopwatch.GetTimestamp();
                 var remaining = _profile.Diagnostics - Stopwatch.GetElapsedTime(diagnosticStarted.Value);
                 try { await child.Exit.WaitAsync(remaining > TimeSpan.Zero ? remaining : TimeSpan.FromTicks(1)); }
                 catch { /* Bounded cleanup cannot replace the original failure. */ }
+                if (pair is not null)
+                {
+                    if (!child.Exit.IsCompletedSuccessfully) pair.Stop(error);
+                    if (outputDrain is not null && errorDrain is not null)
+                    {
+                        var budget = _profile.Diagnostics - Stopwatch.GetElapsedTime(diagnosticStarted.Value);
+                        try { await Task.WhenAll(outputDrain, errorDrain).WaitAsync(budget > TimeSpan.Zero ? budget : TimeSpan.FromTicks(1)); }
+                        catch { pair.Stop(error); }
+                    }
+                }
                 if (child.Exit.IsCompletedSuccessfully) TryMergePartial(request, targets, confirmedCaseCount);
+            }
+            // A common stop cannot turn an untouched or confirmed owner into a
+            // failing test. Keep the partial evidence and fail the parent instead.
+            if (sharedStop && !hardExpired)
+            {
+                pair!.Stop(error);
+                return null;
             }
             var failure = MarkFailure(targets, hardExpired ? watchdog.FailureCaseId : watchdog.CurrentCaseId, hardExpired ? typeof(RegressionExecutionTimeoutException).FullName! : error.GetType().FullName!,
                 hardExpired ? watchdog.FailureStage ?? infrastructureStage : infrastructureStage, hardExpired);
@@ -261,10 +415,20 @@ internal sealed class RegressionProcessHost : IDisposable
         {
             // Child raw output remains a bounded private memory buffer; only fixed
             // stage/type/timing metadata enters durable parent reports.
-            report.ElapsedMilliseconds += (long)Stopwatch.GetElapsedTime(started).TotalMilliseconds;
-            report.Write(reportPath);
-            child?.Dispose();
+            try
+            {
+                if (pair is null) report.ElapsedMilliseconds += (long)Stopwatch.GetElapsedTime(started).TotalMilliseconds;
+                Publish(report, reportPath, pair);
+            }
+            finally { child?.Dispose(); }
         }
+        return null;
+    }
+
+    private static void Publish(RegressionReport report, string path, RegressionParallelRun? pair)
+    {
+        if (pair is null) report.Write(path);
+        else pair.Publish(path);
     }
 
     internal Task ProgressCompletion => _progress?.Completion ?? Task.CompletedTask;
@@ -285,11 +449,22 @@ internal sealed class RegressionProcessHost : IDisposable
             throw new InvalidDataException("invalid-child-snapshot");
         if (incompleteRoot && manifest.Cases[snapshot - 1].Outcome == "passed")
             throw new InvalidDataException("incomplete-child-root");
+        // A later snapshot, even one read during cleanup, cannot erase or
+        // revise a previously confirmed result. Check before copying any row.
+        for (var index = 0; index < targets.Length; index++)
+        {
+            var prior = targets[index];
+            if (prior.Outcome is not ("passed" or "failed" or "timed-out")) continue;
+            var next = manifest.Cases[index];
+            if (prior.Outcome == "passed" && next.Outcome != "passed") throw new InvalidDataException("child-pass-reverted");
+            if (prior.Outcome != next.Outcome || prior.ExceptionType != next.ExceptionType ||
+                prior.FailureStage != next.FailureStage || prior.ElapsedMilliseconds != next.ElapsedMilliseconds)
+                throw new InvalidDataException("invalid-child-snapshot");
+        }
         for (var index = 0; index < targets.Length; index++)
         {
             var child = manifest.Cases[index];
             var target = targets[index];
-            if (target.Outcome == "passed" && child.Outcome != "passed") throw new InvalidDataException("child-pass-reverted");
             if (child.Outcome == "running") continue;
             // A canonical file can advance ahead of typed completion evidence.
             // It can recover a failed owner after exit, but cannot prove new passes.
