@@ -64,9 +64,11 @@ internal static class BuildCommandSuite
         Missing("MessagePack.dll");
         Missing("MessagePack.Annotations.dll");
         Missing("Microsoft.NET.StringTools.dll");
-        Missing("FastText.Net.dll");
-        Missing("System.Numerics.Tensors.dll");
-        Missing("Assets/Licenses/fastText.LICENSE.txt");
+        Missing("Panlingo.LanguageIdentification.CLD2.dll");
+        Missing("Panlingo.LanguageIdentification.CLD2.Native.dll");
+        Missing("runtimes/win-x64/native/libcld2.dll");
+        Missing("Assets/Licenses/CLD2.LICENSE.txt");
+        Missing(RepositoryLayout.Plugin + ".deps.json");
     }
 
     internal static void PackageMissingRussianXamlFails() => Missing("Languages/ru.xaml");

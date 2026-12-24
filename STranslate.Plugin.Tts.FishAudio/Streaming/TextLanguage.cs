@@ -1,4 +1,6 @@
-using FastTextNet;
+using System.Runtime.InteropServices;
+using System.Runtime.Loader;
+using Panlingo.LanguageIdentification.CLD2;
 using STranslate.Plugin.Tts.FishAudio.Configuration;
 using STranslate.Plugin.Tts.FishAudio.FishAudio;
 
@@ -8,7 +10,7 @@ internal static class TextLanguage
 {
     internal const string Unknown = "und";
 
-    // One model per loaded plugin. The warm-up owns no host, service, credentials or user text.
+    // One detector per loaded plugin. The warm-up owns no host, service, credentials or user text.
     // Run the same bounded path as a real utterance so loading and first prediction stay off the UI.
     private static readonly Lazy<Task> WarmUp = new(() => Task.Run(static () =>
     {
@@ -55,24 +57,35 @@ internal static class TextLanguage
 
     private static class OfflineDetector
     {
-        private const string LabelPrefix = "__label__";
-        private static readonly Lazy<FastTextModel> Model = new(LoadModel);
+        // All service instances in this plugin load share one detector. The wrapper
+        // releases native results inside PredictLanguage, before returning to us.
+        private static readonly Lock Gate = new();
+        private static CLD2Detector? _detector;
 
-        private static FastTextModel LoadModel()
+        static OfflineDetector()
         {
-            using var stream = typeof(TextLanguage).Assembly.GetManifestResourceStream("lid.176.ftz")
-                ?? throw new InvalidOperationException("Missing language identification model.");
-            return FastTextModel.Load(stream);
+            if (RuntimeInformation.ProcessArchitecture != Architecture.X64) return;
+            _detector = new CLD2Detector();
+            AssemblyLoadContext.GetLoadContext(typeof(TextLanguage).Assembly)!.Unloading += static _ =>
+            {
+                lock (Gate)
+                {
+                    _detector?.Dispose();
+                    _detector = null;
+                }
+            };
         }
 
         internal static string Predict(string sample)
         {
-            // Treat headings and body as one line. Score all 176 languages before
-            // looking up any preset and decline weak predictions on short input.
-            var results = Model.Value.Predict(sample.Replace('\r', ' ').Replace('\n', ' '), k: 1, threshold: 0.5f);
-            if (results.Count == 0 || !results[0].Label.StartsWith(LabelPrefix, StringComparison.Ordinal))
-                return Unknown;
-            return results[0].Label[LabelPrefix.Length..];
+            var line = sample.Replace('\r', ' ').Replace('\n', ' ');
+            lock (Gate)
+            {
+                var language = _detector?.PredictLanguage(line).FirstOrDefault()?.Language;
+                // CLD2 returns "un" when it lacks evidence. Never search lower
+                // ranked predictions for a language with a configured voice.
+                return language is null or "" or "un" ? Unknown : language;
+            }
         }
     }
 }

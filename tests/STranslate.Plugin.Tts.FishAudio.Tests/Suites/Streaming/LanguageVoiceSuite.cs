@@ -47,10 +47,10 @@ internal static class LanguageVoiceSuite
 
     internal static Task OfflineLanguageModelRecognizesFixedCorpusAsync()
     {
-        using var model = typeof(TextLanguage).Assembly.GetManifestResourceStream("lid.176.ftz");
-        AssertNotNull(model, "The plugin must carry the offline model");
-        AssertEqual("8F3472CFE8738A7B6099E8E999C3CBFAE0DCD15696AAC7D7738A8039DB603E83",
-            Convert.ToHexString(SHA256.HashData(model!)), "The embedded model must match the original download");
+        var library = Path.Combine(AppContext.BaseDirectory, "runtimes", "win-x64", "native", "libcld2.dll");
+        using var runtime = File.OpenRead(library);
+        AssertEqual("EB5FB09627423B88107840D12C5D98CA511FB9E0FB5E22C3D2206C174972EF33",
+            Convert.ToHexString(SHA256.HashData(runtime)), "Use the pinned CLD2 runtime and language data");
         var corpus = FindRepoFile("docs/evidences/language-detection-2026-12-23/samples.txt");
         var checkedSamples = 0;
         foreach (var line in File.ReadLines(corpus))
@@ -64,8 +64,64 @@ internal static class LanguageVoiceSuite
         }
         AssertEqual(26, checkedSamples, "Exercise the 22 clear samples, Italian and three non-letter controls");
         AssertEqual(TextLanguage.Unknown, TextLanguage.Detect(new StringStreamingTextSource("OK")),
-            "A weak prediction should fall back instead of forcing a language");
+            "An unknown short selection should not force a language");
         return Task.CompletedTask;
+    }
+
+    internal static void OfflineHanSelections()
+    {
+        (string Text, string Language)[] cases =
+        [
+            ("请稍后再试", "zh"), ("欢迎回来", "zh"), ("稍後重試", "zh"),
+            ("配置将在下次启动时生效", "zh"), ("手动调整配置", "zh"),
+            ("東京大学", "ja"), ("株式会社", "ja"), ("東京大学です", "ja"),
+            ("設定を確認 API", "ja"), ("안녕하세요 설정", "ko"),
+            ("稍等一下", TextLanguage.Unknown),
+        ];
+        foreach (var (text, language) in cases)
+            AssertEqual(language, TextLanguage.Detect(new StringStreamingTextSource(text)),
+                $"Offline prediction for the short selection {text}");
+
+        var settings = new Settings { VoiceId = EnglishVoice };
+        settings.LanguageVoices["ja"] = new VoiceProfile();
+        AssertEqual(EnglishVoice, TextLanguage.SelectVoice(settings, "请稍后再试", null),
+            "An unconfigured Chinese selection uses the default");
+        settings.LanguageVoices["zh"] = new VoiceProfile();
+        AssertEqual(EnglishVoice, TextLanguage.SelectVoice(settings, "稍等一下", null),
+            "When CLD2 abstains, keep the default even if another detector would predict Chinese");
+        AssertEqual("", TextLanguage.SelectVoice(settings, "请稍后再试", null),
+            "An explicitly random Chinese profile overrides the default");
+    }
+
+    internal static async Task OfflineHanVoiceOnWireAsync()
+    {
+        using var network = OverrideNetworkAvailability(false);
+        var settings = CreateTtsSettings(FishAudioModelPolicy.S2ProModel);
+        settings.LanguageVoices["en"] = new VoiceProfile { VoiceId = EnglishVoice };
+        settings.LanguageVoices["zh"] = new VoiceProfile { VoiceId = ChineseVoice };
+        var socket = new FishAudioSocketDouble();
+        socket.OnSend = message =>
+        {
+            if (message.GetProperty("event").GetString() != "stop") return;
+            socket.QueueAudio([1, 2]);
+            socket.QueueFinish();
+        };
+        using var plugin = new Main(null, streamingSessionFactory: () =>
+            new NativeStreamingTtsSession(_ => socket, () => new StreamingSessionSuite.SessionPlayerDouble()));
+        plugin.Init(CreateContext(settings: settings));
+        await plugin.PendingStartupTask.WaitAsync(RegressionExecution.Timeout);
+        network.Set(true);
+
+        // The v1.5.0 detector scored this unpunctuated selection as Norwegian above 0.5.
+        const string text = "请稍后再试";
+        await plugin.PlayAudioAsync(text).WaitAsync(RegressionExecution.Timeout);
+        AssertEqual(1, socket.ConnectCount, "One selection must open one session");
+        var start = socket.Sent.Single(m => m.GetProperty("event").GetString() == "start");
+        AssertEqual(ChineseVoice, start.GetProperty("request").GetProperty("reference_id").GetString(),
+            "The selected Chinese voice must reach the wire");
+        var spoken = socket.Sent.Where(m => m.GetProperty("event").GetString() == "text");
+        AssertEqual(text, string.Concat(spoken.Select(m => m.GetProperty("text").GetString())),
+            "Classification must not add punctuation to the speech");
     }
 
     internal static void OfflineSamplesSelectSavedProfiles()
