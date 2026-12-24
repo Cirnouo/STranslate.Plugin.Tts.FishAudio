@@ -27,7 +27,7 @@ try
             return 0;
         case ["check:push", ..]:
             return await new PushCheck(repo, processes).RunAsync(args[1..], cancellation.Token);
-        case ["build" or "build:release" or "test" or "check", ..]:
+        case ["build" or "build:release" or "test" or "test:quick" or "check", ..]:
             return await new BuildPipeline(repo, processes).RunAsync(BuildOptions.Parse(args[0], args[1..]));
         case ["test:list"]:
             return (await processes.RunAsync("dotnet", ["run", "--project", RepositoryLayout.Projects[1], "-c", "Release", "--", "--list"])).ExitCode;

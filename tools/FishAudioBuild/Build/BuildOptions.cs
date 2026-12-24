@@ -4,6 +4,18 @@ internal sealed record BuildOptions(string Configuration, bool Clean, bool Test,
 {
     internal static BuildOptions Parse(string command, string[] args)
     {
+        if (command == "test:quick")
+        {
+            var targets = new List<string> { "--quick-auto" };
+            for (var i = 0; i < args.Length; i++)
+            {
+                if (args[i] is not ("--case" or "--group"))
+                    throw new ArgumentException("test:quick accepts only --case and --group.");
+                targets.Add(args[i]);
+                targets.Add(Value(args, ref i));
+            }
+            return new("Release", true, true, targets.ToArray());
+        }
         var release = command != "build";
         var test = command is "test" or "check";
         var clean = command == "test";

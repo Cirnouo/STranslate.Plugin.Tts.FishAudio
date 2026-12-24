@@ -55,6 +55,12 @@ shell = "{{ vars.build_host }}"
 raw_args = true
 run = "test"
 
+[tasks."test:quick"]
+description = "Get local feedback on new, unfinished and fast cases"
+shell = "{{ vars.build_host }}"
+raw_args = true
+run = "test:quick"
+
 [tasks."test:list"]
 description = "List registered cases without running them"
 shell = "{{ vars.build_host }}"

@@ -99,7 +99,7 @@ internal static class ToolingContractSuite
         using var input = CheckedReader(repo.At("mise.toml"));
         var tasks = input.ReadToEnd();
         foreach (var name in new[] { "setup", "build", "build:release", "check", "check:push", "test", "clean", "clean:all", "verify:package",
-            "test:list", "test:probe", "test:release", "tools:flags", "tools:analyze", "tools:probe", "tools:readme",
+            "test:quick", "test:list", "test:probe", "test:release", "tools:flags", "tools:analyze", "tools:probe", "tools:readme",
             "ci:prepare", "ci:audit", "ci:commits", "ci:regression", "ci:collect-evidence", "ci:job-attempts",
             "ci:verify-reports", "ci:codeql-build", "ci:codeql-verify", "ci:canonicalize-package", "ci:package-artifact",
             "ci:verify-release", "ci:prepare-release", "ci:publish" })
