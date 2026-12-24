@@ -390,8 +390,17 @@ internal static class RegressionCatalog
         AddCases(AvatarPreviewSuite.CreateCases(), "native-cards");
         AddCases(SearchPreviewRetentionSuite.CreateCases(), "native-cards");
         AddCases(AcceptedPreviewContinuitySuite.CreateCases(), "native-cards");
+        AddSync("runner.contracts/push-scope", "core", PushScopeSuite.Union);
+        AddSync("runner.contracts/push-completion", "core", PushScopeSuite.Completion);
         Add("runner.contracts/selection", "core", RunnerContractSuite.RunAsync);
         Add("runner.contracts/mp3-case-alias", "core", RunnerContractSuite.SplitMp3AliasAsync);
+        Add("runner.contracts/untracked-name", "core", () => UntrackedDocumentSuite.OrdinaryAsync("docs/notice.md"));
+        Add("runner.contracts/untracked-suffix", "core", () => UntrackedDocumentSuite.OrdinaryAsync("docs/future.unfamiliar"));
+        Add("runner.contracts/untracked-image", "core", () => UntrackedDocumentSuite.OrdinaryAsync("docs/assets/zh-CN/new.svg"));
+        Add("runner.contracts/untracked-identity", "core", UntrackedDocumentSuite.IdentityAsync);
+        Add("runner.contracts/untracked-fingerprint", "core", UntrackedDocumentSuite.FingerprintAsync);
+        Add("runner.contracts/untracked-roles", "core", UntrackedDocumentSuite.UnsupportedAsync);
+        Add("runner.contracts/untracked-invalid", "core", UntrackedDocumentSuite.RejectAsync);
         foreach (var size in new[] { 0, 1, 2, 3 })
         {
             AddSync($"runner.contracts/mp3-truncation-prefix/{size}", "core", () => PlaybackInputSuite.ShortTruncation(size));
@@ -408,7 +417,27 @@ internal static class RegressionCatalog
         AddSync("runner.contracts/fixture-shape", "core", RegressionProcessSuite.FixtureShape);
         AddSync("runner.contracts/fixture-owner-drift", "core", RegressionProcessSuite.FixtureOwnerDrift);
         AddSync("runner.contracts/fixture-recovery", "core", RegressionProcessSuite.FixtureRecovery);
+        AddSync("runner.contracts/language-impact", "core", LanguageImpactSuite.Verify);
+        AddSync("runner.contracts/manifest-impact", "core", ManifestImpactSuite.Verify);
+        AddSync("runner.contracts/document-impact", "core", DocumentImpactSuite.Verify);
+        AddSync("runner.contracts/doc-new-formats", "core", DocumentMembershipSuite.NewFormats);
+        AddSync("runner.contracts/doc-images", "core", DocumentMembershipSuite.Images);
+        AddSync("runner.contracts/doc-readmes", "core", DocumentMembershipSuite.Readmes);
+        AddSync("runner.contracts/doc-guides", "core", DocumentMembershipSuite.Guides);
+        AddSync("runner.contracts/doc-invalid-objects", "core", DocumentMembershipSuite.InvalidObjects);
+        AddSync("runner.contracts/doc-unknown-roles", "core", DocumentMembershipSuite.UnknownRoles);
+        AddSync("runner.contracts/doc-push-pair", "core", DocumentMembershipSuite.PushPair);
+        AddSync("runner.contracts/doc-ambiguous-names", "core", DocumentMembershipSuite.AmbiguousNames);
+        AddSync("runner.contracts/repository-suite-impact", "core", RepositorySuiteImpactSuite.Verify);
+        AddSync("runner.contracts/impact", "core", RegressionImpactSuite.Verify);
         Add("runner.contracts/catalog", "core", RegressionCatalogSuite.RunAsync);
+        AddSync("runner.contracts/quick-coverage", "core", RegressionQuickSuite.Coverage);
+        AddSync("runner.contracts/quick-history", "core", RegressionQuickSuite.History);
+        AddSync("runner.contracts/quick-evidence", "core", RegressionQuickSuite.Evidence);
+        AddSync("runner.contracts/quick-scope", "core", RegressionQuickSuite.Scope);
+        AddSync("runner.contracts/quick-unfinished", "core", RegressionQuickSuite.Unfinished);
+        AddSync("runner.contracts/quick-failure-history", "core", RegressionQuickSuite.FailureHistory);
+        AddSync("runner.contracts/quick-priority", "core", RegressionQuickSuite.Priority);
         Add("runner.process/parallel/scope", "core", RegressionProcessSuite.ParallelScopeAsync);
         Add("runner.process/parallel/late-cancel", "core", () => RegressionProcessSuite.ParallelDispatchAsync("late-cancel"));
         Add("runner.process/parallel/drift", "core", () => RegressionProcessSuite.ParallelDispatchAsync("drift"));
@@ -438,6 +467,9 @@ internal static class RegressionCatalog
         Add("runner.process/quick/missing-sequence", "core", () => RegressionProcessSuite.AssertionEvidenceAsync("missing-sequence", quick: true));
         Add("runner.process/quick/multiple", "core", () => RegressionProcessSuite.ContinueIndependentAsync("multiple", quick: true));
         Add("runner.process/quick/drift", "core", () => RegressionProcessSuite.ContinueIndependentAsync("drift", quick: true));
+        AddSync("runner.contracts/case-relations", "core", RegressionCaseGraphSuite.Selection);
+        AddSync("runner.contracts/invalid-relations", "core", RegressionCaseGraphSuite.InvalidRelations);
+        AddSync("runner.contracts/case-explanations", "core", RegressionCaseGraphSuite.Explanations);
         Add("runner.process/boundary/assertion", "core", () => RegressionProcessSuite.AssertionEvidenceAsync("assertion"));
         Add("runner.process/boundary/same-type", "core", () => RegressionProcessSuite.AssertionEvidenceAsync("same-type"));
         Add("runner.process/boundary/canceled", "core", () => RegressionProcessSuite.AssertionEvidenceAsync("canceled"));
