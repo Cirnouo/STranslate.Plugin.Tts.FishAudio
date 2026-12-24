@@ -71,6 +71,7 @@ internal static class BuildCommandSuite
         Missing(RepositoryLayout.Plugin + ".deps.json");
     }
 
+    internal static void PackageMissingIconFails() => Missing("icon.png");
     internal static void PackageMissingRussianXamlFails() => Missing("Languages/ru.xaml");
     internal static void PackageMissingTurkishMetadataFails() => Missing("Languages/tr.json");
     internal static void PackageMissingOcticonsNoticeFails() => Missing("Assets/Licenses/Octicons.LICENSE.txt");

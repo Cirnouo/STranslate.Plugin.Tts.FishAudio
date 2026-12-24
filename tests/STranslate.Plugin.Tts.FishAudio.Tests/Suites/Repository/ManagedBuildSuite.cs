@@ -37,6 +37,27 @@ internal static class ManagedBuildSuite
             }
             throw new InvalidOperationException($"Accepted {failure} output.");
         }
+        foreach (var fault in new[] { "wrong-icon-path", "duplicate-icon-path", "ambiguous-icon-path" })
+            await RejectAssetAsync(fault, "Unexpected plugin identity.");
+        foreach (var name in new[] { "icon.png", "Assets/Licenses/CLD2.LICENSE.txt", "Assets/Licenses/Octicons.LICENSE.txt",
+            "Assets/Licenses/flag-icons.LICENSE.txt", "Languages/ru.xaml", "Languages/tr.json" })
+        {
+            await RejectAssetAsync("package/" + name, $"Package does not match output: {name}");
+            await RejectAssetAsync("source/" + name, $"Package does not match source: {name}");
+        }
+
+        async Task RejectAssetAsync(string fault, string expected)
+        {
+            fixture.Fault = fault;
+            try { await fixture.Pipeline.RunAsync(release); }
+            catch (InvalidDataException error) when (error.Message == expected)
+            {
+                AssertEqual("last good package", File.ReadAllText(package), "Invalid package resources cannot replace verified output");
+                return;
+            }
+            throw new InvalidOperationException($"Accepted {fault}.");
+        }
+
         fixture.Fault = "";
         AssertEqual(0, await fixture.Pipeline.RunAsync(release), "Release verifies fresh output before post-clean");
         PackageVerifier.Verify(package, null);
@@ -58,6 +79,9 @@ internal static class ManagedBuildSuite
         AssertEqual(true, contents.Output.Contains("No build output compared."), "Contents-only result is explicit");
         var compared = await process.RunAsync("dotnet", [.. command, "--against-output", fixture.Repo.At(".artifacts/Release")], true);
         AssertEqual(0, compared.ExitCode, "CLI checks actual files in the supplied directory");
+        File.WriteAllText(fixture.Repo.At(".artifacts/Release/Languages/ru.xaml"), "stale");
+        var stale = await process.RunAsync("dotnet", [.. command, "--against-output", fixture.Repo.At(".artifacts/Release")], true);
+        AssertEqual(true, stale.ExitCode != 0, "Explicit output comparison must detect mismatched language bytes");
         var missing = await process.RunAsync("dotnet", [.. command, "--against-output", fixture.Repo.At("missing")], true);
         AssertEqual(true, missing.ExitCode != 0, "Explicit comparison never falls back to contents-only verification");
     }
@@ -113,7 +137,7 @@ internal static class ManagedBuildSuite
 
     internal sealed class Fixture : IProcessRunner, IDisposable
     {
-        private const string Manifest = """{"PluginID":"f1183ad1f848454dad5c4a770a68f36a","ExecuteFileName":"STranslate.Plugin.Tts.FishAudio.dll"}""";
+        private const string Manifest = """{"PluginID":"f1183ad1f848454dad5c4a770a68f36a","ExecuteFileName":"STranslate.Plugin.Tts.FishAudio.dll","IconPath":"icon.png"}""";
         internal RepositoryLayout Repo { get; } = new(Directory.CreateTempSubdirectory("Fish build 测试 ").FullName);
         internal BuildPipeline Pipeline => new(Repo, this);
         internal string Fault { get; set; } = "";
@@ -141,29 +165,44 @@ internal static class ManagedBuildSuite
             var output = Repo.At($".artifacts/{configuration}");
             var plugins = Directory.CreateDirectory(Path.Combine(output, "plugins")).FullName;
             Directory.CreateDirectory(Repo.At(RepositoryLayout.Plugin));
-            File.WriteAllText(Repo.At($"{RepositoryLayout.Plugin}/plugin.json"), Manifest);
-            File.WriteAllText(Path.Combine(output, "plugin.json"), Fault == "wrong-manifest" ? "{}" : Manifest);
+            var manifest = Fault switch
+            {
+                "wrong-icon-path" => Manifest.Replace("icon.png", "wrong.png"),
+                "duplicate-icon-path" => Manifest.Replace("{", "{\"IconPath\":\"wrong.png\","),
+                "ambiguous-icon-path" => Manifest.Replace("}", ",\"iconpath\":\"wrong.png\"}"),
+                _ => Manifest
+            };
+            File.WriteAllText(Repo.At($"{RepositoryLayout.Plugin}/plugin.json"), manifest);
+            File.WriteAllText(Path.Combine(output, "plugin.json"), Fault == "wrong-manifest" ? "{}" : manifest);
             File.WriteAllText(Path.Combine(output, dll), Fault == "wrong-dll" ? "other" : "payload");
             var path = Path.Combine(plugins, Fault == "wrong-name" ? "other.spkg" : RepositoryLayout.Package);
             if (Fault == "duplicate") File.WriteAllText(Path.Combine(plugins, "extra.spkg"), "other");
             File.Delete(path);
             using var zip = ZipFile.Open(path, ZipArchiveMode.Create);
-            var names = new List<string> { dll, "plugin.json", "icon.png", "NAudio.Core.dll", "NAudio.WinMM.dll",
+            var names = new List<string> { dll, "plugin.json", "NAudio.Core.dll", "NAudio.WinMM.dll",
                 "MessagePack.dll", "MessagePack.Annotations.dll", "Microsoft.NET.StringTools.dll",
                 RepositoryLayout.Plugin + ".deps.json",
                 "Panlingo.LanguageIdentification.CLD2.dll", "Panlingo.LanguageIdentification.CLD2.Native.dll",
-                "runtimes/win-x64/native/libcld2.dll", "Assets/Licenses/CLD2.LICENSE.txt",
-                "Assets/Licenses/Octicons.LICENSE.txt", "Assets/Licenses/flag-icons.LICENSE.txt" };
+                "runtimes/win-x64/native/libcld2.dll" };
+            var assets = new List<string> { "icon.png", "Assets/Licenses/CLD2.LICENSE.txt", "Assets/Licenses/Octicons.LICENSE.txt", "Assets/Licenses/flag-icons.LICENSE.txt" };
             foreach (var language in new[] { "en", "zh-cn", "zh-tw", "ja", "ko", "ru", "tr" })
+                assets.AddRange([$"Languages/{language}.json", $"Languages/{language}.xaml"]);
+            foreach (var name in assets)
             {
-                names.Add($"Languages/{language}.json");
-                names.Add($"Languages/{language}.xaml");
+                var source = Repo.At($"{RepositoryLayout.Plugin}/{name}");
+                var built = Path.Combine(output, name);
+                Directory.CreateDirectory(Path.GetDirectoryName(source)!);
+                Directory.CreateDirectory(Path.GetDirectoryName(built)!);
+                File.WriteAllText(source, Fault == "source/" + name ? "changed" : "payload");
+                File.WriteAllText(built, "payload");
             }
+            names.AddRange(assets);
             if (extra is not null) names.Add(extra);
             foreach (var name in names.Where(name => name != Omit))
             {
                 using var writer = new StreamWriter(zip.CreateEntry(name).Open());
-                writer.Write(name == "plugin.json" ? Manifest : "payload");
+                writer.Write(name == "plugin.json" ? manifest :
+                    Fault == "package/" + name ? "stale" : "payload");
             }
             return path;
         }

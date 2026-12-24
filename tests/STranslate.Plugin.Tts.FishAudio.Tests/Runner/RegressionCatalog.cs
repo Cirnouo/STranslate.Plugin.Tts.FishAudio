@@ -67,6 +67,7 @@ internal static class RegressionCatalog
         Add("repository.build/standalone-package-cli", "core", ManagedBuildSuite.CommandLineAsync);
         AddSync("repository.build/unsafe-package-entries", "core", ManagedBuildSuite.PackagePaths);
         Add("repository.build/managed-cleanup", "core", ManagedBuildSuite.CleanupAsync);
+        AddSync("repository.build/package-missing-icon-fails", "core", BuildCommandSuite.PackageMissingIconFails);
         AddSync("repository.build/package-missing-russian-xaml-fails", "core", () => BuildCommandSuite.PackageMissingRussianXamlFails());
         AddSync("repository.build/package-missing-turkish-metadata-fails", "core", () => BuildCommandSuite.PackageMissingTurkishMetadataFails());
         AddSync("repository.build/configuration-parameter-is-rejected", "core", () => BuildCommandSuite.ConfigurationParameterIsRejected());
