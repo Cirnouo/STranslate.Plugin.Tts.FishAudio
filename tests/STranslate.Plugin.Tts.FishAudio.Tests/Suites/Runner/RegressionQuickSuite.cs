@@ -126,10 +126,14 @@ internal static class RegressionQuickSuite
         {
             var locked = false;
             try { history.Remember(Guid.NewGuid(), false); }
-            catch (IOException) { locked = true; }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException) { locked = true; }
+            Span<byte> original = stackalloc byte[16];
+            held.ReadExactly(original);
+            AssertEqual(baseline.RunId, new Guid(original).ToString("N"), "Do not replace an in-use attempt");
             AssertEqual(true, locked, "An unavailable attempt pointer must fail registration");
         }
         var warm = history.Select([], cases);
+        AssertEqual(baseline.RunId, warm.Baseline?.RunId, "The original timing report is still readable");
         var plan = RegressionPlan.Create(cases, warm.Options, null, [], false, quick: warm.Baseline);
         AssertEnumerableEqual(new[] { "fast", "new" }, plan.Cases.Select(item => item.Id),
             "New cases need no path mapping and slow cases stay outside the default pass");
