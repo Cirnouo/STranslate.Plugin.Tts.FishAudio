@@ -53,8 +53,8 @@ Setup selects the exact .NET SDK from global.json, checks Git and the Windows De
 | When | Command | What to expect |
 |---|---|---|
 | Build the plugin | `mise run build` | Inspect the new Debug package. Use `mise run build:release` for Release. |
-| Iterate on a change | `mise run test:quick` | Prioritize new and unfinished cases, then fast checks. The first untargeted run establishes timings with a full serial run. |
-| Reproduce one problem | `mise run test:quick -- --case <id>` | Prioritize that case. With no usable history, run the target and its prerequisites. |
+| Iterate on a change | `mise run test:quick` | Include new, unfinished and fast cases. The first untargeted run establishes timings with a full serial run. |
+| Reproduce one problem | `mise run test:quick -- --case <id>` | Include that case even when slow. With no history, run the target and its prerequisites. |
 | Check uncommitted work | `mise run check` | Build and inspect Release, then check affected cases including local edits. |
 | Verify everything | `mise run test` | Run the full serial Release catalog and clean intermediates even after failure. |
 | Send a signed branch | `git push` | In a [configured checkout](../docs/specs/build-and-release.md#configure-one-checkout), verify the exact proposed update before sending it. |
