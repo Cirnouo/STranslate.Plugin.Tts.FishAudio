@@ -107,6 +107,97 @@ internal static class RegressionQuickSuite
         Reject(() => RegressionQuick.Read(live));
     }
 
+    internal static void ManagedHistory()
+    {
+        using var fixture = new ManagedBuildSuite.Fixture();
+        var history = new RegressionLocalHistory(fixture.Repo);
+        RegressionCase[] cases = [Case("fast"), Case("slow"), Case("new")];
+        var cold = history.Select([], cases);
+        AssertEqual(true, cold.Options.All && cold.Baseline is null, "A new checkout runs a full serial baseline");
+        var initialTarget = history.Select(["--case", "slow"], cases);
+        AssertEqual(true, !initialTarget.Options.All && initialTarget.Options.Cases.SequenceEqual(["slow"]),
+            "A cold target can reproduce a failure without waiting for the whole catalog");
+        Reject(() => history.Select(["--case", "missing"], cases));
+        Reject(() => history.Select(["--parallel"], cases));
+
+        var baseline = Baseline(Passed("fast", 20), Passed("slow", 800));
+        var full = Publish(baseline, true);
+        using (var held = File.OpenRead(fixture.Repo.At(".scratch/test-runs/last-attempt")))
+        {
+            var locked = false;
+            try { history.Remember(Guid.NewGuid(), false); }
+            catch (IOException) { locked = true; }
+            AssertEqual(true, locked, "An unavailable attempt pointer must fail registration");
+        }
+        var warm = history.Select([], cases);
+        var plan = RegressionPlan.Create(cases, warm.Options, null, [], false, quick: warm.Baseline);
+        AssertEnumerableEqual(new[] { "fast", "new" }, plan.Cases.Select(item => item.Id),
+            "New cases need no path mapping and slow cases stay outside the default pass");
+        var target = history.Select(["--case", "slow"], cases);
+        AssertEqual(true, target.Options.Cases.Contains("slow"), "Explicit targets survive history lookup");
+
+        var prior = Baseline(Passed("slow", 700));
+        prior.Complete = false;
+        prior.Cases[0].Outcome = "failed";
+        var failedPath = Publish(prior, false);
+        var failedProjection = File.ReadAllBytes(failedPath);
+        var retry = history.Select([], cases);
+        AssertEqual(true, retry.Baseline?.RunId == baseline.RunId && retry.Failed?.RunId == prior.RunId,
+            "Failure and timing history have separate owners");
+        var retryPlan = RegressionPlan.Create(cases, retry.Options, null, [], false, quick: retry.Baseline, quickFailed: retry.Failed);
+        AssertEqual(RegressionQuickStage.Focus, RegressionSchedule.QuickStages(retryPlan)["slow"],
+            "An unfinished slow case takes priority");
+        prior.Cases[0].Outcome = "passed";
+        prior.Complete = true;
+        prior.Write(failedPath);
+        File.WriteAllBytes(failedPath, failedProjection);
+        AssertEqual(true, history.Select([], cases).Failed is null, "Immutable generations override a stale attempt projection");
+
+        File.WriteAllText(full, "{}");
+        AssertEqual(true, history.Select([], cases).Options.All, "Damaged timing projections cannot narrow a run");
+        var old = Baseline(Passed("fast", 20));
+        old.StartedUtc = DateTimeOffset.UtcNow.AddDays(-31);
+        Publish(old, true);
+        AssertEqual(true, history.Select([], cases).Options.All, "An expired baseline is refreshed");
+        var partial = Baseline(Passed("fast", 20));
+        partial.Invocation = ["--case", "fast"];
+        Publish(partial, true);
+        AssertEqual(true, history.Select([], cases).Options.All, "A focused run cannot seed timings");
+        var parallel = Baseline(Passed("fast", 20));
+        parallel.Parallel = true;
+        Publish(parallel, true);
+        AssertEqual(true, history.Select([], cases).Options.All, "Parallel results stay separate");
+        File.WriteAllText(fixture.Repo.At(".scratch/test-runs/last-full"), "../not-a-report");
+        AssertEqual(true, history.Select([], cases).Options.All, "A pointer cannot supply a path");
+
+        string Publish(RegressionReport report, bool fullRun)
+        {
+            var id = Guid.ParseExact(report.RunId, "N");
+            var path = history.NewReportPath(id);
+            report.Create(path);
+            history.Remember(id, false);
+            if (fullRun) history.Remember(id, true);
+            return path;
+        }
+    }
+
+    internal static void ManagedCommand()
+    {
+        var options = BuildOptions.Parse("test:quick", ["--case", "target", "--group", "popup"]);
+        AssertEqual(true, options is { Test: true, Clean: true, Configuration: "Release" } &&
+            options.Selection is ["--quick-auto", "--case", "target", "--group", "popup"],
+            "The task only supplies targets to a local Release run");
+        foreach (var option in new[] { "--all", "--results", "--parallel", "--quick", "--check-push", "--affected" })
+            RejectBuild(() => BuildOptions.Parse("test:quick", [option]));
+        RejectBuild(() => BuildOptions.Parse("test:quick", ["--case"]));
+        AssertEqual(true, RegressionLocalHistory.IsLocal("root", false, false, null, "Release") &&
+            !RegressionLocalHistory.IsLocal("root", true, false, null, "Release") &&
+            !RegressionLocalHistory.IsLocal("root", false, true, null, "Release") &&
+            !RegressionLocalHistory.IsLocal("root", false, false, "true", "Release") &&
+            !RegressionLocalHistory.IsLocal("root", false, false, null, "Debug"),
+            "Only the local Release entry point can update feedback history");
+    }
+
     internal static void Scope()
     {
         foreach (var extra in new string[][] { ["--all"], ["--partition", "core"], ["--rerun-failed", "another"],
