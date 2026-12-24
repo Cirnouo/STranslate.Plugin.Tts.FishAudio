@@ -54,7 +54,7 @@ Setup selects the exact .NET SDK from global.json, checks Git and the Windows De
 |---|---|
 | `mise run build` | Build and inspect Debug. Use `mise run build:release` for Release. |
 | `mise run check` | Build and inspect Release and run affected regressions, including working-tree edits. |
-| `mise run check:push` | [Verify an exact push](../docs/specs/build-and-release.md#verifying-a-branch-update) from an isolated checkout and bind the result to the proposed update. |
+| `git push` | In a [configured checkout](../docs/specs/build-and-release.md#configure-one-checkout), verify and push one signed branch update. |
 | `mise run test` | Build and inspect Release, run the complete catalog and clean intermediates even on failure. |
 | `mise run test:quick` | Get local feedback on new, unfinished and fast cases. The first run builds a full timing history. |
 | `mise run test:list` | List stable case IDs without executing fixtures. |

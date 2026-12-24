@@ -22,13 +22,32 @@ Local working-tree verification uses `mise run check`. It builds and verifies Re
 
 ### Verifying a branch update
 
+In a configured checkout, push the current branch to its same-named branch on `origin` with `git push`. For a new branch, use `git push -u origin <branch>`. Commit signing and the external verifier are local responsibilities. The [pre-push hook](../../.githooks/pre-push) accepts one non-main branch update. It checks the advertised old tip, fast-forward ancestry and local branch, then runs a trusted verifier. After verification it checks the branch and remote refs again and atomically consumes one matching receipt. If transport fails, verify the next attempt afresh. Never push from inside the verifier.
+
+#### Configure one checkout
+
+A maintainer reviews a copy of the hook and the machine-specific verifier, keeps both outside editable source and configures them once per checkout. Use [Git named hooks](https://git-scm.com/docs/git-hook) with [worktree configuration](https://git-scm.com/docs/git-worktree) enabled. Inspect the current configuration and `git hook list --show-scope pre-push` first. Keep existing hooks. Do not add a second receipt consumer or replace a command with the same name. Do not enable worktree configuration blindly in a shared clone. Use an absolute path with forward slashes for the verifier. Quote the hook command for Git's shell when its path contains spaces.
+
+```text
+git config --worktree fishAudio.verifier <trusted-executable>
+git config --worktree hook.fishaudio-check.command <reviewed-hook-command>
+git config --worktree hook.fishaudio-check.event pre-push
+git hook list --show-scope pre-push
+```
+
+Confirm the named hook is enabled in the intended worktree. A clone without this setup has no automatic local enforcement. Local hooks do not replace independent, complete CI validation.
+
+#### Verifier contract
+
+Git supplies [the proposed update](https://git-scm.com/docs/githooks#_pre_push). The hook passes the full local ref, proposed commit, remote main commit and old target commit as four positional arguments, with standard input closed. The verifier checks trusted commit signatures and the destination before transferring source. It prepares a clean isolated checkout, runs setup and the serial check below, verifies the returned evidence, preserves diagnostics and copies the single receipt back. Write progress to standard error. On success return only the new attempt ID on standard output. On any failure exit nonzero. Keep machine addresses, tool paths and signers outside the repository.
+
 Use `mise run check:push -- <head> <main> <previous> <attempt>` for one exact push. The [build command](../../tools/FishAudioBuild/Commands/PushCheck.cs) expects a clean, complete, isolated checkout of the signed branch. Run setup there first. Use an ordinary ASCII topic branch with the same local and remote name. Supply the full lowercase commit IDs of the proposed head, current remote main and previous remote branch tip. Use an all-zero ID of the same length for a new branch. Generate a new 32-character lowercase hexadecimal attempt ID for each invocation. The checkout must contain all referenced objects, including main if it has advanced. Restrict access to the checkout and its build inputs throughout the check.
 
 The command checks the branch, tree, index, working directory, unique merge base and update ancestry before and after the Release build, package verification and regression run. It rejects hidden index entries, shallow history, replacement refs, non-fast-forwards and selection overrides. The runner compares committed blobs at both endpoints. It combines changes since the merge base with changes since the previous remote tip. This covers reverted code even if the branch now contains only documentation. Empty comparisons expand to all cases. An exemption requires every edit on both comparisons to qualify. A passing run requires durable completion for the selected IDs and partitions. No failed or partial result issues a receipt. Resolve outstanding coverage under the [verification policy](../policies/verification.md) before a new attempt.
 
 Keep the report or distinct exemption and any generation sidecar under `.scratch/push/<attempt>/`. The final `verified` file in that directory binds the attempt, ref, head, tree, main, base and prior tip. When checking on another machine, copy only the verified receipt back into a new directory at that same relative path in the pushing checkout. Verify the transfer and preserve the full evidence separately. Receipts rely on trusted local files and a trusted verifier.
 
-Enable the [pre-push hook](../../.githooks/pre-push) only after checking that it is present, executable and reviewed at the proposed head. Inspect active hook configuration first. Preserve any existing hooks and compose the checks explicitly when needed. With no existing hooks, set `FISHAUDIO_PUSH_ATTEMPT` to the same ID for the command and use `git -c core.hooksPath=.githooks push origin refs/heads/<branch>:refs/heads/<branch>`. The hook checks the actual update list and the current main on the push endpoint. It requires a single non-main update to origin and atomically consumes the receipt once. A network failure after consumption requires a fresh attempt.
+A supervising Agent may complete this verification before opening the transport. Set `FISHAUDIO_PUSH_ATTEMPT` only for that push in the configured checkout. A supplied attempt is checked once. A malformed, stale or already used receipt fails without running a new check or retrying the push. This path also avoids keeping a network connection open through a long verification.
 
 Setup does not change Git configuration. The hook enforces the check only for pushes using it. It cannot prevent manual bypass, forged local evidence or a change on the server after the final query. Keep server validation and main protection in place. No pre-commit hook is required.
 
