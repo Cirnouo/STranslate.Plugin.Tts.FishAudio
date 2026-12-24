@@ -50,13 +50,21 @@ Setup selects the exact .NET SDK from global.json, checks Git and the Windows De
 
 ### Build and verify
 
+| When | Command | What to expect |
+|---|---|---|
+| Build the plugin | `mise run build` | Inspect the new Debug package. Use `mise run build:release` for Release. |
+| Iterate on a change | `mise run test:quick` | Prioritize new and unfinished cases, then fast checks. The first untargeted run establishes timings with a full serial run. |
+| Reproduce one problem | `mise run test:quick -- --case <id>` | Prioritize that case. With no usable history, run the target and its prerequisites. |
+| Check uncommitted work | `mise run check` | Build and inspect Release, then check affected cases including local edits. |
+| Verify everything | `mise run test` | Run the full serial Release catalog and clean intermediates even after failure. |
+| Send a signed branch | `git push` | In a [configured checkout](../docs/specs/build-and-release.md#configure-one-checkout), verify the exact proposed update before sending it. |
+
+Before committing, choose the feedback you need. A quick pass can omit affected cases. A push always needs a fresh verification of the signed update. Confirm [the verifier is configured](../docs/specs/build-and-release.md#configure-one-checkout) before your first push. If it is unavailable, keep the branch local. The PR checks run independently.
+
+### Other tasks and diagnostics
+
 | Task | Purpose |
 |---|---|
-| `mise run build` | Build and inspect Debug. Use `mise run build:release` for Release. |
-| `mise run check` | Build and inspect Release and run affected regressions, including working-tree edits. |
-| `git push` | In a [configured checkout](../docs/specs/build-and-release.md#configure-one-checkout), verify and push one signed branch update. |
-| `mise run test` | Build and inspect Release, run the complete catalog and clean intermediates even on failure. |
-| `mise run test:quick` | Get local feedback on new, unfinished and fast cases. The first run builds a full timing history. |
 | `mise run test:list` | List stable case IDs without executing fixtures. |
 | `mise run clean` | Remove plugin and regression intermediates without building the plugin. |
 | `mise run clean:all` | Also clean the maintained tools' bin and obj directories. |
@@ -77,9 +85,7 @@ mise run test -- --rerun-failed .scratch/selected.json
 
 The affected scope includes committed changes since the merge-base with `origin/main`, working-tree edits and untracked files. Shared and unknown inputs expand coverage conservatively. An empty selection fails unless an affected-only check proves that all edits are [exempt documentation changes](../docs/specs/build-and-release.md#local-document-selection). That check still verifies the Release package and writes a separate decision instead of a test report. Review selection reasons and include groups affected by subsequent repairs. Every new PR and main validation commit still runs complete CI.
 
-For [quick local feedback](../docs/specs/build-and-release.md#local-quick-feedback), run `mise run test:quick`. Add `-- --case <id>` to prioritize one case. The task manages its own history. Push verification is still required.
-
-For an experimental full local run, `mise run test -- --all --parallel` runs core alongside the native partitions. See [parallel evaluation](../docs/specs/build-and-release.md#local-parallel-evaluation) for limits and recovery.
+See [feedback history and troubleshooting](../docs/specs/build-and-release.md#local-quick-feedback) and [optional local parallel execution](../docs/specs/build-and-release.md#local-parallel-evaluation) for advanced use.
 
 ### Command migration
 
