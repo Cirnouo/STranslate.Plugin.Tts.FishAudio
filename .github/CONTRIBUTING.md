@@ -53,7 +53,8 @@ Setup selects the exact .NET SDK from global.json, checks Git and the Windows De
 | Task | Purpose |
 |---|---|
 | `mise run build` | Build and inspect Debug. Use `mise run build:release` for Release. |
-| `mise run check` | Build and inspect Release, then run affected regressions before pushing. |
+| `mise run check` | Build and inspect Release and run affected regressions, including working-tree edits. |
+| `mise run check:push` | [Verify an exact push](../docs/specs/build-and-release.md#verifying-a-branch-update) from an isolated checkout and bind the result to the proposed update. |
 | `mise run test` | Build and inspect Release, run the complete catalog and clean intermediates even on failure. |
 | `mise run test:list` | List stable case IDs without executing fixtures. |
 | `mise run clean` | Remove plugin and regression intermediates without building the plugin. |
@@ -73,7 +74,11 @@ mise run test -- --partition native-input --results .scratch/selected.json
 mise run test -- --rerun-failed .scratch/selected.json
 ```
 
-The affected scope includes committed changes since the merge-base with `origin/main`, working-tree edits and untracked files. Shared and unknown inputs expand coverage conservatively. An empty selection fails. Review selection reasons and include groups affected by subsequent repairs. Every new PR and main validation commit still runs complete CI.
+The affected scope includes committed changes since the merge-base with `origin/main`, working-tree edits and untracked files. Shared and unknown inputs expand coverage conservatively. An empty selection fails unless an affected-only check proves that all edits are [exempt documentation changes](../docs/specs/build-and-release.md#local-document-selection). That check still verifies the Release package and writes a separate decision instead of a test report. Review selection reasons and include groups affected by subsequent repairs. Every new PR and main validation commit still runs complete CI.
+
+For [quick local feedback](../docs/specs/build-and-release.md#local-quick-feedback), save a complete run with `mise run test -- --all --results .scratch/full.json` using a fresh path. Later, `mise run test -- --quick .scratch/full.json` runs new and moved cases plus previously fast core cases. Add `--case` to prioritize a target or `--quick-failed .scratch/previous.json` to include unfinished cases from another run. A pass leaves push verification outstanding.
+
+For an experimental full local run, `mise run test -- --all --parallel` runs core alongside the native partitions. See [parallel evaluation](../docs/specs/build-and-release.md#local-parallel-evaluation) for limits and recovery.
 
 ### Command migration
 

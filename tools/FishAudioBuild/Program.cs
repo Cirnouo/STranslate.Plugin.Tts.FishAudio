@@ -25,6 +25,8 @@ try
         case ["clean" or "clean:all"]:
             ArtifactCleaner.Clean(repo, args[0] == "clean:all");
             return 0;
+        case ["check:push", ..]:
+            return await new PushCheck(repo, processes).RunAsync(args[1..], cancellation.Token);
         case ["build" or "build:release" or "test" or "check", ..]:
             return await new BuildPipeline(repo, processes).RunAsync(BuildOptions.Parse(args[0], args[1..]));
         case ["test:list"]:

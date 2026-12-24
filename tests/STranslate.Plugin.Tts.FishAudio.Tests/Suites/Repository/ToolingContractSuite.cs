@@ -32,6 +32,30 @@ internal static class ToolingContractSuite
         }
     }
 
+    // A new file can replace an earlier listing between capture and dispatch.
+    // Verify the file actually opened before inspecting any of its text.
+    private static StreamReader CheckedReader(string path)
+    {
+        var file = new FileInfo(path);
+        var input = file.OpenRead();
+        try
+        {
+            RegressionFile.VerifyHandle(file, input);
+            return new StreamReader(input);
+        }
+        catch
+        {
+            input.Dispose();
+            throw;
+        }
+    }
+
+    private static IEnumerable<string> CheckedLines(string path)
+    {
+        using var reader = CheckedReader(path);
+        while (reader.ReadLine() is { } line) yield return line;
+    }
+
     internal static async Task EntrypointsAsync()
     {
         var repo = new RepositoryLayout(RegressionSource.FindSourceRoot()!);
@@ -48,7 +72,7 @@ internal static class ToolingContractSuite
             AssertEqual(false, extension is ".ps1" or ".psm1" or ".psd1", "Use a maintained task entry point");
             if (path.StartsWith(".github/workflows/", StringComparison.Ordinal) && extension is ".yml" or ".yaml")
             {
-                foreach (var line in File.ReadLines(repo.At(path)))
+                foreach (var line in CheckedLines(repo.At(path)))
                 {
                     var step = line.TrimStart().TrimStart('-').TrimStart();
                     AssertEqual(false, step.StartsWith("shell:", StringComparison.Ordinal), "Use the runner's default shell");
@@ -62,7 +86,7 @@ internal static class ToolingContractSuite
                 (extension == ".cs" && (path.StartsWith("tools/", StringComparison.Ordinal) || path.StartsWith("tests/", StringComparison.Ordinal))))
             {
                 if (path.EndsWith("/ToolingContractSuite.cs", StringComparison.Ordinal)) continue;
-                foreach (var line in File.ReadLines(repo.At(path)))
+                foreach (var line in CheckedLines(repo.At(path)))
                 {
                     if (extension == ".cs" && (!line.Contains('"') || line.TrimStart().StartsWith("//", StringComparison.Ordinal))) continue;
                     if (path.EndsWith("/RepositoryContractSuite.cs", StringComparison.Ordinal) &&
@@ -72,8 +96,9 @@ internal static class ToolingContractSuite
             }
         }
 
-        var tasks = File.ReadAllText(repo.At("mise.toml"));
-        foreach (var name in new[] { "setup", "build", "build:release", "check", "test", "clean", "clean:all", "verify:package",
+        using var input = CheckedReader(repo.At("mise.toml"));
+        var tasks = input.ReadToEnd();
+        foreach (var name in new[] { "setup", "build", "build:release", "check", "check:push", "test", "clean", "clean:all", "verify:package",
             "test:list", "test:probe", "test:release", "tools:flags", "tools:analyze", "tools:probe", "tools:readme",
             "ci:prepare", "ci:audit", "ci:commits", "ci:regression", "ci:collect-evidence", "ci:job-attempts",
             "ci:verify-reports", "ci:codeql-build", "ci:codeql-verify", "ci:canonicalize-package", "ci:package-artifact",

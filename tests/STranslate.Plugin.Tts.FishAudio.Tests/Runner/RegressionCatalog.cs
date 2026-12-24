@@ -67,6 +67,7 @@ internal static class RegressionCatalog
         Add("repository.ci/submitted-commit-range", "core", ValidationCommandSuite.SubmittedRangeAsync);
         Add("repository.ci/maintained-project-checks", "core", ValidationCommandSuite.MaintainedProjectsAsync);
         AddSync("repository.ci/extraction-coverage", "core", ValidationCommandSuite.Extraction);
+        Add("repository.build/push-check", "core", PushCheckSuite.VerifyAsync);
         AddSync("repository.build/managed-options", "core", ManagedBuildSuite.Options);
         Add("repository.build/fresh-package-identity", "core", ManagedBuildSuite.FreshPackageAsync);
         Add("repository.build/standalone-package-cli", "core", ManagedBuildSuite.CommandLineAsync);

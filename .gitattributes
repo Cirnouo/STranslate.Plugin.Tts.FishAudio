@@ -6,3 +6,5 @@ docs/evidences/**/*.pcm binary
 STranslate.Plugin.Tts.FishAudio/Assets/Licenses/Octicons.LICENSE.txt -text
 STranslate.Plugin.Tts.FishAudio/Assets/Licenses/flag-icons.LICENSE.txt -text
 STranslate.Plugin.Tts.FishAudio/Assets/Licenses/CLD2.LICENSE.txt -text
+# Git for Windows invokes the verification hook through its POSIX shell.
+.githooks/pre-push text eol=lf
