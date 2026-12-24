@@ -287,7 +287,8 @@ internal sealed class RegressionProcessHost : IDisposable
                         }
                         else observedFinal = observed;
                         Publish(report, reportPath, pair);
-                        if (record.Kind == "case-finished" && target is not null)
+                        if (record.Kind == "case-finished" && target is not null &&
+                            (target.Outcome != "passed" || report.QuickStages?.GetValueOrDefault(target.Id) != RegressionQuickStage.Fast))
                             _progress?.Publish($"{target.Outcome} {target.Id} ({target.ElapsedMilliseconds} ms).");
                         // Allow the other supervisor to run without advancing this
                         // watchdog past the timestamps of already queued events.

@@ -53,7 +53,7 @@ internal static class RegressionQuick
 
     // Complete alone also describes a successful subset. Accept only the runner's
     // full invocations, including the unfiltered conservative path of a push check.
-    private static void ValidateBaseline(RegressionReport baseline)
+    internal static void ValidateBaseline(RegressionReport baseline)
     {
         if (!baseline.Complete || baseline.FinishedUtc is null || baseline.Ci is not null ||
             baseline.Parallel is not null || baseline.QuickBaselineId is not null || baseline.PreviousRunId is not null ||

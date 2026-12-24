@@ -3,7 +3,8 @@ using System.Diagnostics;
 internal static class RegressionRunner
 {
     internal static async Task<int> RunAsync(string[] args, IReadOnlyList<RegressionCase> cases,
-        Func<IReadOnlyList<RegressionCase>, RegressionReport, string, Task>? execute = null, RegressionCiIdentity? ci = null)
+        Func<IReadOnlyList<RegressionCase>, RegressionReport, string, Task>? execute = null, RegressionCiIdentity? ci = null,
+        string? localRoot = null)
     {
         try
         {
@@ -11,8 +12,18 @@ internal static class RegressionRunner
                 cases.Select(item => item.Id).Distinct(StringComparer.Ordinal).Count() != cases.Count)
                 throw new RegressionSelectionException("invalid-registry");
             var push = RegressionPush.Parse(args);
-            var options = RegressionSelection.Parse(push is null ? args :
+            var automatic = args is ["--quick-auto", ..];
+            var history = RegressionLocalHistory.IsLocal(localRoot, ci is not null, push is not null,
+                Environment.GetEnvironmentVariable("GITHUB_ACTIONS"), RegressionReport.BuildMetadata("RegressionBuildConfiguration"))
+                ? new RegressionLocalHistory(new FishAudioBuild.RepositoryLayout(localRoot!)) : null;
+            if (automatic && history is null) throw new RegressionSelectionException("invalid-quick-selection");
+            var feedback = automatic ? history!.Select(args[1..], cases) : default;
+            var options = feedback.Options ?? RegressionSelection.Parse(push is null ? args :
                 ["--affected", "--base", push.Baseline, "--results", push.Report]);
+            if (automatic && feedback.Baseline is null)
+                SafeWriteLine(options.All
+                    ? "No compatible local history. Running the full serial Release catalog in order. Push verification is still required."
+                    : "No compatible local history. Running the requested targets only. Run mise run test to establish timings.");
             if (options.Parallel && (ci is not null || push is not null || execute is null ||
                 RegressionReport.BuildMetadata("RegressionBuildConfiguration") != "Release" ||
                 string.Equals(Environment.GetEnvironmentVariable("GITHUB_ACTIONS"), "true", StringComparison.OrdinalIgnoreCase)))
@@ -25,8 +36,8 @@ internal static class RegressionRunner
                 throw new RegressionSelectionException("invalid-quick-selection");
             if (options.QuickPath is not null && RegressionReport.BuildMetadata("RegressionBuildConfiguration") != "Release")
                 throw new RegressionSelectionException("quick-requires-release");
-            var quick = options.QuickPath is null ? null : RegressionQuick.Read(options.QuickPath);
-            var quickFailed = options.QuickFailedPath is null ? null : RegressionQuick.Read(options.QuickFailedPath, RegressionHistory.Unfinished);
+            var quick = automatic ? feedback.Baseline : options.QuickPath is null ? null : RegressionQuick.Read(options.QuickPath);
+            var quickFailed = automatic ? feedback.Failed : options.QuickFailedPath is null ? null : RegressionQuick.Read(options.QuickFailedPath, RegressionHistory.Unfinished);
             var previous = options.RerunPath is null ? null : RegressionReport.Read(options.RerunPath);
             var source = !options.List || options.Affected || previous is not null ? await RegressionSource.CaptureAsync() : null;
             source?.RecordDirtyScope(cases);
@@ -87,7 +98,9 @@ internal static class RegressionRunner
                 SafeWriteLine($"Selected {selected.Length} case(s).");
                 return 0;
             }
-            var path = Path.GetFullPath(options.ResultsPath ?? Path.Combine(source!.Root ?? Environment.CurrentDirectory, ".scratch", "test-runs", $"{DateTimeOffset.UtcNow:yyyyMMddTHHmmssfffZ}-{Guid.NewGuid():N}.json"));
+            var track = history is not null && (automatic || args is [] or ["--all"]);
+            var id = Guid.NewGuid();
+            var path = track ? history!.NewReportPath(id) : Path.GetFullPath(options.ResultsPath ?? Path.Combine(source!.Root ?? Environment.CurrentDirectory, ".scratch", "test-runs", $"{DateTimeOffset.UtcNow:yyyyMMddTHHmmssfffZ}-{Guid.NewGuid():N}.json"));
             if (File.Exists(path)) throw new RegressionSelectionException("results-already-exist");
             if ((options.RerunPath ?? options.QuickFailedPath) is { } replayPath &&
                 string.Equals(path, Path.GetFullPath(replayPath), StringComparison.OrdinalIgnoreCase))
@@ -99,7 +112,7 @@ internal static class RegressionRunner
             }
             var report = new RegressionReport
             {
-                Source = source!.Identity, Ci = ci,
+                RunId = id.ToString("N"), Source = source!.Identity, Ci = ci,
                 DirtyDocumentEdits = await source.ReviewedDocumentEditsAsync(),
                 Invocation = options.SafeInvocation.ToArray(),
                 SmokeIds = options.SmokeFirst ? selected.Where(item => item.Smoke).Select(item => item.Id).ToArray() : null,
@@ -117,6 +130,18 @@ internal static class RegressionRunner
             };
             var runClock = Stopwatch.StartNew();
             report.Create(path);
+            var registered = track && Remember(completedFullRun: false);
+            bool Remember(bool completedFullRun)
+            {
+                try { history!.Remember(id, completedFullRun); return true; }
+                catch (Exception error) when (RegressionLocalHistory.Unavailable(error))
+                {
+                    if (automatic && !completedFullRun)
+                        throw new RegressionSelectionException("cannot-record-quick-attempt");
+                    SafeWriteLine("Local feedback history could not be updated. The run report remains available.", error: true);
+                    return false;
+                }
+            }
             SafeWriteLine($"Running {selected.Length} case(s); report {report.RunId}.");
             if (options.Parallel) SafeWriteLine("Parallel local evaluation only. Push verification is still required.");
             var passed = 0;
@@ -168,6 +193,8 @@ internal static class RegressionRunner
             report.FinishedUtc = DateTimeOffset.UtcNow;
             report.ElapsedMilliseconds = runClock.ElapsedMilliseconds;
             WriteFinal(report, path);
+            if (registered && quick is null && plan.Reasons is ["default-all"] && report.Complete && report.ProjectionExceptionType is null)
+                Remember(completedFullRun: true);
             foreach (var item in report.Cases.Where(item => item.Outcome is "failed" or "timed-out"))
                 SafeWriteLine($"FAIL {item.Id}: {item.ExceptionType}; stage={item.FailureStage ?? "case"}; action={item.ActionOrdinal}.", error: true);
             foreach (var item in report.Cases)
@@ -176,8 +203,9 @@ internal static class RegressionRunner
             foreach (var item in report.Cases.Where(item => item.BlockedBy is not null))
                 SafeWriteLine($"BLOCKED {item.Id} requires {string.Join(',', item.BlockedBy!)}.", error: true);
             SafeWriteLine($"{passed}/{selected.Length} passed; {report.Cases.Count(item => item.Outcome == "failed")} failed; {report.Cases.Count(item => item.Outcome == "timed-out")} timed out; {report.Cases.Count(item => item.Outcome == "not-run")} not run; {report.ElapsedMilliseconds} ms.");
-            foreach (var item in report.Cases.Where(item => item.Outcome != "not-run").OrderByDescending(item => item.ElapsedMilliseconds).Take(5))
-                SafeWriteLine($"Slow: {item.Id} {item.ElapsedMilliseconds} ms ({item.Outcome}).");
+            if (!automatic)
+                foreach (var item in report.Cases.Where(item => item.Outcome != "not-run").OrderByDescending(item => item.ElapsedMilliseconds).Take(5))
+                    SafeWriteLine($"Slow: {item.Id} {item.ElapsedMilliseconds} ms ({item.Outcome}).");
             if (report.Complete) push?.RequireCompletion(report, selected);
             return report.Complete ? 0 : 1;
         }

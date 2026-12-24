@@ -16,7 +16,8 @@ try
         return await RegressionCiVerifier.RunAsync(args);
     using var processHost = new RegressionProcessHost(progressOutput: physicalProtocolOutput);
     var legacy = await RegressionProcessHost.TryRunLegacyAsync(args, processHost);
-    return legacy ?? await RegressionRunner.RunAsync(args, RegressionCatalog.Create(), processHost.ExecuteAsync, RegressionCiIdentity.Capture());
+    return legacy ?? await RegressionRunner.RunAsync(args, RegressionCatalog.Create(), processHost.ExecuteAsync,
+        RegressionCiIdentity.Capture(), RegressionSource.FindSourceRoot());
 }
 catch (Exception error)
 {

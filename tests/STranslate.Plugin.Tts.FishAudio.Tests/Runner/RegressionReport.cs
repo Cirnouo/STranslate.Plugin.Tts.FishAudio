@@ -57,24 +57,26 @@ internal sealed class RegressionReport
 
     internal static RegressionReport Read(string path) => Read(path, RegressionHistory.Recovery);
 
-    internal static RegressionReport Read(string path, RegressionHistory history)
+    internal static RegressionReport Read(string path, RegressionHistory history, string? managedId = null)
     {
         var fullPath = Path.GetFullPath(path);
         byte[] canonicalBytes;
-        try { canonicalBytes = ReadBytes(fullPath); }
+        try { canonicalBytes = ReadBytes(fullPath, managedId); }
         catch (IOException error) when (history != RegressionHistory.Timings && (error is FileNotFoundException || (error.HResult & 0xffff) is 32 or 33) && Directory.Exists(GenerationsRoot(fullPath)))
         {
-            var recovered = ReadGenerations(fullPath, expectedRunId: null, history).Latest;
+            var recovered = ReadGenerations(fullPath, managedId, history, managedId).Latest;
             // A held projection cannot authenticate its run/source identity. Keep
             // durable outcomes, but require the existing conservative recovery.
             recovered.Source.Available = false;
             return recovered;
         }
         var canonical = Parse(canonicalBytes, history);
+        if (managedId is not null && (canonical.RunId != managedId || !Directory.Exists(GenerationsRoot(fullPath))))
+            throw new RegressionSelectionException("invalid-local-history");
         if (!Directory.Exists(GenerationsRoot(fullPath))) return canonical;
-        var generations = ReadGenerations(fullPath, canonical.RunId, history);
+        var generations = ReadGenerations(fullPath, canonical.RunId, history, managedId);
         var projectedPath = GenerationPath(fullPath, canonical.RunId, canonical.Generation);
-        if (!File.Exists(projectedPath) || !canonicalBytes.AsSpan().SequenceEqual(ReadBytes(projectedPath)) ||
+        if (!File.Exists(projectedPath) || !canonicalBytes.AsSpan().SequenceEqual(ReadBytes(projectedPath, managedId)) ||
             Identity(canonical) != Identity(generations.Latest) ||
             history == RegressionHistory.Timings && canonical.Generation != generations.Latest.Generation)
             throw new RegressionSelectionException("report-projection-mismatch");
@@ -185,7 +187,8 @@ internal sealed class RegressionReport
     internal static string RunDirectory(string path, string runId) => Path.Combine(GenerationsRoot(path), runId);
     internal static string GenerationPath(string path, string runId, long generation) => Path.Combine(RunDirectory(path, runId), $"{generation:D20}.json");
 
-    private static (RegressionReport Initial, RegressionReport Latest) ReadGenerations(string path, string? expectedRunId, RegressionHistory history)
+    private static (RegressionReport Initial, RegressionReport Latest) ReadGenerations(string path, string? expectedRunId,
+        RegressionHistory history, string? managedId)
     {
         var owners = Directory.GetDirectories(GenerationsRoot(path));
         if (owners.Length != 1 || !Guid.TryParseExact(Path.GetFileName(owners[0]), "N", out _))
@@ -202,8 +205,8 @@ internal sealed class RegressionReport
                 generation < 0 || name != $"{generation:D20}")
                 throw new RegressionSelectionException("invalid-report-generation-name");
         }
-        var initial = Parse(ReadBytes(GenerationPath(path, runId, 0)), history);
-        var latest = Parse(ReadBytes(committed[^1]), history);
+        var initial = Parse(ReadBytes(GenerationPath(path, runId, 0), managedId), history);
+        var latest = Parse(ReadBytes(committed[^1], managedId), history);
         var latestNumber = long.Parse(Path.GetFileNameWithoutExtension(committed[^1]), System.Globalization.CultureInfo.InvariantCulture);
         if (initial.RunId != runId || initial.Generation != 0 || latest.RunId != runId || latest.Generation != latestNumber || Identity(initial) != Identity(latest))
             throw new RegressionSelectionException("report-generation-identity-mismatch");
@@ -218,9 +221,10 @@ internal sealed class RegressionReport
         Cases = report.Cases.Select(item => new { item.Id, item.Partition }).ToArray()
     }, JsonOptions);
 
-    private static byte[] ReadBytes(string path)
+    private static byte[] ReadBytes(string path, string? managedId)
     {
         using var input = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        if (managedId is not null) RegressionFile.VerifyHandle(new FileInfo(path), input);
         if (input.Length is <= 0 or > 16 * 1024 * 1024) throw new RegressionSelectionException("report-too-large");
         var bytes = new byte[(int)input.Length];
         input.ReadExactly(bytes);
