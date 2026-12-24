@@ -29,13 +29,14 @@ In a configured checkout, push the current branch to its same-named branch on `o
 A maintainer reviews a copy of the hook and the machine-specific verifier, keeps both outside editable source and configures them once per checkout. Use [Git named hooks](https://git-scm.com/docs/git-hook) with [worktree configuration](https://git-scm.com/docs/git-worktree) enabled. Inspect the current configuration and `git hook list --show-scope pre-push` first. Keep existing hooks. Do not add a second receipt consumer or replace a command with the same name. Do not enable worktree configuration blindly in a shared clone. Use an absolute path with forward slashes for the verifier. Quote the hook command for Git's shell when its path contains spaces.
 
 ```text
+git config --worktree fishAudio.pushOrigin <reviewed-origin-push-url>
 git config --worktree fishAudio.verifier <trusted-executable>
 git config --worktree hook.fishaudio-check.command <reviewed-hook-command>
 git config --worktree hook.fishaudio-check.event pre-push
 git hook list --show-scope pre-push
 ```
 
-Confirm the named hook is enabled in the intended worktree. A clone without this setup has no automatic local enforcement. Local hooks do not replace independent, complete CI validation.
+Set the expected destination independently from the remote, using a credential-free URL. Both receipt modes require an exact match. Confirm the named hook is enabled in the intended worktree. A clone without this setup has no automatic local enforcement. Local hooks do not replace independent, complete CI validation.
 
 #### Verifier contract
 
@@ -47,7 +48,7 @@ The command checks the branch, tree, index, working directory, unique merge base
 
 Keep the report or distinct exemption and any generation sidecar under `.scratch/push/<attempt>/`. The final `verified` file in that directory binds the attempt, ref, head, tree, main, base and prior tip. When checking on another machine, copy only the verified receipt back into a new directory at that same relative path in the pushing checkout. Verify the transfer and preserve the full evidence separately. Receipts rely on trusted local files and a trusted verifier.
 
-A supervising Agent may complete this verification before opening the transport. Set `FISHAUDIO_PUSH_ATTEMPT` only for that push in the configured checkout. A supplied attempt is checked once. A malformed, stale or already used receipt fails without running a new check or retrying the push. This path also avoids keeping a network connection open through a long verification.
+A supervising Agent may complete this verification before opening the transport. The supervisor must independently check the SSH signatures of the proposed commits and the pinned destination before verification and before sending. The receipt alone proves neither. Set `FISHAUDIO_PUSH_ATTEMPT` only for that push in the configured checkout. A supplied attempt is checked once. A malformed, stale or already used receipt fails without running a new check or retrying the push. This path also avoids keeping a network connection open through a long verification.
 
 Setup does not change Git configuration. The hook enforces the check only for pushes using it. It cannot prevent manual bypass, forged local evidence or a change on the server after the final query. Keep server validation and main protection in place. No pre-commit hook is required.
 
