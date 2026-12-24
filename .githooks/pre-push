@@ -1,12 +1,52 @@
 #!/bin/sh
-# Enable only for a verified checkout. This hook never starts a build or edits Git configuration.
+# Install a reviewed copy in a trusted checkout. The verifier must not push.
 set -eu
 reject() {
-    echo "Push blocked. Verify one branch update with a fresh check:push attempt." >&2
+    echo "Push blocked. Check the current branch, verifier and remote, then verify the update again." >&2
     exit 1
 }
 [ "$#" = 2 ] && [ "$1" = origin ] || reject
-attempt=${FISHAUDIO_PUSH_ATTEMPT-}
+# Consume the complete update list before any Git subprocess can inherit it.
+line=
+if ! IFS= read -r line; then
+    [ -z "$line" ] && exit 0
+    reject
+fi
+IFS=' ' read -r source head target previous extra <<EOF
+$line
+EOF
+[ -z "$extra" ] && [ -n "$previous" ] && [ "$source" = "$target" ] || reject
+more=
+if IFS= read -r more || [ -n "$more" ]; then reject; fi
+case "$target" in refs/heads/[Mm][Aa][Ii][Nn]) reject ;; refs/heads/*) ;; *) reject ;; esac
+[ "$(git symbolic-ref --quiet HEAD)" = "$source" ] || reject
+[ "$(git rev-parse --verify HEAD)" = "$head" ] || reject
+[ "$(git remote get-url --push --all origin)" = "$2" ] || reject
+case "$source" in *[!a-zA-Z0-9._/-]*) reject ;; esac
+[ "${#previous}" = "${#head}" ] || reject
+case "$previous" in *[!0-9a-f]*) reject ;; esac
+[ "$head" != "$previous" ] || reject
+tree=$(git rev-parse --verify 'HEAD^{tree}') || reject
+advertised=$(git ls-remote --exit-code --refs -- "$2" refs/heads/main 2>/dev/null) || reject
+main=${advertised%%[[:space:]]*}
+[ "$advertised" = "$(printf '%s\trefs/heads/main' "$main")" ] || reject
+base=$(git merge-base --all "$head" "$main") || reject
+case "$base" in ''|*[!0-9a-f]*) reject ;; esac
+case "$previous" in *[!0]*) git merge-base --is-ancestor "$previous" "$head" || reject ;; esac
+# An explicitly supplied receipt is never silently replaced after an error.
+if [ "${FISHAUDIO_PUSH_ATTEMPT+x}" = x ]; then
+    attempt=$FISHAUDIO_PUSH_ATTEMPT
+else
+    verifier=$(git config --worktree --get-all fishAudio.verifier) || {
+        echo "No trusted verifier configured for this checkout." >&2
+        reject
+    }
+    case "$verifier" in *'
+'*) reject ;; [A-Za-z]:/*|/*) ;; *) reject ;; esac
+    [ -f "$verifier" ] && [ -x "$verifier" ] || reject
+    echo "Checking the proposed update on the configured verifier..." >&2
+    attempt=$("$verifier" "$source" "$head" "$main" "$previous" </dev/null) || reject
+fi
 case "$attempt" in ''|*[!0-9a-f]*) reject ;; esac
 [ "${#attempt}" = 32 ] || reject
 dir=.scratch/push/$attempt
@@ -16,22 +56,16 @@ do
 done
 [ -f "$dir/verified" ] || reject
 
-# Consume the complete update list before any Git subprocess can inherit it.
-IFS=' ' read -r source head target previous extra || reject
-[ -z "$extra" ] && [ -n "$previous" ] && [ "$source" = "$target" ] || reject
-more=
-if IFS= read -r more || [ -n "$more" ]; then reject; fi
-case "$target" in refs/heads/[Mm][Aa][Ii][Nn]) reject ;; refs/heads/*) ;; *) reject ;; esac
+# The checkout or either remote ref can change while an isolated build runs.
 [ "$(git symbolic-ref --quiet HEAD)" = "$source" ] || reject
 [ "$(git rev-parse --verify HEAD)" = "$head" ] || reject
 [ "$(git remote get-url --push --all origin)" = "$2" ] || reject
-tree=$(git rev-parse --verify 'HEAD^{tree}') || reject
-advertised=$(git ls-remote --exit-code --refs -- "$2" refs/heads/main 2>/dev/null) || reject
-main=${advertised%%[[:space:]]*}
-[ "$advertised" = "$(printf '%s\trefs/heads/main' "$main")" ] || reject
-base=$(git merge-base --all "$head" "$main") || reject
-case "$base" in ''|*[!0-9a-f]*) reject ;; esac
-case "$previous" in *[!0]*) git merge-base --is-ancestor "$previous" "$head" || reject ;; esac
+remote=$(git ls-remote --refs -- "$2" refs/heads/main "$target" 2>/dev/null) || reject
+expected=$(printf '%s\trefs/heads/main\n' "$main")
+case "$previous" in
+    *[!0]*) expected=$(printf '%s\n%s\t%s' "$expected" "$previous" "$target") ;;
+esac
+[ "$(printf '%s\n' "$remote" | LC_ALL=C sort)" = "$(printf '%s\n' "$expected" | LC_ALL=C sort)" ] || reject
 printf 'fish-push-v1 %s %s %s %s %s %s %s\n' "$attempt" "$target" "$head" "$tree" "$main" "$base" "$previous" |
     cmp -s - "$dir/verified" || reject
 # Even an interrupted transfer needs a new check. Only one concurrent push can claim it.
