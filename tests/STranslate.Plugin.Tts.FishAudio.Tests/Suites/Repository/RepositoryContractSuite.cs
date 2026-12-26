@@ -260,8 +260,8 @@ internal static class RepositoryContractSuite
     internal static IEnumerable<string> ProjectReadmePaths => UiLocales.All.Select(locale => locale switch
     {
         "zh-cn" => "README.md",
-        "zh-tw" => "docs/README.zh-TW.md",
-        _ => $"docs/README.{locale}.md",
+        "zh-tw" => ".github/README.zh-TW.md",
+        _ => $".github/README.{locale}.md",
     });
 
     internal static void ReleaseBuildUsesSingleReleaseSwitch()
@@ -313,7 +313,7 @@ internal static class RepositoryContractSuite
         foreach (var relativePath in new[]
                  {
                      "README.md",
-                     "docs/README.zh-TW.md",
+                     ".github/README.zh-TW.md",
                  })
         {
             var readme = File.ReadAllText(FindRepoFile(relativePath));

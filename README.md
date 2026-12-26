@@ -2,7 +2,7 @@
   <a href="https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio"><img src="docs/assets/icon.svg" alt="Fish Audio TTS" width="88" height="88" /></a>
   <h1>Fish Audio TTS</h1>
   <p><b>在 <a href="https://github.com/ZGGSONG/STranslate">STranslate</a> 里，用喜欢的声音朗读原文或译文</b></p>
-  <p><b>简体中文</b> · <a href="docs/README.zh-TW.md">繁體中文</a> · <a href="docs/README.en.md">English</a> · <a href="docs/README.ja.md">日本語</a> · <a href="docs/README.ko.md">한국어</a> · <a href="docs/README.ru.md">Русский</a> · <a href="docs/README.tr.md">Türkçe</a></p>
+  <p><b>简体中文</b> · <a href=".github/README.zh-TW.md">繁體中文</a> · <a href=".github/README.en.md">English</a> · <a href=".github/README.ja.md">日本語</a> · <a href=".github/README.ko.md">한국어</a> · <a href=".github/README.ru.md">Русский</a> · <a href=".github/README.tr.md">Türkçe</a></p>
   <p>
     <a href="https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio/releases"><img alt="Release" src="https://img.shields.io/github/v/release/Cirnouo/STranslate.Plugin.Tts.FishAudio?style=flat-square" /></a>
     <a href="https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/Cirnouo/STranslate.Plugin.Tts.FishAudio/total?style=flat-square" /></a>

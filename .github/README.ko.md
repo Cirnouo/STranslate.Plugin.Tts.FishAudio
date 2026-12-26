@@ -1,5 +1,5 @@
 <div align="center">
-  <a href="https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio"><img src="assets/icon.svg" alt="Fish Audio TTS" width="88" height="88" /></a>
+  <a href="https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio"><img src="../docs/assets/icon.svg" alt="Fish Audio TTS" width="88" height="88" /></a>
   <h1>Fish Audio TTS</h1>
   <p><b><a href="https://github.com/ZGGSONG/STranslate">STranslate</a> 에서 좋아하는 목소리로 원문이나 번역문을 들어 보세요.</b></p>
   <p><a href="../README.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.en.md">English</a> · <a href="README.ja.md">日本語</a> · <b>한국어</b> · <a href="README.ru.md">Русский</a> · <a href="README.tr.md">Türkçe</a></p>
@@ -8,18 +8,18 @@
     <a href="https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/Cirnouo/STranslate.Plugin.Tts.FishAudio/total?style=flat-square" /></a>
     <a href="../LICENSE"><img alt="License" src="https://img.shields.io/github/license/Cirnouo/STranslate.Plugin.Tts.FishAudio?style=flat-square" /></a>
   </p>
-  <a href="assets/ko/voices.png">
+  <a href="../docs/assets/ko/voices.png">
     <picture>
-      <source media="(max-width: 640px)" srcset="assets/ko/discover-narrow.png" />
-      <img src="assets/ko/discover.png" width="100%" alt="밝은 테마와 어두운 테마에서 본 선택한 목소리, 검색 결과, 언어 태그와 미리 듣기 진행 상태" />
+      <source media="(max-width: 640px)" srcset="../docs/assets/ko/discover-narrow.png" />
+      <img src="../docs/assets/ko/discover.png" width="100%" alt="밝은 테마와 어두운 테마에서 본 선택한 목소리, 검색 결과, 언어 태그와 미리 듣기 진행 상태" />
     </picture>
   </a>
-  <p><a href="#설치">설치</a> · <a href="#사용-방법">사용 방법</a> · <a href="user-guide/README.ko.md">사용자 가이드</a> · <a href="https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio/releases">릴리스</a></p>
+  <p><a href="#설치">설치</a> · <a href="#사용-방법">사용 방법</a> · <a href="../docs/user-guide/README.ko.md">사용자 가이드</a> · <a href="https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio/releases">릴리스</a></p>
 </div>
 
 ## 기능 소개
 
-<img align="right" width="41%" src="assets/ko/voices.svg" alt="커뮤니티 보이스" />
+<img align="right" width="41%" src="../docs/assets/ko/voices.svg" alt="커뮤니티 보이스" />
 
 - **목소리 찾기**  Fish Audio 커뮤니티에서 이름으로 검색하고 언어별로 필터링하세요. 페이지를 넘기며 다양한 내레이션과 캐릭터 목소리를 미리 들어 볼 수 있습니다. 이름이 같을 때는 ID로 찾아 적용하고, 자주 쓰는 목소리는 이 기기의 좋아요 목록에 저장하세요.
 - **언어별 음성 자동 선택**  글의 첫 부분에서 언어를 감지해 해당 언어에 지정한 목소리로 끝까지 읽습니다. 일치하는 프리셋이 없으면 기본 보이스를 사용합니다.
@@ -58,9 +58,9 @@ Windows용 STranslate에서 **설정 → 플러그인 → 마켓** 을 열고 **
       <td valign="top">하트를 누르면 좋아요에 저장됩니다. 체크 표시를 누르면 적용되고 상단 카드가 바뀝니다.</td>
     </tr>
     <tr>
-      <td><a href="assets/ko/voices.png"><img src="assets/ko/by-name.png" alt="검색 및 필터" width="100%" /></a></td>
-      <td><a href="assets/ko/voices-dark.png"><img src="assets/ko/sample.png" alt="샘플 미리 듣기 · Furina" width="100%" /></a></td>
-      <td><a href="assets/ko/voices.png"><img src="assets/ko/actions.png" alt="좋아요 및 적용" width="100%" /></a></td>
+      <td><a href="../docs/assets/ko/voices.png"><img src="../docs/assets/ko/by-name.png" alt="검색 및 필터" width="100%" /></a></td>
+      <td><a href="../docs/assets/ko/voices-dark.png"><img src="../docs/assets/ko/sample.png" alt="샘플 미리 듣기 · Furina" width="100%" /></a></td>
+      <td><a href="../docs/assets/ko/voices.png"><img src="../docs/assets/ko/actions.png" alt="좋아요 및 적용" width="100%" /></a></td>
     </tr>
   </tbody>
 </table>
@@ -70,7 +70,7 @@ Windows용 STranslate에서 **설정 → 플러그인 → 마켓** 을 열고 **
     <tr><th width="100%">언어별 프리셋</th></tr>
   </thead>
   <tbody>
-    <tr><td align="center">‘보이스’ 오른쪽 위에서 ‘기본 보이스’를 누르고 ‘언어 추가’를 선택해 언어별로 보이스를 지정하세요.<br><br><img src="assets/ko/language-presets.png" alt="기본 보이스, 영어용 Furina, 프랑스어용 무작위 보이스와 언어 추가 버튼이 보이는 보이스 메뉴." width="100%" /></td></tr>
+    <tr><td align="center">‘보이스’ 오른쪽 위에서 ‘기본 보이스’를 누르고 ‘언어 추가’를 선택해 언어별로 보이스를 지정하세요.<br><br><img src="../docs/assets/ko/language-presets.png" alt="기본 보이스, 영어용 Furina, 프랑스어용 무작위 보이스와 언어 추가 버튼이 보이는 보이스 메뉴." width="100%" /></td></tr>
   </tbody>
 </table>
 
@@ -80,11 +80,11 @@ Windows용 STranslate에서 **설정 → 플러그인 → 마켓** 을 열고 **
   </thead>
   <tbody>
     <tr>
-      <td valign="top">보이스 ID를 붙여 넣고 Enter를 누릅니다. 이름과 제작자를 확인한 뒤 체크 표시를 누릅니다.<br><br><img src="assets/ko/by-id.png" alt="ID로 지정 · 神尾观铃" width="100%" /></td>
-      <td valign="top" rowspan="3">예시는 <code>s2.1-pro</code>입니다. 표현력, 다양성, 지연 모드를 조절하고 텍스트 정규화와 컨텍스트 연동을 켜거나 끌 수 있습니다.<br><br><img src="assets/ko/generation.png" alt="생성 매개변수" width="100%" /></td>
+      <td valign="top">보이스 ID를 붙여 넣고 Enter를 누릅니다. 이름과 제작자를 확인한 뒤 체크 표시를 누릅니다.<br><br><img src="../docs/assets/ko/by-id.png" alt="ID로 지정 · 神尾观铃" width="100%" /></td>
+      <td valign="top" rowspan="3">예시는 <code>s2.1-pro</code>입니다. 표현력, 다양성, 지연 모드를 조절하고 텍스트 정규화와 컨텍스트 연동을 켜거나 끌 수 있습니다.<br><br><img src="../docs/assets/ko/generation.png" alt="생성 매개변수" width="100%" /></td>
     </tr>
     <tr><th>속도와 음량</th></tr>
-    <tr><td valign="top">슬라이더를 끌거나 선택한 후 방향키로 미세 조정합니다. 0 dB는 원래 음량을 유지합니다.<br><br><img src="assets/ko/pace.png" alt="속도와 음량" width="100%" /></td></tr>
+    <tr><td valign="top">슬라이더를 끌거나 선택한 후 방향키로 미세 조정합니다. 0 dB는 원래 음량을 유지합니다.<br><br><img src="../docs/assets/ko/pace.png" alt="속도와 음량" width="100%" /></td></tr>
   </tbody>
 </table>
 
@@ -112,7 +112,7 @@ Fish Audio 커뮤니티의 실제 보이스 카드를 골라 배치한 예시입
 
 1. **계정**에 [Fish Audio API Key](https://fish.audio/app/api-keys)를 붙여 넣고 **확인**을 눌러 키가 유효한지 확인합니다. 확인에 성공하면 잔액이 갱신됩니다.
 2. **보이스**에서 원하는 목소리의 체크 표시를 눌러 적용하세요. 미리 듣기와 좋아요는 선택 사항입니다.
-3. **합성 모델**을 선택하고 [모델 권한 및 비용](user-guide/README.ko.md#playback-and-cost)을 확인하세요. 유료 모델에는 충분한 API 잔액이 필요합니다.
+3. **합성 모델**을 선택하고 [모델 권한 및 비용](../docs/user-guide/README.ko.md#playback-and-cost)을 확인하세요. 유료 모델에는 충분한 API 잔액이 필요합니다.
 4. **오디오 출력**에서 기본 형식인 PCM을 그대로 사용하거나 연결이 느리면 MP3를 사용해 보세요.
 5. **운율**에서 필요에 따라 속도와 음량을 조절하세요.
 6. **생성 매개변수**에서 지연 모드 등을 확인하고 **안내 완료**를 누르세요.
@@ -123,7 +123,7 @@ STranslate에서 **Fish Audio TTS**를 선택해 원문이나 번역문을 읽�
 
 ## 사용자 가이드
 
-[전체 사용자 가이드](user-guide/README.ko.md)
+[전체 사용자 가이드](../docs/user-guide/README.ko.md)
 
 ## Fish Audio 공식 자료
 
@@ -138,7 +138,7 @@ STranslate에서 **Fish Audio TTS**를 선택해 원문이나 번역문을 읽�
   <img alt="WPF" src="https://img.shields.io/badge/WPF-Plugin-blue?style=flat-square" />
 </p>
 
-Windows에서 저장소를 복제하고 [빌드 가이드](../.github/CONTRIBUTING.md#prepare-and-build)에 따라 mise를 설치합니다. 저장소 루트에서 다음 명령을 실행합니다.
+Windows에서 저장소를 복제하고 [빌드 가이드](CONTRIBUTING.md#prepare-and-build)에 따라 mise를 설치합니다. 저장소 루트에서 다음 명령을 실행합니다.
 
 ```text
 mise run setup

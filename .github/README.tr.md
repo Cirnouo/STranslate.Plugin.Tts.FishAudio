@@ -1,5 +1,5 @@
 <div align="center">
-  <a href="https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio"><img src="assets/icon.svg" alt="Fish Audio TTS" width="88" height="88" /></a>
+  <a href="https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio"><img src="../docs/assets/icon.svg" alt="Fish Audio TTS" width="88" height="88" /></a>
   <h1>Fish Audio TTS</h1>
   <p><b><a href="https://github.com/ZGGSONG/STranslate">STranslate</a> ile kaynak metni veya çeviriyi sevdiğiniz sesle dinleyin.</b></p>
   <p><a href="../README.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.en.md">English</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.ru.md">Русский</a> · <b>Türkçe</b></p>
@@ -8,18 +8,18 @@
     <a href="https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/Cirnouo/STranslate.Plugin.Tts.FishAudio/total?style=flat-square" /></a>
     <a href="../LICENSE"><img alt="License" src="https://img.shields.io/github/license/Cirnouo/STranslate.Plugin.Tts.FishAudio?style=flat-square" /></a>
   </p>
-  <a href="assets/tr/voices.png">
+  <a href="../docs/assets/tr/voices.png">
     <picture>
-      <source media="(max-width: 640px)" srcset="assets/tr/discover-narrow.png" />
-      <img src="assets/tr/discover.png" width="100%" alt="Açık ve koyu temada seçili ses, arama sonuçları, dil etiketleri ve ön dinleme ilerlemesi." />
+      <source media="(max-width: 640px)" srcset="../docs/assets/tr/discover-narrow.png" />
+      <img src="../docs/assets/tr/discover.png" width="100%" alt="Açık ve koyu temada seçili ses, arama sonuçları, dil etiketleri ve ön dinleme ilerlemesi." />
     </picture>
   </a>
-  <p><a href="#kurulum">Kurulum</a> · <a href="#kullanım">Kullanım</a> · <a href="user-guide/README.en.md">Kılavuz (EN)</a> · <a href="https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio/releases">Sürümler</a></p>
+  <p><a href="#kurulum">Kurulum</a> · <a href="#kullanım">Kullanım</a> · <a href="../docs/user-guide/README.en.md">Kılavuz (EN)</a> · <a href="https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio/releases">Sürümler</a></p>
 </div>
 
 ## Özellikler
 
-<img align="right" width="41%" src="assets/tr/voices.svg" alt="Topluluk sesleri" />
+<img align="right" width="41%" src="../docs/assets/tr/voices.svg" alt="Topluluk sesleri" />
 
 - **Ses keşfi**  Fish Audio topluluğunun ses kataloğunda ada göre arayın ve dile göre filtreleyin. Sayfalar arasında gezinerek farklı anlatıcı ve karakter seslerini dinleyin. Aynı adlı sesleri ID ile ayırt edebilir, beğendiklerinizi cihazınıza kaydedebilirsiniz.
 - **Otomatik ses seçimi**  Eklenti metnin başından dili algılar ve tüm metni o dil için seçtiğiniz sesle okur. Eşleşen bir ön ayar yoksa varsayılan sesi kullanır.
@@ -58,9 +58,9 @@ Windows için STranslate ayarlarından eklenti mağazasını açın. **Fish Audi
       <td valign="top">Kalp simgesi sesi Beğeniler listesine ekler. Onay işareti sesi seçer ve üstteki kartı günceller.</td>
     </tr>
     <tr>
-      <td><a href="assets/tr/voices.png"><img src="assets/tr/by-name.png" alt="Arama ve filtreleme" width="100%" /></a></td>
-      <td><a href="assets/tr/voices-dark.png"><img src="assets/tr/sample.png" alt="Örneği dinleme · Furina" width="100%" /></a></td>
-      <td><a href="assets/tr/voices.png"><img src="assets/tr/actions.png" alt="Beğenme ve seçme" width="100%" /></a></td>
+      <td><a href="../docs/assets/tr/voices.png"><img src="../docs/assets/tr/by-name.png" alt="Arama ve filtreleme" width="100%" /></a></td>
+      <td><a href="../docs/assets/tr/voices-dark.png"><img src="../docs/assets/tr/sample.png" alt="Örneği dinleme · Furina" width="100%" /></a></td>
+      <td><a href="../docs/assets/tr/voices.png"><img src="../docs/assets/tr/actions.png" alt="Beğenme ve seçme" width="100%" /></a></td>
     </tr>
   </tbody>
 </table>
@@ -70,7 +70,7 @@ Windows için STranslate ayarlarından eklenti mağazasını açın. **Fish Audi
     <tr><th width="100%">Dil ön ayarları</th></tr>
   </thead>
   <tbody>
-    <tr><td align="center">“Ses” bölümünün sağ üst köşesindeki “Varsayılan ses” menüsünü açın. “Dil ekle” ile her dil için bir ses seçin.<br><br><img src="assets/tr/language-presets.png" alt="Varsayılan sesi, İngilizce için Furina’yı, Fransızca için rastgele sesi ve “Dil ekle” düğmesini gösteren ses menüsü." width="100%" /></td></tr>
+    <tr><td align="center">“Ses” bölümünün sağ üst köşesindeki “Varsayılan ses” menüsünü açın. “Dil ekle” ile her dil için bir ses seçin.<br><br><img src="../docs/assets/tr/language-presets.png" alt="Varsayılan sesi, İngilizce için Furina’yı, Fransızca için rastgele sesi ve “Dil ekle” düğmesini gösteren ses menüsü." width="100%" /></td></tr>
   </tbody>
 </table>
 
@@ -80,11 +80,11 @@ Windows için STranslate ayarlarından eklenti mağazasını açın. **Fish Audi
   </thead>
   <tbody>
     <tr>
-      <td valign="top">Ses ID’sini yapıştırıp Enter tuşuna basın. Adı ve yükleyeni kontrol edip onay işaretine tıklayın.<br><br><img src="assets/tr/by-id.png" alt="ID ile arama · 神尾观铃" width="100%" /></td>
-      <td valign="top" rowspan="3">Örnekte <code>s2.1-pro</code> seçilidir. İfade gücünü, çeşitliliği ve gecikme modunu ayarlayın. Metin normalleştirme ile bağlam kullanımını açıp kapatabilirsiniz.<br><br><img src="assets/tr/generation.png" alt="Üretim" width="100%" /></td>
+      <td valign="top">Ses ID’sini yapıştırıp Enter tuşuna basın. Adı ve yükleyeni kontrol edip onay işaretine tıklayın.<br><br><img src="../docs/assets/tr/by-id.png" alt="ID ile arama · 神尾观铃" width="100%" /></td>
+      <td valign="top" rowspan="3">Örnekte <code>s2.1-pro</code> seçilidir. İfade gücünü, çeşitliliği ve gecikme modunu ayarlayın. Metin normalleştirme ile bağlam kullanımını açıp kapatabilirsiniz.<br><br><img src="../docs/assets/tr/generation.png" alt="Üretim" width="100%" /></td>
     </tr>
     <tr><th>Hız ve ses düzeyi</th></tr>
-    <tr><td valign="top">Kaydırıcıyı sürükleyin veya seçip ok tuşlarıyla ince ayar yapın. 0 dB özgün ses düzeyini korur.<br><br><img src="assets/tr/pace.png" alt="Hız ve ses düzeyi" width="100%" /></td></tr>
+    <tr><td valign="top">Kaydırıcıyı sürükleyin veya seçip ok tuşlarıyla ince ayar yapın. 0 dB özgün ses düzeyini korur.<br><br><img src="../docs/assets/tr/pace.png" alt="Hız ve ses düzeyi" width="100%" /></td></tr>
   </tbody>
 </table>
 
@@ -112,7 +112,7 @@ Anahtar girmeden veya ses seçmeden adımlar arasında gezinebilir ve rehberi bi
 
 1. [Fish Audio API Key](https://fish.audio/app/api-keys) değerini **Hesap** bölümüne yapıştırın. Anahtarın geçerliliğini kontrol etmek için **Doğrula** düğmesine basın. Doğrulama başarılı olursa bakiye güncellenir.
 2. **Ses** bölümünde istediğiniz sesi uygulamak için onay işaretine tıklayın. Ön dinleme ve beğenme isteğe bağlıdır.
-3. **Sentez modeli** alanında bir model seçin ve [erişim koşullarıyla maliyeti (EN)](user-guide/README.en.md#playback-and-cost) kontrol edin. Ücretli modeller için yeterli API bakiyesi gerekir.
+3. **Sentez modeli** alanında bir model seçin ve [erişim koşullarıyla maliyeti (EN)](../docs/user-guide/README.en.md#playback-and-cost) kontrol edin. Ücretli modeller için yeterli API bakiyesi gerekir.
 4. **Ses çıkışı** bölümünde varsayılan PCM biçimini kullanın. Bağlantınız yavaşsa MP3’ü deneyin.
 5. Gerekirse **Prozodi** bölümünde hızı ve ses düzeyini ayarlayın.
 6. **Üretim** bölümünde gecikme modunu ve diğer seçenekleri gözden geçirip **Tamamla** düğmesine basın.
@@ -123,7 +123,7 @@ STranslate’te **Fish Audio TTS** seçeneğiyle kaynak metni veya çeviriyi din
 
 ## Kılavuz
 
-[Kullanım kılavuzu (İngilizce)](user-guide/README.en.md)
+[Kullanım kılavuzu (İngilizce)](../docs/user-guide/README.en.md)
 
 ## Resmî Fish Audio kaynakları
 
@@ -138,7 +138,7 @@ STranslate’te **Fish Audio TTS** seçeneğiyle kaynak metni veya çeviriyi din
   <img alt="WPF" src="https://img.shields.io/badge/WPF-Plugin-blue?style=flat-square" />
 </p>
 
-Windows’ta depoyu klonlayın ve [derleme kılavuzundaki](../.github/CONTRIBUTING.md#prepare-and-build) adımları izleyerek mise aracını yükleyin. Depo kökünde şu komutları çalıştırın.
+Windows’ta depoyu klonlayın ve [derleme kılavuzundaki](CONTRIBUTING.md#prepare-and-build) adımları izleyerek mise aracını yükleyin. Depo kökünde şu komutları çalıştırın.
 
 ```text
 mise run setup

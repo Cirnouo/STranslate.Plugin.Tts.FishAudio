@@ -1,5 +1,5 @@
 <div align="center">
-  <a href="https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio"><img src="assets/icon.svg" alt="Fish Audio TTS" width="88" height="88" /></a>
+  <a href="https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio"><img src="../docs/assets/icon.svg" alt="Fish Audio TTS" width="88" height="88" /></a>
   <h1>Fish Audio TTS</h1>
   <p><b>Слушайте оригинал или перевод в <a href="https://github.com/ZGGSONG/STranslate">STranslate</a> любимым голосом.</b></p>
   <p><a href="../README.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.en.md">English</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <b>Русский</b> · <a href="README.tr.md">Türkçe</a></p>
@@ -8,18 +8,18 @@
     <a href="https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/Cirnouo/STranslate.Plugin.Tts.FishAudio/total?style=flat-square" /></a>
     <a href="../LICENSE"><img alt="License" src="https://img.shields.io/github/license/Cirnouo/STranslate.Plugin.Tts.FishAudio?style=flat-square" /></a>
   </p>
-  <a href="assets/ru/voices.png">
+  <a href="../docs/assets/ru/voices.png">
     <picture>
-      <source media="(max-width: 640px)" srcset="assets/ru/discover-narrow.png" />
-      <img src="assets/ru/discover.png" width="100%" alt="Выбранный голос, результаты поиска, языковые метки и ход прослушивания в светлой и тёмной темах." />
+      <source media="(max-width: 640px)" srcset="../docs/assets/ru/discover-narrow.png" />
+      <img src="../docs/assets/ru/discover.png" width="100%" alt="Выбранный голос, результаты поиска, языковые метки и ход прослушивания в светлой и тёмной темах." />
     </picture>
   </a>
-  <p><a href="#установка">Установка</a> · <a href="#как-пользоваться">Как пользоваться</a> · <a href="user-guide/README.en.md">Руководство (EN)</a> · <a href="https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio/releases">Релизы</a></p>
+  <p><a href="#установка">Установка</a> · <a href="#как-пользоваться">Как пользоваться</a> · <a href="../docs/user-guide/README.en.md">Руководство (EN)</a> · <a href="https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio/releases">Релизы</a></p>
 </div>
 
 ## Возможности
 
-<img align="right" width="41%" src="assets/ru/voices.svg" alt="Голоса сообщества" />
+<img align="right" width="41%" src="../docs/assets/ru/voices.svg" alt="Голоса сообщества" />
 
 - **Поиск голосов**  Ищите голоса в каталоге сообщества Fish Audio по имени и языку. Листайте страницы и слушайте примеры озвучки дикторов и персонажей. Если имена совпадают, выберите голос по ID. Избранное хранится на устройстве.
 - **Автоматический выбор голоса**  Плагин определяет язык по началу текста и читает весь текст голосом, выбранным для этого языка. Если совпадения нет, используется голос по умолчанию.
@@ -58,9 +58,9 @@
       <td valign="top">Сердечко сохраняет голос в списке «Нравится». Галочка применяет его и обновляет верхнюю карточку.</td>
     </tr>
     <tr>
-      <td><a href="assets/ru/voices.png"><img src="assets/ru/by-name.png" alt="Поиск и фильтры" width="100%" /></a></td>
-      <td><a href="assets/ru/voices-dark.png"><img src="assets/ru/sample.png" alt="Прослушивание · Furina" width="100%" /></a></td>
-      <td><a href="assets/ru/voices.png"><img src="assets/ru/actions.png" alt="Выбор голоса" width="100%" /></a></td>
+      <td><a href="../docs/assets/ru/voices.png"><img src="../docs/assets/ru/by-name.png" alt="Поиск и фильтры" width="100%" /></a></td>
+      <td><a href="../docs/assets/ru/voices-dark.png"><img src="../docs/assets/ru/sample.png" alt="Прослушивание · Furina" width="100%" /></a></td>
+      <td><a href="../docs/assets/ru/voices.png"><img src="../docs/assets/ru/actions.png" alt="Выбор голоса" width="100%" /></a></td>
     </tr>
   </tbody>
 </table>
@@ -70,7 +70,7 @@
     <tr><th width="100%">Голоса для языков</th></tr>
   </thead>
   <tbody>
-    <tr><td align="center">В правом верхнем углу раздела «Голос» откройте «Голос по умолчанию». Нажмите «Добавить язык» и выберите голос для каждого языка.<br><br><img src="assets/ru/language-presets.png" alt="Меню с голосом по умолчанию, голосом Furina для английского, случайным голосом для французского и кнопкой «Добавить язык»." width="100%" /></td></tr>
+    <tr><td align="center">В правом верхнем углу раздела «Голос» откройте «Голос по умолчанию». Нажмите «Добавить язык» и выберите голос для каждого языка.<br><br><img src="../docs/assets/ru/language-presets.png" alt="Меню с голосом по умолчанию, голосом Furina для английского, случайным голосом для французского и кнопкой «Добавить язык»." width="100%" /></td></tr>
   </tbody>
 </table>
 
@@ -80,11 +80,11 @@
   </thead>
   <tbody>
     <tr>
-      <td valign="top">Вставьте ID и нажмите Enter. Проверьте имя и автора, затем нажмите на галочку.<br><br><img src="assets/ru/by-id.png" alt="Поиск по ID · 神尾观铃" width="100%" /></td>
-      <td valign="top" rowspan="3">На примере <code>s2.1-pro</code> показаны выразительность, разнообразие и режим задержки. Также можно включить нормализацию текста и учёт контекста.<br><br><img src="assets/ru/generation.png" alt="Генерация" width="100%" /></td>
+      <td valign="top">Вставьте ID и нажмите Enter. Проверьте имя и автора, затем нажмите на галочку.<br><br><img src="../docs/assets/ru/by-id.png" alt="Поиск по ID · 神尾观铃" width="100%" /></td>
+      <td valign="top" rowspan="3">На примере <code>s2.1-pro</code> показаны выразительность, разнообразие и режим задержки. Также можно включить нормализацию текста и учёт контекста.<br><br><img src="../docs/assets/ru/generation.png" alt="Генерация" width="100%" /></td>
     </tr>
     <tr><th>Скорость и громкость</th></tr>
-    <tr><td valign="top">Перетащите ползунок или выберите его и нажимайте стрелки. Значение 0 дБ сохраняет исходную громкость.<br><br><img src="assets/ru/pace.png" alt="Скорость и громкость" width="100%" /></td></tr>
+    <tr><td valign="top">Перетащите ползунок или выберите его и нажимайте стрелки. Значение 0 дБ сохраняет исходную громкость.<br><br><img src="../docs/assets/ru/pace.png" alt="Скорость и громкость" width="100%" /></td></tr>
   </tbody>
 </table>
 
@@ -112,7 +112,7 @@
 
 1. Вставьте [Fish Audio API Key](https://fish.audio/app/api-keys) в разделе **Аккаунт** и нажмите **Проверить**. Если ключ действителен, после проверки баланс обновится.
 2. В разделе **Голос** нажмите на галочку, чтобы применить выбранный голос. Прослушивать образец и нажимать «Нравится» необязательно.
-3. Выберите модель в поле **Модель синтеза** и проверьте [условия доступа и стоимость (EN)](user-guide/README.en.md#playback-and-cost). Для платных моделей нужен достаточный баланс API.
+3. Выберите модель в поле **Модель синтеза** и проверьте [условия доступа и стоимость (EN)](../docs/user-guide/README.en.md#playback-and-cost). Для платных моделей нужен достаточный баланс API.
 4. В разделе **Вывод звука** оставьте формат PCM по умолчанию. При медленном соединении попробуйте MP3.
 5. При необходимости измените скорость и громкость в разделе **Просодия**.
 6. Проверьте режим задержки и другие параметры в разделе **Генерация**, затем нажмите **Готово**.
@@ -123,7 +123,7 @@
 
 ## Руководство
 
-[Полное руководство на английском](user-guide/README.en.md)
+[Полное руководство на английском](../docs/user-guide/README.en.md)
 
 ## Официальные ресурсы Fish Audio
 
@@ -138,7 +138,7 @@
   <img alt="WPF" src="https://img.shields.io/badge/WPF-Plugin-blue?style=flat-square" />
 </p>
 
-В Windows клонируйте репозиторий и установите mise по [инструкции по сборке](../.github/CONTRIBUTING.md#prepare-and-build). Выполните команды в корне репозитория.
+В Windows клонируйте репозиторий и установите mise по [инструкции по сборке](CONTRIBUTING.md#prepare-and-build). Выполните команды в корне репозитория.
 
 ```text
 mise run setup

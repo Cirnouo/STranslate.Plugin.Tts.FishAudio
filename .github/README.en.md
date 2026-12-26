@@ -1,5 +1,5 @@
 <div align="center">
-  <a href="https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio"><img src="assets/icon.svg" alt="Fish Audio TTS" width="88" height="88" /></a>
+  <a href="https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio"><img src="../docs/assets/icon.svg" alt="Fish Audio TTS" width="88" height="88" /></a>
   <h1>Fish Audio TTS</h1>
   <p><b>Listen to the original or the translation in <a href="https://github.com/ZGGSONG/STranslate">STranslate</a> with a voice you choose.</b></p>
   <p><a href="../README.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <b>English</b> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.ru.md">Русский</a> · <a href="README.tr.md">Türkçe</a></p>
@@ -8,18 +8,18 @@
     <a href="https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/Cirnouo/STranslate.Plugin.Tts.FishAudio/total?style=flat-square" /></a>
     <a href="../LICENSE"><img alt="License" src="https://img.shields.io/github/license/Cirnouo/STranslate.Plugin.Tts.FishAudio?style=flat-square" /></a>
   </p>
-  <a href="assets/en/voices.png">
+  <a href="../docs/assets/en/voices.png">
     <picture>
-      <source media="(max-width: 640px)" srcset="assets/en/discover-narrow.png" />
-      <img src="assets/en/discover.png" width="100%" alt="Selected voice, search results, language tags and sample playback in light and dark themes." />
+      <source media="(max-width: 640px)" srcset="../docs/assets/en/discover-narrow.png" />
+      <img src="../docs/assets/en/discover.png" width="100%" alt="Selected voice, search results, language tags and sample playback in light and dark themes." />
     </picture>
   </a>
-  <p><a href="#installation">Install</a> · <a href="#how-to-use">How to use</a> · <a href="user-guide/README.en.md">User guide</a> · <a href="https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio/releases">Releases</a></p>
+  <p><a href="#installation">Install</a> · <a href="#how-to-use">How to use</a> · <a href="../docs/user-guide/README.en.md">User guide</a> · <a href="https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio/releases">Releases</a></p>
 </div>
 
 ## Features
 
-<img align="right" width="41%" src="assets/en/voices.svg" alt="Community voices" />
+<img align="right" width="41%" src="../docs/assets/en/voices.svg" alt="Community voices" />
 
 - **Voice discovery**  Search the Fish Audio community library by name and filter by language. Browse pages of samples, from narration to character voices. Use an ID to select the right voice when names match, and save favorites on this device.
 - **Automatic voice selection**  The plugin detects the language from the opening words and uses the matching preset for the entire reading. If there’s no match, it uses the default voice.
@@ -58,9 +58,9 @@ Download `STranslate.Plugin.Tts.FishAudio.spkg` from [Releases](https://github.c
       <td valign="top">Click the heart to save a voice. Click the check mark to apply it and update the top card.</td>
     </tr>
     <tr>
-      <td><a href="assets/en/voices.png"><img src="assets/en/by-name.png" alt="Search and filter" width="100%" /></a></td>
-      <td><a href="assets/en/voices-dark.png"><img src="assets/en/sample.png" alt="Preview a sample · Furina" width="100%" /></a></td>
-      <td><a href="assets/en/voices.png"><img src="assets/en/actions.png" alt="Like and apply" width="100%" /></a></td>
+      <td><a href="../docs/assets/en/voices.png"><img src="../docs/assets/en/by-name.png" alt="Search and filter" width="100%" /></a></td>
+      <td><a href="../docs/assets/en/voices-dark.png"><img src="../docs/assets/en/sample.png" alt="Preview a sample · Furina" width="100%" /></a></td>
+      <td><a href="../docs/assets/en/voices.png"><img src="../docs/assets/en/actions.png" alt="Like and apply" width="100%" /></a></td>
     </tr>
   </tbody>
 </table>
@@ -70,7 +70,7 @@ Download `STranslate.Plugin.Tts.FishAudio.spkg` from [Releases](https://github.c
     <tr><th width="100%">Language presets</th></tr>
   </thead>
   <tbody>
-    <tr><td align="center">At the top right of “Voice”, select “Default voice”, then “Add language”. Choose a voice for each language.<br><br><img src="assets/en/language-presets.png" alt="Open voice menu with the default voice, Furina for English, a random voice for French and Add language." width="100%" /></td></tr>
+    <tr><td align="center">At the top right of “Voice”, select “Default voice”, then “Add language”. Choose a voice for each language.<br><br><img src="../docs/assets/en/language-presets.png" alt="Open voice menu with the default voice, Furina for English, a random voice for French and Add language." width="100%" /></td></tr>
   </tbody>
 </table>
 
@@ -80,11 +80,11 @@ Download `STranslate.Plugin.Tts.FishAudio.spkg` from [Releases](https://github.c
   </thead>
   <tbody>
     <tr>
-      <td valign="top">Paste a voice ID and press Enter. Check the name and author, then click the check mark.<br><br><img src="assets/en/by-id.png" alt="Look up an ID · 神尾观铃" width="100%" /></td>
-      <td valign="top" rowspan="3">With <code>s2.1-pro</code> selected, adjust expressiveness, diversity and latency mode. Turn text normalization and context conditioning on or off as needed.<br><br><img src="assets/en/generation.png" alt="Generation" width="100%" /></td>
+      <td valign="top">Paste a voice ID and press Enter. Check the name and author, then click the check mark.<br><br><img src="../docs/assets/en/by-id.png" alt="Look up an ID · 神尾观铃" width="100%" /></td>
+      <td valign="top" rowspan="3">With <code>s2.1-pro</code> selected, adjust expressiveness, diversity and latency mode. Turn text normalization and context conditioning on or off as needed.<br><br><img src="../docs/assets/en/generation.png" alt="Generation" width="100%" /></td>
     </tr>
     <tr><th>Speed and volume</th></tr>
-    <tr><td valign="top">Drag a slider or focus it and use the arrow keys. Set volume to 0 dB to keep the original level.<br><br><img src="assets/en/pace.png" alt="Speed and volume" width="100%" /></td></tr>
+    <tr><td valign="top">Drag a slider or focus it and use the arrow keys. Set volume to 0 dB to keep the original level.<br><br><img src="../docs/assets/en/pace.png" alt="Speed and volume" width="100%" /></td></tr>
   </tbody>
 </table>
 
@@ -112,7 +112,7 @@ You can move between steps and finish without a key or voice. Close settings to 
 
 1. Paste your [Fish Audio API Key](https://fish.audio/app/api-keys) under **Account**. Select **Validate** to check the key. A successful check updates your balance.
 2. Under **Voice**, select the check mark to apply a voice. Previewing and liking it are optional.
-3. Choose a **Synthesis Model** and check [model access and costs](user-guide/README.en.md#playback-and-cost). Paid models require sufficient API credits.
+3. Choose a **Synthesis Model** and check [model access and costs](../docs/user-guide/README.en.md#playback-and-cost). Paid models require sufficient API credits.
 4. Under **Audio Output**, keep the default PCM format or try MP3 on slower connections.
 5. Under **Prosody**, adjust speed and volume if needed.
 6. Review latency mode and other options under **Generation**, then select **Finish**.
@@ -123,7 +123,7 @@ Choose **Fish Audio TTS** in STranslate to read the original or the translation.
 
 ## User guide
 
-[Full user guide](user-guide/README.en.md)
+[Full user guide](../docs/user-guide/README.en.md)
 
 ## Official Fish Audio resources
 
@@ -138,7 +138,7 @@ Choose **Fish Audio TTS** in STranslate to read the original or the translation.
   <img alt="WPF" src="https://img.shields.io/badge/WPF-Plugin-blue?style=flat-square" />
 </p>
 
-On Windows, clone the repository and follow the [build guide](../.github/CONTRIBUTING.md#prepare-and-build) to install mise. Run these commands from the repository root.
+On Windows, clone the repository and follow the [build guide](CONTRIBUTING.md#prepare-and-build) to install mise. Run these commands from the repository root.
 
 ```text
 mise run setup
