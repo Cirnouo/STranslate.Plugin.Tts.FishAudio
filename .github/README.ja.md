@@ -1,5 +1,5 @@
 <div align="center">
-  <a href="https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio"><img src="assets/icon.svg" alt="Fish Audio TTS" width="88" height="88" /></a>
+  <a href="https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio"><img src="../docs/assets/icon.svg" alt="Fish Audio TTS" width="88" height="88" /></a>
   <h1>Fish Audio TTS</h1>
   <p><b><a href="https://github.com/ZGGSONG/STranslate">STranslate</a> で好きな声を選んで、原文や訳文を読み上げます。</b></p>
   <p><a href="../README.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.en.md">English</a> · <b>日本語</b> · <a href="README.ko.md">한국어</a> · <a href="README.ru.md">Русский</a> · <a href="README.tr.md">Türkçe</a></p>
@@ -8,18 +8,18 @@
     <a href="https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/Cirnouo/STranslate.Plugin.Tts.FishAudio/total?style=flat-square" /></a>
     <a href="../LICENSE"><img alt="License" src="https://img.shields.io/github/license/Cirnouo/STranslate.Plugin.Tts.FishAudio?style=flat-square" /></a>
   </p>
-  <a href="assets/ja/voices.png">
+  <a href="../docs/assets/ja/voices.png">
     <picture>
-      <source media="(max-width: 640px)" srcset="assets/ja/discover-narrow.png" />
-      <img src="assets/ja/discover.png" width="100%" alt="ライトとダークの両テーマで見る選択中の音声、検索結果、言語タグ、試聴の進み具合" />
+      <source media="(max-width: 640px)" srcset="../docs/assets/ja/discover-narrow.png" />
+      <img src="../docs/assets/ja/discover.png" width="100%" alt="ライトとダークの両テーマで見る選択中の音声、検索結果、言語タグ、試聴の進み具合" />
     </picture>
   </a>
-  <p><a href="#インストール">インストール</a> · <a href="#使い方">使い方</a> · <a href="user-guide/README.ja.md">ユーザーガイド</a> · <a href="https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio/releases">リリース</a></p>
+  <p><a href="#インストール">インストール</a> · <a href="#使い方">使い方</a> · <a href="../docs/user-guide/README.ja.md">ユーザーガイド</a> · <a href="https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio/releases">リリース</a></p>
 </div>
 
 ## 機能概要
 
-<img align="right" width="41%" src="assets/ja/voices.svg" alt="コミュニティの声" />
+<img align="right" width="41%" src="../docs/assets/ja/voices.svg" alt="コミュニティの声" />
 
 - **声を探す**　Fish Audio のコミュニティで名前を検索し、言語で絞り込めます。ページをめくりながら、ナレーションやキャラクターの声を試聴できます。同名の声は ID で指定し、お気に入りは端末の「いいね」に保存できます。
 - **言語で音声を自動選択**　テキストの冒頭から言語を判定し、対応するプリセットのボイスで全文を読み上げます。一致するプリセットがない場合は既定の音声を使います。
@@ -58,9 +58,9 @@ Windows 版 STranslate の **設定 → プラグイン → マーケット** �
       <td valign="top">ハートで「いいね」に保存します。チェックを押すと適用され、上部のカードが更新されます。</td>
     </tr>
     <tr>
-      <td><a href="assets/ja/voices.png"><img src="assets/ja/by-name.png" alt="検索と絞り込み" width="100%" /></a></td>
-      <td><a href="assets/ja/voices-dark.png"><img src="assets/ja/sample.png" alt="サンプルの試聴 · Furina" width="100%" /></a></td>
-      <td><a href="assets/ja/voices.png"><img src="assets/ja/actions.png" alt="いいねと適用" width="100%" /></a></td>
+      <td><a href="../docs/assets/ja/voices.png"><img src="../docs/assets/ja/by-name.png" alt="検索と絞り込み" width="100%" /></a></td>
+      <td><a href="../docs/assets/ja/voices-dark.png"><img src="../docs/assets/ja/sample.png" alt="サンプルの試聴 · Furina" width="100%" /></a></td>
+      <td><a href="../docs/assets/ja/voices.png"><img src="../docs/assets/ja/actions.png" alt="いいねと適用" width="100%" /></a></td>
     </tr>
   </tbody>
 </table>
@@ -70,7 +70,7 @@ Windows 版 STranslate の **設定 → プラグイン → マーケット** �
     <tr><th width="100%">言語別プリセット</th></tr>
   </thead>
   <tbody>
-    <tr><td align="center">「ボイス」欄の右上にある「既定の音声」を開き、「言語を追加」で言語ごとにボイスを設定します。<br><br><img src="assets/ja/language-presets.png" alt="既定の音声、日本語の Furina、フランス語のランダムボイス、「言語を追加」が並ぶボイスメニュー。" width="100%" /></td></tr>
+    <tr><td align="center">「ボイス」欄の右上にある「既定の音声」を開き、「言語を追加」で言語ごとにボイスを設定します。<br><br><img src="../docs/assets/ja/language-presets.png" alt="既定の音声、日本語の Furina、フランス語のランダムボイス、「言語を追加」が並ぶボイスメニュー。" width="100%" /></td></tr>
   </tbody>
 </table>
 
@@ -80,11 +80,11 @@ Windows 版 STranslate の **設定 → プラグイン → マーケット** �
   </thead>
   <tbody>
     <tr>
-      <td valign="top">音声 ID を貼り付けて Enter キーを押し、名前と作者を確認してチェックを押します。<br><br><img src="assets/ja/by-id.png" alt="ID で指定 · 神尾观铃" width="100%" /></td>
-      <td valign="top" rowspan="3">図は <code>s2.1-pro</code> の例です。表現力、多様性、レイテンシモードを調整し、必要に応じてテキスト正規化とコンテキスト連携を切り替えます。<br><br><img src="assets/ja/generation.png" alt="生成パラメータ" width="100%" /></td>
+      <td valign="top">音声 ID を貼り付けて Enter キーを押し、名前と作者を確認してチェックを押します。<br><br><img src="../docs/assets/ja/by-id.png" alt="ID で指定 · 神尾观铃" width="100%" /></td>
+      <td valign="top" rowspan="3">図は <code>s2.1-pro</code> の例です。表現力、多様性、レイテンシモードを調整し、必要に応じてテキスト正規化とコンテキスト連携を切り替えます。<br><br><img src="../docs/assets/ja/generation.png" alt="生成パラメータ" width="100%" /></td>
     </tr>
     <tr><th>速度と音量</th></tr>
-    <tr><td valign="top">スライダーをドラッグするか、選択して矢印キーで微調整します。0 dB で元の音量を維持します。<br><br><img src="assets/ja/pace.png" alt="速度と音量" width="100%" /></td></tr>
+    <tr><td valign="top">スライダーをドラッグするか、選択して矢印キーで微調整します。0 dB で元の音量を維持します。<br><br><img src="../docs/assets/ja/pace.png" alt="速度と音量" width="100%" /></td></tr>
   </tbody>
 </table>
 
@@ -112,7 +112,7 @@ Windows 版 STranslate の **設定 → プラグイン → マーケット** �
 
 1. **アカウント** に [Fish Audio API Key](https://fish.audio/app/api-keys) を貼り付け、**確認** を押します。キーが有効であることを確認できると、残高が更新されます。
 2. **ボイス** で使いたい声のチェックマークを押して適用します。試聴といいねは任意です。
-3. **合成モデル** を選び、[利用条件と料金](user-guide/README.ja.md#playback-and-cost)を確認します。有料モデルには十分な API 残高が必要です。
+3. **合成モデル** を選び、[利用条件と料金](../docs/user-guide/README.ja.md#playback-and-cost)を確認します。有料モデルには十分な API 残高が必要です。
 4. **音声出力** は既定の PCM のままで使えます。回線が遅い場合は MP3 を試してください。
 5. **韻律** で必要に応じて速度と音量を調整します。
 6. **生成パラメータ** でレイテンシモードなどを確認し、**完了** を押します。
@@ -123,7 +123,7 @@ STranslate で **Fish Audio TTS** を選び、原文や訳文を読み上げま�
 
 ## ユーザーガイド
 
-[ユーザーガイドを開く](user-guide/README.ja.md)
+[ユーザーガイドを開く](../docs/user-guide/README.ja.md)
 
 ## Fish Audio 公式リソース
 
@@ -138,7 +138,7 @@ STranslate で **Fish Audio TTS** を選び、原文や訳文を読み上げま�
   <img alt="WPF" src="https://img.shields.io/badge/WPF-Plugin-blue?style=flat-square" />
 </p>
 
-Windows でリポジトリをクローンし、[ビルドガイド](../.github/CONTRIBUTING.md#prepare-and-build) に従って mise をインストールします。リポジトリのルートで次のコマンドを実行します。
+Windows でリポジトリをクローンし、[ビルドガイド](CONTRIBUTING.md#prepare-and-build) に従って mise をインストールします。リポジトリのルートで次のコマンドを実行します。
 
 ```text
 mise run setup

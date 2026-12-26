@@ -1,5 +1,5 @@
 <div align="center">
-  <a href="https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio"><img src="assets/icon.svg" alt="Fish Audio TTS" width="88" height="88" /></a>
+  <a href="https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio"><img src="../docs/assets/icon.svg" alt="Fish Audio TTS" width="88" height="88" /></a>
   <h1>Fish Audio TTS</h1>
   <p><b>在 <a href="https://github.com/ZGGSONG/STranslate">STranslate</a> 裡，用喜歡的聲音朗讀原文或譯文</b></p>
   <p><a href="../README.md">简体中文</a> · <b>繁體中文</b> · <a href="README.en.md">English</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.ru.md">Русский</a> · <a href="README.tr.md">Türkçe</a></p>
@@ -8,18 +8,18 @@
     <a href="https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/Cirnouo/STranslate.Plugin.Tts.FishAudio/total?style=flat-square" /></a>
     <a href="../LICENSE"><img alt="License" src="https://img.shields.io/github/license/Cirnouo/STranslate.Plugin.Tts.FishAudio?style=flat-square" /></a>
   </p>
-  <a href="assets/zh-TW/voices.png">
+  <a href="../docs/assets/zh-TW/voices.png">
     <picture>
-      <source media="(max-width: 640px)" srcset="assets/zh-TW/discover-narrow.png" />
-      <img src="assets/zh-TW/discover.png" width="100%" alt="深淺色介面中的已選聲音、搜尋結果、多語言標籤與試聽進度" />
+      <source media="(max-width: 640px)" srcset="../docs/assets/zh-TW/discover-narrow.png" />
+      <img src="../docs/assets/zh-TW/discover.png" width="100%" alt="深淺色介面中的已選聲音、搜尋結果、多語言標籤與試聽進度" />
     </picture>
   </a>
-  <p><a href="#安裝">安裝外掛</a> · <a href="#使用說明">使用說明</a> · <a href="user-guide/README.zh-TW.md">使用指南</a> · <a href="https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio/releases">下載更新</a></p>
+  <p><a href="#安裝">安裝外掛</a> · <a href="#使用說明">使用說明</a> · <a href="../docs/user-guide/README.zh-TW.md">使用指南</a> · <a href="https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio/releases">下載更新</a></p>
 </div>
 
 ## 功能概覽
 
-<img align="right" width="41%" src="assets/zh-TW/voices.svg" alt="社群聲音精選" />
+<img align="right" width="41%" src="../docs/assets/zh-TW/voices.svg" alt="社群聲音精選" />
 
 - **聲音探索**　在 Fish Audio 社群聲音市集依名稱搜尋、依語言篩選，翻頁試聽不同風格的旁白和虛擬角色聲音<br>遇到同名聲音時，可透過 ID 精確查詢並套用，常用聲音可以儲存到本機的「喜歡」清單
 - **智慧選聲**　根據文字開頭辨識語言，用對應的聲音讀完整篇，沒有相符的語言預設時使用預設聲音
@@ -58,9 +58,9 @@
       <td valign="top">點愛心加入「喜歡」，點勾號套用，頂端卡片會顯示新聲音</td>
     </tr>
     <tr>
-      <td><a href="assets/zh-TW/voices.png"><img src="assets/zh-TW/by-name.png" alt="搜尋與篩選" width="100%" /></a></td>
-      <td><a href="assets/zh-TW/voices-dark.png"><img src="assets/zh-TW/sample.png" alt="試聽樣本 · 芙宁娜" width="100%" /></a></td>
-      <td><a href="assets/zh-TW/voices.png"><img src="assets/zh-TW/actions.png" alt="收藏與套用" width="100%" /></a></td>
+      <td><a href="../docs/assets/zh-TW/voices.png"><img src="../docs/assets/zh-TW/by-name.png" alt="搜尋與篩選" width="100%" /></a></td>
+      <td><a href="../docs/assets/zh-TW/voices-dark.png"><img src="../docs/assets/zh-TW/sample.png" alt="試聽樣本 · 芙宁娜" width="100%" /></a></td>
+      <td><a href="../docs/assets/zh-TW/voices.png"><img src="../docs/assets/zh-TW/actions.png" alt="收藏與套用" width="100%" /></a></td>
     </tr>
   </tbody>
 </table>
@@ -70,7 +70,7 @@
     <tr><th width="100%">語言預設</th></tr>
   </thead>
   <tbody>
-    <tr><td align="center">在「聲音」右上角點選「預設聲音」，選擇「新增語言」，為每種語言選好聲音<br><br><img src="assets/zh-TW/language-presets.png" alt="聲音選單中的預設聲音、中文固定聲音、法文隨機聲音和「新增語言」入口" width="100%" /></td></tr>
+    <tr><td align="center">在「聲音」右上角點選「預設聲音」，選擇「新增語言」，為每種語言選好聲音<br><br><img src="../docs/assets/zh-TW/language-presets.png" alt="聲音選單中的預設聲音、中文固定聲音、法文隨機聲音和「新增語言」入口" width="100%" /></td></tr>
   </tbody>
 </table>
 
@@ -80,11 +80,11 @@
   </thead>
   <tbody>
     <tr>
-      <td valign="top">貼上聲音 ID，按 Enter 查詢，確認後點勾號套用<br><br><img src="assets/zh-TW/by-id.png" alt="透過 ID 查詢 · 牧濑红莉栖" width="100%" /></td>
-      <td valign="top" rowspan="3">以 <code>s2.1-pro</code> 為例，調整表現力、多樣性和延遲模式，視需要開啟文字規範化與上下文關聯<br><br><img src="assets/zh-TW/generation.png" alt="生成參數" width="100%" /></td>
+      <td valign="top">貼上聲音 ID，按 Enter 查詢，確認後點勾號套用<br><br><img src="../docs/assets/zh-TW/by-id.png" alt="透過 ID 查詢 · 牧濑红莉栖" width="100%" /></td>
+      <td valign="top" rowspan="3">以 <code>s2.1-pro</code> 為例，調整表現力、多樣性和延遲模式，視需要開啟文字規範化與上下文關聯<br><br><img src="../docs/assets/zh-TW/generation.png" alt="生成參數" width="100%" /></td>
     </tr>
     <tr><th>語速與音量</th></tr>
-    <tr><td valign="top">拖曳滑桿或用方向鍵微調，0 dB 保留原音量<br><br><img src="assets/zh-TW/pace.png" alt="語速與音量" width="100%" /></td></tr>
+    <tr><td valign="top">拖曳滑桿或用方向鍵微調，0 dB 保留原音量<br><br><img src="../docs/assets/zh-TW/pace.png" alt="語速與音量" width="100%" /></td></tr>
   </tbody>
 </table>
 
@@ -112,7 +112,7 @@
 
 1. 在 **帳戶** 中貼上 [Fish Audio API Key](https://fish.audio/app/api-keys)，按 **驗證** 測試金鑰是否有效，成功後會更新餘額
 2. 在 **聲音** 中點選勾號套用想用的聲音，試聽和加入喜歡均可選
-3. 選擇 **合成模型**，確認[模型權限與費用](user-guide/README.zh-TW.md#playback-and-cost)，付費模型需要足夠的 API 餘額
+3. 選擇 **合成模型**，確認[模型權限與費用](../docs/user-guide/README.zh-TW.md#playback-and-cost)，付費模型需要足夠的 API 餘額
 4. 在 **音訊輸出** 中保留預設的 PCM，網路較慢時可改用 MP3
 5. 在 **韻律** 中視需要調整語速與音量
 6. 在 **生成參數** 中確認延遲模式等選項，按 **完成引導**
@@ -123,7 +123,7 @@
 
 ## 使用指南
 
-[完整使用指南](user-guide/README.zh-TW.md)
+[完整使用指南](../docs/user-guide/README.zh-TW.md)
 
 ## Fish Audio 官方資源
 
@@ -138,7 +138,7 @@
   <img alt="WPF" src="https://img.shields.io/badge/WPF-Plugin-blue?style=flat-square" />
 </p>
 
-在 Windows 上複製儲存庫，依照[建置指南](../.github/CONTRIBUTING.md#prepare-and-build)安裝 mise，然後在儲存庫根目錄執行下列命令
+在 Windows 上複製儲存庫，依照[建置指南](CONTRIBUTING.md#prepare-and-build)安裝 mise，然後在儲存庫根目錄執行下列命令
 
 ```text
 mise run setup
