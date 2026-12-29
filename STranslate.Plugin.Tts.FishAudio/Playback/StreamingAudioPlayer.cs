@@ -138,6 +138,7 @@ internal sealed class StreamingAudioPlayer : IStreamingAudioPlayer
                         if (buffer is null)
                         {
                             buffer = new StreamingPcmBuffer(block.Format, _changed.Signal);
+                            activity.ObservePcmBuffer(buffer);
                             _firstPcm = activity.Clock.GetTimestamp();
                             Volatile.Write(ref _buffer, buffer);
                         }

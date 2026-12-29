@@ -2,6 +2,7 @@ using System.Buffers;
 using System.IO;
 using System.Net.WebSockets;
 using System.Runtime.ExceptionServices;
+using System.Text;
 using System.Threading.Channels;
 using STranslate.Plugin.Tts.FishAudio.Configuration;
 using STranslate.Plugin.Tts.FishAudio.Playback;
@@ -14,6 +15,7 @@ internal sealed class NativeStreamingTtsSession : IStreamingTtsSession
     private readonly Func<IStreamingAudioPlayer> _playerFactory;
     private readonly TimeProvider _clock;
     private readonly Action<StreamingObservation>? _observer;
+    private readonly Action<StreamingFailure>? _failureObserver;
     private readonly CancellationTokenSource _lifetime = new();
     private readonly object _gate = new();
     private bool _running;
@@ -24,12 +26,14 @@ internal sealed class NativeStreamingTtsSession : IStreamingTtsSession
         Func<SynthesisRequest, IFishAudioSocket>? socketFactory = null,
         Func<IStreamingAudioPlayer>? playerFactory = null,
         TimeProvider? timeProvider = null,
-        Action<StreamingObservation>? observer = null)
+        Action<StreamingObservation>? observer = null,
+        Action<StreamingFailure>? failureObserver = null)
     {
         _socketFactory = socketFactory ?? (request => new FishAudioSocket(request));
         _playerFactory = playerFactory ?? (() => new StreamingAudioPlayer());
         _clock = timeProvider ?? TimeProvider.System;
         _observer = observer;
+        _failureObserver = failureObserver;
     }
 
     public Task PlayAsync(SynthesisRequest request, string text, CancellationToken cancellationToken) =>
@@ -45,6 +49,8 @@ internal sealed class NativeStreamingTtsSession : IStreamingTtsSession
             _running = true;
         }
         var activity = new StreamingActivity(_clock);
+        SessionState? state = null;
+        StreamingFailure? connectionFailure = null;
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _lifetime.Token);
         var token = cancellation.Token;
         try
@@ -53,14 +59,19 @@ internal sealed class NativeStreamingTtsSession : IStreamingTtsSession
             ValidateRequest(request);
             using var socket = _socketFactory(request);
             using var abortOnCancellation = token.Register(() => Abort(socket));
-            await ConnectAsync(socket, token).ConfigureAwait(false);
+            try { await ConnectAsync(socket, token).ConfigureAwait(false); }
+            catch (Exception) when (!token.IsCancellationRequested)
+            {
+                connectionFailure = activity.CaptureFailure(StreamingFailureKind.Connect);
+                throw;
+            }
             var connectedAt = _clock.GetTimestamp();
             activity.ReportStage(StreamingStage.Connected);
             IStreamingAudioPlayer player;
             try { player = _playerFactory(); }
             catch { Abort(socket); throw; }
             using var ownedPlayer = player;
-            var state = new SessionState(socket, cancellation, activity, connectedAt);
+            state = new SessionState(socket, cancellation, activity, connectedAt);
             var channel = Channel.CreateBounded<ReadOnlyMemory<byte>>(new BoundedChannelOptions(32)
             {
                 SingleReader = true,
@@ -71,8 +82,8 @@ internal sealed class NativeStreamingTtsSession : IStreamingTtsSession
 
             // Every worker is owned and observed here. Receiver and player start before
             // the sender, so first audio can arrive while the input tail is still unread.
-            var receiver = GuardAsync(() => ReceiveAsync(state, channel.Writer, token), state, token);
-            var audio = GuardAsync(async () =>
+            var receiver = GuardAsync(StreamingFailureKind.Receive, () => ReceiveAsync(state, channel.Writer, token), state, token);
+            var audio = GuardAsync(StreamingFailureKind.Playback, async () =>
             {
                 await player.PlayAsync(channel.Reader.ReadAllAsync(token), request.AudioFormat, () =>
                 {
@@ -85,8 +96,8 @@ internal sealed class NativeStreamingTtsSession : IStreamingTtsSession
                     throw new InvalidDataException("Fish Audio streaming ended without playable audio.");
                 activity.ReportStage(StreamingStage.Drained);
             }, state, token);
-            var sender = GuardAsync(() => SendAsync(request, source, state, token), state, token);
-            var watchdog = GuardAsync(() => WatchAsync(state, token), state, token);
+            var sender = GuardAsync(StreamingFailureKind.Send, () => SendAsync(request, source, state, token), state, token);
+            var watchdog = GuardAsync(StreamingFailureKind.Watchdog, () => WatchAsync(state, token), state, token);
             await Task.WhenAll(receiver, audio, sender, watchdog).ConfigureAwait(false);
             state.Failure?.Throw();
             token.ThrowIfCancellationRequested();
@@ -101,6 +112,8 @@ internal sealed class NativeStreamingTtsSession : IStreamingTtsSession
             if (_observer is not null)
                 foreach (var observation in activity.Observations)
                     try { _observer(observation); } catch { /* Diagnostics cannot alter playback. */ }
+            if ((state?.FailureSnapshot ?? connectionFailure) is { } failure)
+                try { _failureObserver?.Invoke(failure); } catch { /* Preserve the original failure. */ }
         }
     }
 
@@ -148,9 +161,11 @@ internal sealed class NativeStreamingTtsSession : IStreamingTtsSession
             var chunk = reader.ReadNext(firstWindow ? StreamingTextReader.FirstWindowScalars : 300);
             firstWindow = false;
             await Send(FishAudioStreamingProtocol.Text(chunk.Text)).ConfigureAwait(false);
+            state.Activity.TextSent(chunk.Text.EnumerateRunes().Count());
             if (chunk.FlushSafe)
             {
                 await Send(FishAudioStreamingProtocol.Control("flush")).ConfigureAwait(false);
+                state.Activity.FlushSent();
                 if (!prefixSent)
                 {
                     prefixSent = true;
@@ -159,8 +174,9 @@ internal sealed class NativeStreamingTtsSession : IStreamingTtsSession
                 }
             }
         }
-        Interlocked.Exchange(ref state.StopSent, 1);
+        state.Activity.ReportStop(StopProgress.Sending);
         await Send(FishAudioStreamingProtocol.Control("stop")).ConfigureAwait(false);
+        state.Activity.ReportStop(StopProgress.Sent);
     }
 
     private async Task ReceiveAsync(SessionState state, ChannelWriter<ReadOnlyMemory<byte>> writer, CancellationToken token)
@@ -174,17 +190,26 @@ internal sealed class NativeStreamingTtsSession : IStreamingTtsSession
                 try { result = await state.Socket.ReceiveAsync(fragment, token).ConfigureAwait(false); }
                 catch (Exception) when (token.IsCancellationRequested) { throw new OperationCanceledException(token); }
                 if (result.MessageType == WebSocketMessageType.Close)
-                    throw new InvalidDataException("Fish Audio streaming closed before a successful finish.");
-                if (result.MessageType != WebSocketMessageType.Binary || result.Count > message.Length - length)
-                    throw new InvalidDataException("Fish Audio returned an invalid or oversized streaming message.");
+                    throw state.ProtocolError(StreamingFailureKind.ClosedBeforeFinish, "Fish Audio streaming closed before a successful finish.");
+                if (result.MessageType != WebSocketMessageType.Binary)
+                    throw state.ProtocolError(StreamingFailureKind.NonBinaryMessage, "Fish Audio expected a binary message.");
+                if (result.Count > message.Length - length)
+                    throw state.ProtocolError(StreamingFailureKind.OversizedMessage, "Fish Audio returned an oversized streaming message.");
                 fragment.AsMemory(0, result.Count).CopyTo(message.AsMemory(length));
                 length += result.Count;
                 if (!result.EndOfMessage) continue;
-                var received = FishAudioStreamingProtocol.Decode(message.AsMemory(0, length));
+                FishAudioServerEvent received;
+                try { received = FishAudioStreamingProtocol.Decode(message.AsMemory(0, length)); }
+                catch (InvalidDataException)
+                {
+                    state.ReceiveFailure = StreamingFailureKind.InvalidMessage;
+                    throw;
+                }
                 length = 0;
                 switch (received.Event)
                 {
                     case "audio":
+                        state.Activity.AudioReceived(received.Audio.Length);
                         if (received.Audio.Length == 0) break;
                         state.Activity.ReportStage(StreamingStage.FirstAudio);
                         Interlocked.Exchange(ref state.LastAudioActiveTicks, state.Activity.ActiveElapsed.Ticks);
@@ -202,14 +227,17 @@ internal sealed class NativeStreamingTtsSession : IStreamingTtsSession
                         }
                         break;
                     case "finish":
-                        if (received.Reason != "stop" || Volatile.Read(ref state.StopSent) == 0)
-                            throw new InvalidDataException("Fish Audio streaming returned an unsuccessful or unexpected finish.");
+                        if (received.Reason != "stop")
+                            throw state.ProtocolError(received.Reason == "error" ? StreamingFailureKind.ErrorFinish : StreamingFailureKind.UnexpectedFinish,
+                                "Fish Audio streaming returned an unsuccessful or unexpected finish.");
+                        if (!state.Activity.StopInitiated)
+                            throw state.ProtocolError(StreamingFailureKind.PrematureFinish, "Fish Audio streaming finished before stop.");
                         state.Activity.ReportStage(StreamingStage.Finish);
                         state.Finished.TrySetResult();
                         writer.TryComplete();
                         return;
                     default:
-                        throw new InvalidDataException("Fish Audio streaming reported a remote error.");
+                        throw state.ProtocolError(StreamingFailureKind.RemoteError, "Fish Audio streaming reported a remote error.");
                 }
         }
     }
@@ -230,13 +258,16 @@ internal sealed class NativeStreamingTtsSession : IStreamingTtsSession
         }
     }
 
-    private static async Task GuardAsync(Func<Task> worker, SessionState state, CancellationToken token)
+    private static async Task GuardAsync(StreamingFailureKind kind, Func<Task> worker, SessionState state, CancellationToken token)
     {
         try { await worker().ConfigureAwait(false); }
         catch (Exception ex)
         {
-            if (ex is not OperationCanceledException || !token.IsCancellationRequested)
-                Interlocked.CompareExchange(ref state.Failure, ExceptionDispatchInfo.Capture(ex), null);
+            if ((ex is not OperationCanceledException || !token.IsCancellationRequested)
+                && Interlocked.CompareExchange(ref state.Failure, ExceptionDispatchInfo.Capture(ex), null) is null)
+            {
+                state.FailureSnapshot = state.Activity.CaptureFailure(kind == StreamingFailureKind.Receive ? state.ReceiveFailure : kind);
+            }
             Abort(state.Socket);
             try { state.Cancellation.Cancel(); }
             catch (AggregateException) { /* A cancellation callback cannot replace the recorded terminal cause. */ }
@@ -268,7 +299,14 @@ internal sealed class NativeStreamingTtsSession : IStreamingTtsSession
         internal TaskCompletionSource PlaybackStarted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         internal TaskCompletionSource Finished { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         internal long LastAudioActiveTicks = activity.ActiveElapsed.Ticks;
-        internal int StopSent;
         internal ExceptionDispatchInfo? Failure;
+        internal StreamingFailure? FailureSnapshot;
+        internal StreamingFailureKind ReceiveFailure = StreamingFailureKind.Receive;
+
+        internal InvalidDataException ProtocolError(StreamingFailureKind kind, string message)
+        {
+            ReceiveFailure = kind;
+            return new InvalidDataException(message);
+        }
     }
 }

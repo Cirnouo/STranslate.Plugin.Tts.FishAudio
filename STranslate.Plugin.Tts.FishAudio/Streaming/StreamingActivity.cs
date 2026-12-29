@@ -1,3 +1,5 @@
+using STranslate.Plugin.Tts.FishAudio.Playback;
+
 namespace STranslate.Plugin.Tts.FishAudio.Streaming;
 
 internal sealed class StreamingActivity
@@ -6,6 +8,13 @@ internal sealed class StreamingActivity
     private readonly long _started;
     private readonly TaskCompletionSource _firstPcm = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly Dictionary<StreamingStage, TimeSpan> _observations = [];
+    private readonly Queue<int> _recentSegments = new();
+    private int _textCount;
+    private int _flushCount;
+    private StopProgress _stop;
+    private long _audioCount;
+    private long _audioBytes;
+    private StreamingPcmBuffer? _buffer;
     private long _backpressureStarted;
     private TimeSpan _excluded;
     private int _backpressureLeases;
@@ -41,6 +50,50 @@ internal sealed class StreamingActivity
             lock (_gate)
                 return _observations.Select(pair => new StreamingObservation(pair.Key, pair.Value)).ToArray();
         }
+    }
+
+    internal void TextSent(int scalars)
+    {
+        lock (_gate)
+        {
+            _textCount++;
+            if (_recentSegments.Count == 8) _recentSegments.Dequeue();
+            _recentSegments.Enqueue(scalars);
+        }
+    }
+
+    internal void FlushSent() { lock (_gate) _flushCount++; }
+    internal void ReportStop(StopProgress progress) { lock (_gate) _stop = progress; }
+    internal bool StopInitiated { get { lock (_gate) return _stop != StopProgress.NotStarted; } }
+
+    internal void AudioReceived(long bytes)
+    {
+        lock (_gate)
+        {
+            _audioCount++;
+            _audioBytes += bytes;
+        }
+    }
+
+    internal void ObservePcmBuffer(StreamingPcmBuffer buffer)
+    {
+        lock (_gate) _buffer = buffer;
+    }
+
+    internal StreamingFailure? CaptureFailure(StreamingFailureKind kind)
+    {
+        try
+        {
+            lock (_gate)
+            {
+                var elapsed = Clock.GetElapsedTime(_started);
+                return new(kind, elapsed,
+                    _observations.TryGetValue(StreamingStage.PlaybackStarted, out var started) ? elapsed - started : null,
+                    _textCount, string.Join(",", _recentSegments), _flushCount, _stop, _audioCount, _audioBytes,
+                    _buffer is null ? null : TimeSpan.FromSeconds((double)_buffer.BufferedBytes / _buffer.WaveFormat.AverageBytesPerSecond));
+            }
+        }
+        catch { return null; } // Diagnostics must never delay sibling cancellation by throwing.
     }
 
     internal void ReportFirstPlayablePcm()
