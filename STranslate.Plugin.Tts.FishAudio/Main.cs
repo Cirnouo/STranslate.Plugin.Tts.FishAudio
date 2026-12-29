@@ -140,7 +140,8 @@ public class Main : ITtsPlugin
                 ? factory()
                 : new NativeStreamingTtsSession(observer: observation => operation.Context.Logger?.LogInformation(
                     "Fish Audio streaming {Stage} at {ElapsedMilliseconds} ms",
-                    observation.Stage, observation.Elapsed.TotalMilliseconds));
+                    observation.Stage, observation.Elapsed.TotalMilliseconds),
+                    failureObserver: failure => failure.Log(operation.Context.Logger));
             await session.PlayAsync(request, text, cancellation.Token).ConfigureAwait(false);
 
             if (operation.ViewModel is not null)

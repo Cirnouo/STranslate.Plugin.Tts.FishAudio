@@ -1,3 +1,5 @@
+using STranslate.Plugin.Tts.FishAudio.Streaming;
+
 internal static class RegressionCatalog
 {
     // Registration is metadata-only: no fixtures, dispatchers, I/O or native warmup.
@@ -36,6 +38,16 @@ internal static class RegressionCatalog
         Add("streaming.text/markup-stays-ordered-across-windows-without-duplicate-directions", "core", () => StreamingTextSuite.MarkupStaysOrderedAcrossWindowsWithoutDuplicateDirectionsAsync());
         Add("streaming.text/control-only-and-incomplete-input-never-claims-readable-prefix", "core", () => StreamingTextSuite.ControlOnlyAndIncompleteInputNeverClaimsReadablePrefixAsync());
         Add("streaming.text/boundary-priority-and-huge-tail-do-not-change-first-prefix", "core", () => StreamingTextSuite.BoundaryPriorityAndHugeTailDoNotChangeFirstPrefixAsync());
+        Add("streaming.session/report-premature-finish", "core", () => StreamingFailureSuite.BeforeStopAsync(false));
+        Add("streaming.session/report-oversize", "core", () => StreamingFailureSuite.BeforeStopAsync(true));
+        Add("streaming.session/report-latest-lengths", "core", StreamingFailureSuite.RecentSegmentsAsync);
+        Add("streaming.session/report-failed-stop", "core", StreamingFailureSuite.FailedSendAsync);
+        Add("streaming.session/report-closed-before-finish", "core", () => StreamingFailureSuite.ProtocolFailureAsync(StreamingFailureKind.ClosedBeforeFinish));
+        Add("streaming.session/report-non-binary-message", "core", () => StreamingFailureSuite.ProtocolFailureAsync(StreamingFailureKind.NonBinaryMessage));
+        Add("streaming.session/report-invalid-message", "core", () => StreamingFailureSuite.ProtocolFailureAsync(StreamingFailureKind.InvalidMessage));
+        Add("streaming.session/report-error-finish", "core", () => StreamingFailureSuite.ProtocolFailureAsync(StreamingFailureKind.ErrorFinish));
+        Add("streaming.session/report-unexpected-finish", "core", () => StreamingFailureSuite.ProtocolFailureAsync(StreamingFailureKind.UnexpectedFinish));
+        Add("streaming.session/report-remote-error", "core", () => StreamingFailureSuite.ProtocolFailureAsync(StreamingFailureKind.RemoteError));
         Add("streaming.session/tail-waits-for-successful-playback-and-finish-waits-for-drain", "core", () => StreamingSessionSuite.TailWaitsForSuccessfulPlaybackAndFinishWaitsForDrainAsync());
         Add("streaming.session/short-input-stops-without-waiting-for-playback", "core", () => StreamingSessionSuite.ShortInputStopsWithoutWaitingForPlaybackAsync());
         Add("streaming.session/protocol-rejects-malformed-oversize-and-missing-finish", "core", () => StreamingSessionSuite.ProtocolRejectsMalformedOversizeAndMissingFinishAsync());
