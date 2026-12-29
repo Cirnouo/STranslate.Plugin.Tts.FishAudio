@@ -156,7 +156,7 @@ internal static class StreamingSessionSuite
             }
             if (phase is not "device" and not "send") cancellation.Cancel();
             var failure = await CaptureFailureAsync(operation);
-            AssertEqual(true, socket.AbortCount > 0, "Every local failure/cancellation phase must abort socket waits");
+            AssertEqual(true, socket.AbortCount > 0, $"Every local failure/cancellation phase must abort socket waits ({phase})");
             if (phase == "device") AssertEqual("synthetic device failure", failure.Message, "Device failure must survive sibling cancellation");
             if (phase == "send") AssertEqual("synthetic send failure", failure.Message, "Sender failure must survive sibling cancellation");
             if (phase is not "device" and not "send") AssertEqual(true, failure is OperationCanceledException, "Caller cancellation must remain cancellation");

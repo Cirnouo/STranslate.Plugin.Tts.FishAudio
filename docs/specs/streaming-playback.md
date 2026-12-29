@@ -1,6 +1,6 @@
 # Incremental decoding and output
 
-Status: v1.2.0 implementation. [StreamingAudioPlayer](../../STranslate.Plugin.Tts.FishAudio/Playback/StreamingAudioPlayer.cs) owns decoder, PCM ring, independent output pump and cleanup for one session. It does not use a full-response memory stream or temporary audio file. This contract is separate from [bounded whole-sample preview](voice-browsing-and-preview.md).
+Status: current implementation with bounded playback after a receive failure. [StreamingAudioPlayer](../../STranslate.Plugin.Tts.FishAudio/Playback/StreamingAudioPlayer.cs) owns decoder, PCM ring, independent output pump and cleanup for one session. It does not use a full-response memory stream or temporary audio file. This contract is separate from [bounded whole-sample preview](voice-browsing-and-preview.md).
 
 ## Formats and continuing decoder state
 
@@ -25,6 +25,8 @@ The producer pauses at the startup threshold until the pump has initialized the 
 [StreamingPcmBuffer](../../STranslate.Plugin.Tts.FishAudio/Playback/StreamingPcmBuffer.cs) returns silence for an underflow so later real PCM can resume. The device/source cursor includes that silence, while the final real-PCM position is tracked separately. This silence policy concerns output underflow; it does not zero-pad truncated input samples. Ten seconds without device-position advance fails only while real PCM is outstanding; an empty source during upstream waiting does not itself trigger the device-progress timeout.
 
 After decoder completion, the pump waits until the ring is empty and device position reaches the end of the last real PCM, including the position offset introduced by earlier underflow silence. Queue empty, decoder read-ahead and provider finish alone cannot establish drain. No separate resampler is introduced in this adapter.
+
+If the [session](streaming-session.md#deadlines-and-completion) closes input after a receive failure, the same pump can finish the accepted PCM. At 88,200 bytes per second, the 512 KiB encoded queue holds less than six seconds of PCM. The five-second ring, one active block and nominal device queue fit within a 12-second local limit under ordinary playback. Device progress remains independently guarded. MP3, unaligned PCM and failures before playback start stop immediately. Only the session can publish Drained after all workers succeed. See the [failure drain suite](../../tests/STranslate.Plugin.Tts.FishAudio.Tests/Suites/Streaming/FailedPlaybackSuite.cs).
 
 Every owned output, decoder and cancellation source gets an independent cleanup attempt. An earlier playback failure is preserved if cleanup also fails; cleanup failure surfaces when no earlier failure exists. Cancellation interrupts blocked source enumeration, pressure, startup and drain. A source that ignores its token cannot keep output resources alive indefinitely; late input completion/disposal is observed separately. Player disposal is idempotent and the instance is single-use.
 

@@ -65,6 +65,57 @@ internal static class StreamingTextSuite
         return Task.CompletedTask;
     }
 
+    internal static void ShortTailRespectsSelectedBoundary()
+    {
+        var prefix = new string('a', 94) + " ";
+        foreach (var ending in new[] { "words.", new string('b', 12), new string('b', 10) + "😀", "end!?!", "[aside]" })
+        {
+            var text = prefix + ending;
+            var first = new StreamingTextReader(new StringStreamingTextSource(text)).ReadNext(100);
+            AssertEqual(new StreamingTextChunk(text, true, true), first, "A short complete ending stays in the first text event");
+        }
+        foreach (var ending in new[] { new string('b', 13), new string('b', 11) + "😀", "<soft>", "words[", "words<" })
+        {
+            var reader = new StreamingTextReader(new StringStreamingTextSource(prefix + ending));
+            AssertEqual(new StreamingTextChunk(prefix, true, false), reader.ReadNext(100), "Keep the original safe boundary");
+            var tail = reader.ReadNext(300);
+            AssertEqual(ending, tail.Text, "Rewind every inspected character exactly once");
+            AssertEqual(ending.Length == 13, tail.FlushSafe, "Unclosed markup must not flush");
+        }
+        const string heading = "Title.";
+        var guarded = new ReadSentinelSource(heading + new string('x', 95), 100);
+        var firstSentence = new StreamingTextReader(guarded).ReadNext(100);
+        AssertEqual(heading, firstSentence.Text, "A single unscanned character can still leave a long selected tail");
+        AssertEqual(100, guarded.CharactersRead, "Do not inspect that tail at startup");
+    }
+
+    internal static async Task ShortTailStopsBeforePlaybackAsync(int length)
+    {
+        var socket = new FishAudioSocketDouble();
+        var player = new StreamingSessionSuite.SessionPlayerDouble { HoldStart = true };
+        var input = new string('a', 94) + " " + new string('b', length - 96) + ".";
+        using var session = new NativeStreamingTtsSession(_ => socket, () => player);
+        var operation = session.PlayAsync(new SynthesisRequest(new()), input, CancellationToken.None);
+        try
+        {
+            AssertEqual("start,text,flush,stop", string.Join(",", socket.Sent.Select(m => m.GetProperty("event").GetString())),
+                "Send a single text and flush through stop before any audio is available");
+            AssertEqual(input, socket.Sent.ElementAt(1).GetProperty("text").GetString(), "Preserve the complete original input");
+            socket.QueueAudio([1, 2]);
+            socket.QueueFinish();
+            player.AllowStart.TrySetResult();
+            await operation.WaitAsync(RegressionExecution.Timeout);
+        }
+        finally
+        {
+            if (!operation.IsCompleted)
+            {
+                session.Dispose();
+                try { await operation; } catch (OperationCanceledException) { }
+            }
+        }
+    }
+
     internal sealed class ReadSentinelSource(string text, int permittedCharacters) : IStreamingTextSource
     {
         internal int PermittedCharacters { get; set; } = permittedCharacters;

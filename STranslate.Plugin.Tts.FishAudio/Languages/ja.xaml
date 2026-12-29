@@ -112,6 +112,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_CollapseSearchResults">検索結果を折りたたむ</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Format_Description">通信が遅い場合は MP3 が適していることがあります。</sys:String>
 
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Incomplete">音声合成が中断されました。一部の内容が再生されていない可能性があります。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Failed">音声合成に失敗しました。システムのネットワーク接続とモデルサービスの状態を確認してください。</sys:String>
 
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Tab_Favorites">いいね</sys:String>

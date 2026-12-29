@@ -1,10 +1,12 @@
 # Bounded streaming text preparation
 
-Status: v1.2.0 implementation. Owners: [StreamingTextReader](../../STranslate.Plugin.Tts.FishAudio/Streaming/StreamingTextReader.cs) and the sender in [NativeStreamingTtsSession](../../STranslate.Plugin.Tts.FishAudio/Streaming/NativeStreamingTtsSession.cs).
+Status: current implementation with bounded short-tail handling. Owners: [StreamingTextReader](../../STranslate.Plugin.Tts.FishAudio/Streaming/StreamingTextReader.cs) and the sender in [NativeStreamingTtsSession](../../STranslate.Plugin.Tts.FishAudio/Streaming/NativeStreamingTtsSession.cs).
 
-The input string already exists at the host boundary. The streaming reader visits it lazily through an indexed source; it does not tokenize, normalize, scan or serialize the whole tail to prepare startup. The first window visits at most 100 Unicode scalars, and later windows visit at most 300. UTF-16 surrogate pairs remain intact. These are scalar limits, not UTF-16 code-unit counts or grapheme-cluster guarantees; combining sequences may span events. The provider receives original text and markup without client phoneme conversion or duplicated control tags.
+The input string already exists at the host boundary. The streaming reader visits it lazily through an indexed source; it does not tokenize, normalize, scan or serialize the whole tail to prepare startup. The initial search visits up to 100 Unicode scalars. A short ending can extend the first send as described below. Later windows visit at most 300 scalars. UTF-16 surrogate pairs remain intact. These are scalar limits, not UTF-16 code-unit counts or grapheme-cluster guarantees; combining sequences may span events. The provider receives original text and markup without client phoneme conversion or duplicated control tags.
 
 Within one window, a safe sentence terminator has priority, followed by newline, whitespace, then the last safe boundary. If a chosen boundary is earlier than the scanned window end, the suffix is reread later; no text is lost or duplicated. An ordinary long word or sentence can be split at a scalar boundary. Thus a long unpunctuated tail does not force a complete-input startup scan.
+
+If the original safe first cut would leave at most 12 UTF-16 code units, the sender can finish that text event immediately. It checks the remaining length from the selected cut, continues the same markup parser and keeps the original cut if the input ends inside a protected span. This saves a separate flush and playback wait for a short final word. It adds at most 12 code units of lookahead. Language detection retains its separate 100-scalar limit. The server's `chunk_length` is unchanged and the provider can still split the text internally.
 
 ## Safe flushes and markup limits
 

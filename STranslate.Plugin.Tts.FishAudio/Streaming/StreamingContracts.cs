@@ -2,6 +2,7 @@ namespace STranslate.Plugin.Tts.FishAudio.Streaming;
 
 internal interface IStreamingTtsSession : IDisposable
 {
+    bool PartialPlayback { get; }
     Task PlayAsync(SynthesisRequest request, string text, CancellationToken cancellationToken);
 }
 

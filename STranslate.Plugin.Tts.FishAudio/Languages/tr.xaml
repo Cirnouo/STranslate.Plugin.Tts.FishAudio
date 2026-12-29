@@ -112,6 +112,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_CollapseSearchResults">Arama sonuçlarını daralt</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Format_Description">Yavaş ağlarda MP3 daha uygun olabilir.</sys:String>
 
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Incomplete">Konuşma sentezi kesildi. Metnin bir kısmı seslendirilmemiş olabilir.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Failed">Konuşma sentezi başarısız oldu. Sistem ağ bağlantısını ve model hizmetinin durumunu kontrol edin.</sys:String>
 
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Tab_Favorites">Beğeniler</sys:String>

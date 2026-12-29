@@ -112,6 +112,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_CollapseSearchResults">검색 결과 접기</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Format_Description">네트워크가 느리면 MP3가 더 적합할 수 있습니다.</sys:String>
 
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Incomplete">음성 합성이 중단되어 일부 내용이 재생되지 않았을 수 있습니다.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Failed">음성 합성에 실패했습니다. 시스템 네트워크 연결과 모델 서비스 상태를 확인하세요.</sys:String>
 
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Tab_Favorites">좋아요</sys:String>

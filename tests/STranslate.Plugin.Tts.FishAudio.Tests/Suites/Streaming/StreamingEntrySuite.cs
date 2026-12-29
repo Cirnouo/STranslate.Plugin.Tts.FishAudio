@@ -172,6 +172,28 @@ internal static class StreamingEntrySuite
         AssertEqual(true, session.CancellationObserved, "A later uncanceled call must preserve the probe's prior observation");
     }
 
+    internal static async Task IncompleteSpeechIsReportedOnceAsync()
+    {
+        using var network = OverrideNetworkAvailability(false);
+        var (service, http) = TestHttpServiceProxy.Create();
+        var snackbar = new TestSnackbar();
+        var session = new StreamingSessionDouble
+        {
+            PartialPlayback = true,
+            Handler = (_, _, _) => throw new InvalidDataException("private response"),
+        };
+        using var plugin = CreatePlugin(() => session);
+        plugin.Init(CreateContext(settings: CreateTtsSettings(FishAudioModelPolicy.S3ProModel),
+            httpService: service, snackbar: snackbar));
+        await plugin.PendingStartupTask.WaitAsync(RegressionExecution.Timeout);
+        _ = plugin.GetOrCreateSettingsViewModel();
+        network.Set(true);
+        await plugin.PlayAudioAsync("Offline example.");
+        AssertEqual("STranslate_Plugin_Tts_FishAudio_Streaming_Incomplete", snackbar.LastError, "Explain incomplete speech");
+        AssertEqual(1, session.Calls, "No implicit second synthesis");
+        AssertEqual(0, http.GetCallCount, "Incomplete speech must not trigger a success credit refresh");
+    }
+
     internal static async Task TransportFailuresDoNotExposeCredentialsAsync()
     {
         using var network = OverrideNetworkAvailability(false);

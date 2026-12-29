@@ -179,6 +179,7 @@ There is no separate proxy switch or address field in the plugin. If Fish Audio 
 | Search works, speech fails | Check [both connections](#network-and-proxy), then model availability and account permissions. |
 | The model dropdown is empty after an upgrade | Choose an available synthesis model in the plugin settings, then start reading. |
 | Long wait before audio | Check system networking and the output device, and compare PCM and MP3. Model generation and server queues can also affect startup. |
+| Speech synthesis interrupted | If the stream fails after PCM playback starts, the plugin tries to finish the audio already received. The ending may be missing. You can stop at any time. There is no automatic retry. |
 | Silent or interrupted audio | Check Windows output selection, system/app volume and device connection. Fix the cause, then decide whether to retry manually. Volume 0 dB is not mute. |
 | Charges after stopping / balance unchanged | Stopping does not reverse provider charges. Wait and select **Validate**, then check the official bill; see [cost limits](#playback-and-cost). |
 

@@ -18,6 +18,7 @@ internal sealed class FishAudioSocketDouble : IFishAudioSocket
     internal Func<CancellationToken, Task>? SendBehavior { get; set; }
     internal TaskCompletionSource SendEntered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     internal Action<JsonElement>? OnSend { get; set; }
+    internal Action<WebSocketMessageType>? BeforeReceiveReturn { get; set; }
     internal Exception? SendFailure { get; set; }
     internal int AbortCount;
     internal int ConnectCount;
@@ -64,6 +65,7 @@ internal sealed class FishAudioSocketDouble : IFishAudioSocket
             _offset += count;
             var result = new ValueWebSocketReceiveResult(count, _pending.Type, _pending.End && _offset == _pending.Bytes.Length);
             if (_offset == _pending.Bytes.Length) { _pending = null; _offset = 0; }
+            BeforeReceiveReturn?.Invoke(result.MessageType);
             return result;
         }
         finally { Interlocked.Decrement(ref _receives); }
