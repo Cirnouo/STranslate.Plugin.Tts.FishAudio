@@ -123,6 +123,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_CollapseSearchResults">收起搜索结果</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Format_Description">MP3 在较慢网络上可能更合适。</sys:String>
 
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Incomplete">语音合成中断，部分内容可能未播放。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Failed">语音合成失败，请检查系统网络连接和模型服务状态。</sys:String>
 
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Tab_Favorites">喜欢</sys:String>

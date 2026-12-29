@@ -112,6 +112,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_CollapseSearchResults">Collapse search results</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Format_Description">MP3 may suit slower networks.</sys:String>
 
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Incomplete">Speech synthesis was interrupted. Some text may not have played.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Failed">Speech synthesis failed. Check your system network connection and model service status.</sys:String>
 
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Tab_Favorites">Likes</sys:String>

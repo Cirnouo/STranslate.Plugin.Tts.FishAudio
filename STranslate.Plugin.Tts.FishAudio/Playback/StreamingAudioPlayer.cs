@@ -290,11 +290,7 @@ internal sealed class StreamingAudioPlayer : IStreamingAudioPlayer
                             hadOutstandingData = outstanding;
                             lastPlayed = played;
                             if (_complete && drainTail is null && buffer.TryGetDrainTail(out var tail)) drainTail = tail;
-                            if (drainTail is { } finalTail && played >= finalTail)
-                            {
-                                activity.ReportStage(StreamingStage.Drained);
-                                return;
-                            }
+                            if (drainTail is { } finalTail && played >= finalTail) return;
                         }
                     }
                     await changed.WaitAsync(cancel.Token).ConfigureAwait(false);

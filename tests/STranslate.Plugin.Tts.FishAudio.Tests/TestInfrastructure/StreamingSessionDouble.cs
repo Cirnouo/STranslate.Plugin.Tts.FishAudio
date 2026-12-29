@@ -8,6 +8,7 @@ internal sealed class StreamingSessionDouble : IStreamingTtsSession
     internal string? Text { get; private set; }
     internal int Calls { get; private set; }
     internal int DisposeCount { get; private set; }
+    public bool PartialPlayback { get; set; }
     internal bool CancellationObserved { get; private set; }
 
     public async Task PlayAsync(SynthesisRequest request, string text, CancellationToken cancellationToken)

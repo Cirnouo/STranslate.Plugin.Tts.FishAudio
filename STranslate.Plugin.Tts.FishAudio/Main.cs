@@ -113,6 +113,7 @@ public class Main : ITtsPlugin
             _activePlayback = active;
         }
         var keyOperationStarted = false;
+        var partialPlayback = false;
         try
         {
             if (previous is not null)
@@ -142,12 +143,13 @@ public class Main : ITtsPlugin
                     "Fish Audio streaming {Stage} at {ElapsedMilliseconds} ms",
                     observation.Stage, observation.Elapsed.TotalMilliseconds),
                     failureObserver: failure => failure.Log(operation.Context.Logger));
-            await session.PlayAsync(request, text, cancellation.Token).ConfigureAwait(false);
+            try { await session.PlayAsync(request, text, cancellation.Token).ConfigureAwait(false); }
+            finally { partialPlayback = session.PartialPlayback; }
 
             if (operation.ViewModel is not null)
                 _ = operation.ViewModel.RefreshCreditSilentlyAsync();
         }
-        catch (OperationCanceledException ex) when (cancellation.IsCancellationRequested)
+        catch (Exception ex) when (cancellation.IsCancellationRequested)
         {
             // STranslate handles TaskCanceledException as a quiet stop. Keep
             // caller, supersession and retired-initialization cancellations alike.
@@ -159,10 +161,12 @@ public class Main : ITtsPlugin
             // Transport exceptions can contain proxy addresses or credentials.
             // Publish a fixed localized message and only a safe exception type.
             operation.Context.Logger?.LogError("TTS request failed ({ErrorType})", ex.GetType().Name);
-            var message = FishAudioRequestPolicy.IsTimeout(ex)
-                ? operation.Context.GetTranslation(FishAudioRequestPolicy.RequestTimeoutKey)
-                : operation.Context.GetTranslation("STranslate_Plugin_Tts_FishAudio_Streaming_Failed");
-            operation.Context.Snackbar.ShowError(message);
+            var messageKey = partialPlayback
+                ? "STranslate_Plugin_Tts_FishAudio_Streaming_Incomplete"
+                : FishAudioRequestPolicy.IsTimeout(ex)
+                    ? FishAudioRequestPolicy.RequestTimeoutKey
+                    : "STranslate_Plugin_Tts_FishAudio_Streaming_Failed";
+            operation.Context.Snackbar.ShowError(operation.Context.GetTranslation(messageKey));
         }
         finally
         {

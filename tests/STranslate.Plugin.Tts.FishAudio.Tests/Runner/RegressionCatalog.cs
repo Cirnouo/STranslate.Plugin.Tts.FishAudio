@@ -41,6 +41,16 @@ internal static class RegressionCatalog
         Add("streaming.text/single-segment-at-100", "core", () => StreamingTextSuite.ShortTailStopsBeforePlaybackAsync(100));
         Add("streaming.text/single-segment-at-101", "core", () => StreamingTextSuite.ShortTailStopsBeforePlaybackAsync(101));
         Add("streaming.text/boundary-priority-and-huge-tail-do-not-change-first-prefix", "core", () => StreamingTextSuite.BoundaryPriorityAndHugeTailDoNotChangeFirstPrefixAsync());
+        Add("streaming.entry/incomplete-speech", "core", StreamingEntrySuite.IncompleteSpeechIsReportedOnceAsync);
+        Add("streaming.session/drain-buffered-pcm", "core", () => FailedPlaybackSuite.BufferedPcmAsync(false));
+        Add("streaming.session/device-failure-during-drain", "core", () => FailedPlaybackSuite.BufferedPcmAsync(true));
+        Add("streaming.session/cancel-inline-connect", "core", FailedPlaybackSuite.CancelInlineConnectionAsync);
+        Add("streaming.session/cancel-during-close", "core", FailedPlaybackSuite.CallerStopsAsCloseArrivesAsync);
+        Add("streaming.session/cancel-failure-drain", "core", () => FailedPlaybackSuite.InterruptDrainAsync("caller"));
+        Add("streaming.session/dispose-failure-drain", "core", () => FailedPlaybackSuite.InterruptDrainAsync("dispose"));
+        Add("streaming.session/limit-failure-drain", "core", () => FailedPlaybackSuite.InterruptDrainAsync("deadline"));
+        Add("streaming.session/reject-odd-failure-drain", "core", () => FailedPlaybackSuite.RejectUnsafeDrainAsync("pcm"));
+        Add("streaming.session/reject-mp3-failure-drain", "core", () => FailedPlaybackSuite.RejectUnsafeDrainAsync("mp3"));
         Add("streaming.session/report-premature-finish", "core", () => StreamingFailureSuite.BeforeStopAsync(false));
         Add("streaming.session/report-oversize", "core", () => StreamingFailureSuite.BeforeStopAsync(true));
         Add("streaming.session/report-latest-lengths", "core", StreamingFailureSuite.RecentSegmentsAsync);

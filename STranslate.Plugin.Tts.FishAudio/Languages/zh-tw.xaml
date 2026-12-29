@@ -112,6 +112,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_CollapseSearchResults">收起搜尋結果</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Format_Description">MP3 可能較適合較慢的網路。</sys:String>
 
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Incomplete">語音合成中斷，部分內容可能未播放。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Failed">語音合成失敗，請檢查系統網路連線與模型服務狀態。</sys:String>
 
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Tab_Favorites">喜歡</sys:String>

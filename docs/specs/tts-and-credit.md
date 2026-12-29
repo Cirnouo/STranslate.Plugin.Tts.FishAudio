@@ -34,7 +34,7 @@ The current path is one authenticated native `wss://api.fish.audio/v1/tts/live` 
 
 See the [session contract](streaming-session.md), [text contract](streaming-text.md) and [audio contract](streaming-playback.md) for wire messages, bounds, deadlines, markup limits and completion semantics. There is no synthesis retry, model fallback, HTTP fallback, SSE path or connection reuse. The retained HTTP request builder supports tests/reference compatibility; it is not the formal playback route.
 
-Failures publish a fixed localized streaming failure or timeout message. Logs contain stage/elapsed software observations, safe exception type names and [bounded failure measurements](streaming-session.md#routing-and-observations). They do not include exception contents, provider error text, the API Key, request text or network credentials. These software milestones do not establish audible first-word latency.
+Failures publish a fixed localized streaming failure or timeout message. After a [partial PCM playback](streaming-session.md#deadlines-and-completion), the host warns that some text may have been skipped. That request remains failed and never triggers the success credit refresh. Logs contain stage/elapsed software observations, safe exception type names and [bounded failure measurements](streaming-session.md#routing-and-observations). They do not include exception contents, provider error text, the API Key, request text or network credentials. These software milestones do not establish audible first-word latency.
 
 ## First setup and playback
 

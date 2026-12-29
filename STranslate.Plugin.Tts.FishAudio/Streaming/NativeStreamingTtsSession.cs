@@ -11,6 +11,10 @@ namespace STranslate.Plugin.Tts.FishAudio.Streaming;
 
 internal sealed class NativeStreamingTtsSession : IStreamingTtsSession
 {
+    // At 88,200 bytes/s the encoded queue holds under six seconds, the PCM ring five.
+    internal static readonly TimeSpan FailureDrainLimit = TimeSpan.FromSeconds(12);
+    public bool PartialPlayback { get; private set; }
+
     private readonly Func<SynthesisRequest, IFishAudioSocket> _socketFactory;
     private readonly Func<IStreamingAudioPlayer> _playerFactory;
     private readonly TimeProvider _clock;
@@ -51,14 +55,17 @@ internal sealed class NativeStreamingTtsSession : IStreamingTtsSession
         var activity = new StreamingActivity(_clock);
         SessionState? state = null;
         StreamingFailure? connectionFailure = null;
-        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _lifetime.Token);
+        var lifetimeToken = _lifetime.Token;
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, lifetimeToken);
         var token = cancellation.Token;
         try
         {
             token.ThrowIfCancellationRequested();
             ValidateRequest(request);
             using var socket = _socketFactory(request);
-            using var abortOnCancellation = token.Register(() => Abort(socket));
+            using var transport = CancellationTokenSource.CreateLinkedTokenSource(token);
+            var networkToken = transport.Token;
+            using var abortOnCancellation = networkToken.Register(() => Abort(socket));
             try { await ConnectAsync(socket, token).ConfigureAwait(false); }
             catch (Exception) when (!token.IsCancellationRequested)
             {
@@ -80,9 +87,28 @@ internal sealed class NativeStreamingTtsSession : IStreamingTtsSession
                 AllowSynchronousContinuations = false,
             });
 
-            // Every worker is owned and observed here. Receiver and player start before
-            // the sender, so first audio can arrive while the input tail is still unread.
-            var receiver = GuardAsync(StreamingFailureKind.Receive, () => ReceiveAsync(state, channel.Writer, token), state, token);
+            await using var drainDeadline = _clock.CreateTimer(_ => Cancel(cancellation), null,
+                Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+
+            bool TryDrainReceivedPcm(Exception failure)
+            {
+                // Only the receiver can seal a complete sequence of accepted audio messages.
+                if (failure is not (InvalidDataException or WebSocketException or IOException)
+                    || request.AudioFormat != "pcm" || state.PartialSample || token.IsCancellationRequested
+                    || !state.PlaybackStarted.Task.IsCompletedSuccessfully)
+                    return false;
+
+                PartialPlayback = true;
+                drainDeadline.Change(FailureDrainLimit, Timeout.InfiniteTimeSpan);
+                Cancel(transport);
+                channel.Writer.TryComplete();
+                return true;
+            }
+
+            // Receive and playback start before sending. A failed receiver can retire the
+            // network workers alone while the player still owns the accepted PCM.
+            var receiver = GuardAsync(StreamingFailureKind.Receive,
+                () => ReceiveAsync(state, channel.Writer, networkToken), state, networkToken, TryDrainReceivedPcm);
             var audio = GuardAsync(StreamingFailureKind.Playback, async () =>
             {
                 await player.PlayAsync(channel.Reader.ReadAllAsync(token), request.AudioFormat, () =>
@@ -91,16 +117,24 @@ internal sealed class NativeStreamingTtsSession : IStreamingTtsSession
                     Interlocked.Exchange(ref state.LastAudioActiveTicks, activity.ActiveElapsed.Ticks);
                     state.PlaybackStarted.TrySetResult();
                 }, activity, token).ConfigureAwait(false);
+                if (PartialPlayback) return;
                 if (!state.Finished.Task.IsCompletedSuccessfully || !activity.FirstPlayablePcm.IsCompletedSuccessfully
                     || !state.PlaybackStarted.Task.IsCompletedSuccessfully)
                     throw new InvalidDataException("Fish Audio streaming ended without playable audio.");
-                activity.ReportStage(StreamingStage.Drained);
             }, state, token);
-            var sender = GuardAsync(StreamingFailureKind.Send, () => SendAsync(request, source, state, token), state, token);
-            var watchdog = GuardAsync(StreamingFailureKind.Watchdog, () => WatchAsync(state, token), state, token);
+            var sender = GuardAsync(StreamingFailureKind.Send,
+                () => SendAsync(request, source, state, networkToken), state, networkToken);
+            var watchdog = GuardAsync(StreamingFailureKind.Watchdog, () => WatchAsync(state, networkToken), state, networkToken);
             await Task.WhenAll(receiver, audio, sender, watchdog).ConfigureAwait(false);
-            state.Failure?.Throw();
-            token.ThrowIfCancellationRequested();
+            if (state.Failure is null)
+            {
+                token.ThrowIfCancellationRequested();
+                activity.ReportStage(StreamingStage.Drained);
+            }
+        }
+        catch (Exception) when (state?.Failure is not null)
+        {
+            // Disposing a transport or player must not replace the first worker failure.
         }
         finally
         {
@@ -115,6 +149,10 @@ internal sealed class NativeStreamingTtsSession : IStreamingTtsSession
             if ((state?.FailureSnapshot ?? connectionFailure) is { } failure)
                 try { _failureObserver?.Invoke(failure); } catch { /* Preserve the original failure. */ }
         }
+        // User cancellation and ownership changes interrupt even an in-progress failure drain.
+        cancellationToken.ThrowIfCancellationRequested();
+        lifetimeToken.ThrowIfCancellationRequested();
+        state?.Failure?.Throw();
     }
 
     private static void ValidateRequest(SynthesisRequest request)
@@ -138,9 +176,13 @@ internal sealed class NativeStreamingTtsSession : IStreamingTtsSession
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, deadline.Token);
         using var abort = linked.Token.Register(() => Abort(socket));
         try { await socket.ConnectAsync(linked.Token).ConfigureAwait(false); }
-        catch (Exception) when (cancellationToken.IsCancellationRequested) { throw new OperationCanceledException(cancellationToken); }
-        catch (Exception) when (deadline.IsCancellationRequested) { throw new TimeoutException("Fish Audio streaming connection timed out."); }
-        catch { Abort(socket); throw; }
+        catch
+        {
+            Abort(socket);
+            cancellationToken.ThrowIfCancellationRequested();
+            if (deadline.IsCancellationRequested) throw new TimeoutException("Fish Audio streaming connection timed out.");
+            throw;
+        }
     }
 
     private async Task SendAsync(SynthesisRequest request, IStreamingTextSource source, SessionState state, CancellationToken token)
@@ -209,6 +251,7 @@ internal sealed class NativeStreamingTtsSession : IStreamingTtsSession
                 switch (received.Event)
                 {
                     case "audio":
+                        state.PartialSample ^= (received.Audio.Length & 1) != 0;
                         state.Activity.AudioReceived(received.Audio.Length);
                         if (received.Audio.Length == 0) break;
                         state.Activity.ReportStage(StreamingStage.FirstAudio);
@@ -258,20 +301,35 @@ internal sealed class NativeStreamingTtsSession : IStreamingTtsSession
         }
     }
 
-    private static async Task GuardAsync(StreamingFailureKind kind, Func<Task> worker, SessionState state, CancellationToken token)
+    private static async Task GuardAsync(StreamingFailureKind kind, Func<Task> worker, SessionState state,
+        CancellationToken token, Func<Exception, bool>? tryDrain = null)
     {
         try { await worker().ConfigureAwait(false); }
         catch (Exception ex)
         {
-            if ((ex is not OperationCanceledException || !token.IsCancellationRequested)
-                && Interlocked.CompareExchange(ref state.Failure, ExceptionDispatchInfo.Capture(ex), null) is null)
+            if (token.IsCancellationRequested)
             {
-                state.FailureSnapshot = state.Activity.CaptureFailure(kind == StreamingFailureKind.Receive ? state.ReceiveFailure : kind);
+                // An inline continuation can dispose the token registration before its
+                // abort callback runs. Retire the socket without cancelling a PCM drain.
+                Abort(state.Socket);
+                return;
             }
-            Abort(state.Socket);
-            try { state.Cancellation.Cancel(); }
-            catch (AggregateException) { /* A cancellation callback cannot replace the recorded terminal cause. */ }
+            if (Interlocked.CompareExchange(ref state.Failure, ExceptionDispatchInfo.Capture(ex), null) is not null) return;
+
+            state.FailureSnapshot = state.Activity.CaptureFailure(kind == StreamingFailureKind.Receive ? state.ReceiveFailure : kind);
+            try
+            {
+                if (tryDrain?.Invoke(ex) == true) return;
+            }
+            catch { /* Failed drain setup still requires immediate cancellation. */ }
+            Cancel(state.Cancellation);
         }
+    }
+
+    private static void Cancel(CancellationTokenSource source)
+    {
+        try { source.Cancel(); }
+        catch (AggregateException) { /* Cancellation callbacks cannot replace the first failure. */ }
     }
 
     private static void Abort(IFishAudioSocket socket)
@@ -299,6 +357,7 @@ internal sealed class NativeStreamingTtsSession : IStreamingTtsSession
         internal TaskCompletionSource PlaybackStarted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         internal TaskCompletionSource Finished { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         internal long LastAudioActiveTicks = activity.ActiveElapsed.Ticks;
+        internal bool PartialSample;
         internal ExceptionDispatchInfo? Failure;
         internal StreamingFailure? FailureSnapshot;
         internal StreamingFailureKind ReceiveFailure = StreamingFailureKind.Receive;
