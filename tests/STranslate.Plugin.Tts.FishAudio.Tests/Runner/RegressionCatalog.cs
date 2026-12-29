@@ -37,6 +37,9 @@ internal static class RegressionCatalog
         Add("streaming.text/first-window-is-lazy-and-cuts-ordinary-long-sentences", "core", () => StreamingTextSuite.FirstWindowIsLazyAndCutsOrdinaryLongSentencesAsync());
         Add("streaming.text/markup-stays-ordered-across-windows-without-duplicate-directions", "core", () => StreamingTextSuite.MarkupStaysOrderedAcrossWindowsWithoutDuplicateDirectionsAsync());
         Add("streaming.text/control-only-and-incomplete-input-never-claims-readable-prefix", "core", () => StreamingTextSuite.ControlOnlyAndIncompleteInputNeverClaimsReadablePrefixAsync());
+        AddSync("streaming.text/short-tail-boundaries", "core", StreamingTextSuite.ShortTailRespectsSelectedBoundary);
+        Add("streaming.text/single-segment-at-100", "core", () => StreamingTextSuite.ShortTailStopsBeforePlaybackAsync(100));
+        Add("streaming.text/single-segment-at-101", "core", () => StreamingTextSuite.ShortTailStopsBeforePlaybackAsync(101));
         Add("streaming.text/boundary-priority-and-huge-tail-do-not-change-first-prefix", "core", () => StreamingTextSuite.BoundaryPriorityAndHugeTailDoNotChangeFirstPrefixAsync());
         Add("streaming.session/report-premature-finish", "core", () => StreamingFailureSuite.BeforeStopAsync(false));
         Add("streaming.session/report-oversize", "core", () => StreamingFailureSuite.BeforeStopAsync(true));

@@ -19,6 +19,7 @@ internal readonly record struct StreamingTextChunk(string Text, bool FlushSafe, 
 internal sealed class StreamingTextReader(IStreamingTextSource source)
 {
     internal const int FirstWindowScalars = 100;
+    private const int ShortTailCodeUnits = 12;
     private int _position;
     private readonly MarkupState _markup = new();
     private bool _readable;
@@ -64,6 +65,7 @@ internal sealed class StreamingTextReader(IStreamingTextSource source)
     internal StreamingTextChunk ReadNext(int target)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(target, 1);
+        var firstWindow = _position == 0 && target == FirstWindowScalars;
         var text = new StringBuilder(target * 2);
         var sentence = 0;
         var newline = 0;
@@ -83,10 +85,18 @@ internal sealed class StreamingTextReader(IStreamingTextSource source)
         }
 
         // Finished short input can stop immediately, including ambiguous/unclosed markup.
-        // Otherwise prefer a natural boundary inside this bounded window. No tail scan occurs.
+        // Prefer a natural boundary inside the bounded window.
         var chosen = !HasRemaining ? text.Length : sentence != 0 ? sentence : newline != 0 ? newline : word != 0 ? word : safe;
         if (chosen == 0) return new(text.ToString(), false, !HasRemaining);
         var flushSafe = chosen <= safe && _readable;
+        // Measure from the chosen cut, which may be well before the scan cursor.
+        // Only a short, complete ending can bypass the wait for playback.
+        if (firstWindow && HasRemaining && flushSafe && source.Length - chosen <= ShortTailCodeUnits)
+        {
+            while (HasRemaining) _markup.Accept(ReadScalar(source, ref _position, text));
+            if (_markup.IsSafe) chosen = text.Length;
+            // Otherwise rewind to the original safe boundary below.
+        }
         if (chosen < text.Length)
         {
             _position -= text.Length - chosen;
