@@ -1,13 +1,17 @@
-using System.Globalization;
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using System.Xml.Linq;
 
 namespace FishAudioBuild;
 
 internal static class CoverageCommand
 {
-    internal static async Task<int> RunAsync(RepositoryLayout repo, IProcessRunner processes, bool ci)
+    internal const string ReportName = "coverage.cobertura.xml";
+    internal static readonly string[] BuildProperties = ["-p:DebugType=portable", "-p:DebugSymbols=true", "-p:EnableAutoPackage=false"];
+
+    internal static bool IsMainPush() => Environment.GetEnvironmentVariable("GITHUB_REF") == "refs/heads/main" &&
+        Environment.GetEnvironmentVariable("GITHUB_EVENT_NAME") == "push";
+
+    internal static async Task<int> RunAsync(RepositoryLayout repo, IProcessRunner processes)
     {
         if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException("Coverage requires Windows.");
         if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("REGRESSION_PARTITION")))
@@ -21,22 +25,6 @@ internal static class CoverageCommand
         if (head.ExitCode != 0) return head.ExitCode;
         var commit = head.Output.Trim();
 
-        string? githubOutput = null;
-        string? artifact = null;
-        if (ci)
-        {
-            githubOutput = Environment.GetEnvironmentVariable("GITHUB_OUTPUT");
-            if (Environment.GetEnvironmentVariable("GITHUB_REF") != "refs/heads/main" ||
-                Environment.GetEnvironmentVariable("GITHUB_EVENT_NAME") is not ("push" or "workflow_dispatch") ||
-                Environment.GetEnvironmentVariable("GITHUB_SHA") != commit ||
-                !Regex.IsMatch(commit, @"\A[a-f0-9]{40}\z") ||
-                string.IsNullOrWhiteSpace(githubOutput) || !Path.IsPathFullyQualified(githubOutput) ||
-                !long.TryParse(Environment.GetEnvironmentVariable("GITHUB_RUN_ID"), NumberStyles.None, CultureInfo.InvariantCulture, out var runId) || runId <= 0 ||
-                !int.TryParse(Environment.GetEnvironmentVariable("GITHUB_RUN_ATTEMPT"), NumberStyles.None, CultureInfo.InvariantCulture, out var attempt) || attempt <= 0)
-                throw new InvalidDataException("Invalid coverage workflow identity.");
-            artifact = $"coverage-{commit}-{runId}-{attempt}";
-        }
-
         var relative = $".scratch/coverage/{Guid.NewGuid():N}";
         var output = repo.OwnedPath(relative);
         var binaries = Path.Combine(output, "bin");
@@ -45,7 +33,7 @@ internal static class CoverageCommand
 
         var build = await processes.RunAsync("dotnet", ["build", RepositoryLayout.Projects[1], "-c", "Release", "--no-incremental",
             "--artifacts-path", Path.Combine(output, "build"), "--output", binaries,
-            "-p:DebugType=portable", "-p:DebugSymbols=true", "-p:EnableAutoPackage=false"]);
+            .. BuildProperties]);
         if (build.ExitCode != 0) return build.ExitCode;
         var runner = Path.Combine(binaries, RepositoryLayout.Runner + ".exe");
         var listing = await processes.RunAsync(runner, ["--all", "--list"], capture: true);
@@ -53,6 +41,32 @@ internal static class CoverageCommand
         var catalog = listing.Output.Split('\n', StringSplitOptions.TrimEntries).Where(line => line.Contains('\t')).ToArray();
         if (catalog.Length == 0) throw new InvalidDataException("No regression cases were listed for coverage.");
 
+        var collected = await CollectAsync(repo, processes, runner, ["--all", "--results", results], rawReport);
+        if (collected != 0) return collected;
+        VerifyReport(results, catalog, commit, sdk);
+        var report = relative + "/" + ReportName;
+        var normalized = await NormalizeAsync(repo, processes, rawReport, repo.At(report));
+        if (normalized == 0) Console.WriteLine($"Coverage report: {report}");
+        return normalized;
+    }
+
+    internal static async Task<int> RunPartitionAsync(RepositoryLayout repo, IProcessRunner processes,
+        string project, string[] arguments, string reportDirectory)
+    {
+        var runner = Path.Combine(Path.GetDirectoryName(repo.At(project))!,
+            "bin", "Release", "net10.0-windows", RepositoryLayout.Runner + ".exe");
+        var rawReport = Path.Combine(reportDirectory, "raw.cobertura.xml");
+        var report = Path.Combine(reportDirectory, ReportName);
+        if (File.Exists(rawReport) || File.Exists(report))
+            throw new InvalidDataException("Coverage output already exists for this regression attempt.");
+        var collected = await CollectAsync(repo, processes, runner, arguments, rawReport);
+        return collected != 0 ? collected : await NormalizeAsync(repo, processes, rawReport, report);
+    }
+
+    private static async Task<int> CollectAsync(RepositoryLayout repo, IProcessRunner processes,
+        string runner, string[] arguments, string rawReport)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(rawReport)!);
         // Keep the native profiler DLL path independent of the checkout depth.
         var tools = Directory.CreateTempSubdirectory("fish-cov-");
         try
@@ -60,10 +74,9 @@ internal static class CoverageCommand
             var install = await processes.RunAsync("dotnet", ["tool", "install", "dotnet-coverage", "--version", "18.12.0", "--tool-path", tools.FullName]);
             if (install.ExitCode != 0) return install.ExitCode;
             Environment.SetEnvironmentVariable("DOTNET_COVERAGE_TELEMETRY_OPTOUT", "1");
-            var collect = await processes.RunAsync(Path.Combine(tools.FullName, "dotnet-coverage.exe"),
+            return (await processes.RunAsync(Path.Combine(tools.FullName, "dotnet-coverage.exe"),
                 ["collect", "--settings", repo.At("tools/coverage-settings.xml"), "--output", rawReport,
-                    "--output-format", "cobertura", runner, "--all", "--results", results]);
-            if (collect.ExitCode != 0) return collect.ExitCode;
+                    "--output-format", "cobertura", runner, .. arguments])).ExitCode;
         }
         finally
         {
@@ -73,18 +86,17 @@ internal static class CoverageCommand
                 Console.Error.WriteLine("Could not clean up the temporary coverage tool.");
             }
         }
+    }
 
-        VerifyReport(results, catalog, commit, sdk, ci);
+    private static async Task<int> NormalizeAsync(RepositoryLayout repo, IProcessRunner processes, string rawReport, string report)
+    {
         var tracked = await processes.RunAsync("git", ["ls-files", "-z", "--", $"{RepositoryLayout.Plugin}/*.cs"], capture: true);
         if (tracked.ExitCode != 0) return tracked.ExitCode;
-        var report = relative + "/coverage.cobertura.xml";
-        ExportReport(rawReport, repo.At(report), repo.Root, tracked.Output);
-        Console.WriteLine($"Coverage report: {report}");
-        if (githubOutput is not null) File.AppendAllText(githubOutput, $"report={report}\nartifact={artifact}\n");
+        ExportReport(rawReport, report, repo.Root, tracked.Output);
         return 0;
     }
 
-    private static void VerifyReport(string path, string[] catalog, string commit, string? sdk, bool ci)
+    private static void VerifyReport(string path, string[] catalog, string commit, string? sdk)
     {
         using var document = JsonDocument.Parse(File.ReadAllBytes(path));
         var report = document.RootElement;
@@ -92,7 +104,7 @@ internal static class CoverageCommand
         var invocation = report.GetProperty("invocation").EnumerateArray().Select(argument => argument.GetString());
         if (report.GetProperty("schemaVersion").GetInt32() != 1 || report.GetProperty("configuration").GetString() != "Release" ||
             report.GetProperty("sdk").GetString() != sdk || !source.GetProperty("available").GetBoolean() ||
-            source.GetProperty("commit").GetString() != commit || (ci && source.GetProperty("dirty").GetBoolean()) ||
+            source.GetProperty("commit").GetString() != commit ||
             !report.GetProperty("complete").GetBoolean() || !report.GetProperty("finishedUtc").TryGetDateTimeOffset(out _) ||
             !invocation.SequenceEqual(["--all", "--results", "<results>"]))
             throw new InvalidDataException("Coverage requires a complete Release report for the selected checkout and SDK.");

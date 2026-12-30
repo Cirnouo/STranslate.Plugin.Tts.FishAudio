@@ -126,12 +126,6 @@ description = "Verify complete coverage for the validation SHA"
 shell = "dotnet .scratch/ci-host/FishAudioBuild.dll"
 run = "ci:verify-reports"
 
-[tasks."ci:coverage"]
-description = "Collect plugin line coverage for the main workflow commit"
-shell = "{{ vars.build_host }}"
-raw_args = true
-run = "ci:coverage"
-
 [tasks."ci:audit"]
 description = "Audit direct and transitive NuGet dependencies"
 shell = "{{ vars.build_host }}"

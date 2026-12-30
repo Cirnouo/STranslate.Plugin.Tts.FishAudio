@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using FishAudioBuild;
 
 internal static class RegressionCiSuite
 {
@@ -16,6 +17,7 @@ internal static class RegressionCiSuite
         CompactReportsRetainExactCoverageWithoutExecutingDelegates();
         SelectiveRecoveryUsesEachLatestAttemptAndPreservesOldEvidence();
         GateOnlyRerunRetainsOlderCompletedSiblings();
+        StageOnlyCoverageFromVerifiedAttempts();
         CoverageMustMatchRegistryRatherThanCounts();
         SelectedReportsRequirePhysicalIdentityAndFinalOutcomes();
         DuplicateIdentityPropertiesCannotUseLastValueWins();
@@ -190,6 +192,32 @@ internal static class RegressionCiSuite
         fixture.WriteJobs();
         Require(fixture.Verify().Select(item => item.Attempt).SequenceEqual(new[] { 1, 1, 1, 2, 1 }),
             "Gate attempt three reuses the latest five completed producers; a runtime patch change does not invalidate them.");
+    }
+
+    private static void StageOnlyCoverageFromVerifiedAttempts()
+    {
+        using var fixture = new CiFixture();
+        fixture.AddAll();
+        fixture.AddJob("native-popups", 2);
+        fixture.AddBundle("native-popups", 2);
+        fixture.WriteJobs();
+        var verified = fixture.Verify();
+        var destination = Path.Combine(fixture.DirectoryPath, "verified-coverage");
+        const string earlier = "<coverage lines-covered=\"1\" timestamp=\"1\" />";
+        const string latest = "<coverage lines-covered=\"2\" timestamp=\"2\" />";
+        foreach (var item in verified)
+            File.WriteAllText(Path.Combine(fixture.Bundle(item.Partition, 1), CoverageCommand.ReportName), earlier);
+
+        Reject(() => RegressionCiVerifier.StageCoverage(fixture.Expected, verified, fixture.DirectoryPath, destination),
+            "A missing coverage report cannot borrow a report from an earlier execution.");
+        Require(!Directory.Exists(destination), "Wait for all five verified reports before staging the upload.");
+        File.WriteAllText(Path.Combine(fixture.Bundle("native-popups", 2), CoverageCommand.ReportName), latest);
+        RegressionCiVerifier.StageCoverage(fixture.Expected, verified, fixture.DirectoryPath, destination);
+        Require(Directory.GetFiles(destination).Length == 5, "Stage one coverage report per verified partition.");
+        Require(File.ReadAllText(Path.Combine(destination, "native-popups.cobertura.xml")) == latest,
+            "Use the new coverage report for the rerun partition.");
+        Require(File.ReadAllText(Path.Combine(destination, "core.cobertura.xml")) == earlier,
+            "Retain coverage from a verified earlier sibling execution.");
     }
 
     private static void CoverageMustMatchRegistryRatherThanCounts()

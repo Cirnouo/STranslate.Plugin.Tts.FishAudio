@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using System.Xml.Linq;
+using FishAudioBuild;
 
 internal sealed record RegressionCiExpectedContext(string Repository, long WorkflowRunId, int CurrentAttempt,
     RegressionSourceIdentity Source, string Configuration, string Sdk);
@@ -15,7 +17,9 @@ internal static class RegressionCiVerifier
     {
         try
         {
-            Require(args.Length == 4 && args[0] == "--verify-reports" && args[2] == "--job-attempts" &&
+            var stageCoverage = args.Length == 6;
+            Require((args.Length == 4 || stageCoverage && args[4] == "--coverage-output" && Path.IsPathFullyQualified(args[5])) &&
+                args[0] == "--verify-reports" && args[2] == "--job-attempts" &&
                 !string.IsNullOrWhiteSpace(args[1]) && !string.IsNullOrWhiteSpace(args[3]) &&
                 !args[1].StartsWith("--", StringComparison.Ordinal) && !args[3].StartsWith("--", StringComparison.Ordinal), "invalid-ci-verifier-arguments");
             var validRun = long.TryParse(Environment.GetEnvironmentVariable("GITHUB_RUN_ID"), NumberStyles.None, CultureInfo.InvariantCulture, out var runId);
@@ -26,6 +30,7 @@ internal static class RegressionCiVerifier
             var expected = new RegressionCiExpectedContext(Environment.GetEnvironmentVariable("GITHUB_REPOSITORY") ?? "", runId, attempt,
                 source.Identity, RegressionReport.BuildMetadata("RegressionBuildConfiguration"), RegressionReport.BuildMetadata("RegressionBuildSdk"));
             var result = Verify(expected, RegressionCatalog.Create(), args[1], args[3]);
+            if (stageCoverage) StageCoverage(expected, result, args[1], args[5]);
             foreach (var partition in result)
                 Console.WriteLine($"Verified {partition.Partition}: attempt {partition.Attempt}, {partition.CaseCount} passed case(s).");
             Console.WriteLine($"Verified all five partitions: {result.Sum(item => item.CaseCount)} current case(s).");
@@ -84,6 +89,29 @@ internal static class RegressionCiVerifier
         }
         return result;
     }
+
+    internal static void StageCoverage(RegressionCiExpectedContext expected, IReadOnlyList<RegressionCiVerifiedPartition> verified,
+        string directory, string destination)
+    {
+        Require(!Path.Exists(destination), "existing-ci-coverage-directory");
+        // Read only the files belonging to the verified execution of each partition.
+        var reports = verified.Select(item =>
+        {
+            var bundle = ArtifactPrefix(expected) + $"{item.Attempt}-{item.Partition}";
+            var path = Path.Combine(directory, bundle, CoverageCommand.ReportName);
+            Require(File.Exists(path), "missing-latest-ci-coverage");
+            var bytes = ReadBytes(path);
+            using var stream = new MemoryStream(bytes);
+            var coverage = XDocument.Load(stream).Element("coverage");
+            Require((long?)coverage?.Attribute("lines-covered") is > 0, "empty-ci-coverage");
+            return (Name: item.Partition + ".cobertura.xml", Bytes: bytes);
+        }).ToArray();
+        Directory.CreateDirectory(destination);
+        foreach (var (name, bytes) in reports) File.WriteAllBytes(Path.Combine(destination, name), bytes);
+    }
+
+    private static string ArtifactPrefix(RegressionCiExpectedContext expected) =>
+        $"regression-report-{expected.Source.Commit}-{expected.WorkflowRunId}-";
 
     private static void ValidateExpected(RegressionCiExpectedContext expected)
     {
@@ -239,7 +267,7 @@ internal static class RegressionCiVerifier
     private static Dictionary<(string Partition, int Attempt), string> IndexBundles(RegressionCiExpectedContext expected, string directory)
     {
         var result = new Dictionary<(string, int), string>();
-        var prefix = $"regression-report-{expected.Source.Commit}-{expected.WorkflowRunId}-";
+        var prefix = ArtifactPrefix(expected);
         foreach (var path in Directory.GetDirectories(directory))
         {
             var name = Path.GetFileName(path);
