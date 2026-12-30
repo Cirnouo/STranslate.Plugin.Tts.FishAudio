@@ -55,6 +55,12 @@ shell = "{{ vars.build_host }}"
 raw_args = true
 run = "test:list"
 
+[tasks."test:coverage"]
+description = "Collect plugin line coverage from the complete Windows Release catalog"
+shell = "{{ vars.build_host }}"
+raw_args = true
+run = "test:coverage"
+
 [tasks."verify:package"]
 description = "Inspect an existing package, optionally against an output directory"
 shell = "{{ vars.build_host }}"

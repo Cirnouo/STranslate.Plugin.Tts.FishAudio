@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Configuration>
+    <CodeCoverage>
+        <ModulePaths>
+            <Include>
+                <ModulePath>(^|[\\/])STranslate\.Plugin\.Tts\.FishAudio\.dll$</ModulePath>
+            </Include>
+        </ModulePaths>
+        <Sources>
+            <Include>
+                <Source>\.cs$</Source>
+            </Include>
+            <Exclude>
+                <Source>[\\/](bin|obj)[\\/]</Source>
+            </Exclude>
+        </Sources>
+        <CollectFromChildProcesses>True</CollectFromChildProcesses>
+    </CodeCoverage>
+</Configuration>

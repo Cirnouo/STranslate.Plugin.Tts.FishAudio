@@ -14,17 +14,26 @@ internal static class RegressionCommands
             return 0;
         }
 
+        var mainPush = CoverageCommand.IsMainPush();
+        var instrument = command == "ci:regression" && mainPush;
+        string? reportDirectory = null;
+        string? evidenceDirectory = null;
         string[] arguments;
         if (command == "ci:verify-reports")
+        {
             arguments = ["--verify-reports", Path.Combine(temp, "regression-reports"), "--job-attempts", history];
+            if (mainPush) arguments = [.. arguments, "--coverage-output", Path.Combine(temp, "verified-coverage")];
+        }
         else
         {
             var partition = Environment.GetEnvironmentVariable("REGRESSION_PARTITION");
             if (partition is not ("core" or "native-settings" or "native-input" or "native-popups" or "native-cards"))
                 throw new InvalidDataException("Unknown regression partition.");
-            var report = Path.Combine(temp, "reports", partition, "report.json");
+            reportDirectory = Path.Combine(temp, "reports", partition);
+            evidenceDirectory = Path.Combine(temp, "regression-evidence", partition);
+            var report = Path.Combine(reportDirectory, "report.json");
             arguments = command == "ci:collect-evidence"
-                ? ["--collect-evidence", report, Path.Combine(temp, "regression-evidence", partition)]
+                ? ["--collect-evidence", report, evidenceDirectory]
                 : ["--all", "--partition", partition, "--results", report];
         }
 
@@ -33,9 +42,19 @@ internal static class RegressionCommands
         {
             var sdk = await SetupCommand.VerifySdkAsync(repo, processes);
             if (sdk != 0) return sdk;
-            var build = await processes.RunAsync("dotnet", ["build", project, "-c", "Release", "--no-incremental"]);
+            string[] properties = instrument ? CoverageCommand.BuildProperties : [];
+            var build = await processes.RunAsync("dotnet", ["build", project, "-c", "Release", "--no-incremental", .. properties]);
             if (build.ExitCode != 0) return build.ExitCode;
         }
-        return (await processes.RunAsync("dotnet", ["run", "--project", project, "-c", "Release", "--no-build", "--", .. arguments])).ExitCode;
+        if (instrument)
+            return await CoverageCommand.RunPartitionAsync(repo, processes, project, arguments, reportDirectory!);
+
+        var result = await processes.RunAsync("dotnet", ["run", "--project", project, "-c", "Release", "--no-build", "--", .. arguments]);
+        if (result.ExitCode == 0 && command == "ci:collect-evidence" && mainPush)
+        {
+            var coverage = Path.Combine(reportDirectory!, CoverageCommand.ReportName);
+            if (File.Exists(coverage)) File.Copy(coverage, Path.Combine(evidenceDirectory!, CoverageCommand.ReportName));
+        }
+        return result.ExitCode;
     }
 }
