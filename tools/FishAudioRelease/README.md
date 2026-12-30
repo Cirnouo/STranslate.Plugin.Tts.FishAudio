@@ -1,6 +1,6 @@
 # Fish Audio release tooling
 
-This BCL-only .NET 10 console tool implements the [release policy](../../docs/policies/releases.md). It has no Fish Audio API dependency, reads no host profile and never changes a version, tag or changelog.
+This BCL-only .NET 10 console tool implements the [release policy](../../docs/policies/releases.md). It prepares release files and pull requests, verifies packages, and publishes authorized tagged releases. Its GitHub operations use GitHub APIs and its package checks use repository inputs.
 
 Run the deterministic offline protocol tests:
 
@@ -21,3 +21,15 @@ Only exact canonical `vM.m.p` stable tags with Int32 components are accepted. ST
 The adapter uses fixed GitHub API/upload origins and disables automatic redirects. GitHub asset downloads may return HTTP 302; the tool follows only an HTTPS `release-assets.githubusercontent.com` location, without forwarding authorization. Signed URLs, token values and API response bodies are withheld from diagnostics. The HTTP protocol behavior follows the [GitHub release-asset API](https://docs.github.com/en/rest/releases/assets).
 
 Workflow action revisions are immutable pins. The checkout/upload/CodeQL pins follow the reviewed reference workflow at `859808b66a7cf691f34a12344b209feee384c705`; mise-action and download-artifact v7 were resolved from their official repositories. CodeQL C# uses manual Windows .NET 10 compilation of all maintained projects, following [CodeQL compiled-language build guidance](https://docs.github.com/en/code-security/reference/code-scanning/codeql/build-options-for-compiled-languages) and its [.NET 10 support matrix](https://codeql.github.com/docs/codeql-overview/supported-languages-and-frameworks/). Separate CodeQL checks need successful main/PR scans and finding review before becoming required governance checks.
+
+## Prepare a pull request
+
+Use the [Prepare release workflow](../../.github/workflows/prepare-release.yml) under the [release policy](../../docs/policies/releases.md#preparing-a-stable-release-pr). The dispatch takes an exact version and date, verifies the published baseline on GitHub and archives the existing curated Unreleased body. The built-in Actions bot creates the branch, commit and PR. The workflow uses `mise run ci:prepare-release-pr` in its authenticated main-only job.
+
+To preview the same file conversion offline, pass the target version, date, verified published baseline tag, reviewed source directory and an existing empty destination. For a byte-for-byte historical replay, extract the source and expected output from Git blobs or archives without checkout line-ending conversion.
+
+```powershell
+mise exec -- dotnet run --project tools/FishAudioRelease -c Release -- --prepare-files 1.5.1 2026-12-24 v1.5.0 $reviewedSource $emptyOutput
+```
+
+The release self-test uses a fake GitHub transport to verify the two-file commit inputs, conflict rejection and recovery after lost responses.

@@ -23,6 +23,14 @@ Before editing `CHANGELOG.md`:
 
 Preserve already-published sections and their original categories, dates, wording and ordering. During authorized stable release preparation, archive the final cumulative net changes in exactly one nonempty `## [<version>] - YYYY-MM-DD` section and remove delivered entries from `Unreleased`. The publisher reads that section; it never edits the changelog or invents a release date.
 
+## Preparing a stable release PR
+
+Maintain the curated Unreleased entries in contributing PRs under the changelog editing workflow. When the entries for a release are ready, run [Prepare release](../../.github/workflows/prepare-release.yml) manually on main and supply the exact stable version and changelog date. The workflow checks the version against the latest published stable release, uses the selected main SHA, and archives only the existing entries. It keeps the changelog history and updates only the manifest version.
+
+The workflow creates a single GitHub-verified commit and opens or recovers a matching PR as `github-actions[bot]` using the built-in token. It requires the repository setting **Allow GitHub Actions to create and approve pull requests**, with read-only workflow defaults and job-specific contents and pull request write permissions. A maintainer with write access approves the native Validation and CodeQL workflows from the PR's **Approve workflows to run** control. Review the diff and require the existing main gates before merging. Treat a different branch head or a closed or mismatched PR as a conflict. Rerun with the same inputs on the same main SHA to recover an already-created matching branch, commit or PR. If main has advanced, review the candidate against the new baseline before resolving any existing branch or PR.
+
+Release preparation ends at the PR. [Tag-triggered publication](#tag-triggered-publication) owns the separate tag and publication authorization.
+
 ## Release notes
 
 The release title is the exact tag. The body is:
@@ -51,7 +59,7 @@ After creating the local annotated tag, record its object SHA under the exact ta
 
 Run the complete reusable validation workflow at the exact tagged commit before publishing, including Windows Release build, all offline regressions, package verification, API-probe safety and release-tool self-tests. Ordinary PR/main validation never publishes. Main's actual required checks and CodeQL scans are governed by [repository governance](repository-governance.md).
 
-Use read-only workflow defaults and grant `contents: write` only to the publication job. Use the built-in `GITHUB_TOKEN`, full-history checkout of the verified SHA and `persist-credentials: false`. Queue runs for the same tag rather than canceling a publication in progress. Do not introduce another secret for normal publication.
+In the tag workflow, use read-only defaults and grant `contents: write` only to the publication job. Use the built-in `GITHUB_TOKEN`, full-history checkout of the verified SHA and `persist-credentials: false`. Queue runs for the same tag rather than canceling a publication in progress. Do not introduce another secret for normal publication.
 
 Create a draft first, or resume an existing matching draft after checking its identity. Upload and verify the exact validated `.spkg` **while the release is still a draft**, before immutable publication. Validation first canonicalizes only the fresh package's ZIP wrapper: fixed ordering/timestamps/attributes and no compression, with entry names/payload bytes unchanged and unsafe or colliding names rejected. Verify the result before preserving its attempt-specific artifact. Publication consumes the successful validation's output identity and never rebuilds or transforms it. Inspect the packaged manifest and verify asset identity, size and digest; a matching filename alone is insufficient. Published releases cannot be repaired by overwriting their assets. A rerun may skip an already-published matching release only after validating tag, classification and the expected package; missing or conflicting assets fail safely.
 

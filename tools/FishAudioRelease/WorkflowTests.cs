@@ -51,6 +51,12 @@ internal static class WorkflowTests
         var caller = release[Position(release, "\n  verify:")..Position(release, "\n  publish:")];
         SelfTest.Equal(true, caller.Contains("contents: read", StringComparison.Ordinal) && caller.Contains("actions: read", StringComparison.Ordinal));
         SelfTest.Equal(false, validation.Contains("contents: write", StringComparison.Ordinal));
+        var prepare = File.ReadAllText(Path.Combine(root, ".github", "workflows", "prepare-release.yml")).Replace("\r\n", "\n");
+        SelfTest.Equal(true, Regex.IsMatch(prepare, @"(?m)^on:\n  workflow_dispatch:\n"));
+        SelfTest.Equal(true, prepare.Contains("if: github.ref == 'refs/heads/main'", StringComparison.Ordinal));
+        SelfTest.Equal(true, prepare.Contains("persist-credentials: false", StringComparison.Ordinal));
+        SelfTest.Equal(true, Position(prepare, "run: mise run ci:prepare-release\n") < Position(prepare, "run: mise run ci:prepare-release-pr\n"));
+        SelfTest.Equal(false, prepare.Contains("ci:publish", StringComparison.Ordinal));
         Console.WriteLine("Validation attempt artifact output and final release gate contracts passed.");
     }
 

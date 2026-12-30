@@ -77,7 +77,7 @@ internal static class ToolingContractSuite
             "test:list", "test:probe", "test:release", "tools:flags", "tools:analyze", "tools:probe", "tools:readme",
             "ci:prepare", "ci:audit", "ci:commits", "ci:regression", "ci:collect-evidence", "ci:job-attempts",
             "ci:verify-reports", "ci:codeql-build", "ci:codeql-verify", "ci:canonicalize-package", "ci:package-artifact",
-            "ci:verify-release", "ci:prepare-release", "ci:publish" })
+            "ci:verify-release", "ci:prepare-release", "ci:prepare-release-pr", "ci:publish" })
             AssertEqual(true, tasks.Contains($"[tasks.\"{name}\"]", StringComparison.Ordinal), $"Required command {name}");
     }
 }
