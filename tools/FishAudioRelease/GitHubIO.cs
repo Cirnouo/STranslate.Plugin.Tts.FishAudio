@@ -6,7 +6,7 @@ using System.Text.Json.Nodes;
 
 namespace FishAudioRelease;
 // Fixed GitHub origins and redirect refusal keep the built-in token on GitHub only.
-internal sealed class GitHubIO(string repository, string token, string root, HttpMessageHandler? handler = null) : IReleaseIO, IDisposable
+internal sealed class GitHubIO(string repository, string token, string root, HttpMessageHandler? handler = null) : IReleaseIO, IPreparationIO, IDisposable
 {
     readonly HttpClient client = CreateClient(token, handler);
     static HttpClient CreateClient(string token, HttpMessageHandler? handler)
@@ -67,27 +67,71 @@ internal sealed class GitHubIO(string repository, string token, string root, Htt
         return response;
     }
 
-    public async Task<JsonNode?> Request(string method, string endpoint, JsonObject? body = null)
+    public Task<JsonNode?> Request(string method, string endpoint, JsonObject? body = null)
     {
-        Protocol.Require(endpoint.StartsWith($"/repos/{repository}/", StringComparison.Ordinal), "API path outside repository.");
-        using var request = new HttpRequestMessage(new HttpMethod(method), "https://api.github.com" + endpoint);
-        if (body is not null)
-        {
-            request.Content = new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json");
-        }
+        var root = $"/repos/{repository}/";
+        Protocol.Require(endpoint.StartsWith(root, StringComparison.Ordinal), "API path outside repository.");
+        var optional = method == "GET" &&
+            (endpoint.StartsWith(root + "releases/tags/", StringComparison.Ordinal) ||
+             endpoint == root + "releases/latest" ||
+             endpoint.StartsWith(root + "git/ref/", StringComparison.Ordinal));
+        return JsonRequest(method, endpoint, body, optional);
+    }
 
-        // Only the missing tag lookup is optional. Other 404s must fail closed.
+    async Task<JsonNode?> JsonRequest(string method, string path, JsonObject? body, bool optional = false)
+    {
+        using var request = new HttpRequestMessage(new HttpMethod(method), "https://api.github.com" + path);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
-        var response = await client.SendAsync(request);
-        if (response.StatusCode == HttpStatusCode.NotFound &&
-            method == "GET" &&
-            (endpoint.StartsWith($"/repos/{repository}/releases/tags/", StringComparison.Ordinal) || endpoint == $"/repos/{repository}/releases/latest"))
-        {
+        if (body is not null)
+            request.Content = new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json");
+
+        using var response = await client.SendAsync(request);
+        if (optional && response.StatusCode == HttpStatusCode.NotFound)
             return null;
-        }
 
         Protocol.Require(response.IsSuccessStatusCode, $"GitHub request failed ({(int)response.StatusCode}); response body withheld.");
         return JsonNode.Parse(await response.Content.ReadAsStringAsync());
+    }
+
+    public async Task<string> Commit(string branch, string expectedHead, string message, PreparationFiles files)
+    {
+        static JsonObject Addition(string path, byte[] content) => new()
+        {
+            ["path"] = path,
+            ["contents"] = Convert.ToBase64String(content)
+        };
+
+        const string query = """
+            mutation ($input: CreateCommitOnBranchInput!) {
+              createCommitOnBranch(input: $input) {
+                commit { oid }
+              }
+            }
+            """;
+        var result = await JsonRequest("POST", "/graphql", new JsonObject
+        {
+            ["query"] = query,
+            ["variables"] = new JsonObject
+            {
+                ["input"] = new JsonObject
+                {
+                    ["branch"] = new JsonObject { ["repositoryNameWithOwner"] = repository, ["branchName"] = branch },
+                    ["expectedHeadOid"] = expectedHead,
+                    ["message"] = new JsonObject { ["headline"] = message },
+                    ["fileChanges"] = new JsonObject
+                    {
+                        ["additions"] = new JsonArray(
+                            Addition(PreparationFiles.ManifestPath, files.Manifest),
+                            Addition(PreparationFiles.ChangelogPath, files.Changelog))
+                    }
+                }
+            }
+        });
+        Protocol.Require(result is not null && (result["errors"] is null or JsonArray { Count: 0 }),
+            "GitHub rejected the preparation commit. Review the branch before starting another run.");
+        var sha = Publisher.Text(result?["data"]?["createCommitOnBranch"]?["commit"], "oid");
+        Protocol.Require(Publisher.ObjectId(sha) && sha != expectedHead, "GitHub returned an invalid preparation commit.");
+        return sha;
     }
 
     public async Task<byte[]> Download(long assetId)

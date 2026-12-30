@@ -6,10 +6,14 @@ using System.Security.Cryptography;
 namespace FishAudioRelease;
 
 internal sealed record ReleaseInput(string Repository, string Tag, string Sha, string TagObject);
-internal interface IReleaseIO
+internal interface IGitHubRepository
+{
+    Task<JsonNode?> Request(string method, string endpoint, JsonObject? body = null);
+}
+
+internal interface IReleaseIO : IGitHubRepository
 {
     string Git(params string[] args);
-    Task<JsonNode?> Request(string method, string endpoint, JsonObject? body = null);
     Task<byte[]> Download(long assetId);
     Task<JsonNode?> Upload(long releaseId, string name, byte[] bytes);
 }
@@ -91,7 +95,7 @@ internal static class Publisher
             Text(value?["object"], "sha") == input.TagObject, "Remote annotated tag changed.");
     }
 
-    internal static async Task<List<JsonNode>> Releases(IReleaseIO io, string root)
+    internal static async Task<List<JsonNode>> Releases(IGitHubRepository io, string root)
     {
         var result = new List<JsonNode>();
         for (int page = 1; page <= 10000; page++)

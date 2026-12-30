@@ -9,8 +9,25 @@ try
         Context.Tests();
         await PublisherTests.Run();
         await HttpTests.Run();
+        await PreparationTests.Run();
         await CanonicalPackageTests.Run();
         WorkflowTests.Run(Directory.GetCurrentDirectory());
+    }
+    else if (args is ["--prepare-files", var targetVersion, var date, var baseline, var source, var destination])
+    {
+        await ReleasePreparation.Preview(targetVersion, date, baseline, source, destination);
+    }
+    else if (args is ["--prepare-pr"])
+    {
+        var input = PreparationInput.Read(Environment.GetEnvironmentVariable);
+        using var io = new GitHubIO(input.Repository, Environment.GetEnvironmentVariable("GITHUB_TOKEN") ?? "",
+            Directory.GetCurrentDirectory());
+        Protocol.Require(io.Git("rev-parse", "--verify", "HEAD") == input.Sha, "Checkout differs from the reviewed main SHA.");
+        var url = await new PreparationPullRequest(input, io).Open();
+        Console.WriteLine("Release preparation PR " + url);
+        var summary = Environment.GetEnvironmentVariable("GITHUB_STEP_SUMMARY");
+        if (!string.IsNullOrEmpty(summary))
+            await File.AppendAllTextAsync(summary, $"[Release preparation PR]({url}){Environment.NewLine}");
     }
     else if (args.SequenceEqual(new[] { "--canonicalize-package" }))
     {
@@ -80,7 +97,7 @@ try
     }
     else
     {
-        throw new InvalidOperationException("Use --self-test, --verify, or --publish. Publication requires a newly created annotated GitHub tag push.");
+        throw new InvalidOperationException("Use --self-test, --prepare-files, --prepare-pr, --verify, or --publish. Publication requires a newly created annotated GitHub tag push.");
     }
 }
 catch (Exception error) when (error is not OutOfMemoryException)
