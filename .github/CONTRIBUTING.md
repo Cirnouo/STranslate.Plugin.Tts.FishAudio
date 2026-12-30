@@ -76,7 +76,7 @@ mise run test -- --rerun-failed .scratch/selected.json
 
 The affected scope includes committed changes since the merge-base with `origin/main`, working-tree edits and untracked files. Shared and unknown inputs expand coverage conservatively. An empty selection fails. Review selection reasons and include groups affected by subsequent repairs. Every new PR and main validation commit still runs complete CI.
 
-The coverage task installs the pinned collector in a temporary tools directory and prints the path to the Cobertura report after the full catalog passes. Local collection does not need a Codecov account. Before the first CI upload, give the [Codecov GitHub App](https://docs.codecov.com/docs/github-2-getting-a-codecov-account-and-uploading-coverage) access to this repository. The [Coverage workflow](workflows/coverage.yml) uses GitHub OIDC for uploads from `main` and can be dispatched manually from that branch.
+The coverage task installs the pinned collector in a temporary tools directory and prints the path to the Cobertura report after the full catalog passes. Local collection does not need a Codecov account. The [Coverage workflow](workflows/coverage.yml) uses GitHub OIDC for uploads from `main` and can be dispatched manually from that branch. It requires no stored upload token.
 
 ### Command migration
 
