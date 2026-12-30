@@ -56,6 +56,7 @@ Setup selects the exact .NET SDK from global.json, checks Git and the Windows De
 | `mise run check` | Build and inspect Release, then run affected regressions before pushing. |
 | `mise run test` | Build and inspect Release, run the complete catalog and clean intermediates even on failure. |
 | `mise run test:list` | List stable case IDs without executing fixtures. |
+| `mise run test:coverage` | Collect plugin coverage from a separate Windows Release build. |
 | `mise run clean` | Remove plugin and regression intermediates without building the plugin. |
 | `mise run clean:all` | Also clean the maintained tools' bin and obj directories. |
 | `mise run verify:package` | Inspect the existing root package. Add `-- --package <file> --against-output <directory>` to compare a specific package against build output. Either option works alone. |
@@ -74,6 +75,8 @@ mise run test -- --rerun-failed .scratch/selected.json
 ```
 
 The affected scope includes committed changes since the merge-base with `origin/main`, working-tree edits and untracked files. Shared and unknown inputs expand coverage conservatively. An empty selection fails. Review selection reasons and include groups affected by subsequent repairs. Every new PR and main validation commit still runs complete CI.
+
+The coverage task installs the pinned collector in a temporary tools directory and prints the path to the Cobertura report after the full catalog passes. Local collection does not need a Codecov account. Before the first CI upload, give the [Codecov GitHub App](https://docs.codecov.com/docs/github-2-getting-a-codecov-account-and-uploading-coverage) access to this repository. The [Coverage workflow](workflows/coverage.yml) uses GitHub OIDC for uploads from `main` and can be dispatched manually from that branch.
 
 ### Command migration
 

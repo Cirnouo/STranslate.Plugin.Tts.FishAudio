@@ -55,6 +55,12 @@ shell = "{{ vars.build_host }}"
 raw_args = true
 run = "test:list"
 
+[tasks."test:coverage"]
+description = "Collect plugin line coverage from the complete Windows Release catalog"
+shell = "{{ vars.build_host }}"
+raw_args = true
+run = "test:coverage"
+
 [tasks."verify:package"]
 description = "Inspect an existing package, optionally against an output directory"
 shell = "{{ vars.build_host }}"
@@ -119,6 +125,12 @@ run = "ci:job-attempts"
 description = "Verify complete coverage for the validation SHA"
 shell = "dotnet .scratch/ci-host/FishAudioBuild.dll"
 run = "ci:verify-reports"
+
+[tasks."ci:coverage"]
+description = "Collect plugin line coverage for the main workflow commit"
+shell = "{{ vars.build_host }}"
+raw_args = true
+run = "ci:coverage"
 
 [tasks."ci:audit"]
 description = "Audit direct and transitive NuGet dependencies"
