@@ -345,13 +345,13 @@ internal static class AccountValidationLayoutSuite
             Measure(width);
             AssertEqual(Visibility.Visible, help.Visibility, "Missing wallet access always explains how to grant it");
             var steps = AvatarPreviewSuite.Visuals(help).OfType<TextBlock>().ToArray();
-            foreach (var key in new[] { "Credit_EditKey", "Credit_Customize", "Credit_Enable" })
+            foreach (var stepKey in new[] { "Credit_EditKey", "Credit_Customize", "Credit_Enable" })
             {
-                var step = steps.Single(t => t.Text == (string)view.FindResource("STranslate_Plugin_Tts_FishAudio_" + key));
+                var step = steps.Single(t => t.Text == (string)view.FindResource("STranslate_Plugin_Tts_FishAudio_" + stepKey));
                 var bounds = Bounds(step, help);
                 AssertEqual(true, bounds.Top >= Bounds(heading, help).Bottom && bounds.Width > 0
                     && bounds.Right <= help.ActualWidth + 1 && bounds.Bottom <= help.ActualHeight + 1,
-                    $"{locale}/{width}: {key} follows the heading and fits the card");
+                    $"{locale}/{width}: {stepKey} follows the heading and fits the card");
             }
         }
         AssertEqual(false, vm.RefreshCreditCommand.CanExecute(null), "Do not query a known missing grant");
