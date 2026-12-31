@@ -402,6 +402,10 @@ internal static class RegressionCatalog
         AddCases(SearchAdjustmentControlSuite.CreateCases(), "native-popups");
         Add("popup.keyboard-state/run", "native-popups", () => NativeKeyboardStateSuite.RunAsync());
         Add("popup.profiles/run", "native-popups", VoiceProfileSuite.RunPopupAsync);
+        Add("popup.profiles/filtered-save-rollback", "native-popups", VoicePickerFlowSuite.FilterAndRollbackAsync);
+        Add("popup.profiles/full-menu-navigation", "native-popups", VoicePickerFlowSuite.FullMenuNavigationAsync);
+        Add("popup.profiles/window-lifetime", "native-popups", VoicePickerFlowSuite.WindowLifetimeAsync);
+        Add("popup.filters/independent-all", "native-popups", VoicePickerFlowSuite.IndependentAllFiltersAsync);
         Add("popup.heading/run", "native-popups", () => PopupHeadingSuite.RunAsync());
         Add("popup.direction/run", "native-popups", () => PopupDirectionSuite.RunAsync());
         Add("popup.material/profile-brush-lifetime", "native-popups", () => VoiceProfileMaterialSuite.FallbackBrushLifetimeAsync(language: false));
