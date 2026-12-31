@@ -112,7 +112,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_SearchResults">搜尋結果</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_ExpandSearchResults">展開搜尋結果</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_CollapseSearchResults">收起搜尋結果</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Format_Description">PCM 不壓縮音訊，流量最大。MP3 相容性佳。語音音質相近時，Opus 通常比 MP3 更省流量</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Format_Description">PCM 無損，MP3 均衡，Opus 更省流量</sys:String>
 
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Incomplete">朗讀中斷，部分內容可能未播放，請選取未讀部分重新朗讀</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Failed">朗讀失敗，請檢查系統網路連線和模型服務狀態</sys:String>

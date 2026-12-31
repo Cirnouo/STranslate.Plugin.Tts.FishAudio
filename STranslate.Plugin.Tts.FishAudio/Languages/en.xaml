@@ -112,7 +112,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_SearchResults">Search results</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_ExpandSearchResults">Expand search results</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_CollapseSearchResults">Collapse search results</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Format_Description">PCM is uncompressed and uses the most data. MP3 has broad support. For similar speech quality, Opus usually uses less data than MP3.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Format_Description">PCM is lossless, MP3 is balanced, and Opus saves data.</sys:String>
 
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Incomplete">Playback was interrupted. Select the unread text to resume.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Failed">Speech failed. Check your system connection and model availability.</sys:String>

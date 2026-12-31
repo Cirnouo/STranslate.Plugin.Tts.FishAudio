@@ -112,7 +112,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_SearchResults">検索結果</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_ExpandSearchResults">検索結果を展開</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_CollapseSearchResults">検索結果を折りたたむ</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Format_Description">PCM は非圧縮で通信量が最も多く、MP3 は幅広い機器で再生できます。音声の品質が同程度なら、通常は Opus のほうが MP3 より通信量を抑えられます。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Format_Description">PCM は無損失、MP3 はバランス重視、Opus は通信量を節約</sys:String>
 
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Incomplete">読み上げが中断されました。未読部分を選択して読み上げてください。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Failed">読み上げに失敗しました。接続とモデルの状態を確認してください。</sys:String>
