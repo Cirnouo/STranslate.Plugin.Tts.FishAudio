@@ -63,8 +63,8 @@ The compiled clear-action Space pair runs inside the shared calling-STA native k
 | Latency | `balanced`; supported values `normal`, `balanced`, `low`. |
 | Normalize text | true. |
 | Audio format | PCM, MP3 and Opus in that order. New services use MP3. |
-| MP3 bitrate | 64, 128 (new default) or 192 kbps. Visible and sent only for MP3. |
-| Opus bitrate | Automatic (−1000) or 24, 32, 48 or 64 kbps. Visible and sent only for Opus. |
+| MP3 bitrate | 192, 128 (default) and 64 kbps in descending order. Visible and sent only for MP3. |
+| Opus bitrate | Automatic (−1000, default) first, then 64, 48, 32 and 24 kbps. Visible and sent only for Opus. |
 | Condition on previous chunks | true; describes chunks within the same synthesis request. |
 
 Non-finite/out-of-range stored numeric values use their defaults; valid values round to the displayed decimal precision with midpoint-away-from-zero rounding. All four slider values round to two decimal places. Existing values such as `0.82` survive saving and reopening. PCM sample rate is fixed at 44100, not exposed as another setting. All new fields participate in conversion, cloning, transactional save/rollback, ViewModel initialization and auto-save. CachedVoice contains selected voice display metadata and a sample URL; it is not an audio-byte cache. Its optional `Languages` array stores normalized language codes, with a backward-compatible empty default and no schema increment. The migrator recognizes this field, salvages valid string entries from mixed arrays, and canonically cleans null/malformed/duplicate or noncanonical values independently of the other cached fields. Language collections are detached read-only values in settings snapshots and leased copies; missing metadata and authoritative empty refreshes cannot retain former codes. Code normalization and provider-order retention follow the [voice language metadata contract](voice-browsing-and-preview.md#voice-language-metadata).

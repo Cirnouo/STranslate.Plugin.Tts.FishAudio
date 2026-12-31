@@ -100,7 +100,7 @@ internal static class SettingsLayoutSuite
 
     private static void PcmHidesWholeBitrateCardAndMp3RestoresIt()
     {
-        var settings = new Settings { AudioFormat = "mp3", Mp3Bitrate = 128 };
+        var settings = new Settings();
         using var viewModel = new SettingsViewModel(CreateContext(settings: settings), settings);
         var view = CreateThemedView(viewModel);
         DrainBindings();
@@ -111,6 +111,11 @@ internal static class SettingsLayoutSuite
         var format = BoundComboBox(view, nameof(SettingsViewModel.AudioFormat));
         AssertEnumerableEqual(new[] { "pcm", "mp3", "opus" }, format.Items.Cast<string>(), "Format order is independent of the new-service default");
         AssertEqual(1, format.SelectedIndex, "MP3 is the second choice");
+        AssertEnumerableEqual(new[] { 192, 128, 64 }, bitrate.Items.Cast<int>(), "MP3 bitrates run from highest to lowest");
+        AssertEqual(128, bitrate.SelectedItem, "New services select 128 kbps independently of the first MP3 choice");
+        bitrate.SelectedIndex = 0;
+        DrainBindings();
+        AssertEqual(192, settings.Mp3Bitrate, "Selecting the highest MP3 rate persists 192 kbps");
         var opus = BoundComboBox(view, nameof(SettingsViewModel.OpusBitrate));
         var opusCard = Ancestor<SettingsCard>(opus);
         AssertEqual(Visibility.Collapsed, opusCard.Visibility, "MP3 hides the entire Opus card");
@@ -118,7 +123,7 @@ internal static class SettingsLayoutSuite
         Layout(view, 320);
         AssertEqual(Visibility.Collapsed, card.Visibility, "Opus hides the entire MP3 card");
         AssertEqual(Visibility.Visible, opusCard.Visibility, "Opus exposes its own bitrate at narrow width");
-        AssertEnumerableEqual(new[] { -1000, 24, 32, 48, 64 }, opus.Items.Cast<int>(), "Supported Opus choices");
+        AssertEnumerableEqual(new[] { -1000, 64, 48, 32, 24 }, opus.Items.Cast<int>(), "Opus lists Auto before descending numeric rates");
         AssertEqual(-1000, opus.SelectedItem, "The first Opus selection uses Auto");
         AssertEqual(true, opus.ActualWidth > 0 && opus.TranslatePoint(new Point(opus.ActualWidth, 0), view).X <= 321,
             "The selector must fit the narrow settings area");
@@ -129,14 +134,14 @@ internal static class SettingsLayoutSuite
         DrainBindings();
         AssertEqual("pcm", settings.AudioFormat, "Choosing PCM in the compiled view must update settings");
         AssertEqual(Visibility.Collapsed, card.Visibility, "PCM must collapse the entire bitrate card, including its header and spacing");
-        AssertEqual(128, settings.Mp3Bitrate, "Hiding the card must preserve the chosen bitrate");
+        AssertEqual(192, settings.Mp3Bitrate, "Hiding the card must preserve the chosen bitrate");
         AssertEqual(Visibility.Collapsed, opusCard.Visibility, "PCM also hides the complete Opus card");
 
         BoundComboBox(view, nameof(SettingsViewModel.AudioFormat)).SelectedItem = "mp3";
         DrainBindings();
         AssertEqual(Visibility.Visible, card.Visibility, "Switching back to MP3 must restore the bitrate card");
         AssertEqual(true, bitrate.IsEnabled, "The restored MP3 setting must remain usable");
-        AssertEqual(128, bitrate.SelectedItem, "The restored MP3 setting must retain its value");
+        AssertEqual(192, bitrate.SelectedItem, "The restored MP3 setting must retain its value");
         Layout(view);
         AssertStandardCard(view, BoundComboBox(view, nameof(SettingsViewModel.AudioFormat)));
         format.SelectedItem = "opus";

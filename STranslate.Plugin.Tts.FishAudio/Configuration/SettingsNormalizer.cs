@@ -4,8 +4,8 @@ public static class SettingsNormalizer
 {
     public const double MinimumTopP = 0.05;
     public static IReadOnlyList<string> Latencies { get; } = ["normal", "balanced", "low"];
-    public static IReadOnlyList<int> Mp3Bitrates { get; } = [64, 128, 192];
-    public static IReadOnlyList<int> OpusBitrates { get; } = [Settings.DefaultOpusBitrate, 24, 32, 48, 64];
+    public static IReadOnlyList<int> Mp3Bitrates { get; } = [192, 128, 64];
+    public static IReadOnlyList<int> OpusBitrates { get; } = [Settings.DefaultOpusBitrate, 64, 48, 32, 24];
     public static IReadOnlyList<string> AudioFormats { get; } = ["pcm", "mp3", "opus"];
 
     public static bool Normalize(Settings settings, DateTimeOffset nowUtc) => Normalize(settings);
