@@ -121,6 +121,10 @@ internal static class RegressionCatalog
         Add("voice.discovery/search-cancellation-callback", "core", VoiceRequestRetirementSuite.CancellationCallbackAsync);
         Add("voice.discovery/reentrant-clear-replacement", "core", VoiceRequestRetirementSuite.NewSearchDuringClearAsync);
         Add("voice.discovery/lookup-edited-during-publication", "core", VoiceRequestRetirementSuite.LookupEditedDuringPublicationAsync);
+        AddSync("settings.storage/ambiguous-current-profile", "core", HostPersistenceSuite.RepairAmbiguousInput);
+        AddSync("settings.storage/deny-expired-writes", "core", HostPersistenceSuite.DenyExpiredWrites);
+        AddSync("lifecycle.initialization/host-log-severity", "core", HostPersistenceSuite.InitializationSeverity);
+        Add("voice.cover-cache/clear-failure-recovery", "core", HostPersistenceSuite.CacheFailureRecoveryAsync);
         AddSync("settings.storage/diagnostic-redaction", "core", DiagnosticSuite.RedactedStatusAndLevels);
         AddSync("settings.storage/diagnose-clipboard-failures", "core", DiagnosticSuite.ClipboardFailures);
         AddSync("settings.storage/ambiguous-routes", "core", SettingsStorageSuite.MissingOrAmbiguousRoutesStayUnselected);
