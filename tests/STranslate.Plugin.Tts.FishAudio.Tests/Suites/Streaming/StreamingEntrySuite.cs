@@ -36,6 +36,35 @@ internal static class StreamingEntrySuite
         AssertEqual(1, session.DisposeCount, "The entry point should dispose its completed session");
     }
 
+    internal static async Task Utf8LimitPrecedesReplacementAsync()
+    {
+        using var network = OverrideNetworkAvailability(false);
+        var keepPlaying = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var session = new StreamingSessionDouble { Handler = (_, _, token) => keepPlaying.Task.WaitAsync(token) };
+        var snackbar = new TestSnackbar();
+        using var plugin = CreatePlugin(() => session);
+        plugin.Init(CreateContext(snackbar: snackbar, settings: CreateTtsSettings(FishAudioModelPolicy.S3ProModel)));
+        await plugin.PendingStartupTask.WaitAsync(RegressionExecution.Timeout);
+        network.Set(true);
+        const string prefix = "Preview [calm] 中文 🎧 \"quoted\"\n";
+        var input = prefix + new string('a', 262144 - System.Text.Encoding.UTF8.GetByteCount(prefix));
+        var playing = plugin.PlayAudioAsync(input);
+        try
+        {
+            await session.Entered.Task.WaitAsync(RegressionExecution.Timeout);
+            AssertEqual(input, session.Text, "The exact UTF-8 limit includes punctuation, markup and multibyte characters");
+            await plugin.PlayAudioAsync(input + "!").WaitAsync(RegressionExecution.Timeout);
+            AssertEqual("STranslate_Plugin_Tts_FishAudio_Text_TooLong", snackbar.LastWarning, "Explain the byte limit");
+            AssertEqual(1, session.Calls, "Never synthesize a truncated or split version of oversized input");
+            AssertEqual(false, session.CancellationObserved, "An oversized replacement leaves the current session active");
+        }
+        finally
+        {
+            keepPlaying.TrySetResult();
+            await playing.WaitAsync(RegressionExecution.Timeout);
+        }
+    }
+
     internal static async Task SnapshotStaysImmutableWhileSettingsAreEditedAsync()
     {
         using var network = OverrideNetworkAvailability(false);

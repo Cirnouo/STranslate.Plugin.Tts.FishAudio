@@ -4,6 +4,8 @@ Status: current implementation, SDK 1.0.16. [Main](../../STranslate.Plugin.Tts.F
 
 ## Entry and operation ownership
 
+The original text must fit in 262,144 UTF-8 bytes, including markup, spaces and punctuation, before JSON escaping. An oversized selection produces one warning and leaves any current playback in progress. The plugin never truncates the selection or splits it into additional synthesis requests.
+
 After checking the text and captured model, formal TTS performs network → non-empty API Key → API Key shape preflight. Accepted shapes are 32 lowercase hex characters or `sk-fish-` plus 43 to 128 ASCII letters/digits/underscore/hyphen. The supplied key is forwarded unchanged as a Bearer credential. Shape validation does not authenticate it, and no remote validation request or applied-key state precedes synthesis. Native streaming uses the system proxy without plugin proxy settings.
 
 An operation captures its initialization's Context, detached Settings snapshot, optional ViewModel and lifetime token before its first await. Its immutable `SynthesisRequest` class holds exactly that request's synthesis values, including the API Key; it contains no proxy mode or address. Later settings edits cannot change a running session. Snapshot capture uses the short settings-object publication lock, so a host load blocked on the persistence gate does not block capture of the last published initialization. See [lifecycle](architecture-and-lifecycle.md).

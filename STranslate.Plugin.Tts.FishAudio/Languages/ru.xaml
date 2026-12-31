@@ -101,6 +101,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Preview_Unavailable">Аудио для прослушивания недоступно.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Preview_PlaybackFailed">Не удалось загрузить аудио для прослушивания. Повторите попытку позже.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Preview_RefreshFailed">Не удалось обновить ссылку на аудио для прослушивания. Повторите попытку позже.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Text_TooLong">Выбрано {0:N0} байт в UTF-8 (предел {1:N0}). Выберите более короткий отрывок и повторите попытку.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Text_Empty">Текст пуст</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_VoiceId_Empty">Сначала введите ID голоса</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_VoiceId_InvalidFormat">ID голоса должен содержать 32 символа (0–9, a–f). Введено {0}.</sys:String>

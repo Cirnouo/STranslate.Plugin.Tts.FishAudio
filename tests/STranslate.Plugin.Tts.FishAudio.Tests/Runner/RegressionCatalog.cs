@@ -18,6 +18,7 @@ internal static class RegressionCatalog
         AddSync("streaming.text/offline-han-selections", "core", LanguageVoiceSuite.OfflineHanSelections);
         Add("streaming.entry/offline-han-voice-on-wire", "core", LanguageVoiceSuite.OfflineHanVoiceOnWireAsync);
         Add("streaming.entry/formal-playback-uses-session-without-whole-buffer-host-audio", "core", () => StreamingEntrySuite.FormalPlaybackUsesSessionWithoutWholeBufferHostAudioAsync());
+        Add("streaming.entry/utf8-limit-precedes-replacement", "core", StreamingEntrySuite.Utf8LimitPrecedesReplacementAsync);
         Add("streaming.entry/snapshot-stays-immutable-while-settings-are-edited", "core", () => StreamingEntrySuite.SnapshotStaysImmutableWhileSettingsAreEditedAsync());
         Add("streaming.entry/supersession-waits-for-output-cleanup-across-three-calls", "core", () => StreamingEntrySuite.SupersessionWaitsForOutputCleanupAcrossThreeCallsAsync());
         Add("streaming.entry/caller-and-disposal-cancel-owned-sessions", "core", () => StreamingEntrySuite.CallerAndDisposalCancelOwnedSessionsAsync());

@@ -101,6 +101,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Preview_Unavailable">Önizleme sesi mevcut değil.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Preview_PlaybackFailed">Önizleme sesi yüklenemedi. Daha sonra yeniden deneyin.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Preview_RefreshFailed">Önizleme sesinin bağlantısı yenilenemedi. Daha sonra yeniden deneyin.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Text_TooLong">Seçim {0:N0} UTF-8 baytı (sınır {1:N0}). Daha kısa bir bölüm seçip tekrar deneyin.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Text_Empty">Metin boş</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_VoiceId_Empty">Önce ses ID&apos;sini girin</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_VoiceId_InvalidFormat">Ses ID değeri 32 karakter olmalı (0–9, a–f). Girilen uzunluk {0}.</sys:String>

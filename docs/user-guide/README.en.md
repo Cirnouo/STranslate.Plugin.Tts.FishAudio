@@ -41,6 +41,8 @@ Prefer stable STranslate; the verified compatibility baseline is v2.0.10. After 
 
 The interface follows the host: Simplified Chinese, Traditional Chinese, English, Japanese, Korean, Russian or Turkish. There is no plugin language selector. Interface language differs from the languages a model can read; see the [official documentation](https://docs.fish.audio).
 
+Select up to 262,144 UTF-8 bytes, including punctuation and markup. If the selection is too long, shorten it and try again. The current reading continues and the plugin sends none of the oversized text.
+
 ## 2. Choose and manage voices
 
 <a id="voices"></a>

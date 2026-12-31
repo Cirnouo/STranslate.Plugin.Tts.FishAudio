@@ -84,6 +84,15 @@ public class Main : ITtsPlugin
             return;
         }
 
+        var textBytes = SynthesisRequest.TextBytes(text);
+        if (textBytes > SynthesisRequest.MaximumTextBytes)
+        {
+            operation.Context.Snackbar.ShowWarning(
+                string.Format(operation.Context.GetTranslation("STranslate_Plugin_Tts_FishAudio_Text_TooLong"),
+                    textBytes, SynthesisRequest.MaximumTextBytes));
+            return;
+        }
+
         if (!FishAudioModelPolicy.IsSupported(operation.Settings.SelectedModel))
         {
             var messageKey = FishAudioModelPolicy.IsRetired(operation.Settings.SelectedModel)

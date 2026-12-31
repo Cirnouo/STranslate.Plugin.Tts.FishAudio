@@ -101,6 +101,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Preview_Unavailable">利用可能な試聴音声がありません</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Preview_PlaybackFailed">試聴音声の読み込みに失敗しました。後でもう一度お試しください。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Preview_RefreshFailed">試聴音声リンクの更新に失敗しました。後でもう一度お試しください。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Text_TooLong">選択範囲は UTF-8 で {0:N0} バイトです。{1:N0} バイト以下にして再試行してください。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Text_Empty">テキストが空です</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_VoiceId_Empty">ボイス ID を入力してください</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_VoiceId_InvalidFormat">音声 ID は半角の 0–9 と a–f で 32 文字です。現在は {0} 文字です。</sys:String>
