@@ -29,6 +29,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     private readonly CreditRefreshCoordinator _creditRefreshCoordinator;
     private readonly VoiceDiscoveryCoordinator _voiceDiscoveryCoordinator;
     private readonly Action<string> _copyVoiceIdToClipboard;
+    private readonly Func<string> _readClipboard;
 
     private const int ClearCoverImageCacheTimeoutSeconds = 10;
     private static readonly TimeSpan CoverImageDownloadTimeout = TimeSpan.FromSeconds(10);
@@ -356,12 +357,14 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         Action<string>? copyVoiceIdToClipboard = null,
         TimeProvider? discoveryTimeProvider = null,
         TimeProvider? creditTimeProvider = null,
-        bool enableGuide = false)
+        bool enableGuide = false,
+        Func<string>? readClipboard = null)
     {
         _context = context;
         _settings = settings;
         _settingsWriteLease = settingsWriteLease;
         _copyVoiceIdToClipboard = copyVoiceIdToClipboard ?? Clipboard.SetText;
+        _readClipboard = readClipboard ?? Clipboard.GetText;
         _voiceMetadataCache = voiceMetadataCache ?? new VoiceMetadataCache();
         _favoriteStore = new FavoriteVoiceStore(context.MetaData?.PluginCacheDirectoryPath, settings, SaveFavoriteIds);
         _creditRefreshCoordinator = new CreditRefreshCoordinator(
@@ -492,21 +495,34 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         if (CanClearVoiceIdInput) VoiceIdInput = string.Empty;
     }
 
-    private bool CanPasteApiKey => !IsApiKeyInputLocked;
+    private bool CanPasteApiKey => !_isDisposed && !IsApiKeyInputLocked;
+
+    private string ReadClipboard()
+    {
+        if (_isDisposed) return "";
+        try { return _readClipboard(); }
+        catch (Exception failure)
+        {
+            new OperationLog(_context, AudioOperation.Clipboard).Failed(failure);
+            if (!_isDisposed)
+                _context.Snackbar.ShowError(_context.GetTranslation("STranslate_Plugin_Tts_FishAudio_Clipboard_ReadFailed"));
+            return "";
+        }
+    }
 
     [RelayCommand(CanExecute = nameof(CanPasteApiKey))]
     private void PasteApiKey()
     {
-        var text = Clipboard.GetText();
-        if (!string.IsNullOrEmpty(text))
-            ApiKey = text.Trim();
+        if (!CanPasteApiKey) return;
+        var text = ReadClipboard().Trim();
+        if (CanPasteApiKey && text.Length != 0) ApiKey = text;
     }
 
     [RelayCommand]
     private void PasteVoiceId()
     {
-        var text = Clipboard.GetText();
-        if (SettingsValidation.IsValidVoiceIdPaste(text))
+        var text = ReadClipboard();
+        if (!_isDisposed && SettingsValidation.IsValidVoiceIdPaste(text))
             VoiceIdInput = text;
     }
 

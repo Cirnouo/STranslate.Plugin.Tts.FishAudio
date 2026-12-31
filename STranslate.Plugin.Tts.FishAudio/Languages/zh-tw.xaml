@@ -90,6 +90,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_ConditionOnPreviousChunks_Description">使用同一次合成音訊的前序片段保持聲音一致性，不會使用先前產生的其他音訊</sys:String>
 
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Paste">貼上</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Clipboard_ReadFailed">無法讀取剪貼簿，請稍後再試或手動輸入</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Confirm">確認</sys:String>
 
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_ApiKey_Empty">請先設定 API Key</sys:String>

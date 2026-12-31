@@ -90,6 +90,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_ConditionOnPreviousChunks_Description">Использует предыдущие фрагменты этого же синтеза для согласованности голоса; аудио, созданное ранее в других запросах, не используется</sys:String>
 
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Paste">Вставить</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Clipboard_ReadFailed">Не удалось прочитать буфер обмена. Повторите попытку или введите значение вручную.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Confirm">Подтвердить</sys:String>
 
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_ApiKey_Empty">Сначала укажите ключ API</sys:String>

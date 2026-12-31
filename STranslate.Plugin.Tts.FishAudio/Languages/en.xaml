@@ -90,6 +90,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_ConditionOnPreviousChunks_Description">Uses earlier chunks from the same synthesis to maintain voice consistency; it does not reference previously generated audio</sys:String>
 
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Paste">Paste</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Clipboard_ReadFailed">Could not read the clipboard. Try again or enter the value manually.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Confirm">Confirm</sys:String>
 
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_ApiKey_Empty">Please set API Key first</sys:String>

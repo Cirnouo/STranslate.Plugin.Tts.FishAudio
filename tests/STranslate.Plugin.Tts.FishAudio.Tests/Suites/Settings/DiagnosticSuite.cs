@@ -3,10 +3,41 @@ using System.Net.Http;
 using Microsoft.Extensions.Logging;
 using STranslate.Plugin.Tts.FishAudio;
 using STranslate.Plugin.Tts.FishAudio.FishAudio;
+using STranslate.Plugin.Tts.FishAudio.Configuration;
+using STranslate.Plugin.Tts.FishAudio.ViewModel;
 using static TestAssertions;
 
 internal static class DiagnosticSuite
 {
+    internal static void ClipboardFailures()
+    {
+        const string secret = "private-clipboard-text";
+        var logger = new TestLogger();
+        var snackbar = new TestSnackbar();
+        var settings = new Settings();
+        var context = ContextProxy.CreateContext(settings: settings, snackbar: snackbar, logger: logger);
+        string? value = null;
+        using var vm = new SettingsViewModel(context, settings, null, null,
+            readClipboard: () => value ?? throw new InvalidOperationException(secret));
+        vm.VoiceIdInput = "1234";
+        vm.PasteApiKeyCommand.Execute(null);
+        vm.PasteVoiceIdCommand.Execute(null);
+        AssertEqual(("", "1234"), (vm.ApiKey, vm.VoiceIdInput), "Clipboard failure preserves both inputs");
+        AssertEqual(2, snackbar.ErrorCount, "Each click gets one failure");
+        AssertEqual("STranslate_Plugin_Tts_FishAudio_Clipboard_ReadFailed", snackbar.LastError, "Explain what could not be read");
+        AssertEqual(false, logger.Contains(secret), "Host errors never contain clipboard contents");
+        value = "  key-value  ";
+        vm.PasteApiKeyCommand.Execute(null);
+        AssertEqual("key-value", settings.ApiKey, "A successful paste trims outer whitespace");
+        value = "   ";
+        vm.PasteApiKeyCommand.Execute(null);
+        vm.PasteVoiceIdCommand.Execute(null);
+        AssertEqual(("key-value", "1234"), (settings.ApiKey, vm.VoiceIdInput), "Blank input cannot erase an existing draft");
+        value = "11111111111111111111111111111111";
+        vm.PasteVoiceIdCommand.Execute(null);
+        AssertEqual(value, vm.VoiceIdInput, "Valid ID paste only updates the draft");
+    }
+
     internal static void RedactedStatusAndLevels()
     {
         const string secret = "private-input?signature=not-for-logs";
