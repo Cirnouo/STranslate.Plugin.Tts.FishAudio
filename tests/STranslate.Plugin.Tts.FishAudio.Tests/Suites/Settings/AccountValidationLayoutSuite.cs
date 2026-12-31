@@ -336,22 +336,47 @@ internal static class AccountValidationLayoutSuite
         var line = (Grid)view.FindName("BalanceLine");
         var help = (Border)view.FindName("BillingHelp");
         AssertEqual(Visibility.Collapsed, line.Visibility, "No stale balance or refresh icon for an unprivileged key");
-        AssertEqual(Visibility.Collapsed, help.Visibility, "The billing tutorial starts closed");
+        AssertEqual(null, view.FindName("BillingHelpToggle"), "Wallet help needs no disclosure action");
+        var heading = (TextBlock)view.FindName("BillingHelpTitle");
+        AssertEqual(view.FindResource("STranslate_Plugin_Tts_FishAudio_Credit_How"), heading.Text,
+            "The localized authorization title heads the instructions");
+        foreach (var width in baseline.Keys)
+        {
+            Measure(width);
+            AssertEqual(Visibility.Visible, help.Visibility, "Missing wallet access always explains how to grant it");
+            var steps = AvatarPreviewSuite.Visuals(help).OfType<TextBlock>().ToArray();
+            foreach (var key in new[] { "Credit_EditKey", "Credit_Customize", "Credit_Enable" })
+            {
+                var step = steps.Single(t => t.Text == (string)view.FindResource("STranslate_Plugin_Tts_FishAudio_" + key));
+                var bounds = Bounds(step, help);
+                AssertEqual(true, bounds.Top >= Bounds(heading, help).Bottom && bounds.Width > 0
+                    && bounds.Right <= help.ActualWidth + 1 && bounds.Bottom <= help.ActualHeight + 1,
+                    $"{locale}/{width}: {key} follows the heading and fits the card");
+            }
+        }
         AssertEqual(false, vm.RefreshCreditCommand.CanExecute(null), "Do not query a known missing grant");
-        vm.ShowBillingHelp = true;
-        Measure(320);
-        AssertEqual(Visibility.Visible, help.Visibility, "The user can expand help for the same key");
-        AssertEqual(Visibility.Visible, permissions.Visibility, "Opening wallet help leaves permissions visible");
+        AssertEqual(Visibility.Visible, permissions.Visibility, "Wallet instructions and permission results coexist");
         AssertEqual(granted, speechStatus.Text, "Speech remains available without billing");
         AssertEqual(missing, walletStatus.Text, "Only billing is denied");
         var labels = AvatarPreviewSuite.Visuals(permissions).OfType<TextBlock>().Select(t => t.Text);
         AssertEqual(false, labels.Any(t => t.Contains("models:read", StringComparison.Ordinal) || t.Contains("Voice Models", StringComparison.Ordinal)),
             "Anonymous model lookup is not a permission row");
 
+        http.GetResponseJson = ScopedWithBilling;
+        await vm.ValidateApiKeyCommand.ExecuteAsync(null);
+        Measure(320);
+        AssertEqual(Visibility.Collapsed, help.Visibility, "Rechecking after the grant retires the instructions");
+        AssertEqual(Visibility.Visible, line.Visibility, "The balance control returns as soon as access is granted");
+        http.GetResponseJson = TtsOnly;
+        await vm.ValidateApiKeyCommand.ExecuteAsync(null);
+        Measure(320);
+        AssertEqual(Visibility.Visible, help.Visibility, "Revoking billing access restores instructions automatically");
+
         vm.ApiKey = "";
-        AssertEqual(false, vm.ShowBillingHelp || vm.HasPermissionSummary || vm.HasPermissionDetails, "Key edits retire help and the report");
+        AssertEqual(false, vm.HasPermissionSummary || vm.HasPermissionDetails, "Key edits retire the report");
         foreach (var (width, geometry) in baseline)
             AssertEqual(geometry, Measure(width), $"{locale}/{width}: clearing the error must not move the layout");
+        AssertEqual(Visibility.Collapsed, help.Visibility, "A different key cannot inherit authorization steps");
         AssertEqual(Visibility.Hidden, failure.Visibility, "Editing the key clears the error");
         AssertEqual(Visibility.Visible, ((TextBlock)view.FindName("CreditPlaceholder")).Visibility, "A different key needs a fresh balance");
     }

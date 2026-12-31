@@ -83,9 +83,6 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     public partial bool HasPermissionSummary { get; private set; }
 
-    [ObservableProperty]
-    public partial bool ShowBillingHelp { get; set; }
-
     private bool _anonymousVoiceAccess;
 
 
@@ -597,8 +594,6 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
 
     private void ApplyKeyPermissions(KeyPermissions? permissions, bool manual)
     {
-        if (!IsBillingRestricted || permissions is null)
-            ShowBillingHelp = false;
         IsKeyRejected = _settings.CredentialIdentity.IsRejected;
         IsSpeechRestricted = !IsKeyRejected && permissions is { CanSynthesize: false };
         HasPermissionDetails = manual && permissions is not null;

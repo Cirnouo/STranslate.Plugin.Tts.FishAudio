@@ -615,99 +615,78 @@
                                 </TextBlock.Style>
                             </TextBlock>
                         </ui:SettingsCard.Description>
-                        <Grid HorizontalAlignment="{Binding HorizontalAlignment, RelativeSource={RelativeSource AncestorType=ContentPresenter}}">
-                            <Grid x:Name="BalanceLine" MinHeight="32" HorizontalAlignment="{Binding HorizontalAlignment, RelativeSource={RelativeSource AncestorType=ContentPresenter}}">
-                                <Grid.Style>
-                                    <Style TargetType="Grid">
+                        <Grid x:Name="BalanceLine" MinHeight="32" HorizontalAlignment="{Binding HorizontalAlignment, RelativeSource={RelativeSource AncestorType=ContentPresenter}}">
+                            <Grid.Style>
+                                <Style TargetType="Grid">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsBillingRestricted}" Value="True">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Grid.Style>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid.Resources>
+                                <Style x:Key="BalanceLineStyle" TargetType="TextBlock">
+                                    <Setter Property="VerticalAlignment" Value="Center" />
+                                    <Setter Property="HorizontalAlignment" Value="{Binding HorizontalAlignment, RelativeSource={RelativeSource AncestorType=ContentPresenter}}" />
+                                    <Setter Property="TextWrapping" Value="Wrap" />
+                                </Style>
+                                <Style x:Key="BalanceLabelStyle" TargetType="Run">
+                                    <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit}" />
+                                    <Setter Property="FontWeight" Value="Normal" />
+                                    <Setter Property="FontSize" Value="{DynamicResource SettingsCardDescriptionFontSize}" />
+                                    <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+                                </Style>
+                            </Grid.Resources>
+                            <TextBlock x:Name="CreditValue" Style="{StaticResource BalanceLineStyle}"
+                                       FontSize="18" FontWeight="Normal"
+                                       Typography.NumeralAlignment="Tabular"
+                                       ToolTip="{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit_Currency}"
+                                       AutomationProperties.HelpText="{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit_Currency}"
+                                       Visibility="{Binding UserCredit, Converter={StaticResource StringToVisibilityConverter}, FallbackValue=Collapsed}">
+                                <Run Style="{StaticResource BalanceLabelStyle}" /><Run FontSize="14" Text="&#x2002;$" /><Run Text="{Binding UserCredit, Mode=OneWay}" />
+                            </TextBlock>
+                            <TextBlock x:Name="CreditPlaceholder" FontSize="14" Foreground="{DynamicResource TextFillColorSecondaryBrush}">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource BalanceLineStyle}">
+                                        <!-- Keep the translated placeholder width so a short balance cannot reflow the description. -->
+                                        <Setter Property="Visibility" Value="Hidden" />
                                         <Style.Triggers>
-                                            <DataTrigger Binding="{Binding IsBillingRestricted}" Value="True">
-                                                <Setter Property="Visibility" Value="Collapsed" />
+                                            <DataTrigger Binding="{Binding UserCredit}" Value="">
+                                                <Setter Property="Visibility" Value="Visible" />
                                             </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
-                                </Grid.Style>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <Grid.Resources>
-                                    <Style x:Key="BalanceLineStyle" TargetType="TextBlock">
-                                        <Setter Property="VerticalAlignment" Value="Center" />
-                                        <Setter Property="HorizontalAlignment" Value="{Binding HorizontalAlignment, RelativeSource={RelativeSource AncestorType=ContentPresenter}}" />
-                                        <Setter Property="TextWrapping" Value="Wrap" />
-                                    </Style>
-                                    <Style x:Key="BalanceLabelStyle" TargetType="Run">
-                                        <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit}" />
-                                        <Setter Property="FontWeight" Value="Normal" />
-                                        <Setter Property="FontSize" Value="{DynamicResource SettingsCardDescriptionFontSize}" />
-                                        <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
-                                    </Style>
-                                </Grid.Resources>
-                                <TextBlock x:Name="CreditValue" Style="{StaticResource BalanceLineStyle}"
-                                           FontSize="18" FontWeight="Normal"
-                                           Typography.NumeralAlignment="Tabular"
-                                           ToolTip="{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit_Currency}"
-                                           AutomationProperties.HelpText="{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit_Currency}"
-                                           Visibility="{Binding UserCredit, Converter={StaticResource StringToVisibilityConverter}, FallbackValue=Collapsed}">
-                                    <Run Style="{StaticResource BalanceLabelStyle}" /><Run FontSize="14" Text="&#x2002;$" /><Run Text="{Binding UserCredit, Mode=OneWay}" />
-                                </TextBlock>
-                                <TextBlock x:Name="CreditPlaceholder" FontSize="14" Foreground="{DynamicResource TextFillColorSecondaryBrush}">
-                                    <TextBlock.Style>
-                                        <Style TargetType="TextBlock" BasedOn="{StaticResource BalanceLineStyle}">
-                                            <!-- Keep the translated placeholder width so a short balance cannot reflow the description. -->
-                                            <Setter Property="Visibility" Value="Hidden" />
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding UserCredit}" Value="">
-                                                    <Setter Property="Visibility" Value="Visible" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
+                                </TextBlock.Style>
+                                <Run Style="{StaticResource BalanceLabelStyle}" /><Run Text="&#x2002;" /><Run>
+                                    <Run.Style>
+                                        <Style TargetType="Run">
+                                            <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit_NotLoaded}" />
                                         </Style>
-                                    </TextBlock.Style>
-                                    <Run Style="{StaticResource BalanceLabelStyle}" /><Run Text="&#x2002;" /><Run>
-                                        <Run.Style>
-                                            <Style TargetType="Run">
-                                                <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit_NotLoaded}" />
-                                            </Style>
-                                        </Run.Style>
-                                    </Run>
-                                </TextBlock>
-                                <Button x:Name="RefreshCreditButton" Grid.Column="1" Command="{Binding RefreshCreditCommand}"
-                                        Width="28" Height="28" MinWidth="0" MinHeight="0" Margin="6,0,0,0" Padding="5"
-                                        VerticalAlignment="Center" Background="Transparent" BorderThickness="0"
-                                        ToolTip="{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit_Refresh}"
-                                        AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit_Refresh}">
-                                    <Path Width="16" Height="16" Stretch="Uniform" Data="M13.5,6 A5.75,5.75 0 1 0 13.6,10 M13.5,2.2 V6 H9.7"
-                                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
-                                          StrokeThickness="1.4" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
-                                </Button>
-                            </Grid>
-                            <ToggleButton x:Name="BillingHelpToggle" IsChecked="{Binding ShowBillingHelp, Mode=TwoWay}"
-                                          Visibility="{Binding IsBillingRestricted, Converter={StaticResource BtvConverter}}" MinHeight="28" Padding="4,0"
-                                          Background="Transparent" BorderThickness="0" FontSize="12"
-                                          Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"
-                                          AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit_How}">
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock VerticalAlignment="Center" Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit_How}" />
-                                    <Path Margin="6,0,0,0" VerticalAlignment="Center" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}"
-                                          StrokeThickness="1.25" Data="M0,0 L4,4 L8,0" RenderTransformOrigin="0.5,0.5">
-                                        <Path.Style>
-                                            <Style TargetType="Path">
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding ShowBillingHelp}" Value="True">
-                                                        <Setter Property="RenderTransform">
-                                                            <Setter.Value><RotateTransform Angle="180" /></Setter.Value>
-                                                        </Setter>
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </Path.Style>
-                                    </Path>
-                                </StackPanel>
-                            </ToggleButton>
+                                    </Run.Style>
+                                </Run>
+                            </TextBlock>
+                            <Button x:Name="RefreshCreditButton" Grid.Column="1" Command="{Binding RefreshCreditCommand}"
+                                    Width="28" Height="28" MinWidth="0" MinHeight="0" Margin="6,0,0,0" Padding="5"
+                                    VerticalAlignment="Center" Background="Transparent" BorderThickness="0"
+                                    ToolTip="{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit_Refresh}"
+                                    AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit_Refresh}">
+                                <Path Width="16" Height="16" Stretch="Uniform" Data="M13.5,6 A5.75,5.75 0 1 0 13.6,10 M13.5,2.2 V6 H9.7"
+                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                      StrokeThickness="1.4" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                            </Button>
                         </Grid>
                     </ui:SettingsCard>
-                    <Border x:Name="BillingHelp" Style="{StaticResource NoticeFooter}" Visibility="{Binding ShowBillingHelp, Converter={StaticResource BtvConverter}}">
+                    <Border x:Name="BillingHelp" Style="{StaticResource NoticeFooter}"
+                            Visibility="{Binding IsBillingRestricted, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}">
                         <ikw:SimpleStackPanel Spacing="6">
+                            <TextBlock x:Name="BillingHelpTitle" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap"
+                                       AutomationProperties.HeadingLevel="Level3"
+                                       Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit_How}" />
                             <DockPanel>
                                 <TextBlock Text="1" Width="22" FontSize="12" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
                                 <TextBlock FontSize="12" TextWrapping="Wrap" Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit_EditKey}" />
