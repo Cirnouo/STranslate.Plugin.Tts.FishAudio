@@ -95,6 +95,12 @@ internal static class RegressionCatalog
         AddSync("settings.storage/restore-failed-edit", "core", SettingsRollbackSuite.RestoreFailedEdit);
         AddSync("preview.ownership/device-lifecycle", "core", PreviewDeviceSuite.DeviceLifecycle);
         AddSync("preview.ownership/reject-invalid-audio", "core", PreviewDeviceSuite.RejectInvalidInput);
+        AddSync("playback.streaming/mp3-metadata-and-tail", "core", Mp3BoundarySuite.MetadataAndTail);
+        AddSync("playback.streaming/mp3-frame-continuity", "core", Mp3BoundarySuite.FrameContinuity);
+        AddSync("playback.opus/comments-and-multi-packet-trim", "core", OpusSuite.CommentsAndMultiPacketTrim);
+        AddSync("playback.streaming/underrun-accounting", "core", SoftwareOutputSuite.UnderrunAccounting);
+        AddSync("playback.streaming/reentrant-device-failure", "core", SoftwareOutputSuite.ReentrantDeviceFailure);
+        Add("playback.streaming/decoder-contracts", "core", SoftwareOutputSuite.DecoderContractsAsync);
         AddSync("settings.storage/diagnostic-redaction", "core", DiagnosticSuite.RedactedStatusAndLevels);
         AddSync("settings.storage/diagnose-clipboard-failures", "core", DiagnosticSuite.ClipboardFailures);
         AddSync("settings.storage/ambiguous-routes", "core", SettingsStorageSuite.MissingOrAmbiguousRoutesStayUnselected);

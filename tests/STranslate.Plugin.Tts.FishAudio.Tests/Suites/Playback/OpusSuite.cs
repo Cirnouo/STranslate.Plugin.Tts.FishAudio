@@ -63,6 +63,33 @@ internal static class OpusSuite
         Reject(tags.ToArray());
     }
 
+    internal static void CommentsAndMultiPacketTrim()
+    {
+        byte[] comments = [.. "OpusTags"u8, 3, 0, 0, 0, .. "TTS"u8, 2, 0, 0, 0,
+            3, 0, 0, 0, .. "a=b"u8, 3, 0, 0, 0, .. "c=d"u8, 0, 0];
+        var tags = Page(1, 0, 0, [(byte)comments.Length], comments);
+        var audio = Page(2, 0, 960, [3], Silence);
+        var last = Page(3, 4, 2600, [3, 3], [.. Silence, .. Silence]);
+        // The whole first packet and the first 40 samples of the second are pre-skip.
+        // EOS removes another 280 samples from the final packet.
+        var stream = Decode([.. Head(preSkip: 1000), .. tags, .. audio, .. last], 9);
+        AssertEqual(3200, stream.Length, "Pre-skip can span packets and comments never become audio");
+
+        void RejectTags(byte[] payload) =>
+            Reject([.. Head(), .. Page(1, 0, 0, [(byte)payload.Length], payload), .. audio, .. last]);
+        RejectTags([.. "OpusHead"u8, .. comments[8..]]);
+        RejectTags([.. "OpusTags"u8, 255, 255, 255, 255]);
+        RejectTags([.. comments[..^3]]);
+        RejectTags([.. comments[..15], 3, 0, 0, 0, .. comments[19..]]);
+        Reject([.. Head(), .. Page(1, 0, 1, [(byte)comments.Length], comments), .. audio, .. last]);
+        Reject([.. Head(), .. Page(1, 0, 0, [(byte)comments.Length, 3], [.. comments, .. Silence]), .. audio, .. last]);
+        Reject([.. Head(), .. tags, .. Page(2, 8, 960, [3], Silence), .. last]);
+        Reject([.. Head(), .. tags, .. Page(2, 0, 959, [3], Silence), .. last]);
+        Reject([.. Head(), .. tags, .. audio, .. Page(3, 4, 959, [3], Silence)]);
+        Reject([.. Head(), .. tags, .. audio, .. Page(3, 4, -1, [255], new byte[255])]);
+        Reject([.. Head(), .. tags, .. Page(2, 0, 0, [255], new byte[255]), .. last]);
+    }
+
     internal static void CancelBetweenPackets()
     {
         using var cancel = new CancellationTokenSource();
@@ -134,13 +161,13 @@ internal static class OpusSuite
         throw new InvalidOperationException("Accepted malformed or incomplete Ogg Opus.");
     }
 
-    private static byte[] Head(byte channels = 1, byte version = 1)
+    private static byte[] Head(byte channels = 1, byte version = 1, ushort preSkip = 312)
     {
         var data = new byte[19];
         "OpusHead"u8.CopyTo(data);
         data[8] = version;
         data[9] = channels;
-        BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(10), 312);
+        BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(10), preSkip);
         BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(12), 48000);
         return Page(0, 2, 0, [19], data);
     }
