@@ -810,15 +810,33 @@
                             </Button>
                         </Grid>
                     </view:ApiKeySettingsCard>
-                    <Border x:Name="PermissionSummary" Style="{StaticResource NoticeFooter}"
+                    <Border x:Name="PermissionSummary" Style="{StaticResource NoticeFooter}" Margin="11,0,11,0"
                             Visibility="{Binding HasPermissionSummary, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}">
                         <Border.Resources>
+                            <Style x:Key="PermissionPill" TargetType="Border">
+                                <Setter Property="Margin" Value="0,6,6,0" />
+                                <Setter Property="CornerRadius" Value="14" />
+                                <Setter Property="Padding" Value="6,4" />
+                                <Setter Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding ActualWidth, ElementName=ApiKeyCard, Converter={StaticResource WideSettingsCardConverter}}" Value="True">
+                                        <Setter Property="Padding" Value="9,4" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                            <Style x:Key="RequirementDivider" TargetType="Border">
+                                <Setter Property="DockPanel.Dock" Value="Right" />
+                                <Setter Property="VerticalAlignment" Value="Center" />
+                                <Setter Property="Margin" Value="4,0,0,0" />
+                                <Setter Property="Padding" Value="4,0,0,0" />
+                                <Setter Property="BorderThickness" Value="1,0,0,0" />
+                                <Setter Property="BorderBrush" Value="{DynamicResource ControlStrokeColorDefaultBrush}" />
+                            </Style>
                             <Geometry x:Key="PermissionGrantedIcon">M14,7.5 A6.5,6.5 0 1 1 1,7.5 A6.5,6.5 0 1 1 14,7.5 M4.5,7.5 L6.5,9.5 L10.5,5.5</Geometry>
                             <Geometry x:Key="PermissionUnknownIcon">M14,7.5 A6.5,6.5 0 1 1 1,7.5 A6.5,6.5 0 1 1 14,7.5 M5.5,5.5 C5.5,2.5 10.5,3.5 9,6 Q8.8,6.5 7.5,7.5 V8.5 M7.5,10 V11.3</Geometry>
                         </Border.Resources>
-                        <UniformGrid Rows="1" Columns="2" HorizontalAlignment="Left">
-                            <Border x:Name="SpeechPermission" Margin="0,0,8,0" CornerRadius="14" Padding="7,4"
-                                    Background="{DynamicResource ControlFillColorSecondaryBrush}"
+                        <WrapPanel Margin="0,-6,-6,0">
+                            <Border x:Name="SpeechPermission" Style="{StaticResource PermissionPill}"
                                     ToolTip="{Binding Path=(AutomationProperties.Name), RelativeSource={RelativeSource Self}}">
                                 <AutomationProperties.Name>
                                     <MultiBinding StringFormat="{}{0} · {1} · {2}">
@@ -828,7 +846,7 @@
                                     </MultiBinding>
                                 </AutomationProperties.Name>
                                 <DockPanel>
-                                    <Path x:Name="SpeechMark" StrokeThickness="1.3" VerticalAlignment="Center" Margin="0,0,4,0">
+                                    <Path x:Name="SpeechMark" StrokeThickness="1.3" VerticalAlignment="Center" Margin="0,0,3,0">
                                         <Path.Style>
                                             <Style TargetType="Path">
                                                 <Setter Property="AutomationProperties.ItemStatus" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Permission_Granted}" />
@@ -849,15 +867,23 @@
                                             </Style>
                                         </Path.Style>
                                     </Path>
-                                    <TextBlock x:Name="SpeechRequirement" DockPanel.Dock="Right" Margin="5,0,0,0"
-                                               FontSize="11" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                               Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Permission_Required}" />
-                                    <TextBlock x:Name="SpeechLabel" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                    <Border Style="{StaticResource RequirementDivider}">
+                                        <TextBlock x:Name="SpeechRequirement" FontSize="11"
+                                                   Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Permission_Required}" />
+                                    </Border>
+                                    <Grid DockPanel.Dock="Right" Margin="4,0,0,0" VerticalAlignment="Center" TextElement.FontSize="11">
+                                        <!-- Reserve the widest localized state while the key is checked again. -->
+                                        <TextBlock Visibility="Hidden" Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Permission_Granted}" />
+                                        <TextBlock Visibility="Hidden" Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Permission_Missing}" />
+                                        <TextBlock Visibility="Hidden" Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Permission_Unknown}" />
+                                        <TextBlock x:Name="SpeechStatus" HorizontalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                   Text="{Binding ElementName=SpeechMark, Path=(AutomationProperties.ItemStatus)}" />
+                                    </Grid>
+                                    <TextBlock x:Name="SpeechLabel" FontSize="12" VerticalAlignment="Center" TextWrapping="Wrap"
                                                Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Permission_Speech}" />
                                 </DockPanel>
                             </Border>
-                            <Border x:Name="BalancePermission" Margin="0,0,8,0" CornerRadius="14" Padding="7,4"
-                                    Background="{DynamicResource ControlFillColorSecondaryBrush}"
+                            <Border x:Name="BalancePermission" Style="{StaticResource PermissionPill}"
                                     ToolTip="{Binding Path=(AutomationProperties.Name), RelativeSource={RelativeSource Self}}">
                                 <AutomationProperties.Name>
                                     <MultiBinding StringFormat="{}{0} · {1} · {2}">
@@ -867,7 +893,7 @@
                                     </MultiBinding>
                                 </AutomationProperties.Name>
                                 <DockPanel>
-                                    <Path x:Name="BalanceMark" StrokeThickness="1.3" VerticalAlignment="Center" Margin="0,0,4,0">
+                                    <Path x:Name="BalanceMark" StrokeThickness="1.3" VerticalAlignment="Center" Margin="0,0,3,0">
                                         <Path.Style>
                                             <Style TargetType="Path">
                                                 <Setter Property="AutomationProperties.ItemStatus" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Permission_Granted}" />
@@ -888,14 +914,23 @@
                                             </Style>
                                         </Path.Style>
                                     </Path>
-                                    <TextBlock x:Name="BalanceRequirement" DockPanel.Dock="Right" Margin="5,0,0,0"
-                                               FontSize="11" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                               Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Permission_Optional}" />
-                                    <TextBlock x:Name="BalanceLabel" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                    <Border Style="{StaticResource RequirementDivider}">
+                                        <TextBlock x:Name="BalanceRequirement" FontSize="11"
+                                                   Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Permission_Optional}" />
+                                    </Border>
+                                    <Grid DockPanel.Dock="Right" Margin="4,0,0,0" VerticalAlignment="Center" TextElement.FontSize="11">
+                                        <!-- Reserve the widest localized state while the key is checked again. -->
+                                        <TextBlock Visibility="Hidden" Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Permission_Granted}" />
+                                        <TextBlock Visibility="Hidden" Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Permission_Missing}" />
+                                        <TextBlock Visibility="Hidden" Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Permission_Unknown}" />
+                                        <TextBlock x:Name="BalanceStatus" HorizontalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                   Text="{Binding ElementName=BalanceMark, Path=(AutomationProperties.ItemStatus)}" />
+                                    </Grid>
+                                    <TextBlock x:Name="BalanceLabel" FontSize="12" VerticalAlignment="Center" TextWrapping="Wrap"
                                                Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Permission_Balance}" />
                                 </DockPanel>
                             </Border>
-                        </UniformGrid>
+                        </WrapPanel>
                     </Border>
                 </Grid>
 

@@ -254,6 +254,8 @@ internal static class AccountValidationLayoutSuite
         var permissions = (Border)view.FindName("PermissionSummary");
         var speech = (Border)view.FindName("SpeechPermission");
         var wallet = (Border)view.FindName("BalancePermission");
+        var speechState = (TextBlock)view.FindName("SpeechStatus");
+        var walletState = (TextBlock)view.FindName("BalanceStatus");
         var speechRole = (TextBlock)view.FindName("SpeechRequirement");
         var walletRole = (TextBlock)view.FindName("BalanceRequirement");
         var speechMark = (UIElement)view.FindName("SpeechMark");
@@ -295,9 +297,22 @@ internal static class AccountValidationLayoutSuite
                 $"{locale}/{width}: permissions sit below the input inside the key card, before validation");
             var left = Bounds(speech, permissions);
             var right = Bounds(wallet, permissions);
-            AssertEqual(true, left.Width > 0 && right.Width > 0 && left.Right <= right.Left
-                && right.Right <= permissions.ActualWidth + 1 && Math.Abs(left.Top - right.Top) <= 1,
-                $"{locale}/{width}: both statuses share one row inside the card");
+            var sameRow = Math.Abs(left.Top - right.Top) <= 1;
+            AssertEqual(true, left.Width > 0 && right.Width > 0 && (sameRow ? left.Right <= right.Left : left.Bottom <= right.Top)
+                && Bounds(speech, view).Left >= 0 && Bounds(wallet, view).Right <= view.ActualWidth + 1,
+                $"{locale}/{width}: both badges fit without overlapping");
+            if (locale.StartsWith("zh", StringComparison.OrdinalIgnoreCase))
+                AssertEqual(true, sameRow, $"{locale}/{width}: both Chinese badges share one row ({left}, {right})");
+            AssertEqual(granted, speechState.Text, "Speech shows its grant in text");
+            AssertEqual(granted, walletState.Text, "Balance shows its grant in text");
+            foreach (var text in new[] { speechState, speechRole, walletState, walletRole,
+                (TextBlock)view.FindName("SpeechLabel"), (TextBlock)view.FindName("BalanceLabel") })
+            {
+                var bounds = Bounds(text, view);
+                AssertEqual(true, text.IsVisible && text.TextTrimming == TextTrimming.None && bounds.Width > 0
+                    && bounds.Left >= 0 && bounds.Right <= view.ActualWidth + 1,
+                    $"{locale}/{width}: {text.Name} stays visible, including on narrow cards");
+            }
             AssertEqual(required, speechRole.Text, "Speech is required at every width");
             AssertEqual(optional, walletRole.Text, "Balance is optional at every width");
             AssertEqual(true, speechRole.Visibility == Visibility.Visible && walletRole.Visibility == Visibility.Visible
@@ -337,6 +352,8 @@ internal static class AccountValidationLayoutSuite
         AssertEqual(Visibility.Visible, permissions.Visibility, "Keep the row even if validation is inconclusive");
         AssertEqual(unknown, AutomationProperties.GetItemStatus(speechMark), "Do not infer a speech denial from an invalid response");
         AssertEqual(unknown, AutomationProperties.GetItemStatus(walletMark), "Do not infer a wallet denial from an invalid response");
+        AssertEqual(unknown, speechState.Text, "An inconclusive check shows the unknown speech status");
+        AssertEqual(unknown, walletState.Text, "An inconclusive check shows the unknown balance status");
         foreach (var (width, geometry) in checkedLayout)
         {
             AssertEqual(geometry, Measure(width), $"{locale}/{width}: failure must not move the layout");
@@ -358,6 +375,18 @@ internal static class AccountValidationLayoutSuite
             CheckPlacement(card, validate, failure, locale, width);
         }
         http.GetException = null;
+        http.GetResponseJson = BillingWithoutTts;
+        await vm.ValidateApiKeyCommand.ExecuteAsync(null);
+        Measure(320);
+        AssertEqual(Visibility.Visible, failure.Visibility, "Missing speech access rejects the key");
+        AssertEqual(missing, speechState.Text, "Show the denied speech state beside the required label");
+        AssertEqual(required, speechRole.Text, "Denied speech is still required");
+        AssertEqual(granted, walletState.Text, "Report wallet access independently of speech");
+        AssertEqual(view.FindResource("STranslate_Plugin_Tts_FishAudio_Credit_Access"),
+            ((TextBlock)view.FindName("BalanceDescription")).Text, "The account description stays about balance access");
+        AssertEqual(view.FindResource("STranslate_Plugin_Tts_FishAudio_Validation_TtsRequired"),
+            ((TextBlock)card.Description).Text, "Only validation describes the missing speech permission");
+
         http.GetResponseJson = TtsOnly;
         await vm.ValidateApiKeyCommand.ExecuteAsync(null);
         Measure(320);
@@ -425,7 +454,10 @@ internal static class AccountValidationLayoutSuite
         AssertEqual(missing, AutomationProperties.GetItemStatus(walletMark), "Only billing is denied");
         var expectedHint = $"{view.FindResource("STranslate_Plugin_Tts_FishAudio_Permission_Balance")} · {optional} · {missing}";
         AssertEqual(expectedHint, AutomationProperties.GetName(wallet), "Assistive tools retain the grant state and requirement");
-        AssertEqual(expectedHint, wallet.ToolTip, "Hovering reveals the state without repeating it on the pill");
+        AssertEqual(expectedHint, wallet.ToolTip, "The tooltip agrees with the visible balance badge");
+        AssertEqual(granted, speechState.Text, "The speech grant remains visible beside its requirement");
+        AssertEqual(missing, walletState.Text, "The balance denial remains visible beside its requirement");
+        AssertEqual(optional, walletRole.Text, "A denied balance query remains optional");
         var labels = AvatarPreviewSuite.Visuals(permissions).OfType<TextBlock>().Select(t => t.Text);
         AssertEqual(false, labels.Any(t => t.Contains("models:read", StringComparison.Ordinal) || t.Contains("Voice Models", StringComparison.Ordinal)),
             "Anonymous model lookup is not a permission row");
