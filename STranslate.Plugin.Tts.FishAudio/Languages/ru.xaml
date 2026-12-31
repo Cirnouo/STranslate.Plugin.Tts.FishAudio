@@ -66,6 +66,8 @@
 
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Format">Формат аудио</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Mp3Bitrate">Битрейт MP3 (kbps)</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_OpusBitrate">Битрейт Opus (kbps)</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_OpusAuto">Авто</sys:String>
 
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Temperature">Выразительность</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Temperature_Description">Высокие значения дают более разнообразный результат, низкие повышают согласованность</sys:String>
@@ -110,7 +112,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_SearchResults">Результаты поиска</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_ExpandSearchResults">Развернуть результаты поиска</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_CollapseSearchResults">Свернуть результаты поиска</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Format_Description">При медленном соединении MP3 может подойти лучше.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Format_Description">MP3 и Opus расходуют меньше трафика, чем PCM.</sys:String>
 
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Incomplete">Чтение прервано. Выделите непрочитанную часть и запустите чтение снова.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Failed">Ошибка чтения. Проверьте подключение и доступность модели.</sys:String>
@@ -167,6 +169,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_ModelHint">Прежде чем выбрать модель синтеза, проверьте официальные цены и лимиты.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_PcmHint">PCM передаёт несжатый звук. Выберите MP3 для экономии трафика.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Mp3Hint">MP3 экономит трафик. Чем выше битрейт, тем больше деталей обычно сохраняется. При медленном соединении попробуйте снизить битрейт.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_OpusHint">В режиме «Авто» битрейт Opus выбирает Fish Audio. Битрейт MP3 сохраняется отдельно.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_ProsodyHint">1,00 — обычная скорость, 0,80 — медленнее. При 0,00 громкость не меняется. Сдвиньте ползунок вправо, чтобы увеличить её.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_LoudnessHint" xml:space="preserve"> Включите нормализацию громкости, чтобы сгладить перепады.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AutoSamplingHint">Эта модель сама регулирует выразительность и разнообразие.</sys:String>

@@ -157,6 +157,9 @@
                                             <DataTrigger Binding="{Binding IsMp3BitrateEnabled}" Value="True">
                                                 <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_Mp3Hint}" />
                                             </DataTrigger>
+                                            <DataTrigger Binding="{Binding IsOpusBitrateEnabled}" Value="True">
+                                                <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_OpusHint}" />
+                                            </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
                                 </TextBlock.Style>

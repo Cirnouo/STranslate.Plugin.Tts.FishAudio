@@ -66,6 +66,8 @@
 
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Format">輸出格式</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Mp3Bitrate">MP3 位元率 (kbps)</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_OpusBitrate">Opus 位元率 (kbps)</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_OpusAuto">自動</sys:String>
 
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Temperature">表現力</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Temperature_Description">越高越多樣化，越低一致性越強</sys:String>
@@ -110,7 +112,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_SearchResults">搜尋結果</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_ExpandSearchResults">展開搜尋結果</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_CollapseSearchResults">收起搜尋結果</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Format_Description">MP3 可能較適合較慢的網路。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Format_Description">MP3 和 Opus 比 PCM 更省流量</sys:String>
 
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Incomplete">朗讀中斷，部分內容可能未播放，請選取未讀部分重新朗讀</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Failed">朗讀失敗，請檢查系統網路連線和模型服務狀態</sys:String>
@@ -167,6 +169,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_ModelHint">選擇合成模型前，可先查看官方價格與限制。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_PcmHint">PCM 使用未壓縮音訊，網路較慢時可改用 MP3 減少流量</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Mp3Hint">MP3 可以減少傳輸量。位元率越高，通常能保留越多聲音細節。網路較慢時，可以調低位元率。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_OpusHint">選擇自動後，Fish Audio 會決定 Opus 位元率。此設定不影響 MP3 的位元率</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_ProsodyHint">語速 1.00 為原速，調到 0.80 會讀得更慢。音量 0.00 保持原音量，向右拖曳可調高。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_LoudnessHint">開啟響度歸一化可減少音量差異。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AutoSamplingHint">目前的模型會自動調整表現力和多樣性。</sys:String>

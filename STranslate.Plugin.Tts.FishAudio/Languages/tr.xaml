@@ -66,6 +66,8 @@
 
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Format">Çıkış biçimi</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Mp3Bitrate">MP3 bit hızı (kbps)</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_OpusBitrate">Opus bit hızı (kbps)</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_OpusAuto">Otomatik</sys:String>
 
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Temperature">İfade gücü</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Temperature_Description">Yüksek değerler daha çeşitli, düşük değerler daha tutarlı sonuçlar üretir</sys:String>
@@ -110,7 +112,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_SearchResults">Arama sonuçları</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_ExpandSearchResults">Arama sonuçlarını genişlet</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_CollapseSearchResults">Arama sonuçlarını daralt</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Format_Description">Yavaş ağlarda MP3 daha uygun olabilir.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Format_Description">MP3 ve Opus, PCM’den daha az veri kullanır.</sys:String>
 
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Incomplete">Okuma kesildi. Okunmayan bölümü seçip yeniden başlatın.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Failed">Okuma başarısız oldu. Sistem bağlantısını ve modeli kontrol edin.</sys:String>
@@ -167,6 +169,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_ModelHint">Sentez modeli seçmeden önce resmî fiyatlandırmayı ve sınırları inceleyin.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_PcmHint">PCM sıkıştırılmamış ses kullanır. Daha az veri kullanmak için MP3 seçin.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Mp3Hint">MP3 daha az veri kullanır. Daha yüksek bit hızı genellikle sesin ayrıntılarını daha iyi korur. Bağlantınız yavaşsa bit hızını düşürmeyi deneyin.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_OpusHint">Otomatik seçildiğinde Opus bit hızını Fish Audio belirler. MP3 bit hızı değişmez.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_ProsodyHint">1,00 normal hızdır. 0,80 ile okuma yavaşlar. Ses düzeyi 0,00 iken değişmez. Sesi artırmak için kaydırıcıyı sağa sürükleyin.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_LoudnessHint" xml:space="preserve"> Ses yüksekliğini normalleştirerek ses düzeyindeki farkları azaltabilirsiniz.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AutoSamplingHint">Bu model ifade gücünü ve çeşitliliği otomatik olarak ayarlar.</sys:String>

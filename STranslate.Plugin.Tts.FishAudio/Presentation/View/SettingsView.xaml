@@ -1436,7 +1436,7 @@
                             <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.MusicNote2_24_Regular}" />
                         </ui:SettingsCard.HeaderIcon>
                         <ui:SettingsCard.Description>
-                            <TextBlock Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Format_Description}" />
+                            <TextBlock Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Format_Description}" TextWrapping="Wrap" />
                         </ui:SettingsCard.Description>
                         <ComboBox MinWidth="100" ItemsSource="{Binding AudioFormats}" SelectedItem="{Binding AudioFormat}">
                             <ComboBox.ItemTemplate>
@@ -1451,6 +1451,9 @@
                                                     </DataTrigger>
                                                     <DataTrigger Binding="{Binding}" Value="mp3">
                                                         <Setter Property="Text" Value="MP3" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding}" Value="opus">
+                                                        <Setter Property="Text" Value="Opus" />
                                                     </DataTrigger>
                                                 </Style.Triggers>
                                             </Style>
@@ -1467,6 +1470,33 @@
                             <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.MusicNote2_24_Regular}" />
                         </ui:SettingsCard.HeaderIcon>
                         <ComboBox x:Name="Mp3BitrateSelector" MinWidth="100" ItemsSource="{Binding Mp3Bitrates}" SelectedItem="{Binding Mp3Bitrate}" />
+                    </ui:SettingsCard>
+
+                    <ui:SettingsCard Initialized="SettingsCard_Initialized" Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_OpusBitrate}"
+                                     Visibility="{Binding IsOpusBitrateEnabled, Converter={StaticResource BtvConverter}}">
+                        <ui:SettingsCard.HeaderIcon>
+                            <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.MusicNote2_24_Regular}" />
+                        </ui:SettingsCard.HeaderIcon>
+                        <ComboBox x:Name="OpusBitrateSelector" MinWidth="100" ItemsSource="{Binding OpusBitrates}"
+                                  AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_OpusBitrate}"
+                                  SelectedItem="{Binding OpusBitrate, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock>
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Text" Value="{Binding}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding}" Value="-1000">
+                                                        <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_OpusAuto}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
                     </ui:SettingsCard>
                 </ikw:SimpleStackPanel>
                 <ikw:SimpleStackPanel x:Name="ProsodySection" Spacing="12">

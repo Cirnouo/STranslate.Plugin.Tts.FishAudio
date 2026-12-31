@@ -72,6 +72,8 @@
     <!-- 音频输出 -->
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Format">输出格式</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Mp3Bitrate">MP3 比特率 (kbps)</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_OpusBitrate">Opus 比特率 (kbps)</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_OpusAuto">自动</sys:String>
 
     <!-- 生成参数 -->
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Temperature">表现力</sys:String>
@@ -121,7 +123,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_SearchResults">搜索结果</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_ExpandSearchResults">展开搜索结果</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_CollapseSearchResults">收起搜索结果</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Format_Description">MP3 在较慢网络上可能更合适。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Format_Description">MP3 和 Opus 比 PCM 更省流量</sys:String>
 
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Incomplete">朗读中断，部分内容可能未播放，请选中未读部分重新朗读</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Failed">朗读失败，请检查系统网络连接和模型服务状态</sys:String>
@@ -178,6 +180,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_ModelHint">选择合成模型前，可先查看官方价格与限额。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_PcmHint">PCM 使用未压缩音频，网络较慢时可改用 MP3 减少流量</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Mp3Hint">MP3 可以减少传输量。比特率越高，通常能保留更多声音细节。网络较慢时，可以调低比特率。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_OpusHint">选择自动后，Fish Audio 会决定 Opus 比特率。此设置不影响 MP3 的比特率</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_ProsodyHint">语速 1.00 为原速，调到 0.80 会读得更慢。音量 0.00 保持原音量，向右拖动可调高。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_LoudnessHint">开启响度归一化可减小音量差异。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AutoSamplingHint">当前模型会自动调节表现力和多样性。</sys:String>

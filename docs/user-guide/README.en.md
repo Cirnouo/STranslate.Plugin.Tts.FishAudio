@@ -146,14 +146,18 @@ Long text can start playing before the full synthesis finishes. Emotion, pronunc
 ## 5. Choose formats and configure networking
 
 <a id="audio-formats"></a>
-### PCM or MP3?
+<a id="pcm-or-mp3"></a>
+### PCM, MP3 or Opus?
 
 | Format | When to choose it |
 |---|---|
 | PCM | Uncompressed audio requires more bandwidth. |
 | MP3 | The default is 128 kbps. Choose 64, 128 or 192 kbps. Higher rates use more data. |
+| Opus | Choose Auto or 24, 32, 48 or 64 kbps. Auto lets Fish Audio choose the bitrate. |
 
-Upgrading from v1.1.2 or earlier keeps MP3 and its saved bitrate if valid. PCM hides the entire bitrate setting; switching back to MP3 restores its saved value without changing other speech parameters. WAV and Opus are not selectable. Format alone cannot guarantee first-word speed; the server, connection and output device also matter.
+Upgrading keeps your supported format and valid MP3 bitrate. The plugin remembers MP3 and Opus bitrates separately. PCM hides both controls.
+
+If Opus fails to play, try MP3. Reading again starts a new synthesis request and may incur another charge. Stopping playback cannot recall the full text already submitted.
 
 <a id="network-and-proxy"></a>
 ### Check the two connections separately
@@ -206,7 +210,7 @@ Check a rejected key. If verification is inconclusive, check the connection and 
 
 ### Less frequent settings questions
 
-- Loudness and bitrate follow the model and PCM/MP3 choice. Return to a supported choice to restore their saved values.
+- Loudness and bitrate follow the model and output format. Return to a supported choice to restore their saved values.
 - An old Top P of zero becomes 0.05; Temperature zero remains valid. No reset is needed.
 - **Clear cache** removes covers only, keeping selection and liked voices. Downloading covers again afterward is expected.
 

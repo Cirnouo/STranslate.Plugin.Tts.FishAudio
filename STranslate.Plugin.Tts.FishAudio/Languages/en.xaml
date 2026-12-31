@@ -66,6 +66,8 @@
 
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Format">Output Format</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Mp3Bitrate">MP3 Bitrate (kbps)</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_OpusBitrate">Opus Bitrate (kbps)</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_OpusAuto">Auto</sys:String>
 
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Temperature">Expressiveness</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Temperature_Description">Higher values produce more varied output; lower values increase consistency</sys:String>
@@ -110,7 +112,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_SearchResults">Search results</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_ExpandSearchResults">Expand search results</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_CollapseSearchResults">Collapse search results</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Format_Description">MP3 may suit slower networks.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Format_Description">MP3 and Opus use less data than PCM.</sys:String>
 
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Incomplete">Playback was interrupted. Select the unread text to resume.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Failed">Speech failed. Check your system connection and model availability.</sys:String>
@@ -167,6 +169,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_ModelHint">Check the official pricing and limits before choosing a TTS model.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_PcmHint">PCM uses uncompressed audio. Choose MP3 to save bandwidth.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Mp3Hint">MP3 uses less data. Higher bitrates usually preserve more detail. Try a lower bitrate on slow connections.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_OpusHint">Auto lets Fish Audio choose the Opus bitrate. Changing it leaves the MP3 bitrate unchanged.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_ProsodyHint">Speed 1.00 is the original pace. Try 0.80 for slower speech. Volume 0.00 keeps the original level. Drag right to turn it up.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_LoudnessHint" xml:space="preserve"> Turn on Normalize Loudness to even out volume changes.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AutoSamplingHint">This model adjusts Expressiveness and Diversity automatically.</sys:String>

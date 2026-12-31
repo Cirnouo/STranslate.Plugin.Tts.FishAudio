@@ -280,6 +280,11 @@ internal static class FirstRunLayoutSuite
             CheckStep(5);
             AssertEqual(Label("Mp3Hint"), ((TextBlock)Part("AudioHint")).Text, "Changing format explains the bitrate");
             AssertEqual(true, Part("Mp3BitrateSelector").IsVisible, "The real bitrate control expands inside the spotlight");
+            vm.AudioFormat = "opus";
+            CheckLanguages(5);
+            AssertEqual(Label("OpusHint"), ((TextBlock)Part("AudioHint")).Text, "Opus has its own live guide hint");
+            AssertEqual(true, Part("OpusBitrateSelector").IsVisible && !Part("Mp3BitrateSelector").IsVisible,
+                "Only the active bitrate selector can receive input in the guide");
             vm.AudioFormat = "pcm";
             InvokeButton("GuideNext");
             CheckLanguages(6);
