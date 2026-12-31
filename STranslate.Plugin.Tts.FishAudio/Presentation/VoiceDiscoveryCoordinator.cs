@@ -144,11 +144,11 @@ internal sealed class VoiceDiscoveryCoordinator : IDisposable
             _setPageInput("1");
             if (!IsCurrentSearchOperation(operationId)) return;
             _setSearching(false);
-            TraceSearch(operationId, "cleared", previous?.Pagination.Page ?? 0, previous?.Results.Count ?? 0);
+            TraceSearch(new OperationLog(_context, AudioOperation.Search).Id, "cleared", previous?.Pagination.Page ?? 0, previous?.Results.Count ?? 0);
         }
         finally
         {
-            CancelSearch(cancellation, operationId);
+            CancelSearch(cancellation);
         }
     }
 
@@ -511,14 +511,14 @@ internal sealed class VoiceDiscoveryCoordinator : IDisposable
         cts = new CancellationTokenSource();
         var operationId = Interlocked.Increment(ref _searchOperationId);
         _searchCancellationTokenSource = cts;
-        CancelSearch(previous, operationId);
+        CancelSearch(previous);
         return operationId;
     }
 
-    private void CancelSearch(CancellationTokenSource? source, long operationId)
+    private void CancelSearch(CancellationTokenSource? source)
     {
         try { source?.Cancel(); }
-        catch (AggregateException) { TraceSearch(operationId, "cancellation callback failed", 0); }
+        catch (AggregateException error) { new OperationLog(_context, AudioOperation.Search).Failed(error, recoverable: true); }
         catch (ObjectDisposedException) { /* The previous request already completed. */ }
     }
 
@@ -566,7 +566,7 @@ internal sealed class VoiceDiscoveryCoordinator : IDisposable
         // requests capture the accepted key and use its separate metadata-cache scope.
         _setSearching(false);
         _setSubmittingVoiceId(false);
-        CancelSearch(searchCancellation, Volatile.Read(ref _searchOperationId));
+        CancelSearch(searchCancellation);
         voiceIdCancellation?.Cancel();
     }
 
@@ -596,7 +596,7 @@ internal sealed class VoiceDiscoveryCoordinator : IDisposable
         var voiceIdCancellation = _voiceIdCancellationTokenSource;
         _searchCancellationTokenSource = null;
         _voiceIdCancellationTokenSource = null;
-        CancelSearch(searchCancellation, Volatile.Read(ref _searchOperationId));
+        CancelSearch(searchCancellation);
         voiceIdCancellation?.Cancel();
     }
 }

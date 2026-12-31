@@ -24,6 +24,10 @@ internal static class SearchAdjustmentSuite
         await CoverFailureCannotSplitSuccessfulSnapshotAsync();
     }
 
+    private static string[] SearchOperations(TestLogger logger, string phase) => logger.Messages
+        .Where(message => message.StartsWith($"Fish Audio Search {phase} [op:", StringComparison.Ordinal))
+        .Select(message => message.Split("[op:")[1].Split(']')[0]).ToArray();
+
     internal static async Task DraftEditsDuringSearchAsync()
     {
         var clock = new ManualStreamingTimeProvider();
@@ -79,8 +83,13 @@ internal static class SearchAdjustmentSuite
         AssertEqual(false, vm.HasUnsubmittedSearch, "Only the matching successful submission clears the draft indicator");
         AssertEqual(1, vm.SearchPage, "Submitting edits restarts at page one");
         AssertEqual(4, http.GetCallCount, "Two submissions, one next page and one failed jump each send one GET");
-        AssertEqual(true, logger.Contains("search 1 submitted") && logger.Contains("search 1 published")
-            && logger.Contains("search 2 paging") && logger.Contains("search 3 failed"), "Safe search phases correlate by operation");
+        var submissions = SearchOperations(logger, "submitted");
+        var pages = SearchOperations(logger, "paging");
+        var published = SearchOperations(logger, "published");
+        AssertEqual(4, submissions.Concat(pages).Distinct().Count(), "Each user action starts a distinct operation");
+        AssertEqual(true, published.SequenceEqual(new[] { submissions[0], pages[0], submissions[1] }),
+            "Publication is associated with the request that produced it");
+        AssertEqual(pages[1], SearchOperations(logger, "failed").Single(), "The failed jump identifies the affected request");
         AssertEqual(false, logger.Contains("private-") || logger.Contains("11111111"), "Diagnostics exclude private inputs and card IDs");
         AssertEqual(0, ((ContextProxy)(object)context).SaveCount, "A draft stays within the settings session");
     }
@@ -156,7 +165,9 @@ internal static class SearchAdjustmentSuite
                 await pending.WaitAsync(RegressionExecution.Timeout);
                 AssertEqual(false, vm.HasSearched || vm.SearchResults.Count != 0, "No stale completion may restore results");
                 AssertEqual<string?>(null, snackbar.LastError, "Neither late failure nor cancellation is actionable");
-                AssertEqual(true, logger.Contains("search 3 canceled") && logger.Contains("search 4 cleared"), "Clear and retirement are correlated");
+                var retired = SearchOperations(logger, "cancelled").Single();
+                AssertEqual(SearchOperations(logger, paging ? "paging" : "submitted").Last(), retired, "Only the pending request is cancelled");
+                AssertEqual(false, retired == SearchOperations(logger, "cleared").Single(), "Clear has its own operation ID");
                 AssertEqual(false, logger.Contains("private-search-failure"), "Cancellation does not log a late error");
                 AssertEqual(0, ((ContextProxy)(object)context).SaveCount, "Clear never edits settings");
 
