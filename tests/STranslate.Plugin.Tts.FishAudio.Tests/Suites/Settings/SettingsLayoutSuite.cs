@@ -166,7 +166,8 @@ internal static class SettingsLayoutSuite
         favorites!.ApplyTemplate();
         Layout(view);
         var countRow = (DockPanel)LogicalTreeHelper.GetParent(search);
-        var count = countRow.Children.OfType<TextBlock>().Single();
+        var count = (TextBlock)view.FindName("SearchCount");
+        AssertEqual(true, countRow.IsAncestorOf(count), "The count must share the row with the fold control");
         AssertEqual(true, search.Content is System.Windows.Shapes.Path, "The fold control must contain an icon without a visible label");
         AssertEqual(true, search.TranslatePoint(new Point(), countRow).X > count.TranslatePoint(new Point(), countRow).X,
             "The fold icon must sit to the right of the count in the same row");
