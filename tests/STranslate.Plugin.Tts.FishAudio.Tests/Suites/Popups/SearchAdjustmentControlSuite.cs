@@ -970,12 +970,20 @@ internal static class SearchAdjustmentControlSuite
             { RoutedEvent = Mouse.PreviewMouseDownEvent, Source = summary });
         AssertEqual(false, popup.IsOpen, "An outside press dismisses the overflow");
         Invoke(more);
+        var clearLeft = clear.TranslatePoint(default, summary).X;
         ToggleOptions(Control(view));
         AssertEqual(true, !popup.IsOpen && !chips.IsVisible && actions.IsVisible && count.IsVisible,
             "The full editor dismisses overflow and replaces only the chips");
+        AssertEqual(true, Math.Abs(count.TranslatePoint(default, summary).X) < 1
+            && Math.Abs(count.TranslatePoint(new Point(count.ActualWidth, 0), summary).X
+                - info.TranslatePoint(default, summary).X) <= 2
+            && Math.Abs(clearLeft - clear.TranslatePoint(default, summary).X) < 1,
+            "Expanded search options keep the count and information together on the left, and Clear on the right");
         ToggleOptions(Control(view));
         AssertEqual(true, chips.IsVisible && !chips.IsExpanded && ReferenceEquals(cards, vm.SearchResults),
             "Closing the editor restores the compact draft and the same published cards");
+        AssertEqual(true, count.TranslatePoint(default, summary).X >= chips.TranslatePoint(new Point(chips.ActualWidth, 0), summary).X,
+            "Closing options returns the count to the right of the chips");
 
         // Reopen after a narrow presentation. The limit belongs to this popup,
         // independent of the 290-DIP read-only language menu on a voice card.

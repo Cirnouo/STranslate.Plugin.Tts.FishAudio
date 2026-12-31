@@ -40,8 +40,10 @@ public sealed class SearchSummaryPanel : Panel
         var right = actions.DesiredSize;
         chips.Arrange(new Rect(0, Math.Max(0, (finalSize.Height - left.Height) / 2),
             Math.Min(_inlineWidth, finalSize.Width), left.Height));
-        actions.Arrange(new Rect(Math.Max(0, finalSize.Width - right.Width), Math.Max(0, (finalSize.Height - right.Height) / 2),
-            Math.Min(right.Width, finalSize.Width), right.Height));
+        // The editor replaces the chips and lets the count use the left edge.
+        var actionWidth = chips.Visibility == Visibility.Collapsed ? finalSize.Width : Math.Min(right.Width, finalSize.Width);
+        actions.Arrange(new Rect(finalSize.Width - actionWidth, Math.Max(0, (finalSize.Height - right.Height) / 2),
+            actionWidth, right.Height));
         return finalSize;
     }
 }

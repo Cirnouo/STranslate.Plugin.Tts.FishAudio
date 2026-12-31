@@ -1239,7 +1239,7 @@
                                         </Style>
                                     </view:SearchFilterChips.Style>
                                 </view:SearchFilterChips>
-                                <DockPanel x:Name="SearchResultActions" LastChildFill="False"
+                                <DockPanel x:Name="SearchResultActions" LastChildFill="True"
                                            Visibility="{Binding HasSearched, Converter={StaticResource BtvConverter}}">
                                     <ToggleButton x:Name="VoiceSearchResultsToggle" DockPanel.Dock="Right" IsChecked="True" IsThreeState="False"
                                                   Width="24" Padding="5" Foreground="{DynamicResource TextFillColorSecondaryBrush}">
@@ -1264,34 +1264,46 @@
                                             AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_ClearResultsHint}"
                                             Background="Transparent" BorderThickness="0" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"
                                             Padding="5,0" MinWidth="0" MinHeight="28" FontSize="11" Margin="2,0,2,0"/>
-                                    <ToggleButton x:Name="SearchCountInfo" DockPanel.Dock="Right" Width="19" Padding="1"
-                                                  Visibility="{Binding SearchHasUncertainExtent, Converter={StaticResource BtvConverter}}"
-                                                  ToolTip="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_CountInfo}"
-                                                  AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_CountInfo}"
-                                                  AutomationProperties.HelpText="{DynamicResource STranslate_Plugin_Tts_FishAudio_SearchWindowHint}"
-                                                  IsVisibleChanged="SearchCountInfo_IsVisibleChanged">
-                                        <ToggleButton.Style>
-                                            <Style TargetType="ToggleButton" BasedOn="{StaticResource ResultToggleStyle}">
-                                                <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
+                                    <DockPanel>
+                                        <DockPanel.Style>
+                                            <Style TargetType="DockPanel">
+                                                <Setter Property="HorizontalAlignment" Value="Right"/>
                                                 <Style.Triggers>
-                                                    <Trigger Property="IsChecked" Value="True">
-                                                        <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}"/>
-                                                        <Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}"/>
-                                                    </Trigger>
+                                                    <DataTrigger Binding="{Binding Visibility, ElementName=SearchAdjustments}" Value="Visible">
+                                                        <Setter Property="HorizontalAlignment" Value="Left"/>
+                                                    </DataTrigger>
                                                 </Style.Triggers>
                                             </Style>
-                                        </ToggleButton.Style>
-                                        <Grid Width="12" Height="12">
-                                            <Ellipse Stroke="{Binding Foreground, ElementName=SearchCountInfo}" StrokeThickness="1"/>
-                                            <Path Data="M6,5.5 V9 M6,3 V3.5" Stroke="{Binding Foreground, ElementName=SearchCountInfo}"
-                                                  StrokeThickness="1.1" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
-                                        </Grid>
-                                    </ToggleButton>
-                                    <TextBlock x:Name="SearchCount" TextTrimming="CharacterEllipsis" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="0,0,1,0" FontSize="11"
-                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                               FontFamily="{Binding FontFamily, RelativeSource={RelativeSource AncestorType=view:SettingsView}}">
-                                        <Run Text="{Binding DisplayedSearchCount, Mode=OneWay}"/><Run Text=" "/><Run Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_ResultCount}"/>
-                                    </TextBlock>
+                                        </DockPanel.Style>
+                                        <ToggleButton x:Name="SearchCountInfo" DockPanel.Dock="Right" Width="19" Padding="1"
+                                                      Visibility="{Binding SearchHasUncertainExtent, Converter={StaticResource BtvConverter}}"
+                                                      ToolTip="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_CountInfo}"
+                                                      AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_CountInfo}"
+                                                      AutomationProperties.HelpText="{DynamicResource STranslate_Plugin_Tts_FishAudio_SearchWindowHint}"
+                                                      IsVisibleChanged="SearchCountInfo_IsVisibleChanged">
+                                            <ToggleButton.Style>
+                                                <Style TargetType="ToggleButton" BasedOn="{StaticResource ResultToggleStyle}">
+                                                    <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
+                                                    <Style.Triggers>
+                                                        <Trigger Property="IsChecked" Value="True">
+                                                            <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}"/>
+                                                            <Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}"/>
+                                                        </Trigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </ToggleButton.Style>
+                                            <Grid Width="12" Height="12">
+                                                <Ellipse Stroke="{Binding Foreground, ElementName=SearchCountInfo}" StrokeThickness="1"/>
+                                                <Path Data="M6,5.5 V9 M6,3 V3.5" Stroke="{Binding Foreground, ElementName=SearchCountInfo}"
+                                                      StrokeThickness="1.1" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                            </Grid>
+                                        </ToggleButton>
+                                        <TextBlock x:Name="SearchCount" TextTrimming="CharacterEllipsis" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="0,0,1,0" FontSize="11"
+                                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                   FontFamily="{Binding FontFamily, RelativeSource={RelativeSource AncestorType=view:SettingsView}}">
+                                            <Run Text="{Binding DisplayedSearchCount, Mode=OneWay}"/><Run Text=" "/><Run Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_ResultCount}"/>
+                                        </TextBlock>
+                                    </DockPanel>
                                 </DockPanel>
                             </view:SearchSummaryPanel>
                         </Grid>
