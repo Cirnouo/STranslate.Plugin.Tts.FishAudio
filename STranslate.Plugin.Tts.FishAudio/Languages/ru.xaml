@@ -62,7 +62,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Volume">Громкость</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Volume_Description">Смещение громкости в dB: положительное значение повышает громкость, отрицательное — понижает</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_NormalizeLoudness">Нормализация громкости</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_NormalizeLoudness_Description">Поддерживается моделями серии S2</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_NormalizeLoudness_Description">Сглаживает перепады громкости речи.</sys:String>
 
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Format">Формат аудио</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Mp3Bitrate">Битрейт MP3 (kbps)</sys:String>

@@ -283,7 +283,7 @@ internal static class FirstRunLayoutSuite
             vm.AudioFormat = "pcm";
             InvokeButton("GuideNext");
             CheckLanguages(6);
-            AssertEqual(string.Empty, ((System.Windows.Documents.Run)bubble.FindName("LoudnessHint")).Text, "S3 has no loudness switch");
+            AssertEqual(Label("LoudnessHint"), ((System.Windows.Documents.Run)bubble.FindName("LoudnessHint")).Text, "S3 Pro offers loudness normalization");
             InvokeButton("GuideNext");
             CheckLanguages(7);
             AssertEqual(Label("AutoSamplingHint"), ((System.Windows.Documents.Run)bubble.FindName("SamplingHint")).Text,

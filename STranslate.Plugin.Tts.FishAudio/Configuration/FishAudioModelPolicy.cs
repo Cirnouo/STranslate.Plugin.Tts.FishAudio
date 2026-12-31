@@ -20,6 +20,7 @@ internal static class FishAudioModelPolicy
     internal static bool SupportsSamplingControls(string model) => model != S3ProModel;
 
     internal static bool SupportsNormalizeLoudness(string model) =>
-        string.Equals(model, S21ProModel, StringComparison.Ordinal)
+        string.Equals(model, S3ProModel, StringComparison.Ordinal)
+        || string.Equals(model, S21ProModel, StringComparison.Ordinal)
         || string.Equals(model, S2ProModel, StringComparison.Ordinal);
 }

@@ -84,7 +84,7 @@ Audio-format settings use the same native SettingsCard header icon, header, desc
 
 [FishAudioModelPolicy](../../STranslate.Plugin.Tts.FishAudio/Configuration/FishAudioModelPolicy.cs) offers `s3-pro`, `drama-3`, `s2.1-pro` and `s2-pro`. An exact writable S1 setting is migrated through the active write lease. The notice follows successful readback and publication. Both former free models, missing, duplicate and malformed selections require a new explicit choice. Read-only profiles remain untouched. See [DD-070](../adr/current/DD-070.md).
 
-`normalize_loudness` is available for `s2.1-pro` and `s2-pro`. The complete card is hidden and the field omitted for all other models. Stored values survive switching. For S3 Pro the provider manages sampling, so the settings disable Temperature and Top P while retaining the values. Every model offers all three latency modes.
+`normalize_loudness` is available for `s3-pro`, `s2.1-pro` and `s2-pro`. The complete card is hidden and the field omitted for all other models. Stored values survive switching. For S3 Pro the provider manages sampling, so the settings disable Temperature and Top P while retaining the values. Every model offers all three latency modes.
 
 The [model card](../../STranslate.Plugin.Tts.FishAudio/Presentation/View/SettingsView.xaml) keeps the pricing notice, retired-model warning, pricing link and selector in the native responsive card. S3 Pro places a separate explanation at the bottom of each affected sampling card. Each names the accepted model and its own setting, explains server control and confirms that the saved value is retained. Only the slider and value are disabled. The original descriptions stay visible.
 

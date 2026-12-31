@@ -134,7 +134,7 @@ Click the slider track or drag the thumb to adjust a value. For finer control, f
 
 | Option | Default and use |
 |---|---|
-| Normalize Loudness | On. Shown only for `s2.1-pro` and `s2-pro`. Other models hide it while keeping the value; returning restores it. |
+| Normalize Loudness | On. Shown only for `s3-pro`, `s2.1-pro` and `s2-pro`. Other models hide it while keeping the value; returning restores it. |
 | Latency Mode | Balanced by default. Quality First and Low Latency are also available. |
 | Text Normalization | On by default to make numbers and units easier to read aloud. |
 | Context Conditioning | On; uses earlier content within this synthesis for consistency, not audio from previous readings. |

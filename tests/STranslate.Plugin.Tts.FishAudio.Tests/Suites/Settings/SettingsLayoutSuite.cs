@@ -824,6 +824,10 @@ internal static class SettingsLayoutSuite
         var card = Ancestor<SettingsCard>(toggle);
         AssertEqual(Visibility.Collapsed, card.Visibility, "Drama 3 must hide the entire unavailable loudness card");
         AssertEqual(stored, settings.NormalizeLoudness, "Hiding loudness must preserve its saved value");
+        viewModel.SelectedModel = FishAudioModelPolicy.S3ProModel;
+        DrainBindings();
+        AssertEqual(Visibility.Visible, card.Visibility, "S3 Pro exposes loudness normalization");
+        AssertEqual(stored, toggle.IsOn, "S3 Pro honors a stored off as well as the default on");
         viewModel.SelectedModel = FishAudioModelPolicy.S21ProModel;
         DrainBindings();
         AssertEqual(Visibility.Visible, card.Visibility, "S2.1 must restore the supported loudness card");

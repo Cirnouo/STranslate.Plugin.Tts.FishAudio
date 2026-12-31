@@ -62,7 +62,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Volume">Ses düzeyi</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Volume_Description">Ses düzeyi farkı (dB): pozitif değerler artırır, negatif değerler azaltır</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_NormalizeLoudness">Ses yüksekliğini normalleştir</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_NormalizeLoudness_Description">S2 serisi modellerde desteklenir</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_NormalizeLoudness_Description">Oynatma sırasında ses düzeyi farklarını azaltır.</sys:String>
 
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Format">Çıkış biçimi</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Mp3Bitrate">MP3 bit hızı (kbps)</sys:String>

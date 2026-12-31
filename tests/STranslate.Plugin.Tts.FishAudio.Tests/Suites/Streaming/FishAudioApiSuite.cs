@@ -86,7 +86,7 @@ internal static class FishAudioApiSuite
         {
             var settings = CreateTtsSettings(model);
             settings.Latency = latency;
-            settings.NormalizeLoudness = true;
+            settings.NormalizeLoudness = latency == "balanced";
             var (service, http) = TestHttpServiceProxy.Create();
 
             await FishAudioApi.PostTtsAsync(CreateContext(settings: settings, httpService: service), settings, "offline fixture", CancellationToken.None);
@@ -95,7 +95,7 @@ internal static class FishAudioApiSuite
             AssertEqual(model, AssertHeaders(http.LastPostOptions, "S3 TTS headers")["model"], "S3 TTS sends the exact selected model");
             AssertEqual(expected, body["latency"], "S3 TTS sends a supported latency");
             AssertEqual(latency, settings.Latency, "Sending S3 TTS must preserve the user's saved latency");
-            AssertEqual(false, AssertDictionary(body["prosody"], "S3 TTS prosody").ContainsKey("normalize_loudness"), "S3 TTS omits S2 loudness normalization");
+            AssertEqual(settings.NormalizeLoudness, AssertDictionary(body["prosody"], "S3 TTS prosody")["normalize_loudness"], "S3 sends enabled and disabled loudness explicitly");
         }
     }
 
