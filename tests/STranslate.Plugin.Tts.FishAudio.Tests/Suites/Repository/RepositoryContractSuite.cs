@@ -24,7 +24,7 @@ internal static class RepositoryContractSuite
         {
             var root = System.Xml.Linq.XDocument.Load(FindRepoFile($"STranslate.Plugin.Tts.FishAudio/Languages/{locale}.xaml")).Root!;
             var entries = root.Elements().ToArray();
-            AssertEqual(234, entries.Length, $"{locale} must define the full resource set without fallback");
+            AssertEqual(230, entries.Length, $"{locale} must define the full resource set without fallback");
             AssertEqual(true, entries.All(entry => entry.Name.LocalName == "String"
                 && ((string?)entry.Attribute(keyName))?.StartsWith(prefix, StringComparison.Ordinal) == true
                 && !string.IsNullOrWhiteSpace(entry.Value)), $"{locale} must have nonempty keyed string resources");
@@ -54,7 +54,9 @@ internal static class RepositoryContractSuite
                 AssertEqual(true, resources.ContainsKey(prefix + "Credit_" + key), $"{locale} provides the balance text {key}");
             foreach (var key in new[] { "Speech", "Balance", "Missing" })
                 AssertEqual(true, resources.ContainsKey(prefix + "Permission_" + key), $"{locale} identifies the missing permission");
-            AssertEqual(false, resources.ContainsKey(prefix + "Permission_Show"), "Permission results have no disclosure switch");
+            foreach (var key in new[] { "Show", "Granted", "Unknown", "Required", "Optional" })
+                AssertEqual(false, resources.ContainsKey(prefix + "Permission_" + key),
+                    $"{locale} only exposes confirmed missing permissions, without role labels or a disclosure switch");
             AssertEqual(false, resources[prefix + "Credit_Unavailable"] == resources[prefix + "Credit_NotLoaded"],
                 $"{locale} distinguishes restricted billing from an unknown balance");
             var removal = string.Format(resources[prefix + "Search_Remove"], "FilterLabel");
