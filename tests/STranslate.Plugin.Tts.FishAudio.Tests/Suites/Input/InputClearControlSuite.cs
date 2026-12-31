@@ -133,6 +133,11 @@ internal static class InputClearControlSuite
             AssertEqual("", input is PasswordBox password ? password.Password : ((TextBox)input).Text, "Actual native Button invocation clears its control before blur");
             AssertEqual(0, lostFocus, "Clear does not use a blur to commit the field");
             AssertEqual(Visibility.Collapsed, button.Visibility, "An empty field hides clear");
+            if (field != "SearchQuery")
+            {
+                var paste = fixture.Button(field == "ApiKey" ? "ApiKeyPasteButton" : "VoiceIdPasteButton");
+                AssertEqual(true, paste.IsVisible && paste.IsTabStop && paste.IsEnabled, "Clear restores a keyboard-accessible paste action");
+            }
             AssertEqual(true, input.IsKeyboardFocusWithin, "Focus returns to the surviving enabled field");
             AssertEqual(saves + (field == "ApiKey" ? 1 : 0), fixture.Storage.SaveCount, "Only API clear saves once");
             AssertEqual(0, fixture.Http.GetCallCount, "Clear activation never invokes query or Apply");
@@ -171,8 +176,18 @@ internal static class InputClearControlSuite
     {
         AssertEqual(28d, clear.ActualWidth, "Clear keeps the native embedded 28-DIP target width");
         AssertEqual(28d, clear.ActualHeight, "Clear keeps the native embedded 28-DIP target height");
-        AssertEqual(true, Left(clear, input) >= 0 && Right(clear, input) <= Left(tail, input) + .1 && Right(tail, input) <= input.ActualWidth + .1, "Clear precedes Paste/Adjust and both stay inside the input");
-        AssertEqual(true, Math.Abs(input.ActualWidth - Right(tail, input) - 4) < .1, "Paste/Adjust retains its native four-DIP inset");
+        FrameworkElement last = clear;
+        if (tail.Name == "AdjustmentButton")
+        {
+            last = tail;
+            AssertEqual(true, Right(clear, input) <= Left(tail, input) + .1, "Search keeps clear before Adjust");
+        }
+        else
+        {
+            AssertEqual(Visibility.Collapsed, tail.Visibility, "Paste yields its slot to clear on nonempty drafts");
+        }
+        AssertEqual(true, Left(clear, input) >= 0 && Math.Abs(input.ActualWidth - Right(last, input) - 4) < .1,
+            "The last visible input action keeps its four-DIP inset");
         AssertEqual(false, (bool)input.GetValue(TextBoxHelper.IsDeleteButtonVisibleProperty), "Native duplicate clear remains disabled");
         var host = (FrameworkElement)input.Template.FindName("PART_ContentHost", input);
         var viewport = Visuals(host).OfType<ScrollContentPresenter>().Single();

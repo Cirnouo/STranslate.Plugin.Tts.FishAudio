@@ -424,7 +424,7 @@ internal static class SettingsInputInteractionSuite
             Layout(view, width);
             AssertEqual(search.Padding.Top, byId.Padding.Top, "Only By ID must adopt the existing Search top padding");
             AssertEqual(search.Padding.Bottom, byId.Padding.Bottom, "Only By ID must adopt the existing Search bottom padding");
-            AssertEqual(68d, byId.Padding.Right, "By ID must reserve its embedded Clear and Paste actions");
+            AssertEqual(40d, byId.Padding.Right, "By ID reserves one embedded action");
             AssertEqual(search.FontFamily, byId.FontFamily, "Both query inputs must use the existing native font");
             AssertEqual(search.FontSize, byId.FontSize, "Both query inputs must use the existing native font size");
             var idCaret = byId.GetRectFromCharacterIndex(0);

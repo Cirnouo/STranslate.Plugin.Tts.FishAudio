@@ -242,13 +242,13 @@ internal static class SettingsControlAlignmentSuite
                         AssertEqual(Visibility.Collapsed, reveal?.Visibility ?? Visibility.Collapsed, "The native password reveal adornment must not cover or shrink the API key text");
                     }
                     AssertEqual(viewport, host.ViewportWidth, $"At {width}px focusing {input.GetType().Name} must keep the native text viewport width");
-                    var command = input is PasswordBox ? vm.PasteApiKeyCommand : input is TextBox box && BindingOperations.GetBinding(box, TextBox.TextProperty)?.Path.Path == "VoiceIdInput" ? vm.PasteVoiceIdCommand : null;
+                    var command = input is PasswordBox ? vm.ClearApiKeyCommand : input is TextBox box && BindingOperations.GetBinding(box, TextBox.TextProperty)?.Path.Path == "VoiceIdInput" ? vm.ClearVoiceIdInputCommand : null;
                     if (command is not null)
                     {
-                        var paste = Logical(view).OfType<Button>().Single(button => ReferenceEquals(button.Command, command));
+                        var clear = Logical(view).OfType<Button>().Single(button => ReferenceEquals(button.Command, command));
                         var presenter = Visuals(host).OfType<ScrollContentPresenter>().Single();
                         var viewportRight = presenter.TranslatePoint(new Point(presenter.ActualWidth, 0), input).X;
-                        AssertEqual(true, viewportRight <= paste.TranslatePoint(new Point(), input).X, "The fixed Paste area must remain outside the native text viewport");
+                        AssertEqual(true, viewportRight <= clear.TranslatePoint(new Point(), input).X, "The fixed Clear area must remain outside the native text viewport");
                     }
                     input.Style = previousStyle;
                     Layout(view, width);

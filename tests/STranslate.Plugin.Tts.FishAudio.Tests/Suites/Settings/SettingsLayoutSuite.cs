@@ -324,27 +324,29 @@ internal static class SettingsLayoutSuite
             BindingOperations.GetBinding(box, TextBox.TextProperty)?.Path.Path == nameof(SettingsViewModel.VoiceIdInput));
         var passwordPaste = Descendants(view).OfType<Button>().Single(button => ReferenceEquals(button.Command, viewModel.PasteApiKeyCommand));
         var voiceIdPaste = Descendants(view).OfType<Button>().Single(button => ReferenceEquals(button.Command, viewModel.PasteVoiceIdCommand));
-        password.Password = DraftKey;
-        voiceId.Text = new string('f', 32);
-        DrainBindings();
         foreach (var width in new[] { 400d, 600d })
         {
-            Layout(view, width);
-            foreach (var (input, paste) in new (Control, Button)[] { (password, passwordPaste), (voiceId, voiceIdPaste) })
+            foreach (var filled in new[] { false, true, false })
             {
-                var pasteLeft = paste.TranslatePoint(new Point(), input).X;
-                AssertEqual(true, pasteLeft >= 0 && pasteLeft + paste.ActualWidth <= input.ActualWidth,
-                    $"At {width}px Paste must be inside the input's right edge");
-                AssertEqual(true, input.ActualWidth - input.Padding.Right <= pasteLeft,
-                    $"At {width}px the input must reserve real text space before Paste");
-                var textHost = input.Template.FindName("PART_ContentHost", input) as FrameworkElement;
-                AssertNotNull(textHost, "The real input template must expose its text viewport");
-                var viewport = VisualDescendants(textHost!).OfType<ScrollContentPresenter>().Single();
-                AssertEqual(true, viewport.TranslatePoint(new Point(viewport.ActualWidth, 0), input).X <= pasteLeft,
-                    $"At {width}px typed input must not run underneath Paste");
-                var clear = (Button)view.FindName(input is PasswordBox ? "ApiKeyClearButton" : "VoiceIdClearButton");
-                AssertEqual(true, viewport.TranslatePoint(new Point(viewport.ActualWidth, 0), input).X <= clear.TranslatePoint(new Point(), input).X,
-                    $"At {width}px the real text viewport must end before clear");
+                password.Password = filled ? DraftKey : "";
+                voiceId.Text = filled ? new string('f', 32) : "";
+                DrainBindings();
+                Layout(view, width);
+                foreach (var (input, paste) in new (Control, Button)[] { (password, passwordPaste), (voiceId, voiceIdPaste) })
+                {
+                    var clear = (Button)view.FindName(input is PasswordBox ? "ApiKeyClearButton" : "VoiceIdClearButton");
+                    var active = filled ? clear : paste;
+                    AssertEqual(Visibility.Visible, active.Visibility, "Empty inputs show Paste and nonempty inputs show Clear");
+                    AssertEqual(Visibility.Collapsed, (filled ? paste : clear).Visibility, "No second trailing action");
+                    var left = active.TranslatePoint(new Point(), input).X;
+                    AssertEqual(true, Math.Abs(input.ActualWidth - left - 32) < .1, "Both actions share the same inset");
+                    AssertEqual(40d, input.Padding.Right, "Reserve just one action");
+                    var textHost = input.Template.FindName("PART_ContentHost", input) as FrameworkElement;
+                    AssertNotNull(textHost, "The real input template must expose its text viewport");
+                    var viewport = VisualDescendants(textHost!).OfType<ScrollContentPresenter>().Single();
+                    AssertEqual(true, viewport.TranslatePoint(new Point(viewport.ActualWidth, 0), input).X <= left,
+                        $"At {width}px typed input must not run underneath the active action");
+                }
             }
         }
         password.Password = DraftKey;

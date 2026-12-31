@@ -150,7 +150,7 @@ internal static class ControlCursorSuite
             {
                 (vm.RefreshCreditCommand, busy => vm.IsLoadingCredit = busy),
                 (vm.ClearCoverImageCacheCommand, busy => vm.IsClearingCoverImageCache = busy),
-                (vm.PasteApiKeyCommand, busy => vm.IsApiKeyInputLocked = busy),
+                (vm.ClearApiKeyCommand, busy => vm.IsApiKeyInputLocked = busy),
             })
             {
                 var button = Visuals(view).OfType<Button>().Single(button => ReferenceEquals(button.Command, command));

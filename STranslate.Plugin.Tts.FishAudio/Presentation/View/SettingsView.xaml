@@ -110,6 +110,7 @@
             <Setter Property="AutomationProperties.Name" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_ClearVoice}" />
         </Style>
         <conv:StringToVisibilityConverter x:Key="StringToVisibilityConverter" />
+        <conv:StringToVisibilityConverter x:Key="EmptyInputVisibility" ShowWhenEmpty="True" />
         <conv:BoolToVisibilityConverter x:Key="BoolToVisibilityConverter" />
         <conv:BoolToVisibilityConverter x:Key="ValidationVisibility" FalseVisibility="Hidden" />
         <conv:WideSettingsCardConverter x:Key="WideSettingsCardConverter" />
@@ -630,17 +631,18 @@
                     <Grid>
                         <PasswordBox x:Name="ApiKeyInput" helpers:TextBoxHelper.IsDeleteButtonVisible="False" helpers:PasswordBoxHelper.PasswordRevealMode="Hidden"
                             IsEnabled="{Binding IsApiKeyInputEnabled}"
-                            MinWidth="230" Padding="10,4,68,4"
+                            MinWidth="230" Padding="10,4,40,4"
                             plugin:PasswordBoxAssistant.Attach="True"
                             plugin:PasswordBoxAssistant.Password="{Binding ApiKey, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                             ui:ControlHelper.PlaceholderText="{DynamicResource STranslate_Plugin_Tts_FishAudio_ApiKey_Placeholder}" />
-                        <Button x:Name="ApiKeyClearButton" Style="{StaticResource InputClearButtonStyle}"
+                        <Button x:Name="ApiKeyClearButton" Margin="0,0,4,0" Style="{StaticResource InputClearButtonStyle}"
                                 Visibility="{Binding ApiKey, Converter={StaticResource StringToVisibilityConverter}}"
                                 Command="{Binding ClearApiKeyCommand}" Click="InputClearButton_Click" Tag="{Binding ElementName=ApiKeyInput}">
                             <TextBlock Text="&#xE711;" FontFamily="Segoe MDL2 Assets" FontSize="14" />
                         </Button>
                         <Button x:Name="ApiKeyPasteButton" HorizontalAlignment="Right" VerticalAlignment="Center" Width="28" Height="28" Margin="0,0,4,0" Padding="6"
                                 Background="Transparent" BorderThickness="0"
+                                Visibility="{Binding ApiKey, Converter={StaticResource EmptyInputVisibility}}"
                                 Command="{Binding PasteApiKeyCommand}"
                                 ToolTip="{DynamicResource STranslate_Plugin_Tts_FishAudio_Paste}"
                                 AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Paste}">
@@ -1375,7 +1377,7 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <Grid>
-                                <TextBox x:Name="VoiceIdInputBox" helpers:TextBoxHelper.IsDeleteButtonVisible="False" Padding="10,5,68,6" MaxLength="32"
+                                <TextBox x:Name="VoiceIdInputBox" helpers:TextBoxHelper.IsDeleteButtonVisible="False" Padding="10,5,40,6" MaxLength="32"
                                          PreviewTextInput="VoiceIdInput_PreviewTextInput" DataObject.Pasting="VoiceIdInput_Pasting"
                                          ui:ControlHelper.PlaceholderText="{DynamicResource STranslate_Plugin_Tts_FishAudio_VoiceId_Placeholder}"
                                          Text="{Binding VoiceIdInput, UpdateSourceTrigger=PropertyChanged}">
@@ -1383,13 +1385,14 @@
                                         <KeyBinding Key="Enter" Command="{Binding SubmitVoiceIdCommand}" />
                                     </TextBox.InputBindings>
                                 </TextBox>
-                                <Button x:Name="VoiceIdClearButton" Style="{StaticResource InputClearButtonStyle}"
+                                <Button x:Name="VoiceIdClearButton" Margin="0,0,4,0" Style="{StaticResource InputClearButtonStyle}"
                                         Visibility="{Binding VoiceIdInput, Converter={StaticResource StringToVisibilityConverter}}"
                                         Command="{Binding ClearVoiceIdInputCommand}" Click="InputClearButton_Click" Tag="{Binding ElementName=VoiceIdInputBox}">
                                     <TextBlock Text="&#xE711;" FontFamily="Segoe MDL2 Assets" FontSize="14" />
                                 </Button>
                                 <Button x:Name="VoiceIdPasteButton" HorizontalAlignment="Right" VerticalAlignment="Center" Width="28" Height="28" Margin="0,0,4,0" Padding="6"
                                         Background="Transparent" BorderThickness="0"
+                                        Visibility="{Binding VoiceIdInput, Converter={StaticResource EmptyInputVisibility}}"
                                         Command="{Binding PasteVoiceIdCommand}"
                                         ToolTip="{DynamicResource STranslate_Plugin_Tts_FishAudio_Paste}"
                                         AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Paste}">

@@ -215,7 +215,7 @@ internal static class ApiKeySettingsCardSuite
 
         private static Grid NativeInput(PasswordBox source)
         {
-            var password = new PasswordBox { MinWidth = 230, Padding = new Thickness(10, 4, 68, 4) };
+            var password = new PasswordBox { MinWidth = 230, Padding = new Thickness(10, 4, 40, 4) };
             password.SetValue(ControlHelper.PlaceholderTextProperty, source.GetValue(ControlHelper.PlaceholderTextProperty));
             password.SetValue(TextBoxHelper.IsDeleteButtonVisibleProperty, false);
             password.SetValue(PasswordBoxHelper.PasswordRevealModeProperty, source.GetValue(PasswordBoxHelper.PasswordRevealModeProperty));
@@ -300,16 +300,14 @@ internal static class ApiKeySettingsCardSuite
             AssertEqual(true, Left(Password, Card) >= 0 && Right(Password, Card) <= Card.ActualWidth + .1,
                 $"{context}: input must stay inside card (right {Right(Password, Card):F2}, card {Card.ActualWidth:F2})");
             var paste = Logical((DependencyObject)Card.Content).OfType<Button>().Single(button => ReferenceEquals(button.Command, _vm.PasteApiKeyCommand));
-            AssertEqual(true, Left(paste, Password) >= 0 && Right(paste, Password) <= Password.ActualWidth + .1, $"{context}: Paste must stay inside input");
+            var clear = Logical((DependencyObject)Card.Content).OfType<Button>().Single(button => ReferenceEquals(button.Command, _vm.ClearApiKeyCommand));
+            var active = _draft.Length == 0 ? paste : clear;
+            AssertEqual(Visibility.Visible, active.Visibility, $"{context}: exactly one trailing action is visible");
+            AssertEqual(Visibility.Collapsed, (_draft.Length == 0 ? clear : paste).Visibility, $"{context}: inactive action has no slot");
+            AssertEqual(true, Left(active, Password) >= 0 && Right(active, Password) <= Password.ActualWidth + .1, $"{context}: action must stay inside input");
             var host = (FrameworkElement)Password.Template.FindName("PART_ContentHost", Password);
             var viewport = Visuals(host).OfType<ScrollContentPresenter>().Single();
-            AssertEqual(true, Right(viewport, Password) <= Left(paste, Password) + .1, $"{context}: real viewport must end before Paste");
-            var clear = Logical((DependencyObject)Card.Content).OfType<Button>().Single(button => ReferenceEquals(button.Command, _vm.ClearApiKeyCommand));
-            if (clear.Visibility == Visibility.Visible)
-            {
-                AssertEqual(true, Left(clear, Password) >= 0 && Right(clear, Password) <= Left(paste, Password) + .1, $"{context}: clear precedes Paste inside input");
-                AssertEqual(true, Right(viewport, Password) <= Left(clear, Password) + .1, $"{context}: real viewport must end before clear");
-            }
+            AssertEqual(true, Right(viewport, Password) <= Left(active, Password) + .1, $"{context}: real viewport must end before the action");
             AssertEqual(_draft, Password.Password, $"{context}: layout must preserve the entire password draft");
             AssertEqual(_draft, _vm.ApiKey, $"{context}: immediate binding must retain the entire draft");
         }
