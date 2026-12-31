@@ -123,8 +123,11 @@
 
 无需填写密钥或选择声音即可前后切换并完成引导，中途关闭后可继续，也可确认后跳过<br>正式朗读需要有效的 API Key
 
-1. 在 **账户** 中粘贴 [Fish Audio API Key](https://fish.audio/app/api-keys)，点击 **校验** 检查密钥是否有效<br>
-   朗读需要 **Text to Speech**，搜索声音需要 **Voice Models → Read**。如需查看余额，创建 Scoped 密钥时请展开 **Customize**，在 **Billing & Compliance** 下勾选 [**Billing / Wallet Read**](https://docs.fish.audio/developer-guide/getting-started/api-keys-and-scopes)。只有团队所有者或管理员可以授予此权限
+> [!TIP]
+> 创建密钥时，建议选择 **Scoped**，开启 **Text to Speech**。如需查询余额，请团队所有者或管理员在 **Customize → Billing & Compliance** 下勾选 [**Billing / Wallet Read**](https://docs.fish.audio/developer-guide/getting-started/api-keys-and-scopes)。也可以创建权限更广的 **Classic** 密钥
+
+1. 在 **账户** 中粘贴 [Fish Audio API Key](https://fish.audio/app/developers/api-keys/)，点击 **校验** 检查密钥是否有效<br>
+   朗读需要 **Text to Speech** 权限，查询余额可选
 2. 在 **声音** 中点勾号应用想用的声音，试听和加入喜欢均可选
 3. 选择 **合成模型**，核对[模型权限和费用](docs/user-guide/README.md#playback-and-cost)，付费模型需要足够的 API 余额
 4. **音频输出** 默认使用 MP3 128 kbps，需要无压缩音频时可选 PCM。也可选 Opus，首次使用时由服务端自动选择码率
@@ -141,7 +144,7 @@
 
 ## Fish Audio 官方资源
 
-[声音社区](https://fish.audio/app/discovery) · [API Key](https://fish.audio/app/api-keys) · [API 文档](https://docs.fish.audio) · [计费与限额](https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits)
+[声音社区](https://fish.audio/app/discovery) · [API Key](https://fish.audio/app/developers/api-keys/) · [API 文档](https://docs.fish.audio) · [计费与限额](https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits)
 
 <a name="开发"></a>
 

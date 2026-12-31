@@ -18,7 +18,7 @@ Windows의 STranslate에서 **설정 → 플러그인 → 마켓**을 열고 **F
 
 새 서비스의 설정을 처음 열면 안내가 시작됩니다. 각 단계에서 강조된 항목을 바로 편집할 수 있고 말풍선의 설명은 접거나 펼칠 수 있습니다. 키를 입력하거나 보이스를 선택하지 않아도 앞뒤로 이동하고 안내를 마칠 수 있습니다.
 
-1. [공식 API Key 페이지](https://fish.audio/app/api-keys)에서 키를 만들고 **계정**의 **API Key**에 붙여 넣습니다. 공백이나 줄바꿈을 덧붙이거나 키를 공개하지 마세요. **확인**을 눌러 키가 유효한지 확인합니다.
+1. [공식 API Key 페이지](https://fish.audio/app/developers/api-keys/)에서 키를 만들고 **계정**의 **API Key**에 붙여 넣습니다. 공백이나 줄바꿈을 덧붙이거나 키를 공개하지 마세요. **확인**을 눌러 키가 유효한지 확인합니다.
 2. **보이스**에서 검색한 뒤 프로필 사진을 눌러 미리 듣고 체크 표시를 눌러 적용합니다. 무작위 음성을 사용하려면 보이스를 선택하지 않거나 기존 선택을 지웁니다.
 3. **합성 모델**을 선택하고 [비용](#playback-and-cost)을 확인합니다. 이미 보이스를 적용했다면 말풍선에 표시된 보이스 이름 옆의 **변경**을 눌러 기본 보이스를 다시 선택할 수 있습니다.
 4. **오디오 출력**의 기본값은 MP3 128 kbps입니다. 비압축 오디오는 PCM을 선택하세요. Opus의 초기 비트레이트 설정은 자동입니다.
@@ -31,11 +31,17 @@ STranslate로 돌아가 **Fish Audio TTS**를 선택하고 짧은 문장을 읽�
 
 ### 선택 사항: 잔액, 수동 설치와 업데이트
 
-읽기에는 **Text to Speech**, 보이스 검색에는 **Voice Models → Read**가 필요합니다. 잔액을 보려면 Scoped 키 생성 시 **Customize**를 열고 **Billing & Compliance**에서 [**Billing / Wallet Read**](https://docs.fish.audio/developer-guide/getting-started/api-keys-and-scopes)를 선택하세요. 팀 소유자 또는 관리자만 이 권한을 부여할 수 있습니다.
+읽으려면 **Text to Speech** 권한이 필요합니다. 잔액 조회는 선택 사항입니다.
+
+**Scoped** 키를 만들고 **Text to Speech**를 켜세요. 잔액을 조회하려면 팀 소유자나 관리자가 **Customize → Billing & Compliance**에서 [**Billing / Wallet Read**](https://docs.fish.audio/developer-guide/getting-started/api-keys-and-scopes)를 선택해야 합니다. 권한 범위가 더 넓은 **Classic** 키를 만들어도 됩니다.
+
+[API Keys](https://fish.audio/app/developers/api-keys/)에서 현재 키를 편집하세요. **Scoped**를 유지하려면 **Customize → Billing & Compliance**에서 **Billing / Wallet Read**를 선택하고 저장하세요. 유형을 변경할 수 있다면 **Classic**으로 전환해도 됩니다.
 
 **확인**은 키와 권한만 확인하고 성공 메시지를 4초 동안 표시합니다. 잔액 오른쪽의 새로 고침 아이콘으로 따로 조회하세요. `billing:read` 권한이 확인된 경우에만 시작할 때와 읽기 성공 후 잔액을 자동으로 조회합니다. 권한 변경 후 키를 다시 확인하세요.
 
-‘아직 조회하지 않음’은 잔액을 아직 가져오지 않은 상태이고 ‘권한 없음’은 잔액 조회 권한이 없는 상태입니다. 금액 앞의 `$`는 미국 달러(USD)를 뜻합니다. 잔액이 0이어도 서비스에서 반환한 소수 자릿수를 그대로 표시합니다. **확인** 버튼은 창이 넓으면 오른쪽에, 좁으면 설명 아래에 표시됩니다.
+키를 확인한 후 **권한 표시**를 켜면 읽기와 잔액 조회 권한을 볼 수 있습니다. 잔액 조회 권한이 없다면 계정 정보의 **설정 방법**을 누르세요.
+
+금액 앞의 `$`는 미국 달러(USD)를 뜻합니다. 잔액이 0이어도 서비스에서 반환한 소수 자릿수를 그대로 표시합니다. **확인** 버튼은 창이 넓으면 오른쪽에, 좁으면 설명 아래에 표시됩니다.
 
 수동 설치는 [Releases](https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio/releases)에서 `STranslate.Plugin.Tts.FishAudio.spkg`를 받아 **설정 → 플러그인 → 설치**에서 가져옵니다.
 

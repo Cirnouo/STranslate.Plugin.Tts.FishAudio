@@ -18,7 +18,7 @@ Windows の STranslate で **設定 → プラグイン → マーケット** �
 
 新しいサービスの設定を初めて開くと、ガイドが始まります。強調表示された項目をその場で編集でき、吹き出しの説明は折りたたんだり開いたりできます。キーやボイスが未設定でも、各ステップを行き来したりガイドを完了したりできます。
 
-1. [公式 API Key ページ](https://fish.audio/app/api-keys)でキーを作成し、**アカウント** の **API Key** に貼り付けます。空白や改行を追加せず、キーを公開しないでください。**確認** を押すとキーが有効かどうかを確認できます。
+1. [公式 API Key ページ](https://fish.audio/app/developers/api-keys/)でキーを作成し、**アカウント** の **API Key** に貼り付けます。空白や改行を追加せず、キーを公開しないでください。**確認** を押すとキーが有効かどうかを確認できます。
 2. **ボイス** で検索し、画像を押して試聴します。チェックマークを押すと適用されます。ランダムな声を使うには、未選択のままにするか、選択を解除します。
 3. **合成モデル** を選び、[料金](#playback-and-cost)を確認します。ボイスを適用済みの場合は、吹き出しのボイス名の横にある **変更** で既定の音声を選び直せます。
 4. **音声出力** の既定は MP3 128 kbps です。非圧縮音声には PCM を選びます。Opus では初期設定のビットレートは自動です。
@@ -31,11 +31,17 @@ STranslate に戻り、**Fish Audio TTS** を選んで短文を読み上げま�
 
 ### 必要に応じて：残高・手動インストール・更新
 
-読み上げには **Text to Speech**、音声検索には **Voice Models → Read** を選びます。残高も表示する場合は、Scoped キー作成時に **Customize** を開き、**Billing & Compliance** の [**Billing / Wallet Read**](https://docs.fish.audio/developer-guide/getting-started/api-keys-and-scopes) を選択してください。付与できるのはチームの所有者または管理者です。
+読み上げには **Text to Speech** が必要です。残高の照会は任意です。
+
+**Scoped** キーを作成し、**Text to Speech** を有効にします。残高を確認するには、チームの所有者または管理者が **Customize → Billing & Compliance** で [**Billing / Wallet Read**](https://docs.fish.audio/developer-guide/getting-started/api-keys-and-scopes) を選択します。より広い権限を持つ **Classic** キーも作成できます。
+
+[API Keys](https://fish.audio/app/developers/api-keys/) で使用中のキーを編集します。**Scoped** の場合は **Customize → Billing & Compliance** で **Billing / Wallet Read** を選択して保存します。種類を変更できる場合は **Classic** にも切り替えられます。
 
 **確認** ではキーと権限だけを調べ、成功メッセージを 4 秒間表示します。残高は右側の更新アイコンから取得できます。`billing:read` が確認された場合のみ、起動時と読み上げ成功後に残高を自動更新します。権限の変更後はキーを再確認してください。
 
-「未取得」は残高の取得前、「権限なし」は残高権限がない状態です。金額の先頭の `$` は米ドル（USD）を示します。残高がゼロでも、取得した金額の小数点以下の桁数を保って表示します。**確認** ボタンは、表示幅が広いときは右端に、狭いときは説明文の下に表示されます。
+確認後に **権限を表示** をオンにすると、読み上げと残高照会の権限が表示されます。残高照会の権限がない場合は、アカウント情報の **有効にする方法** で手順を確認できます。
+
+金額の先頭の `$` は米ドル（USD）を示します。残高がゼロでも、取得した金額の小数点以下の桁数を保って表示します。**確認** ボタンは、表示幅が広いときは右端に、狭いときは説明文の下に表示されます。
 
 手動の場合は [Releases](https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio/releases) から `STranslate.Plugin.Tts.FishAudio.spkg` を取得し、**設定 → プラグイン → インストール** で読み込みます。
 

@@ -18,7 +18,7 @@ Search, ID lookup and public-sample previews work without a Key, but still need 
 
 When you first open settings for a new service, the guide highlights each section in turn. Edit the highlighted settings directly and collapse or expand the tips as needed. You can go back, move on or finish without entering a key or choosing a voice.
 
-1. Create a key on the [official API Key page](https://fish.audio/app/api-keys) and paste it into **API Key** under **Account**. Keep it private and avoid extra spaces or line breaks. Select **Validate** to check the key.
+1. Create a key on the [official API Key page](https://fish.audio/app/developers/api-keys/) and paste it into **API Key** under **Account**. Keep it private and avoid extra spaces or line breaks. Select **Validate** to check the key.
 2. Search under **Voice**. Select an avatar to hear a sample and the check mark to apply the voice. For a random voice, leave the selection empty or clear it.
 3. Choose a **Synthesis Model** and review the [cost](#playback-and-cost). If you applied a voice, select **Change** next to its name in the tip to change the default voice.
 4. **Audio Output** defaults to MP3 at 128 kbps. Choose PCM for uncompressed audio. Opus starts with automatic bitrate selection.
@@ -31,11 +31,17 @@ Each service saves its settings and guide progress separately. If you close sett
 
 ### Optional: credits, manual installation and updates
 
-Use **Text to Speech** for synthesis and **Voice Models → Read** for voice search. To see your balance, open **Customize** when creating a Scoped key and select [**Billing / Wallet Read**](https://docs.fish.audio/developer-guide/getting-started/api-keys-and-scopes) under **Billing & Compliance**. Only a team owner or admin can grant this permission.
+Speech requires **Text to Speech**. Balance access is optional.
+
+Create a **Scoped** key with **Text to Speech**. For balance checks, have a team owner or admin select [**Billing / Wallet Read**](https://docs.fish.audio/developer-guide/getting-started/api-keys-and-scopes) under **Customize → Billing & Compliance**. You can also create a **Classic** key with broader access.
+
+Edit the current key in [API Keys](https://fish.audio/app/developers/api-keys/). For **Scoped**, open **Customize → Billing & Compliance**, select **Billing / Wallet Read** and save. If the console offers a key type change, you can switch to **Classic** instead.
 
 **Validate** checks the current key and its permissions. Success appears for four seconds. Use the refresh icon beside the balance to query it separately. Automatic balance checks at startup and after successful speech require a confirmed `billing:read` grant. Verify the key again after changing permissions.
 
-“Not checked yet” means no balance is available. “No access” indicates a missing wallet permission. The amount starts with `$` for US dollars (USD) and keeps the decimal places returned by Fish Audio, even for zero. The **Validate** button sits on the right in wide panels and below the description in narrow panels.
+After validation, turn on **Show permissions** to see speech and balance access. If the key lacks billing access, select **How to enable** under **Account info** for instructions.
+
+The amount starts with `$` for US dollars (USD) and keeps the decimal places returned by Fish Audio, even for zero. The **Validate** button sits on the right in wide panels and below the description in narrow panels.
 
 For manual installation, download `STranslate.Plugin.Tts.FishAudio.spkg` from [Releases](https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio/releases), then import it through **Settings → Plugins → Install**.
 

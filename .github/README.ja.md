@@ -120,8 +120,11 @@ Windows 版 STranslate の **設定 → プラグイン → マーケット** �
 
 キーやボイスが未設定でも、各ステップを行き来したりガイドを完了したりできます。途中で閉じて後から再開するか、確認してスキップできます。読み上げには有効な API Key が必要です。
 
-1. **アカウント** に [Fish Audio API Key](https://fish.audio/app/api-keys) を貼り付け、**確認** を押します。<br>
-   読み上げには **Text to Speech**、音声検索には **Voice Models → Read** を選びます。残高も表示する場合は、Scoped キー作成時に **Customize** を開き、**Billing & Compliance** の [**Billing / Wallet Read**](https://docs.fish.audio/developer-guide/getting-started/api-keys-and-scopes) を選択してください。付与できるのはチームの所有者または管理者です。
+> [!TIP]
+> **Scoped** キーを作成し、**Text to Speech** を有効にします。残高を確認するには、チームの所有者または管理者が **Customize → Billing & Compliance** で [**Billing / Wallet Read**](https://docs.fish.audio/developer-guide/getting-started/api-keys-and-scopes) を選択します。より広い権限を持つ **Classic** キーも作成できます。
+
+1. **アカウント** に [Fish Audio API Key](https://fish.audio/app/developers/api-keys/) を貼り付け、**確認** を押します。<br>
+   読み上げには **Text to Speech** が必要です。残高の照会は任意です。
 2. **ボイス** で使いたい声のチェックマークを押して適用します。試聴といいねは任意です。
 3. **合成モデル** を選び、[利用条件と料金](../docs/user-guide/README.ja.md#playback-and-cost)を確認します。有料モデルには十分な API 残高が必要です。
 4. **音声出力** の既定は MP3 128 kbps です。非圧縮音声には PCM を選びます。Opus では初期設定のビットレートは自動です。
@@ -138,7 +141,7 @@ STranslate で **Fish Audio TTS** を選び、原文や訳文を読み上げま�
 
 ## Fish Audio 公式リソース
 
-[音声コミュニティ](https://fish.audio/app/discovery) · [API Key](https://fish.audio/app/api-keys) · [API ドキュメント](https://docs.fish.audio) · [料金と制限](https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits)
+[音声コミュニティ](https://fish.audio/app/discovery) · [API Key](https://fish.audio/app/developers/api-keys/) · [API ドキュメント](https://docs.fish.audio) · [料金と制限](https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits)
 
 <a name="開発"></a>
 

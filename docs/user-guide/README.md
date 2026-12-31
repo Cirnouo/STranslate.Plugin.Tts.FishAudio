@@ -20,7 +20,7 @@
 
 首次打开新服务的设置时，引导会依次高亮当前可编辑的区域。直接在高亮区域修改设置即可，气泡中的说明可以收起或展开。无需填写密钥或选择声音，也能前后切换并完成引导
 
-1. 在[官方 API Key 页面](https://fish.audio/app/api-keys)创建密钥，粘贴到 **账户** 下的 **API Key**。不要附加空格或换行，也不要公开密钥。点击 **校验** 测试密钥是否有效
+1. 在[官方 API Key 页面](https://fish.audio/app/developers/api-keys/)创建密钥，粘贴到 **账户** 下的 **API Key**。不要附加空格或换行，也不要公开密钥。点击 **校验** 测试密钥是否有效
 2. 在 **声音** 中搜索，点击头像试听，点击勾号应用。想用随机声音时，留空或清除已选声音即可
 3. 选择 **合成模型** 并核对[费用](#playback-and-cost)。如果已应用声音，点气泡中声音名称旁的 **更换** 可重新选择默认声音
 4. **音频输出** 默认使用 MP3 128 kbps，需要无压缩音频时可选 PCM。也可选 Opus，首次使用时由服务端自动选择码率
@@ -33,11 +33,17 @@
 
 ### 可选：余额、手动安装与更新
 
-朗读需要 **Text to Speech**，搜索声音需要 **Voice Models → Read**。如需查看余额，创建 Scoped 密钥时请展开 **Customize**，在 **Billing & Compliance** 下勾选 [**Billing / Wallet Read**](https://docs.fish.audio/developer-guide/getting-started/api-keys-and-scopes)。只有团队所有者或管理员可以授予此权限
+朗读需要 **Text to Speech** 权限，查询余额可选
+
+创建密钥时，建议选择 **Scoped**，开启 **Text to Speech**。如需查询余额，请团队所有者或管理员在 **Customize → Billing & Compliance** 下勾选 [**Billing / Wallet Read**](https://docs.fish.audio/developer-guide/getting-started/api-keys-and-scopes)。也可以创建权限更广的 **Classic** 密钥
+
+在 [API Keys](https://fish.audio/app/developers/api-keys/) 中编辑当前密钥。保留 **Scoped** 时，展开 **Customize**，在 **Billing & Compliance** 中勾选 **Billing / Wallet Read** 并保存。若可切换密钥类型，也可以改为 **Classic**
 
 **校验** 只向 Fish Audio 查询当前密钥及其权限，成功提示显示 4 秒。点击余额右侧的刷新图标可单独查询余额。插件仅在确认有 `billing:read` 时才会在启动和朗读成功后自动查余额。权限变更后请重新校验
 
-「尚未查询」表示还没有余额数据，「未授权」表示当前密钥缺少余额权限。查询成功后，金额前会显示 `$`，单位为美元（USD）。即使余额为零，也会保留服务返回的小数位。宽栏下 **校验** 按钮靠右，窄栏下按钮位于说明下方
+校验后，打开 **显示权限** 即可查看语音合成和余额权限。未授权查询余额时，**账户信息** 只显示开通提示，点击 **如何开启** 查看步骤
+
+查询成功后，金额前会显示 `$`，单位为美元（USD）。即使余额为零，也会保留服务返回的小数位。宽栏下 **校验** 按钮靠右，窄栏下按钮位于说明下方
 
 手动安装可从 [Releases](https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio/releases) 下载 `STranslate.Plugin.Tts.FishAudio.spkg`，再从 **设置 → 插件 → 安装** 导入
 

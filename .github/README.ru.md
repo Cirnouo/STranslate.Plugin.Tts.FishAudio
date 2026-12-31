@@ -120,8 +120,11 @@
 
 Без ключа и выбранного голоса можно переходить между шагами и завершить просмотр подсказок. Просмотр можно продолжить позже или пропустить после подтверждения. Для чтения вслух нужен действующий ключ API.
 
-1. Вставьте [Fish Audio API Key](https://fish.audio/app/api-keys) в разделе **Аккаунт** и нажмите **Проверить**.<br>
-   Для озвучивания выберите **Text to Speech**, для поиска голосов — **Voice Models → Read**. Чтобы видеть баланс, при создании ключа Scoped откройте **Customize** и отметьте [**Billing / Wallet Read**](https://docs.fish.audio/developer-guide/getting-started/api-keys-and-scopes) в разделе **Billing & Compliance**. Это право выдаёт только владелец или администратор команды.
+> [!TIP]
+> Создайте ключ **Scoped** с правом **Text to Speech**. Для просмотра баланса попросите владельца или администратора команды выбрать [**Billing / Wallet Read**](https://docs.fish.audio/developer-guide/getting-started/api-keys-and-scopes) в разделе **Customize → Billing & Compliance**. Также можно создать ключ **Classic** с более широкими правами.
+
+1. Вставьте [Fish Audio API Key](https://fish.audio/app/developers/api-keys/) в разделе **Аккаунт** и нажмите **Проверить**.<br>
+   Для озвучивания нужен доступ **Text to Speech**. Просмотр баланса необязателен.
 2. В разделе **Голос** нажмите на галочку, чтобы применить выбранный голос. Прослушивать образец и нажимать «Нравится» необязательно.
 3. Выберите модель в поле **Модель синтеза** и проверьте [условия доступа и стоимость (EN)](../docs/user-guide/README.en.md#playback-and-cost). Для платных моделей нужен достаточный баланс API.
 4. По умолчанию **Вывод звука** использует MP3 128 kbps. Для несжатого звука выберите PCM. Для Opus по умолчанию включён автоматический выбор битрейта.
@@ -138,7 +141,7 @@
 
 ## Официальные ресурсы Fish Audio
 
-[Каталог голосов](https://fish.audio/app/discovery) · [API Key](https://fish.audio/app/api-keys) · [Документация API](https://docs.fish.audio) · [Тарифы и лимиты](https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits)
+[Каталог голосов](https://fish.audio/app/discovery) · [API Key](https://fish.audio/app/developers/api-keys/) · [Документация API](https://docs.fish.audio) · [Тарифы и лимиты](https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits)
 
 <a name="разработка"></a>
 
