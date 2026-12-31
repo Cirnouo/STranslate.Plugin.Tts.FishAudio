@@ -664,7 +664,7 @@
                     <view:ApiKeySettingsCard.Description>
                         <ui:HyperlinkButton
                             Content="{DynamicResource STranslate_Plugin_Tts_FishAudio_GetApiKey}"
-                            NavigateUri="https://fish.audio/app/api-keys" />
+                            NavigateUri="https://fish.audio/app/developers/api-keys/" />
                     </view:ApiKeySettingsCard.Description>
                     <view:ApiKeySettingsCard.HeaderIcon>
                         <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Key_24_Regular}" />
