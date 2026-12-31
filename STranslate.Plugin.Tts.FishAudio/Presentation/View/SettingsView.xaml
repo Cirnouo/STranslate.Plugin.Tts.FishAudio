@@ -820,7 +820,7 @@
                                                AutomationProperties.HeadingLevel="Level3"
                                                Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit_How}" />
                                     <DockPanel>
-                                        <TextBlock Text="1" Width="22" FontSize="12" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                                        <TextBlock x:Name="EditKeyNumber" Text="1" FontSize="12" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
                                         <TextBlock x:Name="PermissionEditStep" FontSize="12" TextWrapping="Wrap"
                                                    DataContext="{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit_EditKey}">
                                             <Run Text="{Binding Mode=OneWay, Converter={StaticResource LinkTextPart}}"/><Hyperlink
@@ -833,18 +833,18 @@
                                         </TextBlock>
                                     </DockPanel>
                                     <DockPanel>
-                                        <TextBlock Text="2" Width="22" FontSize="12" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                                        <TextBlock x:Name="CustomizeNumber" Text="2" FontSize="12" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
                                         <StackPanel>
                                             <TextBlock FontSize="12" TextWrapping="Wrap" Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit_Customize}" />
                                             <Viewbox HorizontalAlignment="Left" Stretch="Uniform" StretchDirection="DownOnly">
                                                 <StackPanel>
                                                     <DockPanel Margin="0,3,0,0" Visibility="{Binding IsSpeechRestricted, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}">
-                                                        <TextBlock x:Name="SpeechGrantPrefix" FontSize="12" Width="17" Text="a."
+                                                        <TextBlock x:Name="SpeechGrantPrefix" FontSize="12" Text="a."
                                                                    Visibility="{Binding NeedsBillingPermission, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}" />
                                                         <TextBlock x:Name="SpeechGrantStep" FontSize="12" Text="Inference → Text to Speech" />
                                                     </DockPanel>
                                                     <DockPanel Margin="0,3,0,0" Visibility="{Binding NeedsBillingPermission, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}">
-                                                        <TextBlock x:Name="WalletGrantPrefix" FontSize="12" Width="17" Text="b."
+                                                        <TextBlock x:Name="WalletGrantPrefix" FontSize="12" Text="b."
                                                                    Visibility="{Binding IsSpeechRestricted, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}" />
                                                         <TextBlock x:Name="WalletGrantStep" FontSize="12" Text="Billing &amp; Compliance → Billing / Wallet Read" />
                                                     </DockPanel>
@@ -853,7 +853,7 @@
                                         </StackPanel>
                                     </DockPanel>
                                     <DockPanel>
-                                        <TextBlock Text="3" Width="22" FontSize="12" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                                        <TextBlock x:Name="SaveKeyNumber" Text="3" FontSize="12" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
                                         <TextBlock FontSize="12" TextWrapping="Wrap" Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit_Enable}" />
                                     </DockPanel>
                                 </ikw:SimpleStackPanel>

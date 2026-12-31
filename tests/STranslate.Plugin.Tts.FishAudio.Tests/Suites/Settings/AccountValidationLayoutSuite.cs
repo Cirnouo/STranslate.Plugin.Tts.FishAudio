@@ -310,6 +310,12 @@ internal static class AccountValidationLayoutSuite
             AssertEqual(true, popup.IsOpen, "Open the common authorization instructions");
             AssertEqual(needsSpeech, speechStep.IsVisible, "Only mention Text to Speech when needed");
             AssertEqual(needsWallet, walletStep.IsVisible, "Only mention Billing / Wallet Read when needed");
+            foreach (var step in new[] { speechStep, walletStep }.Where(element => element.IsVisible))
+            {
+                var rendered = Bounds(step, (FrameworkElement)popup.Child);
+                AssertEqual(true, step.FontSize == 12 && Math.Abs(rendered.Height - step.ActualHeight) < .01,
+                    $"{locale}/{view.Width}: {step.Name} keeps the original 12 DIP type without scaling");
+            }
             if (needsWallet)
             {
                 AssertEqual("Billing & Compliance → Billing / Wallet Read", walletStep.Text, "Show the complete billing path");
@@ -432,12 +438,16 @@ internal static class AccountValidationLayoutSuite
         }
         AssertEqual(true, vm.IsValidationRejected, "Missing both permissions fails the speech requirement");
         var help = (Border)view.FindName("PermissionHelp");
-        Measure(320);
-        toggle.IsChecked = true;
-        Idle();
-        CheckSteps(true, true);
-        toggle.IsChecked = false;
-        Idle();
+        foreach (var width in new[] { 320d, 600d, 320d })
+        {
+            Measure(width);
+            toggle.IsChecked = true;
+            Idle();
+            CheckSteps(true, true);
+            AssertEqual(width == 320 ? 6d : 12d, help.Padding.Left, "Reopening restores the appropriate gutter");
+            toggle.IsChecked = false;
+            Idle();
+        }
         http.GetResponseJson = TtsOnly;
         await vm.ValidateApiKeyCommand.ExecuteAsync(null);
         Measure(320);

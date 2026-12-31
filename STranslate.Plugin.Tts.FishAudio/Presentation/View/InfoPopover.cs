@@ -52,8 +52,21 @@ internal sealed class InfoPopover
         _trigger.DataContextChanged += (_, _) => Close();
     }
 
-    private Rect Bounds() => PopupViewport.VisibleBounds(_trigger, _view,
-        SettingsOverlayOwnership.Ancestors(_trigger).OfType<ScrollViewer>());
+    private const double MaximumWidth = 336;
+
+    private Rect Bounds()
+    {
+        var bounds = PopupViewport.VisibleBounds(_trigger, _view,
+            SettingsOverlayOwnership.Ancestors(_trigger).OfType<ScrollViewer>());
+        if (_popup != _view.PermissionPopup || bounds.IsEmpty) return bounds;
+
+        // The transparent shadow margin can share the viewport gutter. Keep the
+        // visible surface inset and leave the vertical anchor clearance intact.
+        var scale = PopupViewport.ScreenScale(_trigger).DpiScaleX;
+        var extra = Math.Min(_view.PermissionHelp.Margin.Left * scale, (MaximumWidth * scale - bounds.Width) / 2);
+        if (extra > 0) bounds.Inflate(extra, 0);
+        return bounds;
+    }
 
     private void Open()
     {
@@ -78,7 +91,8 @@ internal sealed class InfoPopover
             }
             _trigger.LayoutUpdated += CheckAnchor;
             InputManager.Current.PreProcessInput += ObserveInput;
-            _popup.MaxWidth = Math.Min(336, bounds.Width / PopupViewport.ScreenScale(_trigger).DpiScaleX);
+            _popup.MaxWidth = Math.Min(MaximumWidth, bounds.Width / PopupViewport.ScreenScale(_trigger).DpiScaleX);
+            if (_popup == _view.PermissionPopup) _view.FitPermissionHelp(compact: _popup.MaxWidth < MaximumWidth - .01);
             _popup.IsOpen = true;
             if (_opening != opening) return;
 
