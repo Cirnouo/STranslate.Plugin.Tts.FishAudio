@@ -162,12 +162,18 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsMp3BitrateEnabled))]
+    [NotifyPropertyChangedFor(nameof(IsOpusBitrateEnabled))]
     public partial string AudioFormat { get; set; }
 
     public bool IsMp3BitrateEnabled => string.Equals(AudioFormat, "mp3", StringComparison.Ordinal);
 
     [ObservableProperty]
     public partial int Mp3Bitrate { get; set; }
+
+    public bool IsOpusBitrateEnabled => string.Equals(AudioFormat, "opus", StringComparison.Ordinal);
+
+    [ObservableProperty]
+    public partial int OpusBitrate { get; set; }
 
     // ── 生成参数 ──
 
@@ -333,6 +339,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
 
     public IReadOnlyList<string> Models => FishAudioModelPolicy.AvailableModels;
     public IReadOnlyList<string> EffectiveLatencies => SettingsNormalizer.Latencies;
+    public static IReadOnlyList<int> OpusBitrates { get; } = SettingsNormalizer.OpusBitrates;
     public static IReadOnlyList<int> Mp3Bitrates { get; } = SettingsNormalizer.Mp3Bitrates;
     public static IReadOnlyList<string> AudioFormats { get; } = SettingsNormalizer.AudioFormats;
 
@@ -449,6 +456,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         Normalize = settings.Normalize;
         AudioFormat = settings.AudioFormat;
         Mp3Bitrate = settings.Mp3Bitrate;
+        OpusBitrate = settings.OpusBitrate;
         ConditionOnPreviousChunks = settings.ConditionOnPreviousChunks;
 
         UserCredit = "";
@@ -924,6 +932,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
             case nameof(Normalize): updateSettings = settings => settings.Normalize = Normalize; break;
             case nameof(AudioFormat): updateSettings = settings => settings.AudioFormat = AudioFormat; break;
             case nameof(Mp3Bitrate): updateSettings = settings => settings.Mp3Bitrate = Mp3Bitrate; break;
+            case nameof(OpusBitrate): updateSettings = settings => settings.OpusBitrate = OpusBitrate; break;
             case nameof(ConditionOnPreviousChunks): updateSettings = settings => settings.ConditionOnPreviousChunks = ConditionOnPreviousChunks; break;
             default: return;
         }
@@ -952,6 +961,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
                 case nameof(Normalize): Normalize = previous.Normalize; break;
                 case nameof(AudioFormat): AudioFormat = previous.AudioFormat; break;
                 case nameof(Mp3Bitrate): Mp3Bitrate = previous.Mp3Bitrate; break;
+                case nameof(OpusBitrate): OpusBitrate = previous.OpusBitrate; break;
                 case nameof(ConditionOnPreviousChunks): ConditionOnPreviousChunks = previous.ConditionOnPreviousChunks; break;
             }
             if (_settingsWriteLease is null) updateSettings(_settings);

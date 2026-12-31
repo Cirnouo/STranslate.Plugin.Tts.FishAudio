@@ -25,7 +25,7 @@ internal sealed class StreamingLog(ILogger? logger)
             logger?.LogInformation("Fish Audio {RequestId} synthesis started", _id);
             if (logger?.IsEnabled(LogLevel.Debug) != true) return;
             var model = FishAudioModelPolicy.IsSupported(request.Model) ? request.Model : "unknown";
-            var format = request.AudioFormat is "pcm" or "mp3" ? request.AudioFormat : "unknown";
+            var format = request.AudioFormat is "pcm" or "mp3" or "opus" ? request.AudioFormat : "unknown";
             var latency = request.Latency is "low" or "balanced" or "normal" ? request.Latency : "unknown";
             logger.LogDebug("Fish Audio {RequestId} model {Model}, format {Format}, latency {Latency}, normalize {Normalize}, speed {Speed}, volume {Volume}",
                 _id, model, format, latency, request.Normalize, request.Speed, request.Volume);

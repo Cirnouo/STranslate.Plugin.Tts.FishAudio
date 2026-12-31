@@ -8,7 +8,7 @@ internal sealed class StreamingAudioPlayer : IStreamingAudioPlayer
 {
     private readonly object _gate = new();
     private readonly Func<IStreamingAudioOutput> _outputFactory;
-    private readonly Func<string, IStreamingPcmDecoder> _decoderFactory;
+    private readonly Func<string, IStreamingPcmDecoder>? _decoderFactory;
     private readonly CancellationTokenSource _lifetime = new();
     private bool _used;
     private bool _running;
@@ -18,13 +18,17 @@ internal sealed class StreamingAudioPlayer : IStreamingAudioPlayer
         Func<string, IStreamingPcmDecoder>? decoderFactory = null)
     {
         _outputFactory = outputFactory ?? (() => new WaveOutStreamingAudioOutput());
-        _decoderFactory = decoderFactory ?? (format => format switch
+        _decoderFactory = decoderFactory;
+    }
+
+    private static IStreamingPcmDecoder CreateDecoder(string format, CancellationToken cancellationToken) =>
+        format switch
         {
             "pcm" => new PcmStreamingDecoder(),
             "mp3" => new IncrementalMp3Decoder(),
-            _ => throw new NotSupportedException("Unsupported streaming audio format: " + format),
-        });
-    }
+            "opus" => new OggOpusDecoder(cancellationToken),
+            _ => throw new NotSupportedException("Unsupported streaming audio format."),
+        };
 
     public Task PlayAsync(IAsyncEnumerable<ReadOnlyMemory<byte>> chunks, string format,
         Action playbackStarted, StreamingActivity activity, CancellationToken cancellationToken)
@@ -48,7 +52,7 @@ internal sealed class StreamingAudioPlayer : IStreamingAudioPlayer
         Exception? failure = null;
         try
         {
-            decoder = _decoderFactory(format);
+            decoder = _decoderFactory?.Invoke(format) ?? CreateDecoder(format, cancellationToken);
             output = _outputFactory();
             cancel = CancellationTokenSource.CreateLinkedTokenSource(
                 cancellationToken, _lifetime.Token, output.FailureToken);

@@ -27,6 +27,7 @@ internal static class SettingsMigrator
         "Normalize",
         "AudioFormat",
         "Mp3Bitrate",
+        "OpusBitrate",
         "ConditionOnPreviousChunks",
         "CachedVoice",
         "CachedModel",
@@ -83,11 +84,14 @@ internal static class SettingsMigrator
         ReadString(properties, "Latency", value => settings.Latency = value, settings);
         ReadBoolean(properties, "Normalize", value => settings.Normalize = value, settings);
         ReadString(properties, "AudioFormat", value => settings.AudioFormat = value, settings);
-        if (!SettingsNormalizer.AudioFormats.Contains(settings.AudioFormat, StringComparer.Ordinal))
+        if (!SettingsNormalizer.AudioFormats.Contains(settings.AudioFormat, StringComparer.Ordinal)
+            || settings.SchemaVersion < SettingsSchema.OpusOutput && settings.AudioFormat == "opus")
         {
             settings.AudioFormat = defaultAudioFormat;
             settings.NeedsCanonicalSave = true;
         }
+        if (settings.SchemaVersion >= SettingsSchema.OpusOutput)
+            ReadInt32(properties, "OpusBitrate", value => settings.OpusBitrate = value, settings);
         ReadInt32(properties, "Mp3Bitrate", value => settings.Mp3Bitrate = value, settings);
         if (legacyDefaults)
         {

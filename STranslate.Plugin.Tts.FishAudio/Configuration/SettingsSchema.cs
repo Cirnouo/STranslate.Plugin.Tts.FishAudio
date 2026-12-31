@@ -7,5 +7,6 @@ public static class SettingsSchema
     internal const int ServiceFavorites = 3;
     internal const int VoiceProfiles = 4;
     internal const int ModelSelection = 5;
-    public const int Current = ModelSelection;
+    internal const int OpusOutput = 6;
+    public const int Current = OpusOutput;
 }

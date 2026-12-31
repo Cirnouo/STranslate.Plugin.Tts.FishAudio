@@ -14,6 +14,7 @@ public sealed class Settings
     public const bool DefaultNormalize = true;
     public const int DefaultMp3Bitrate = 128;
     public const string DefaultAudioFormat = "mp3";
+    public const int DefaultOpusBitrate = -1000;
     public const bool DefaultConditionOnPreviousChunks = true;
 
     public int SchemaVersion { get; internal set; } = SettingsSchema.Current;
@@ -34,6 +35,7 @@ public sealed class Settings
     public double TopP { get; set; } = DefaultTopP;
     public string Latency { get; set; } = DefaultLatency;
     public bool Normalize { get; set; } = DefaultNormalize;
+    public int OpusBitrate { get; set; } = DefaultOpusBitrate;
     public int Mp3Bitrate { get; set; } = DefaultMp3Bitrate;
     public string AudioFormat { get; set; } = DefaultAudioFormat;
     public bool ConditionOnPreviousChunks { get; set; } = DefaultConditionOnPreviousChunks;

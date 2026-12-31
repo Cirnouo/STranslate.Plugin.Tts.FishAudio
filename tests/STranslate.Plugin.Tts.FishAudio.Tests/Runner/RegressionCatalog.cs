@@ -35,6 +35,10 @@ internal static class RegressionCatalog
         AddSync("settings.streaming/model-order-defaults-and-saved-choices-stay-independent", "core", () => StreamingSettingsSuite.ModelOrderDefaultsAndSavedChoicesStayIndependent());
         AddSync("settings.streaming/view-model-format-and-model-toggles-preserve-settings", "core", () => StreamingSettingsSuite.ViewModelFormatAndModelTogglesPreserveSettings());
         AddSync("settings.streaming/streaming-settings-ui-resources-are-complete", "core", () => StreamingSettingsSuite.StreamingSettingsUiResourcesAreComplete());
+        AddSync("settings.storage/opus-migration-and-readback", "core", OpusSettingsSuite.MigrationAndReadback);
+        AddSync("settings.streaming/independent-bitrates-and-rollback", "core", OpusSettingsSuite.SwitchingAndRollback);
+        Add("streaming.http/opus-wire-bitrate", "core", OpusSettingsSuite.WireFormatAsync);
+        Add("streaming.http/opus-software-playback", "core", OpusSettingsSuite.HttpPlaybackAsync);
         AddSync("playback.opus/arbitrary-splits-and-trim", "core", OpusSuite.ArbitrarySplitsAndTrim);
         AddSync("playback.opus/reject-malformed-streams", "core", OpusSuite.RejectMalformedStreams);
         AddSync("playback.opus/cancel-between-packets", "core", OpusSuite.CancelBetweenPackets);

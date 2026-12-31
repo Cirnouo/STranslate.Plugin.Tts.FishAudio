@@ -13,6 +13,6 @@ These specifications describe the current implementation, with SDK 1.0.16, strea
 
 Use the [glossary](../glossary.md), [policies](../policies/documentation.md) and [ADR register](../adr/README.md) for terminology, maintenance rules and rationale. API references describe provider capabilities separately from this implemented subset.
 
-Formal TTS sends the full text once to `POST /v1/tts` and plays PCM or MP3 incrementally. It never retries or selects another model. New services use MP3 at 128 kbps. Existing services retain supported formats and bitrates. Previews download an existing bounded sample through host HTTP and play the seekable memory stream locally. Voice browsing separates reported totals from accessible pagination.
+Formal TTS sends the full text once to `POST /v1/tts` and plays PCM, MP3 or Ogg Opus incrementally. It never retries or selects another model. New services use MP3 at 128 kbps. Existing services retain supported formats and bitrates. Previews download an existing bounded sample through host HTTP and play the seekable memory stream locally. Voice browsing separates reported totals from accessible pagination.
 
 The [dated provider probes](../evidences/2026-10-20/README.md) establish observations about the provider protocol and response bytes. Their first-audio timings do not measure the production plugin's first PCM, output start or physical sound. Current offline regression coverage and any separately recorded host acceptance must be identified by their own evidence boundaries.

@@ -8,7 +8,7 @@ Status: current implementation with bounded playback after a receive failure. [S
 
 [IncrementalMp3Decoder](../../STranslate.Plugin.Tts.FishAudio/Playback/IncrementalMp3Decoder.cs) preserves one Windows ACM decompressor across the stream, including the codec's frame dependencies. It parses MPEG Layer III frames incrementally, accepts VBR bitrate changes while requiring stable sample rate/channel count, skips bounded leading ID3v2 metadata and accepts a final ID3v1 tag. Metadata larger than one MiB, corrupt/unsupported frame headers, data after the terminal tag, incomplete terminal metadata/frame and audio without a complete frame fail. Input fragments do not define codec boundaries. One decoded frame is yielded at a time, so a large encoded event cannot decode its full PCM expansion before pressure applies. Residual storage grows only to the current bounded header/frame; decoded output is bounded to 64 KiB per frame.
 
-The player accepts nonempty aligned 16-bit PCM blocks and requires a stable `WaveFormat`. MP3 uses the actual decompressor output format; it does not reinterpret compressed bytes as PCM or force a mono/rate conversion. WAV/Opus are not exposed. No format failure triggers another synthesis.
+The player accepts nonempty aligned 16-bit PCM blocks and requires a stable `WaveFormat`. MP3 uses the actual decompressor output format; it does not reinterpret compressed bytes as PCM or force a mono/rate conversion. Opus uses the Ogg decoder below. WAV remains unavailable. No format failure triggers another synthesis.
 
 ## Ogg Opus decoder
 

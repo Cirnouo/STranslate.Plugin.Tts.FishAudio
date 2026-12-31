@@ -26,6 +26,7 @@ internal sealed class SynthesisRequest(Settings settings, string? voiceId = null
     internal string Model { get; } = settings.SelectedModel;
     internal string AudioFormat { get; } = settings.AudioFormat;
     internal int Mp3Bitrate { get; } = settings.Mp3Bitrate;
+    internal int OpusBitrate { get; } = settings.OpusBitrate;
     internal double Speed { get; } = settings.Speed;
     internal double Volume { get; } = settings.Volume;
     internal bool NormalizeLoudness { get; } = settings.NormalizeLoudness;

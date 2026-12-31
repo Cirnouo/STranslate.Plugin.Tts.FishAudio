@@ -21,6 +21,7 @@ See the [glossary](../glossary.md), [current behavior specs](../specs/README.md)
 - DD-053 advances DD-038's schema version and amends DD-009/031/041 for format, proxy and model choices. It preserves their other constraints. No fully replaced record is moved to history merely because one portion is amended.
 - DD-071 replaces the direct entry, wheel adjustment and unit layout in DD-031/058/059 and the corresponding numeric unit checks in DD-067. Slider precision, storage, Voice ID validation and the other native matrices remain active.
 - DD-075 replaces DD-051 and amends DD-050/052/053/055 for single-request HTTP synthesis.
+- DD-076 extends DD-052/053/075 with managed Ogg Opus decoding and schema 6.
 
 ## Complete register
 
@@ -99,3 +100,4 @@ See the [glossary](../glossary.md), [current behavior specs](../specs/README.md)
 | DD-071 | [Show read-only values beside the speech sliders](current/DD-071.md) | Current |
 | DD-072 | [Use mise tasks and a managed build host](current/DD-072.md) | Current |
 | DD-075 | [Submit the complete selection once and stream the HTTP response](current/DD-075.md) | Current |
+| DD-076 | [Keep MP3 and Opus preferences independent](current/DD-076.md) | Current |

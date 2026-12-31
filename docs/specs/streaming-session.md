@@ -4,7 +4,7 @@
 
 [HttpStreamingTtsSession](../../STranslate.Plugin.Tts.FishAudio/Streaming/HttpStreamingTtsSession.cs) submits one [JSON request](../../STranslate.Plugin.Tts.FishAudio/FishAudio/SynthesisHttp.cs) to `POST https://api.fish.audio/v1/tts`. It uses the captured API Key as Bearer authorization and the exact supported model as a per-request header. The [original selection](streaming-text.md) appears in one `text` field. A blank voice omits `reference_id`. The request includes latency, normalization, conditioning, speed, volume and supported loudness controls. S3 Pro leaves chunk length, temperature and top_p to the service. Other models request `chunk_length=100` and the saved sampling controls.
 
-PCM and MP3 request 44,100 Hz. Only MP3 sends `mp3_bitrate` in kbps. Playback requires HTTP 200 and a compatible media type. Raw PCM requires `audio/pcm`. The continuing MP3 decoder validates MPEG audio even if the response is labelled as binary. The plugin rejects unexpected encodings and never reads error pages as audio. The [inference error contract](https://docs.fish.audio/api-reference/errors) supplies `x-fish-error-code`. Only one recognized value paired with its expected status distinguishes insufficient credit, a key spend cap and a concurrency limit. Unknown 402 and 429 causes stay unknown.
+PCM and MP3 request 44,100 Hz. Only MP3 sends `mp3_bitrate` in kbps. Opus requests 48,000 Hz and sends only `opus_bitrate`, using −1000 for automatic or the selected kbps multiplied by 1,000. Its response must contain the supported Ogg Opus stream even when served as generic binary data. Playback requires HTTP 200 and a compatible media type. Raw PCM requires `audio/pcm`. The continuing MP3 decoder validates MPEG audio even if the response is labelled as binary. The plugin rejects unexpected encodings and never reads error pages as audio. The [inference error contract](https://docs.fish.audio/api-reference/errors) supplies `x-fish-error-code`. Only one recognized value paired with its expected status distinguishes insufficient credit, a key spend cap and a concurrency limit. Unknown 402 and 429 causes stay unknown.
 
 ## Bounded handoff and backpressure
 
@@ -16,7 +16,7 @@ The response header budget is 120 seconds. After headers, first playable PCM has
 
 A clean nonempty HTTP EOF matching any declared length closes input. Only complete decoding, successful software playback and device drain through the last real sample permit success. A server can terminate normally on a complete frame without synthesizing the entire text. Ordinary HTTP offers no independent text-completion event to detect that omission. No retry or model substitution follows a failure.
 
-The first failure retires sibling work. A receive failure after software playback begins may drain aligned PCM already accepted for at most 12 seconds, preserving the first failure even if cleanup fails. Caller cancellation, replacement, retirement or disposal always interrupts that drain. MP3 and odd PCM tails stop immediately. A failed request never earns a success credit refresh.
+The first failure retires sibling work. A receive failure after software playback begins may drain aligned PCM already accepted for at most 12 seconds, preserving the first failure even if cleanup fails. Caller cancellation, replacement, retirement or disposal always interrupts that drain. MP3, Opus and odd PCM tails stop immediately. A failed request never earns a success credit refresh.
 
 ## Routing and observations
 

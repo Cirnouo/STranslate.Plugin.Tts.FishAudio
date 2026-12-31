@@ -18,7 +18,7 @@ internal static class StreamingSettingsSuite
 
     internal static void LegacyFormatsMigrateAndCurrentDefaultsUseMp3()
     {
-        AssertEqual(5, SettingsSchema.Current, "Schema 5 distinguishes new services and unselected legacy routes");
+        AssertEqual(6, SettingsSchema.Current, "Schema 6 protects independent output preferences");
         AssertEqual("mp3", new Settings().AudioFormat, "New settings use MP3");
         foreach (var schema in new[] { "", "\"SchemaVersion\":0,", "\"SchemaVersion\":1," })
         {
@@ -223,7 +223,7 @@ internal static class StreamingSettingsSuite
     {
         ApiKey = AppliedKey, VoiceId = "0123456789abcdef0123456789abcdef", SelectedModel = "s2-pro",
         AudioFormat = "mp3", FavoriteVoiceIds = ["0123456789abcdef0123456789abcdef"],
-        Mp3Bitrate = 64, Speed = 1.25, Volume = -1.3, NormalizeLoudness = true,
+        Mp3Bitrate = 64, OpusBitrate = 48, Speed = 1.25, Volume = -1.3, NormalizeLoudness = true,
         Temperature = 0.4, TopP = 0.8, Latency = "low", Normalize = true, ConditionOnPreviousChunks = false,
         CachedVoice = new CachedVoiceInfo { Title = "Saved voice", Description = "Description", CoverImage = "", AuthorName = "Author", TaskCount = 42, SampleAudioUrl = null },
     };

@@ -49,6 +49,7 @@ public sealed class SettingsJsonConverter : JsonConverter<Settings>
         writer.WriteBoolean(nameof(Settings.Normalize), value.Normalize);
         writer.WriteString(nameof(Settings.AudioFormat), value.AudioFormat);
         writer.WriteNumber(nameof(Settings.Mp3Bitrate), value.Mp3Bitrate);
+        writer.WriteNumber(nameof(Settings.OpusBitrate), value.OpusBitrate);
         writer.WriteBoolean(nameof(Settings.ConditionOnPreviousChunks), value.ConditionOnPreviousChunks);
         writer.WritePropertyName(nameof(Settings.CachedVoice));
         JsonSerializer.Serialize(writer, value.CachedVoice, options);

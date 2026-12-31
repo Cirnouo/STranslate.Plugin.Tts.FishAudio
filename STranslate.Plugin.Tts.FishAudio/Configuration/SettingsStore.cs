@@ -192,6 +192,7 @@ public static class SettingsStore
     }
 
     private static bool SameVoiceAndGuideChoices(Settings left, Settings right) =>
+        left.AudioFormat == right.AudioFormat && left.Mp3Bitrate == right.Mp3Bitrate && left.OpusBitrate == right.OpusBitrate &&
         left.AutoSelectVoice == right.AutoSelectVoice && left.VoiceId == right.VoiceId &&
         left.Guide.Matches(right.Guide) &&
         VoiceProfile.SameAssignments(left.LanguageVoices, right.LanguageVoices);
@@ -402,6 +403,7 @@ public static class SettingsStore
         target.Normalize = source.Normalize;
         target.AudioFormat = source.AudioFormat;
         target.Mp3Bitrate = source.Mp3Bitrate;
+        target.OpusBitrate = source.OpusBitrate;
         target.ConditionOnPreviousChunks = source.ConditionOnPreviousChunks;
         target.CachedVoice = source.CachedVoice?.Copy();
         target.IsReadOnly = source.IsReadOnly;

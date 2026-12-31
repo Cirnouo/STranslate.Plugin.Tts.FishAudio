@@ -27,7 +27,7 @@ internal static class SynthesisHttp
     {
         if (!FishAudioModelPolicy.IsSupported(request.Model))
             throw new InvalidOperationException("The selected Fish Audio model is unavailable.");
-        if (request.AudioFormat is not ("pcm" or "mp3"))
+        if (request.AudioFormat is not ("pcm" or "mp3" or "opus"))
             throw new InvalidOperationException("Unsupported synthesis format.");
         if (SynthesisRequest.TextBytes(text) > SynthesisRequest.MaximumTextBytes)
             throw new InvalidOperationException("Text exceeds the synthesis limit.");
@@ -44,7 +44,7 @@ internal static class SynthesisHttp
         {
             ["text"] = text,
             ["format"] = request.AudioFormat,
-            ["sample_rate"] = 44100,
+            ["sample_rate"] = request.AudioFormat == "opus" ? 48000 : 44100,
             ["latency"] = request.Latency,
             ["normalize"] = request.Normalize,
             ["condition_on_previous_chunks"] = request.ConditionOnPreviousChunks,
@@ -57,6 +57,13 @@ internal static class SynthesisHttp
         }
         if (request.Model != FishAudioModelPolicy.S3ProModel) body["chunk_length"] = 100;
         if (request.AudioFormat == "mp3") body["mp3_bitrate"] = request.Mp3Bitrate;
+        if (request.AudioFormat == "opus")
+        {
+            if (!SettingsNormalizer.OpusBitrates.Contains(request.OpusBitrate))
+                throw new InvalidOperationException("Unsupported Opus bitrate.");
+            body["opus_bitrate"] = request.OpusBitrate == Settings.DefaultOpusBitrate
+                ? Settings.DefaultOpusBitrate : request.OpusBitrate * 1000;
+        }
         if (!string.IsNullOrWhiteSpace(request.VoiceId)) body["reference_id"] = request.VoiceId;
 
         var credential = new AuthenticationHeaderValue("Bearer", request.ApiKey);
@@ -92,6 +99,7 @@ internal static class SynthesisHttp
         var valid = (format, headers.ContentType?.MediaType?.ToLowerInvariant()) switch
         {
             ("pcm", "audio/pcm") => true,
+            ("opus", "audio/opus" or "audio/ogg" or "application/ogg" or "application/octet-stream") => true,
             ("mp3", "audio/mpeg" or "audio/mp3" or "application/octet-stream") => true,
             _ => false,
         };
