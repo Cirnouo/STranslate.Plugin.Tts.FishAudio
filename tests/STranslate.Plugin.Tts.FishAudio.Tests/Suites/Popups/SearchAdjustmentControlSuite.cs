@@ -870,6 +870,14 @@ internal static class SearchAdjustmentControlSuite
         ToggleOptions(control);
         AssertEqual(true, count.TranslatePoint(default, summary).X < clear.TranslatePoint(default, summary).X
             && clear.TranslatePoint(default, summary).X < fold.TranslatePoint(default, summary).X, "Count, clear and fold retain their order");
+        var chips = Part<SearchFilterChips>(view, "SearchChips");
+        var actions = Part<DockPanel>(view, "SearchResultActions");
+        var rule = Part<Border>(view, "SearchResultRule");
+        AssertEqual(11d, clear.FontSize, "Clear uses the count size and retains its full target");
+        AssertEqual(true, actions.TranslatePoint(default, summary).Y >= chips.TranslatePoint(default, summary).Y + chips.ActualHeight + 5,
+            "Wide layouts keep the full chip width and leave space before the results");
+        AssertEqual(true, rule.IsVisible && rule.ActualWidth > 0 && rule.TranslatePoint(new Point(rule.ActualWidth, 0), summary).X
+            < count.TranslatePoint(default, summary).X, "The rule ends before the right-aligned count");
         page.Focus();
         page.SetCurrentValue(TextBox.TextProperty, "3");
         page.GetBindingExpression(TextBox.TextProperty)!.UpdateSource();
@@ -897,6 +905,7 @@ internal static class SearchAdjustmentControlSuite
         await vm.SearchVoicesCommand.ExecuteAsync(null);
         Drain();
         AssertEqual(true, ResultCaption(count) == "0 results" && clear.IsVisible, "Zero results can be cleared");
+        AssertEqual(false, rule.IsVisible, "No divider without chips");
         fold.IsChecked = false;
         ((IInvokeProvider)UIElementAutomationPeer.CreatePeerForElement(clear)!.GetPattern(PatternInterface.Invoke)!).Invoke();
         Drain();

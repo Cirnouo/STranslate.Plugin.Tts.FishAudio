@@ -1227,15 +1227,10 @@
                                 <RowDefinition Height="Auto"/>
                                 <RowDefinition Height="Auto"/>
                             </Grid.RowDefinitions>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
                             <view:SearchFilterChips x:Name="SearchChips" VerticalAlignment="Center"
                                 Languages="{Binding SearchLanguages}" Sort="{Binding SearchSort}">
                                 <view:SearchFilterChips.Style>
                                     <Style TargetType="view:SearchFilterChips">
-                                        <Setter Property="Grid.ColumnSpan" Value="2"/>
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding HasSearchAdjustments}" Value="False">
                                                 <Setter Property="Visibility" Value="Collapsed"/>
@@ -1243,25 +1238,17 @@
                                             <DataTrigger Binding="{Binding Visibility, ElementName=SearchAdjustments}" Value="Visible">
                                                 <Setter Property="Visibility" Value="Collapsed"/>
                                             </DataTrigger>
-                                            <DataTrigger Binding="{Binding ActualWidth, ElementName=VoiceSearchInputRow, Converter={StaticResource WideSettingsCardConverter}}" Value="True">
-                                                <Setter Property="Grid.ColumnSpan" Value="1"/>
-                                                <Setter Property="Margin" Value="0,0,6,0"/>
-                                            </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
                                 </view:SearchFilterChips.Style>
                             </view:SearchFilterChips>
-                            <DockPanel x:Name="SearchResultActions" HorizontalAlignment="Right"
+                            <DockPanel x:Name="SearchResultActions" Grid.Row="1"
                                        Visibility="{Binding HasSearched, Converter={StaticResource BtvConverter}}">
                                 <DockPanel.Style>
                                     <Style TargetType="DockPanel">
-                                        <Setter Property="Grid.Row" Value="1"/>
-                                        <Setter Property="Grid.ColumnSpan" Value="2"/>
                                         <Style.Triggers>
-                                            <DataTrigger Binding="{Binding ActualWidth, ElementName=VoiceSearchInputRow, Converter={StaticResource WideSettingsCardConverter}}" Value="True">
-                                                <Setter Property="Grid.Row" Value="0"/>
-                                                <Setter Property="Grid.Column" Value="1"/>
-                                                <Setter Property="Grid.ColumnSpan" Value="1"/>
+                                            <DataTrigger Binding="{Binding Visibility, ElementName=SearchChips}" Value="Visible">
+                                                <Setter Property="Margin" Value="0,6,0,0"/>
                                             </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
@@ -1287,13 +1274,16 @@
                                         ToolTip="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_ClearResultsHint}"
                                         AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_ClearResultsHint}"
                                         Background="Transparent" BorderThickness="0" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"
-                                        Padding="8,0" MinWidth="0" MinHeight="28" FontSize="12" Margin="0,0,6,0"/>
-                                <TextBlock x:Name="SearchCount" VerticalAlignment="Center" Margin="0,0,6,0" FontSize="11"
+                                        Padding="6,0" MinWidth="0" MinHeight="28" FontSize="11" Margin="0,0,6,0"/>
+                                <TextBlock x:Name="SearchCount" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="0,0,6,0" FontSize="11"
                                            Foreground="{DynamicResource TextFillColorTertiaryBrush}"
                                            FontFamily="{Binding FontFamily, RelativeSource={RelativeSource AncestorType=view:SettingsView}}">
                                     <Run Text="{Binding DisplayedSearchCount, Mode=OneWay}" />
                                     <Run Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_ResultCount}" />
                                 </TextBlock>
+                                <Border x:Name="SearchResultRule" Height="1" Margin="0,0,12,0" VerticalAlignment="Center"
+                                        Background="{DynamicResource ControlStrokeColorDefaultBrush}"
+                                        Visibility="{Binding Visibility, ElementName=SearchChips}"/>
                             </DockPanel>
                         </Grid>
                         <ikw:SimpleStackPanel Visibility="{Binding HasSearched, Converter={StaticResource BtvConverter}}">
