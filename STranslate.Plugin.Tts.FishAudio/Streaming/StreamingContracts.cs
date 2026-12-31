@@ -32,6 +32,7 @@ internal enum StreamingStage
     FirstPcm,
     PlaybackStarted,
     Finish,
+    LastRealSample,
     Drained,
 }
 

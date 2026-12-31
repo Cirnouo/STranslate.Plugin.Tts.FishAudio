@@ -14,13 +14,29 @@ internal sealed class StreamingActivity
     private StopProgress _stop;
     private long _audioCount;
     private long _audioBytes;
+    private long _decodedBytes;
+    private int _queueWaits;
+    private int _pcmWaits;
+    private readonly StreamingLog? _log;
+    internal void Decoded(int bytes) => Interlocked.Add(ref _decodedBytes, bytes);
+
+    internal StreamingProgress Progress
+    {
+        get
+        {
+            lock (_gate)
+                return new(Clock.GetElapsedTime(_started), _audioCount, _audioBytes, Interlocked.Read(ref _decodedBytes),
+                    _buffer?.Progress ?? default, _queueWaits, _pcmWaits);
+        }
+    }
     private StreamingPcmBuffer? _buffer;
     private long _backpressureStarted;
     private TimeSpan _excluded;
     private int _backpressureLeases;
 
-    internal StreamingActivity(TimeProvider timeProvider)
+    internal StreamingActivity(TimeProvider timeProvider, StreamingLog? log = null)
     {
+        _log = log;
         Clock = timeProvider;
         _started = Clock.GetTimestamp();
         _observations.Add(StreamingStage.Request, TimeSpan.Zero);
@@ -104,14 +120,21 @@ internal sealed class StreamingActivity
 
     internal void ReportStage(StreamingStage stage)
     {
+        TimeSpan elapsed;
         lock (_gate)
-            _observations.TryAdd(stage, Clock.GetElapsedTime(_started));
+        {
+            elapsed = Clock.GetElapsedTime(_started);
+            if (!_observations.TryAdd(stage, elapsed)) return;
+        }
+        _log?.Milestone(stage, elapsed);
     }
 
     internal IDisposable EnterBackpressure(StreamingBackpressure stage)
     {
         lock (_gate)
         {
+            if (stage == StreamingBackpressure.EncodedQueue) _queueWaits++;
+            else _pcmWaits++;
             if (_backpressureLeases++ == 0) _backpressureStarted = Clock.GetTimestamp();
         }
         return new BackpressureLease(this);

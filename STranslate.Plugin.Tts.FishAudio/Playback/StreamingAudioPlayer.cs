@@ -100,9 +100,14 @@ internal sealed class StreamingAudioPlayer : IStreamingAudioPlayer
         {
             if (_disposed) return;
             _disposed = true;
-            _lifetime.Cancel();
-            if (!_running) _lifetime.Dispose();
+            if (!_running)
+            {
+                _lifetime.Dispose();
+                return;
+            }
         }
+        try { _lifetime.Cancel(); }
+        catch (ObjectDisposedException) { /* The playback worker already finished. */ }
     }
 
     private sealed class PlaybackSession(IStreamingAudioOutput output, Action playbackStarted,
@@ -134,6 +139,7 @@ internal sealed class StreamingAudioPlayer : IStreamingAudioPlayer
                         if (block.Bytes.IsEmpty) continue;
                         if (block.Format.BitsPerSample != 16 || block.Bytes.Length % block.Format.BlockAlign != 0)
                             throw new InvalidDataException("Decoder returned unaligned PCM samples.");
+                        activity.Decoded(block.Bytes.Length);
                         var buffer = _buffer;
                         if (buffer is null)
                         {
@@ -286,11 +292,15 @@ internal sealed class StreamingAudioPlayer : IStreamingAudioPlayer
                             if (!outstanding || !hadOutstandingData || played > lastPlayed)
                                 lastProgress = clock.GetTimestamp();
                             else if (clock.GetElapsedTime(lastProgress) >= TimeSpan.FromSeconds(10))
-                                throw new TimeoutException("Audio device made no playback progress for 10 seconds.");
+                                throw new SynthesisTimeoutException(SynthesisWait.Device, 10);
                             hadOutstandingData = outstanding;
                             lastPlayed = played;
                             if (_complete && drainTail is null && buffer.TryGetDrainTail(out var tail)) drainTail = tail;
-                            if (drainTail is { } finalTail && played >= finalTail) return;
+                            if (drainTail is { } finalTail && played >= finalTail)
+                            {
+                                activity.ReportStage(StreamingStage.LastRealSample);
+                                return;
+                            }
                         }
                     }
                     await changed.WaitAsync(cancel.Token).ConfigureAwait(false);

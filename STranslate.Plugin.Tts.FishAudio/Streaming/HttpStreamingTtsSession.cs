@@ -22,6 +22,7 @@ internal sealed class HttpStreamingTtsSession : IStreamingTtsSession
     private const int HeaderSeconds = 120;
     private const int FirstPcmSeconds = 120;
     private const int BodySeconds = 30;
+    private readonly StreamingLog? _log;
     private readonly HttpClient _client;
     private readonly Func<IStreamingAudioPlayer> _playerFactory;
     private readonly TimeProvider _clock;
@@ -31,8 +32,9 @@ internal sealed class HttpStreamingTtsSession : IStreamingTtsSession
     private bool _used;
 
     internal HttpStreamingTtsSession(HttpClient? client = null, Func<IStreamingAudioPlayer>? playerFactory = null,
-        TimeProvider? timeProvider = null)
+        TimeProvider? timeProvider = null, StreamingLog? log = null)
     {
+        _log = log;
         _client = client ?? SynthesisHttp.Client;
         _playerFactory = playerFactory ?? (() => new StreamingAudioPlayer());
         _clock = timeProvider ?? TimeProvider.System;
@@ -51,7 +53,8 @@ internal sealed class HttpStreamingTtsSession : IStreamingTtsSession
             _running = lifetime;
         }
 
-        var activity = new StreamingActivity(_clock);
+        var activity = new StreamingActivity(_clock, _log);
+        _log?.Start(request);
         HttpResponseMessage? response = null;
         IStreamingAudioPlayer? player = null;
         ExceptionDispatchInfo? failure = null;
@@ -60,6 +63,7 @@ internal sealed class HttpStreamingTtsSession : IStreamingTtsSession
             lifetime.Token.ThrowIfCancellationRequested();
             using var message = SynthesisHttp.CreateRequest(request, text);
             response = await SendAsync(message, lifetime.Token).ConfigureAwait(false);
+            _log?.Response((int)response.StatusCode);
             activity.ReportStage(StreamingStage.ResponseHeaders);
             SynthesisHttp.ValidateResponse(response, request.AudioFormat);
             lifetime.Token.ThrowIfCancellationRequested();
@@ -77,6 +81,7 @@ internal sealed class HttpStreamingTtsSession : IStreamingTtsSession
             try { player?.Dispose(); }
             catch (Exception error) { failure ??= ExceptionDispatchInfo.Capture(error); }
             lock (_gate) _running = null;
+            _log?.End(activity, failure?.SourceException, lifetime.IsCancellationRequested);
         }
         lifetime.Token.ThrowIfCancellationRequested();
         failure?.Throw();
@@ -161,6 +166,7 @@ internal sealed class HttpStreamingTtsSession : IStreamingTtsSession
                     Interlocked.Exchange(ref lastAudioTicks, activity.ActiveElapsed.Ticks);
                     activity.ReportStage(StreamingStage.FirstAudio);
                     activity.AudioReceived(count);
+                    _log?.Sample(activity);
                     ReadOnlyMemory<byte> block = scratch.AsSpan(0, count).ToArray();
                     if (!channel.Writer.TryWrite(block))
                     {

@@ -2,6 +2,9 @@ using NAudio.Wave;
 
 namespace STranslate.Plugin.Tts.FishAudio.Playback;
 
+internal readonly record struct PcmProgress(long Queued, long Consumed, long Silence, int Underruns,
+    long UnderrunBytes, int Buffered, int BytesPerSecond);
+
 // A bounded software ring. Its device cursor includes silence returned on an underrun.
 internal sealed class StreamingPcmBuffer : IWaveProvider
 {
@@ -12,6 +15,19 @@ internal sealed class StreamingPcmBuffer : IWaveProvider
     private int _count;
     private long _sourceCursor;
     private long _lastRealPcmEnd;
+    private long _consumed;
+    private long _underrunBytes;
+    private int _underruns;
+
+    internal PcmProgress Progress
+    {
+        get
+        {
+            lock (_gate)
+                return new(_consumed + _count, _consumed, _sourceCursor - _consumed,
+                    _underruns, _underrunBytes, _count, WaveFormat.AverageBytesPerSecond);
+        }
+    }
 
     internal StreamingPcmBuffer(WaveFormat format, Action changed)
     {
@@ -52,7 +68,18 @@ internal sealed class StreamingPcmBuffer : IWaveProvider
             Array.Clear(buffer, offset + actual, count - actual);
             _read = (_read + actual) % _bytes.Length;
             _count -= actual;
-            if (actual != 0) _lastRealPcmEnd = checked(_sourceCursor + actual);
+            if (actual != 0)
+            {
+                // A gap is known to interrupt speech only when real samples
+                // resume. Ordinary device read-ahead beyond the tail is padding.
+                if (_sourceCursor > _lastRealPcmEnd)
+                {
+                    _underruns++;
+                    _underrunBytes += _sourceCursor - _lastRealPcmEnd;
+                }
+                _consumed += actual;
+                _lastRealPcmEnd = checked(_sourceCursor + actual);
+            }
             _sourceCursor = checked(_sourceCursor + count);
         }
         _changed();

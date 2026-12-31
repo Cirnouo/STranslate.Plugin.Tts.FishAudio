@@ -288,6 +288,16 @@ internal static class RegressionCatalog
         Add("voice.discovery/search-replacement-rejects-late-pagination", "core", () => VoiceDiscoverySuite.SearchReplacementRejectsLatePaginationAsync());
         Add("voice.discovery/search-publishes-pagination-before-resolving-covers", "core", () => VoiceDiscoverySuite.SearchPublishesPaginationBeforeResolvingCoversAsync());
         Add("voice.discovery/dispose-restores-discovery-busy-state-before-cancel-callbacks", "core", () => VoiceDiscoverySuite.DisposeRestoresDiscoveryBusyStateBeforeCancelCallbacksAsync());
+        Add("streaming.http/real-sample-tail-and-measurements", "core", HttpPlaybackSuite.RealSampleTailAndMeasurementsAsync);
+        Add("streaming.http/incomplete-audio", "core", HttpPlaybackSuite.IncompleteAudioAsync);
+        Add("streaming.http/cancellation-and-cleanup", "core", HttpPlaybackSuite.CancellationAndCleanupAsync);
+        Add("streaming.http/drain-buffered-pcm", "core", () => HttpPlaybackSuite.BufferedPcmAsync(false));
+        Add("streaming.http/device-failure-during-drain", "core", () => HttpPlaybackSuite.BufferedPcmAsync(true));
+        Add("streaming.http/cancel-failure-drain", "core", () => HttpPlaybackSuite.FailureDrainAsync("caller"));
+        Add("streaming.http/dispose-failure-drain", "core", () => HttpPlaybackSuite.FailureDrainAsync("dispose"));
+        Add("streaming.http/limit-failure-drain", "core", () => HttpPlaybackSuite.FailureDrainAsync("deadline"));
+        Add("streaming.http/reject-odd-failure-drain", "core", () => HttpPlaybackSuite.FailureDrainAsync("odd"));
+        Add("streaming.http/reject-mp3-failure-drain", "core", () => HttpPlaybackSuite.FailureDrainAsync("mp3"));
         Add("streaming.http/original-text-and-frozen-options", "core", HttpStreamingSuite.OriginalTextAndFrozenOptionsAsync);
         Add("streaming.http/status-and-media-guards", "core", HttpStreamingSuite.StatusAndMediaGuardsAsync);
         Add("streaming.http/local-rejection", "core", HttpStreamingSuite.LocalRejectionAsync);
