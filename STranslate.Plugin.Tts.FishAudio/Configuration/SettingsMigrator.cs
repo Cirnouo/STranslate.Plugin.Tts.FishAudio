@@ -44,6 +44,7 @@ internal static class SettingsMigrator
         "PreviewNeedsVoiceLookup",
         "Languages",
         "VoiceTag",
+        "VoiceTagChecked",
         "CreatedAt",
     ];
 
@@ -394,6 +395,7 @@ internal static class SettingsMigrator
         ReadInt32(properties, "TaskCount", value => cached.TaskCount = value, settings);
         ReadNullableString(properties, "SampleAudioUrl", value => cached.SampleAudioUrl = value, settings);
         ReadBoolean(properties, "PreviewNeedsVoiceLookup", value => cached.PreviewNeedsVoiceLookup = value, settings);
+        ReadBoolean(properties, "VoiceTagChecked", value => cached.VoiceTagChecked = value, settings);
         ReadNullableString(properties, "VoiceTag", value =>
         {
             cached.VoiceTag = value;

@@ -372,6 +372,33 @@ internal sealed class PluginInitializationCoordinator : IDisposable
         }
     }
 
+    private sealed record StartupVoiceTarget(string Language, VoiceProfile Source)
+    {
+        internal VoiceProfile? Current(Settings settings)
+        {
+            var profile = Language.Length == 0 ? settings.DefaultVoice
+                : settings.AutoSelectVoice ? settings.LanguageVoices.GetValueOrDefault(Language) : null;
+            return profile is not null && profile.VoiceId == Source.VoiceId
+                && ReferenceEquals(profile.CachedVoice?.MetadataIdentity, Source.CachedVoice?.MetadataIdentity)
+                ? profile : null;
+        }
+    }
+
+    private static IEnumerable<StartupVoiceTarget> StartupVoiceTargets(Settings settings)
+    {
+        // The existing default detail refresh also supplies tags. Only legacy, enabled
+        // preset assignments need extra requests, bounded by the fixed preset list.
+        if (!string.IsNullOrWhiteSpace(settings.VoiceId) && SettingsValidation.IsValidVoiceIdFormat(settings.VoiceId))
+            yield return new("", settings.DefaultVoice);
+
+        if (!settings.UsesLanguagePresets) yield break;
+        foreach (var language in VoiceSearchCriteria.PresetLanguages)
+            if (settings.LanguageVoices.TryGetValue(language, out var profile)
+                && profile.CachedVoice is { NeedsVoiceTag: true }
+                && SettingsValidation.IsValidVoiceIdFormat(profile.VoiceId))
+                yield return new(language, profile);
+    }
+
     private async Task RefreshSelectedVoiceMetadataOnStartupAsync(
         object identity,
         IPluginContext context,
@@ -379,13 +406,10 @@ internal sealed class PluginInitializationCoordinator : IDisposable
         SettingsWriteLease settingsWriteLease,
         CancellationToken cancellationToken)
     {
-        var requestedSettings = SettingsStore.CaptureSnapshot(settings);
-        var requestedVoiceId = requestedSettings.VoiceId;
-        var requestedApiKey = requestedSettings.ApiKey;
-        var requestedCredentialIdentity = requestedSettings.CredentialIdentity;
-        if (string.IsNullOrWhiteSpace(requestedVoiceId) || !SettingsValidation.IsValidVoiceIdFormat(requestedVoiceId))
-            return;
-
+        var requested = SettingsStore.CaptureSnapshot(settings);
+        if (requested.IsReadOnly) return;
+        var requests = StartupVoiceTargets(requested).GroupBy(target => target.Source.VoiceId, StringComparer.Ordinal).ToArray();
+        if (requests.Length == 0) return;
         if (!FishAudioRequestPolicy.IsNetworkAvailable())
         {
             HostLog.Write(context, log => log.LogWarning("Startup voice refresh skipped: Network unavailable"));
@@ -393,80 +417,104 @@ internal sealed class PluginInitializationCoordinator : IDisposable
         }
 
         using var favoriteStore = _voiceMetadataCache is null ? null : new FavoriteVoiceStore(context.MetaData?.PluginCacheDirectoryPath, settings);
-        var membership = ReadFavoriteMembership(favoriteStore, requestedVoiceId);
-        try
+        var scope = VoiceMetadataCache.CredentialScope(requested.ApiKey);
+        bool SameCredential(Settings candidate) => ReferenceEquals(candidate.CredentialIdentity, requested.CredentialIdentity)
+            && string.Equals(candidate.ApiKey, requested.ApiKey, StringComparison.Ordinal);
+
+        // Serial requests share one initialization lifetime and never prefetch the
+        // favorites list. Recheck each target before starting its own detail lookup.
+        foreach (var targets in requests)
         {
-            var model = await FishAudioApi.GetModelAsync(context, FishAudioApi.MetadataApiKey(requestedApiKey), requestedVoiceId, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
-            var currentSettings = SettingsStore.CaptureSnapshot(settings);
-            if (model is null || !ReferenceEquals(currentSettings.CredentialIdentity, requestedCredentialIdentity)
-                || !string.Equals(currentSettings.ApiKey, requestedApiKey, StringComparison.Ordinal))
-                return;
+            var current = SettingsStore.CaptureSnapshot(settings);
+            if (!SameCredential(current)) return;
+            if (!targets.Any(target => target.Current(current) is not null)) continue;
 
-            var cached = SettingsViewModel.CreateCachedVoiceInfo(model);
-            cancellationToken.ThrowIfCancellationRequested();
-            if (!TryReserveCurrentSettingsRevision(
-                    identity,
-                    settings,
-                    settingsWriteLease,
-                    out var settingsRevision))
+            var voiceId = targets.Key;
+            var membership = ReadFavoriteMembership(favoriteStore, voiceId);
+            try
             {
-                return;
-            }
+                var previous = CurrentObservation(voiceId);
+                var indexed = voiceId != requested.VoiceId && _voiceMetadataCache is { } index
+                    && index.TryGet(voiceId, out var hit, scope) && hit.VoiceTagChecked ? hit : null;
+                var model = indexed is null
+                    ? await FishAudioApi.GetModelAsync(context, FishAudioApi.MetadataApiKey(requested.ApiKey), voiceId, cancellationToken)
+                    : null;
+                cancellationToken.ThrowIfCancellationRequested();
+                if (CurrentObservation(voiceId) != previous) continue;
+                if (indexed is null && (model is null || !VoiceDiscoveryCoordinator.MatchesRequestedVoice(model, voiceId)
+                    || string.IsNullOrEmpty(model.Id) && string.IsNullOrEmpty(model.Title)))
+                    continue;
+                var observed = indexed?.ToCachedVoice() ?? SettingsViewModel.CreateCachedVoiceInfo(model!);
 
-            _startupSettingsRevisionPublished?.Invoke();
-            if (!TrySaveStartupSettings(
-                    identity,
-                    settingsRevision,
-                    context,
-                    settings,
-                    settingsWriteLease,
-                    candidate =>
-                    {
-                        if (!string.Equals(candidate.VoiceId, requestedVoiceId, StringComparison.Ordinal)
-                            || !string.Equals(candidate.ApiKey, requestedApiKey, StringComparison.Ordinal)
-                            || !ReferenceEquals(candidate.CredentialIdentity, requestedCredentialIdentity))
-                            return false;
+                if (!SameCredential(SettingsStore.CaptureSnapshot(settings))
+                    || !TryReserveCurrentSettingsRevision(identity, settings, settingsWriteLease, out var settingsRevision))
+                    return;
 
-                        candidate.CachedVoice = cached;
-                        return true;
-                    }))
-            {
-                return;
-            }
-
-            if (_voiceMetadataCache is { } metadataCache && string.Equals(model.Id, requestedVoiceId, StringComparison.Ordinal)
-                && VoiceDiscoveryCoordinator.IsSelectableVoice(model))
-            {
-                // Serialize with initialization replacement and retirement before acquiring the write lease.
-                lock (_persistenceGate)
+                _startupSettingsRevisionPublished?.Invoke();
+                var committed = new Dictionary<string, CachedVoiceInfo>(StringComparer.Ordinal);
+                if (!TrySaveStartupSettings(identity, settingsRevision, context, settings, settingsWriteLease, candidate =>
                 {
-                    SettingsStore.TryExecuteWithWriteLease(settings, settingsWriteLease, () =>
+                    if (cancellationToken.IsCancellationRequested || !SameCredential(candidate)
+                        || CurrentObservation(voiceId) != previous)
+                        return false;
+                    foreach (var target in targets)
                     {
-                        if (cancellationToken.IsCancellationRequested
-                            || !IsCurrentSettingsRevision(identity, settingsRevision, settings, settingsWriteLease))
-                            return;
+                        if (target.Current(candidate) is not { } profile) continue;
+                        if (target.Language.Length == 0 && !string.IsNullOrEmpty(observed.Title))
+                            profile.CachedVoice = observed;
+                        else if (profile.CachedVoice is { } existing)
+                            existing.ObserveVoiceTag(observed.VoiceTag);
+                        else
+                            continue;
+                        committed.Add(target.Language, profile.CachedVoice);
+                    }
+                    return committed.Count != 0;
+                }))
+                    continue;
 
-                        var current = SettingsStore.CaptureSnapshot(settings);
-                        if (!string.Equals(current.VoiceId, requestedVoiceId, StringComparison.Ordinal)
-                            || !string.Equals(current.ApiKey, requestedApiKey, StringComparison.Ordinal)
-                            || !ReferenceEquals(current.CredentialIdentity, requestedCredentialIdentity))
-                            return;
+                if (_voiceMetadataCache is { } cache && model is not null && model.Id == voiceId)
+                {
+                    // A new selection, account or index observation can win after the host save.
+                    lock (_persistenceGate)
+                    {
+                        SettingsStore.TryExecuteWithWriteLease(settings, settingsWriteLease, () =>
+                        {
+                            if (cancellationToken.IsCancellationRequested
+                                || !IsCurrentSettingsRevision(identity, settingsRevision, settings, settingsWriteLease))
+                                return;
+                            var latest = SettingsStore.CaptureSnapshot(settings);
+                            if (!SameCredential(latest) || CurrentObservation(voiceId) != previous
+                                || !committed.Any(pair => IsPublished(latest, pair.Key, pair.Value)))
+                                return;
 
-                        var metadata = VoiceMetadata.FromModel(model);
-                        var observation = metadataCache.Put(metadata, VoiceMetadataCache.CredentialScope(requestedApiKey), notify: false);
-                        if (metadata.IsKnownNonPublic && membership is not null)
-                            RevokeFavoriteSnapshot(favoriteStore!, requestedVoiceId, membership, observation.Sequence);
-                    });
+                            var metadata = VoiceMetadata.FromModel(model);
+                            var observation = cache.Put(metadata, scope, notify: false);
+                            if (membership is not null)
+                                UpdateFavoriteSnapshot(favoriteStore!, metadata, membership, observation);
+                        });
+                    }
+                }
+
+                if (TryGetCurrentViewModel(identity, out var viewModel) && viewModel is not null)
+                    foreach (var (language, cached) in committed)
+                        viewModel.ApplyRefreshedCachedVoice(voiceId, cached, requested.ApiKey, requested.CredentialIdentity, language);
+
+                bool IsPublished(Settings latest, string language, CachedVoiceInfo cached)
+                {
+                    var profile = language.Length == 0 ? latest.DefaultVoice : latest.LanguageVoices.GetValueOrDefault(language);
+                    return profile is not null && profile.VoiceId == voiceId && ReferenceEquals(profile.CachedVoice?.MetadataIdentity, cached.MetadataIdentity);
                 }
             }
-            if (TryGetCurrentViewModel(identity, out var viewModel))
-                viewModel?.ApplyRefreshedCachedVoice(requestedVoiceId, cached, requestedApiKey, requestedCredentialIdentity);
+            catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+            {
+                HostLog.Write(context, log => log.LogWarning("Startup voice refresh failed ({ErrorType})", ex.GetType().Name));
+            }
         }
-        catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
-        {
-            HostLog.Write(context, log => log.LogWarning("Startup voice refresh failed ({ErrorType})", ex.GetType().Name));
-        }
+
+        long CurrentObservation(string voiceId) =>
+            _voiceMetadataCache is { } cache && cache.TryGetObservation(voiceId, out _, out var observation, scope, includeExpired: true)
+                ? observation.Sequence : 0;
     }
 
     private static object? ReadFavoriteMembership(FavoriteVoiceStore? store, string voiceId)
@@ -481,11 +529,14 @@ internal sealed class PluginInitializationCoordinator : IDisposable
         }
     }
 
-    private static void RevokeFavoriteSnapshot(FavoriteVoiceStore store, string voiceId, object membership, long observationSequence)
+    private static void UpdateFavoriteSnapshot(FavoriteVoiceStore store, VoiceMetadata metadata, object membership,
+        VoiceMetadataObservation observation)
     {
         try
         {
-            store.UpdateSnapshots([new(voiceId, membership, null, observationSequence)]);
+            var snapshot = SettingsViewModel.CreateFavoriteSnapshot(metadata, observation.ObservedAtUtc);
+            if (snapshot is not null || metadata.IsKnownNonPublic)
+                store.UpdateSnapshots([new(metadata.VoiceId, membership, snapshot, observation.Sequence)]);
         }
         catch (Exception exception) when (exception is IOException or InvalidDataException or UnauthorizedAccessException or JsonException or InvalidOperationException)
         {

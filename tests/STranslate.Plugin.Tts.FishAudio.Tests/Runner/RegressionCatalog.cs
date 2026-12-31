@@ -366,6 +366,12 @@ internal static class RegressionCatalog
         Add("repository.link/run-all", "native-input", () => ProjectRepositoryLinkSuite.RunAllAsync());
         Add("voice.tags/manual-filter", "core", VoiceTagSuite.ManualFilterAsync);
         Add("voice.tags/provider-and-profiles", "core", VoiceTagSuite.ProviderTagsFollowProfilesAsync);
+        Add("voice.tags/upgrade-startup", "core", VoiceTagUpgradeSuite.StartupUpgradesDistinctAssignmentsAsync);
+        Add("voice.tags/upgrade-skips", "core", VoiceTagUpgradeSuite.StartupSkipsUnusableTargetsAsync);
+        Add("voice.tags/upgrade-preset-races", "core", VoiceTagUpgradeSuite.DelayedPresetRefreshHonorsEditsAsync);
+        Add("voice.tags/upgrade-offline-browse", "core", VoiceTagUpgradeSuite.ExplicitBrowseRepairsOfflineSelectionAsync);
+        Add("voice.tags/upgrade-public-likes", "core", VoiceTagUpgradeSuite.LegacyFavoriteRepairsOnActivePageAsync);
+        AddSync("voice.tags/upgrade-observation-order", "core", VoiceTagUpgradeSuite.QueuedOlderObservationCannotWin);
         Add("voice.language/run-all", "core", () => VoiceLanguageSuite.RunAllAsync());
         Add("cards.creation-date/run-all", "core", () => VoiceCreationDateSuite.RunAllAsync());
         AddCases(VoiceLanguageTagsSuite.CreateCases(), "native-popups");

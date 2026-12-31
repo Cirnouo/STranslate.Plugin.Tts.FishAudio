@@ -287,10 +287,12 @@ public partial class SettingsViewModel
             if (state.Snapshots.TryGetValue(id, out var snapshot))
             {
                 ApplyMetadata(card, new VoiceMetadata(id, snapshot.Title, snapshot.Description, snapshot.CoverImage,
-                    snapshot.AuthorName, snapshot.TaskCount, null, snapshot.Languages, snapshot.CreatedAt, VoiceTag: snapshot.VoiceTag),
+                    snapshot.AuthorName, snapshot.TaskCount, null, snapshot.Languages, snapshot.CreatedAt,
+                    VoiceTag: snapshot.VoiceTag, VoiceTagChecked: snapshot.VoiceTagChecked),
                     previewNeedsVoiceLookup: snapshot.HasPreviewSample, resolveCover: isVisible);
                 var age = now - snapshot.ObservedAtUtc;
-                freshSnapshot = age >= TimeSpan.Zero && age < VoiceMetadataCache.Lifetime;
+                freshSnapshot = (snapshot.VoiceTagChecked || snapshot.VoiceTag is not null)
+                    && age >= TimeSpan.Zero && age < VoiceMetadataCache.Lifetime;
             }
             else if (!found || !canRetainPageMetadata)
             {
@@ -358,6 +360,8 @@ public partial class SettingsViewModel
 
             var metadata = VoiceMetadata.FromModel(model);
             var observation = _voiceMetadataCache.Put(metadata, credential.Scope, notify: false);
+            UpdateSelectedTag(metadata, credential, CaptureSelectedTagTarget(metadata));
+            if (!IsCurrentFavoriteCard(lookup, generation, credential)) return null;
             if (metadata.IsKnownNonPublic)
                 SaveFavoriteSnapshots([new(card.Id, lookup.Membership, null, observation.Sequence)], generation, credential);
             foreach (var currentCard in GetVoiceCards().Where(item => item.Id == card.Id))
@@ -417,7 +421,7 @@ public partial class SettingsViewModel
         IsCurrentFavoritePage(generation, credential) && FavoriteResults.Contains(lookup.Card)
         && _favoriteState.Memberships.TryGetValue(lookup.Card.Id, out var current) && ReferenceEquals(current, lookup.Membership);
 
-    private static FavoriteVoiceSnapshot? CreateFavoriteSnapshot(VoiceMetadata metadata, DateTimeOffset observedAtUtc)
+    internal static FavoriteVoiceSnapshot? CreateFavoriteSnapshot(VoiceMetadata metadata, DateTimeOffset observedAtUtc)
     {
         if (!string.Equals(metadata.Visibility, "public", StringComparison.Ordinal))
             return null;
@@ -430,6 +434,7 @@ public partial class SettingsViewModel
             TaskCount = metadata.TaskCount,
             Languages = metadata.Languages,
             VoiceTag = metadata.VoiceTag,
+            VoiceTagChecked = metadata.VoiceTagChecked,
             CreatedAt = metadata.CreatedAt,
             CoverImage = metadata.CoverImage,
             HasPreviewSample = PreviewAudioUrlPolicy.TryCreateAllowedUri(metadata.SampleAudioUrl, out _),
@@ -507,6 +512,7 @@ public partial class SettingsViewModel
         card.AuthorName = "";
         card.TaskCount = 0;
         card.Languages = [];
+        card.VoiceTagChecked = false;
         card.VoiceTag = null;
         card.CreatedAt = null;
         card.SampleAudioUrl = null;
@@ -529,14 +535,20 @@ public partial class SettingsViewModel
 
     private void OnVoiceMetadataUpdated(string credentialScope, VoiceMetadata metadata, object credentialIdentity)
     {
+        var target = CaptureSelectedTagTarget(metadata);
         RunOnUiThread(() =>
         {
             var credential = CaptureFavoriteCredential();
-            if (_isDisposed || !ReferenceEquals(credential.Identity, credentialIdentity) || credentialScope != credential.Scope)
+            if (_isDisposed || !ReferenceEquals(credential.Identity, credentialIdentity) || credentialScope != credential.Scope
+                || !_voiceMetadataCache.TryGetObservation(metadata.VoiceId, out var current, out var observation, credentialScope)
+                || !ReferenceEquals(current, metadata))
                 return;
-            if (metadata.IsKnownNonPublic && _favoriteState.Memberships.TryGetValue(metadata.VoiceId, out var membership)
-                && _voiceMetadataCache.TryGetObservation(metadata.VoiceId, out var current, out var observation, credentialScope)
-                && ReferenceEquals(current, metadata))
+            // Selected preview performs its own complete leased update after
+            // subscribers have had a chance to invalidate the operation.
+            if (!observation.SelectedPreview)
+                UpdateSelectedTag(metadata, credential, target);
+            if (_isDisposed || !IsCurrentFavoriteCredential(credential)) return;
+            if (metadata.IsKnownNonPublic && _favoriteState.Memberships.TryGetValue(metadata.VoiceId, out var membership))
             {
                 SaveFavoriteSnapshots([new(metadata.VoiceId, membership, null, observation.Sequence)], null, credential);
             }
@@ -552,6 +564,7 @@ public partial class SettingsViewModel
         card.AuthorName = metadata.AuthorName;
         card.TaskCount = metadata.TaskCount;
         card.Languages = metadata.Languages;
+        card.VoiceTagChecked = metadata.VoiceTagChecked;
         card.VoiceTag = metadata.VoiceTag;
         card.CreatedAt = metadata.CreatedAt;
         card.SampleAudioUrl = metadata.SampleAudioUrl;

@@ -22,6 +22,23 @@ public sealed class CachedVoiceInfo
         set => field = VoiceTagMetadata.Normalize(value);
     }
 
+    // Keep a successful empty/conflicting observation distinct from pre-tag metadata.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool VoiceTagChecked { get; set; }
+
+    internal bool NeedsVoiceTag => VoiceTag is null && !VoiceTagChecked;
+
+    // MemberwiseClone retains the observation across unrelated settings publications.
+    // Reapplying the same ID creates a new identity even when created_at is identical.
+    internal object MetadataIdentity { get; private set; } = new();
+
+    internal void ObserveVoiceTag(string? value)
+    {
+        VoiceTag = value;
+        VoiceTagChecked = true;
+        MetadataIdentity = new();
+    }
+
     private DateTimeOffset? _createdAt;
 
     public DateTimeOffset? CreatedAt

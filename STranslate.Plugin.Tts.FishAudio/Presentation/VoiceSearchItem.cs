@@ -16,6 +16,8 @@ public partial class VoiceSearchItem : ObservableObject
     [ObservableProperty]
     public partial string? VoiceTag { get; set; }
 
+    internal bool VoiceTagChecked { get; set; }
+
     private DateTimeOffset? _createdAt;
 
     public DateTimeOffset? CreatedAt

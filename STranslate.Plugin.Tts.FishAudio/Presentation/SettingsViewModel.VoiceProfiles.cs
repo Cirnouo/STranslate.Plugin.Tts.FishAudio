@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using STranslate.Plugin.Tts.FishAudio.Caching;
 using STranslate.Plugin.Tts.FishAudio.Configuration;
 using STranslate.Plugin.Tts.FishAudio.FishAudio;
 using STranslate.Plugin.Tts.FishAudio.Streaming;
@@ -73,6 +74,49 @@ public partial class SettingsViewModel
         else
             VoiceProfilesChanged?.Invoke();
         return true;
+    }
+
+    private object? CaptureSelectedTagTarget(VoiceMetadata metadata)
+    {
+        if (_settingsWriteLease is null || !metadata.VoiceTagChecked) return null;
+        lock (_settings)
+        {
+            if (EditedVoiceProfile(_settings) is not { CachedVoice: { } cached } profile
+                || profile.VoiceId != metadata.VoiceId || string.IsNullOrEmpty(cached.Title)
+                || !cached.NeedsVoiceTag && cached.VoiceTag == metadata.VoiceTag)
+                return null;
+            return cached.MetadataIdentity;
+        }
+    }
+
+    // An explicit browse operation can repair the displayed tag after an offline
+    // startup without reapplying the voice or replacing the selected sample URL.
+    private void UpdateSelectedTag(VoiceMetadata metadata, FavoriteCredential credential, object? target)
+    {
+        if (target is null || _settingsWriteLease is not { } lease) return;
+        var language = VoiceProfileLanguage;
+        try
+        {
+            var saved = SettingsStore.TryUpdateAndSave(_context, _settings, lease, candidate =>
+            {
+                if (_isDisposed || candidate.IsReadOnly || lease.PendingSave is not null
+                    || !ReferenceEquals(candidate.CredentialIdentity, credential.Identity) || candidate.ApiKey != credential.ApiKey
+                    || FindVoiceProfile(candidate, language) is not { CachedVoice: { } cached } profile
+                    || profile.VoiceId != metadata.VoiceId || !ReferenceEquals(cached.MetadataIdentity, target)
+                    || !_voiceMetadataCache.TryGet(metadata.VoiceId, out var latest, credential.Scope)
+                    || !ReferenceEquals(latest, metadata))
+                    return false;
+                cached.ObserveVoiceTag(metadata.VoiceTag);
+                return true;
+            });
+            if (saved && !_isDisposed && IsCurrentFavoriteCredential(credential)
+                && VoiceProfileLanguage == language && CachedVoiceId == metadata.VoiceId)
+                CachedVoiceTag = metadata.VoiceTag;
+        }
+        catch (Exception error)
+        {
+            HostLog.Write(_context, log => log.LogWarning("Selected voice tag update failed ({ErrorType})", error.GetType().Name));
+        }
     }
 
     private bool SaveSelectedVoice(string voiceId, CachedVoiceInfo? cached)

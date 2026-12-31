@@ -5,7 +5,7 @@ namespace STranslate.Plugin.Tts.FishAudio.Caching;
 
 internal sealed record VoiceMetadata(string VoiceId, string Title, string Description, string CoverImage,
     string AuthorName, int TaskCount, string? SampleAudioUrl, IReadOnlyList<string> Languages, DateTimeOffset? CreatedAt = null,
-    string? Visibility = null, string? VoiceTag = null)
+    string? Visibility = null, string? VoiceTag = null, bool VoiceTagChecked = false)
 {
     public string? VoiceTag { get; } = VoiceTagMetadata.Normalize(VoiceTag);
     public DateTimeOffset? CreatedAt { get; } = CreatedAt?.ToUniversalTime();
@@ -18,24 +18,24 @@ internal sealed record VoiceMetadata(string VoiceId, string Title, string Descri
         voiceId ?? model.Id,
         new CachedVoiceInfo { Title = model.Title, Description = model.Description, CoverImage = model.CoverImage,
             AuthorName = model.Author?.Nickname ?? "", TaskCount = model.TaskCount, Languages = model.Languages,
-            VoiceTag = model.VoiceTag, CreatedAt = model.CreatedAt, SampleAudioUrl = model.Samples.FirstOrDefault()?.Audio })
+            VoiceTag = model.VoiceTag, VoiceTagChecked = true, CreatedAt = model.CreatedAt, SampleAudioUrl = model.Samples.FirstOrDefault()?.Audio })
         with { Visibility = voiceId is null || string.Equals(model.Id, voiceId, StringComparison.Ordinal)
             ? model.Visibility : null };
 
     internal static VoiceMetadata FromCachedVoice(string id, CachedVoiceInfo voice) => new(id,
         Bound(voice.Title, 512), Bound(voice.Description, 8192), Bound(voice.CoverImage, 4096),
         Bound(voice.AuthorName, 256), Math.Max(0, voice.TaskCount), voice.SampleAudioUrl is null ? null : Bound(voice.SampleAudioUrl, 8192),
-        voice.Languages, voice.CreatedAt, VoiceTag: voice.VoiceTag);
+        voice.Languages, voice.CreatedAt, VoiceTag: voice.VoiceTag, VoiceTagChecked: !voice.NeedsVoiceTag);
 
     internal CachedVoiceInfo ToCachedVoice() => new() { Title = Title, Description = Description,
         CoverImage = CoverImage, AuthorName = AuthorName, TaskCount = TaskCount, SampleAudioUrl = SampleAudioUrl,
-        Languages = Languages, VoiceTag = VoiceTag, CreatedAt = CreatedAt };
+        Languages = Languages, VoiceTag = VoiceTag, VoiceTagChecked = VoiceTagChecked, CreatedAt = CreatedAt };
 
     private static string Bound(string? value, int maximum) =>
         string.IsNullOrEmpty(value) ? "" : value.Length <= maximum ? value : value[..maximum];
 }
 
-internal readonly record struct VoiceMetadataObservation(long Sequence, DateTimeOffset ObservedAtUtc);
+internal readonly record struct VoiceMetadataObservation(long Sequence, DateTimeOffset ObservedAtUtc, bool SelectedPreview);
 
 internal sealed class VoiceMetadataCache(TimeProvider? timeProvider = null)
 {
@@ -104,7 +104,8 @@ internal sealed class VoiceMetadataCache(TimeProvider? timeProvider = null)
 
     private static string CacheKey(string voiceId, string? scope) => (scope ?? CredentialScope(null)) + ":" + voiceId;
 
-    internal VoiceMetadataObservation Put(VoiceMetadata metadata, string? credentialScope = null, bool notify = true)
+    internal VoiceMetadataObservation Put(VoiceMetadata metadata, string? credentialScope = null, bool notify = true,
+        bool selectedPreview = false)
     {
         if (!SettingsValidation.IsValidVoiceIdFormat(metadata.VoiceId))
             return default;
@@ -116,7 +117,7 @@ internal sealed class VoiceMetadataCache(TimeProvider? timeProvider = null)
             if (_entries.Remove(key, out var previous))
                 _recency.Remove(previous.Node);
             var node = _recency.AddLast(key);
-            observation = new VoiceMetadataObservation(Interlocked.Increment(ref _observationSequence), UtcNow);
+            observation = new VoiceMetadataObservation(Interlocked.Increment(ref _observationSequence), UtcNow, selectedPreview);
             _entries.Add(key, new Entry(metadata, _timeProvider.GetTimestamp(), observation, node));
             _favoriteFailures.Remove(key);
             if (_entries.Count > MaximumCount)

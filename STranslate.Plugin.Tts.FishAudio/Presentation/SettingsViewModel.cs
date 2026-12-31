@@ -601,7 +601,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         PreviewRefreshCoordinator.TryApplyRefreshedCachedVoice(settings, expectedVoiceId, cached);
 
     internal void ApplyRefreshedCachedVoice(string expectedVoiceId, CachedVoiceInfo cached, string? expectedApiKey = null,
-        object? expectedCredentialIdentity = null)
+        object? expectedCredentialIdentity = null, string? publishedLanguage = null)
     {
         string apiKey;
         object credentialIdentity;
@@ -612,17 +612,24 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         }
         RunOnUiThread(() =>
         {
-            bool isCurrent;
+            var language = publishedLanguage ?? "";
             lock (_settings)
-                isCurrent = ReferenceEquals(_settings.CredentialIdentity, credentialIdentity)
-                    && string.Equals(_settings.ApiKey, apiKey, StringComparison.Ordinal)
-                    && string.Equals(_settings.VoiceId, expectedVoiceId, StringComparison.Ordinal);
-            if (_isDisposed || !isCurrent) return;
-            // Startup refresh always belongs to the default profile.
-            if (VoiceProfileLanguage.Length != 0)
-                VoiceProfilesChanged?.Invoke();
-            else if (string.Equals(VoiceId, expectedVoiceId, StringComparison.Ordinal))
-                ApplyCachedVoice(cached);
+            {
+                if (_isDisposed || !ReferenceEquals(_settings.CredentialIdentity, credentialIdentity)
+                    || _settings.ApiKey != apiKey || FindVoiceProfile(_settings, language) is not { } profile
+                    || profile.VoiceId != expectedVoiceId
+                    || publishedLanguage is not null && !ReferenceEquals(profile.CachedVoice?.MetadataIdentity, cached.MetadataIdentity))
+                    return;
+            }
+            if (language.Length == 0)
+            {
+                if (VoiceProfileLanguage.Length == 0 && VoiceId == expectedVoiceId)
+                    ApplyCachedVoice(cached);
+                else
+                    VoiceProfilesChanged?.Invoke();
+            }
+            else if (VoiceProfileLanguage == language && CachedVoiceId == expectedVoiceId && !string.IsNullOrEmpty(cached.Title))
+                CachedVoiceTag = cached.VoiceTag;
         });
     }
 

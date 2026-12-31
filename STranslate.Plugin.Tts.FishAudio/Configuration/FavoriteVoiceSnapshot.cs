@@ -13,6 +13,8 @@ internal sealed record FavoriteVoiceSnapshot
     public IReadOnlyList<string> Languages { get; init; } = [];
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? VoiceTag { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool VoiceTagChecked { get; init; }
     public DateTimeOffset? CreatedAt { get; init; }
     public bool HasPreviewSample { get; init; }
     public DateTimeOffset ObservedAtUtc { get; init; }

@@ -196,15 +196,15 @@ internal sealed class PreviewRefreshCoordinator : IDisposable
             var credentialScope = VoiceMetadataCache.CredentialScope(apiKey);
             var model = await FishAudioApi.GetModelAsync(_context, FishAudioApi.MetadataApiKey(apiKey), target.VoiceId, token);
             if (!IsCurrentDisplayPreviewOperation(operationId, target)) return null;
-            if (model is null || (requireExactVoiceId && (!string.Equals(model.Id, target.VoiceId, StringComparison.Ordinal)
-                || !VoiceDiscoveryCoordinator.IsSelectableVoice(model))))
+            if (model is null || !VoiceDiscoveryCoordinator.MatchesRequestedVoice(model, target.VoiceId)
+                || requireExactVoiceId && model.Id != target.VoiceId)
             {
                 HostLog.Write(_context, log => log.LogWarning("{Operation} refresh returned no voice", TargetName(target)));
                 ShowError(PreviewRefreshFailedKey);
                 return null;
             }
             // Preview URL lookup and recovery bypass the metadata TTL cache.
-            _metadataCache.Put(VoiceMetadata.FromModel(model, target.VoiceId), credentialScope);
+            _metadataCache.Put(VoiceMetadata.FromModel(model, target.VoiceId), credentialScope, selectedPreview: target.SearchItem is null);
             if (!IsCurrentDisplayPreviewOperation(operationId, target)
                 || !string.Equals(_getApiKey(), apiKey, StringComparison.Ordinal)) return null;
             string? url;
@@ -300,6 +300,7 @@ internal sealed class PreviewRefreshCoordinator : IDisposable
         item.AuthorName = model.Author?.Nickname ?? "";
         item.TaskCount = model.TaskCount;
         item.Languages = model.Languages;
+        item.VoiceTagChecked = true;
         item.VoiceTag = model.VoiceTag;
         item.CreatedAt = model.CreatedAt;
         item.SampleAudioUrl = model.Samples.FirstOrDefault()?.Audio;

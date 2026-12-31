@@ -193,6 +193,7 @@ internal sealed class VoiceDiscoveryCoordinator : IDisposable
             TaskCount = item.TaskCount,
             Languages = item.Languages,
             VoiceTag = item.VoiceTag,
+            VoiceTagChecked = item.VoiceTagChecked,
             CreatedAt = item.CreatedAt,
             SampleAudioUrl = item.SampleAudioUrl,
             PreviewNeedsVoiceLookup = item.PreviewNeedsVoiceLookup,
@@ -245,7 +246,7 @@ internal sealed class VoiceDiscoveryCoordinator : IDisposable
                 return;
 
             log.Completed();
-            if (model is null || !IsSelectableVoice(model))
+            if (model is null || !MatchesRequestedVoice(model, voiceId))
             {
                 SetVoiceIdError(_context.GetTranslation("STranslate_Plugin_Tts_FishAudio_Voice_NotFound"));
                 return;
@@ -355,6 +356,7 @@ internal sealed class VoiceDiscoveryCoordinator : IDisposable
         TaskCount = model.TaskCount,
         Languages = model.Languages,
         VoiceTag = model.VoiceTag,
+        VoiceTagChecked = true,
         CreatedAt = model.CreatedAt,
         SampleAudioUrl = model.Samples.FirstOrDefault()?.Audio,
     };
@@ -475,6 +477,9 @@ internal sealed class VoiceDiscoveryCoordinator : IDisposable
         _context.Snackbar.ShowError(message);
     }
 
+    internal static bool MatchesRequestedVoice(ModelEntity model, string voiceId) =>
+        IsSelectableVoice(model) && (string.IsNullOrEmpty(model.Id) || model.Id == voiceId);
+
     internal static bool IsSelectableVoice(ModelEntity model) =>
         string.IsNullOrWhiteSpace(model.Type) || string.Equals(model.Type, "tts", StringComparison.OrdinalIgnoreCase);
 
@@ -501,6 +506,7 @@ internal sealed class VoiceDiscoveryCoordinator : IDisposable
         TaskCount = metadata.TaskCount,
         Languages = metadata.Languages,
         VoiceTag = metadata.VoiceTag,
+        VoiceTagChecked = metadata.VoiceTagChecked,
         CreatedAt = metadata.CreatedAt,
         SampleAudioUrl = metadata.SampleAudioUrl,
         CoverImage = metadata.CoverImage,
