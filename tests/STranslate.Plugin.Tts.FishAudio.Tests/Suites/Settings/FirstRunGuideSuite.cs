@@ -90,7 +90,7 @@ internal static class FirstRunGuideSuite
         AssertEqual(DraftKey, settings.ApiKey, "Use the accepted key in the formal editor");
         AssertEqual(Voice, settings.VoiceId, "Keep the selected voice");
         AssertEqual(FishAudioModelPolicy.S3ProModel, settings.SelectedModel, "Keep the selected model");
-        AssertEqual("pcm", settings.AudioFormat, "The guide preserves the default format");
+        AssertEqual("mp3", settings.AudioFormat, "The guide preserves the default format");
         AssertEqual(Settings.DefaultSpeed, settings.Speed, "The guide preserves default prosody");
         AssertEqual(Settings.DefaultTemperature, settings.Temperature, "The guide preserves sampling preferences");
         AssertEqual(false, JsonSerializer.Serialize(settings).Contains("transient search", StringComparison.Ordinal), "Search terms are transient");

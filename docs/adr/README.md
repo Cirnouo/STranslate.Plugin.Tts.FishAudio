@@ -94,6 +94,6 @@ See the [glossary](../glossary.md), [current behavior specs](../specs/README.md)
 | DD-067 | [Separate native geometry dimensions from behavior ownership](current/DD-067.md) | Current |
 | DD-068 | [Gate complete CI coverage by the latest partition attempts](current/DD-068.md) | Current |
 | DD-069 | [Retire the free model and require an explicit replacement](current/DD-069.md) | Current |
-| DD-070 | [Use S3 Pro Free as the default and migrate the prior free model](current/DD-070.md) | Current |
+| DD-070 | [Require an accepted synthesis model](current/DD-070.md) | Current |
 | DD-071 | [Show read-only values beside the speech sliders](current/DD-071.md) | Current |
 | DD-072 | [Use mise tasks and a managed build host](current/DD-072.md) | Current |

@@ -123,7 +123,7 @@ Anahtar girmeden veya ses seçmeden adımlar arasında gezinebilir ve rehberi bi
 1. [Fish Audio API Key](https://fish.audio/app/api-keys) değerini **Hesap** bölümüne yapıştırın. Anahtarın geçerliliğini kontrol etmek için **Doğrula** düğmesine basın. Doğrulama başarılı olursa bakiye güncellenir.
 2. **Ses** bölümünde istediğiniz sesi uygulamak için onay işaretine tıklayın. Ön dinleme ve beğenme isteğe bağlıdır.
 3. **Sentez modeli** alanında bir model seçin ve [erişim koşullarıyla maliyeti (EN)](../docs/user-guide/README.en.md#playback-and-cost) kontrol edin. Ücretli modeller için yeterli API bakiyesi gerekir.
-4. **Ses çıkışı** bölümünde varsayılan PCM biçimini kullanın. Bağlantınız yavaşsa MP3’ü deneyin.
+4. **Ses çıkışı** varsayılan olarak MP3 128 kbps kullanır. Sıkıştırılmamış ses için PCM seçin.
 5. Gerekirse **Prozodi** bölümünde hızı ve ses düzeyini ayarlayın.
 6. **Üretim** bölümünde gecikme modunu ve diğer seçenekleri gözden geçirip **Tamamla** düğmesine basın.
 

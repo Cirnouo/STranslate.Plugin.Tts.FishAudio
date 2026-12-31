@@ -21,7 +21,7 @@ When you first open settings for a new service, the guide highlights each sectio
 1. Create a key on the [official API Key page](https://fish.audio/app/api-keys) and paste it into **API Key** under **Account**. Keep it private and avoid extra spaces or line breaks. Select **Validate** to check the key. A successful check updates your balance.
 2. Search under **Voice**. Select an avatar to hear a sample and the check mark to apply the voice. For a random voice, leave the selection empty or clear it.
 3. Choose a **Synthesis Model** and review the [cost](#playback-and-cost). If you applied a voice, select **Change** next to its name in the tip to change the default voice.
-4. Under **Audio Output**, keep the default PCM format or switch to MP3 to reduce data use on a slow connection.
+4. **Audio Output** defaults to MP3 at 128 kbps. Choose PCM for uncompressed audio.
 5. Under **Prosody**, adjust speed and volume. The defaults of 1.00 and 0.00 dB keep the original speed and volume.
 6. Under **Generation**, review latency mode, text normalization and context conditioning. You can keep the defaults for your first reading. Select **Finish**.
 
@@ -135,8 +135,8 @@ Click the slider track or drag the thumb to adjust a value. For finer control, f
 | Option | Default and use |
 |---|---|
 | Normalize Loudness | On. Shown only for `s2.1-pro` and `s2-pro`. Other models hide it while keeping the value; returning restores it. |
-| Latency Mode | Quality First by default. Balanced and Low Latency are also available. |
-| Text Normalization | Off; can turn numbers, units and similar content into more readable text. |
+| Latency Mode | Balanced by default. Quality First and Low Latency are also available. |
+| Text Normalization | On by default to make numbers and units easier to read aloud. |
 | Context Conditioning | On; uses earlier content within this synthesis for consistency, not audio from previous readings. |
 
 Long text can start playing before the full synthesis finishes. Emotion, pronunciation and speaker markup depend on model support; complex or unclosed markup can delay the start. See the [official documentation](https://docs.fish.audio) for syntax. The plugin is not a complete markup editor.
@@ -148,8 +148,8 @@ Long text can start playing before the full synthesis finishes. Emotion, pronunc
 
 | Format | When to choose it |
 |---|---|
-| PCM | New-configuration default. Avoids compressed decoding but uses more network traffic. |
-| MP3 | Try it on a slower connection or to reduce traffic. Choose 64 / 128 / 192 kbps; the default is 192. Higher bitrate needs more bandwidth. |
+| PCM | Uncompressed audio requires more bandwidth. |
+| MP3 | The default is 128 kbps. Choose 64, 128 or 192 kbps. Higher rates use more data. |
 
 Upgrading from v1.1.2 or earlier keeps MP3 and its saved bitrate if valid. PCM hides the entire bitrate setting; switching back to MP3 restores its saved value without changing other speech parameters. WAV and Opus are not selectable. Format alone cannot guarantee first-word speed; the server, connection and output device also matter.
 

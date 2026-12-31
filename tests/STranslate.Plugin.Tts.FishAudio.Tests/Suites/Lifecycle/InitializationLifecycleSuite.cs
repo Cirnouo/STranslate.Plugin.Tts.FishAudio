@@ -177,7 +177,7 @@ internal static class InitializationLifecycleSuite
     internal static void FailedSameInstanceNormalizationRestoresOldStateAndBackingStore()
     {
         using var network = OverrideNetworkAvailability(false);
-        var settings = new Settings { SelectedModel = "s2.1-pro" };
+        var settings = new Settings { SelectedModel = "s2.1-pro", Latency = "normal" };
         var backingStore = new SharedSettingsBackingStore(settings);
         var context = CreateContext(settings: settings);
         var contextProxy = (ContextProxy)(object)context;
@@ -517,8 +517,8 @@ internal static class InitializationLifecycleSuite
         AssertEqual("ABC", settings.ApiKey, "Startup normalization should not clear malformed API Key text");
         AssertEqual("not-a-voice-id", settings.VoiceId, "Startup normalization should not clear malformed Voice ID text");
         AssertEqual("", settings.SelectedModel, "Other repairs cannot silently select a paid model");
-        AssertEqual("normal", settings.Latency, "Invalid latency should normalize to default");
-        AssertEqual(192, settings.Mp3Bitrate, "Invalid MP3 bitrate should normalize to default");
+        AssertEqual("balanced", settings.Latency, "Invalid latency should normalize to default");
+        AssertEqual(128, settings.Mp3Bitrate, "Invalid MP3 bitrate should normalize to default");
         AssertEqual(1.0, settings.Speed, "Invalid speed should normalize to default");
         AssertEqual(0.0, settings.Volume, "Invalid volume should normalize to default");
         AssertEqual(0.7, settings.Temperature, "Invalid temperature should normalize to default");

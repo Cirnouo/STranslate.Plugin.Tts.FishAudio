@@ -85,7 +85,7 @@ internal static class SettingsStorageSuite
         AssertEqual("Version 1.0.0 Voice", settings.CachedVoice?.Title, "v1.0.0 CachedModel should migrate to CachedVoice");
         AssertEqual("", settings.CachedVoice?.Description, "Missing v1.0.0 cached voice description should use its default");
         AssertEqual(0, settings.CachedVoice?.TaskCount, "Missing v1.0.0 task count should use its default");
-        AssertEqual(Settings.DefaultMp3Bitrate, settings.Mp3Bitrate, "Missing v1.0.0 bitrate should use its default");
+        AssertEqual(192, settings.Mp3Bitrate, "Missing v1.0.0 bitrate should use its default");
         AssertEqual(Settings.DefaultConditionOnPreviousChunks, settings.ConditionOnPreviousChunks, "Missing v1.0.0 context setting should use its default");
     }
 
@@ -117,7 +117,7 @@ internal static class SettingsStorageSuite
         AssertEqual("11223344556677889900aabbccddeeff", settings.VoiceId, "v1.0.1 ReferenceId should migrate to VoiceId");
         AssertEqual("Version 1.0.1 Voice", settings.CachedVoice?.Title, "v1.0.1 CachedModel should migrate to CachedVoice");
         AssertEqual(31, settings.CachedVoice?.TaskCount, "v1.0.1 cached task count should be preserved");
-        AssertEqual(Settings.DefaultMp3Bitrate, settings.Mp3Bitrate, "Missing v1.0.1 bitrate should use its default");
+        AssertEqual(192, settings.Mp3Bitrate, "Missing v1.0.1 bitrate should use its default");
     }
 
     internal static void Version102UnversionedSettingsMigrate()

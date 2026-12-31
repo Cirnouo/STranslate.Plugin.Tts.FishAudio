@@ -123,7 +123,7 @@ You can move between steps and finish without a key or voice. Close settings to 
 1. Paste your [Fish Audio API Key](https://fish.audio/app/api-keys) under **Account**. Select **Validate** to check the key. A successful check updates your balance.
 2. Under **Voice**, select the check mark to apply a voice. Previewing and liking it are optional.
 3. Choose a **Synthesis Model** and check [model access and costs](../docs/user-guide/README.en.md#playback-and-cost). Paid models require sufficient API credits.
-4. Under **Audio Output**, keep the default PCM format or try MP3 on slower connections.
+4. **Audio Output** defaults to MP3 at 128 kbps. Choose PCM for uncompressed audio.
 5. Under **Prosody**, adjust speed and volume if needed.
 6. Review latency mode and other options under **Generation**, then select **Finish**.
 

@@ -7,19 +7,19 @@ using static TestAssertions;
 
 internal static class StreamingSettingsSuite
 {
-    internal static void MissingConfigurationLoadsPcm()
+    internal static void MissingConfigurationLoadsMp3()
     {
         var context = CreateContext();
         ((ContextProxy)context).LoadSettings = () => null!;
         var settings = SettingsStore.Load(context, out _);
         AssertEqual(SettingsSchema.Current, settings.SchemaVersion, "Missing configuration starts at the current schema");
-        AssertEqual("pcm", settings.AudioFormat, "Missing configuration starts with PCM");
+        AssertEqual("mp3", settings.AudioFormat, "Missing configuration starts with MP3");
     }
 
-    internal static void LegacyFormatsMigrateAndCurrentDefaultsUsePcm()
+    internal static void LegacyFormatsMigrateAndCurrentDefaultsUseMp3()
     {
         AssertEqual(5, SettingsSchema.Current, "Schema 5 distinguishes new services and unselected legacy routes");
-        AssertEqual("pcm", new Settings().AudioFormat, "New settings use PCM");
+        AssertEqual("mp3", new Settings().AudioFormat, "New settings use MP3");
         foreach (var schema in new[] { "", "\"SchemaVersion\":0,", "\"SchemaVersion\":1," })
         {
             var settings = Read("{" + schema + "\"ApiKey\":\"legacy-key\",\"VoiceId\":\"voice\",\"SelectedModel\":\"s2-pro\",\"Mp3Bitrate\":128}");
@@ -42,7 +42,7 @@ internal static class StreamingSettingsSuite
         AssertEqual("pcm", Read("{\"SchemaVersion\":1,\"AudioFormat\":\"pcm\"}").AudioFormat, "Explicit valid legacy format is preserved");
         AssertEqual("mp3", Read("{\"SchemaVersion\":2,\"AudioFormat\":\"mp3\"}").AudioFormat, "Explicit current MP3 format is preserved");
 
-        foreach (var schema in new[] { 0, 1, 2, 3, 4 })
+        foreach (var schema in new[] { 0, 1, 2, 3, 4, 5 })
         {
             foreach (var valid in new[] { "mp3", "pcm" })
             {
@@ -53,10 +53,28 @@ internal static class StreamingSettingsSuite
             foreach (var invalid in new[] { "\"wav\"", "17", "null", "\"PCM\"", "\"pcm\",\"AudioFormat\":\"mp3\"" })
             {
                 var settings = Read($"{{\"SchemaVersion\":{schema},\"Guide\":0,\"FavoriteVoiceIds\":[],\"AudioFormat\":{invalid},\"Mp3Bitrate\":64}}");
-                AssertEqual(schema < 2 ? "mp3" : "pcm", settings.AudioFormat, "Invalid or duplicate format uses its source schema default");
+                AssertEqual(schema is >= 2 and < 5 ? "pcm" : "mp3", settings.AudioFormat, "Invalid or duplicate format uses its source schema default");
                 AssertEqual(64, settings.Mp3Bitrate, "Invalid format preserves bitrate");
                 AssertEqual(true, settings.NeedsCanonicalSave, "Invalid format requires cleanup");
             }
+        }
+    }
+
+    internal static void NewAndExistingDefaultsSurviveReopening()
+    {
+        var fresh = Read(JsonSerializer.Serialize(new Settings()));
+        AssertEqual("s3-pro", fresh.SelectedModel, "New service selects S3 Pro");
+        AssertEqual(true, fresh.Normalize && fresh.NormalizeLoudness, "New services enable both independent normalization options");
+        AssertEqual(("mp3", 128, "balanced"), (fresh.AudioFormat, fresh.Mp3Bitrate, fresh.Latency), "New defaults round-trip");
+        foreach (var schema in Enumerable.Range(0, SettingsSchema.ModelSelection))
+        {
+            var legacy = Read($$"""{"SchemaVersion":{{schema}},"SelectedModel":"s2-pro"}""");
+            var reopened = Read(JsonSerializer.Serialize(legacy));
+            AssertEqual((schema < 2 ? "mp3" : "pcm", 192, "normal", false),
+                (reopened.AudioFormat, reopened.Mp3Bitrate, reopened.Latency, reopened.Normalize), "Keep omitted legacy preferences");
+            var explicitOptions = Read($$"""{"SchemaVersion":{{schema}},"Latency":"low","Normalize":true,"NormalizeLoudness":false,"Mp3Bitrate":64}""");
+            AssertEqual(("low", true, false, 64), (explicitOptions.Latency, explicitOptions.Normalize,
+                explicitOptions.NormalizeLoudness, explicitOptions.Mp3Bitrate), "Preserve every valid override");
         }
     }
 

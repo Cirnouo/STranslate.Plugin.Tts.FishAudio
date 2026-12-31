@@ -174,7 +174,7 @@ internal static class ProfileFavoritesStorageSuite
             AssertEqual(0, profile.SaveCount, "Even required cleanup skips host writes");
             AssertEqual(json, profile.Json, "Preserve the exact damaged document");
         }
-        foreach (var schema in new[] { "5", "3,\"SchemaVersion\":3" })
+        foreach (var schema in new[] { (SettingsSchema.Current + 1).ToString(System.Globalization.CultureInfo.InvariantCulture), "3,\"SchemaVersion\":3" })
         {
             var json = $$"""{"SchemaVersion":{{schema}},"Guide":1,"FavoriteVoiceIds":["{{Second}}"]}""";
             var profile = new Profile(directory, json);

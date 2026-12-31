@@ -86,7 +86,7 @@ internal static class ControlCursorSuite
         var settings = new Settings { ApiKey = AppliedKey, VoiceId = id, SelectedModel = FishAudioModelPolicy.S21ProModel, CachedVoice = new()
         { Title = "Selected", AuthorName = "Author", Description = "Passive description", Languages = ["en", "ja", "ko", "fr", "de", "es", "pt", "ru", "tr", "zh"], SampleAudioUrl = "https://example.invalid/sample.mp3" } };
         // Only Format owns the fresh PCM transition; other workflows start in its completed state.
-        if (workflow != CursorWorkflow.Format) settings.AudioFormat = "mp3";
+        settings.AudioFormat = workflow == CursorWorkflow.Format ? "pcm" : "mp3";
         var context = ContextProxy.CreateContext(settings: settings);
         using var vm = new SettingsViewModel(context, settings);
         var item = new VoiceSearchItem { Id = id, Title = "Result", AuthorName = "Author", Description = "Passive description", Languages = settings.CachedVoice.Languages, SampleAudioUrl = settings.CachedVoice.SampleAudioUrl };

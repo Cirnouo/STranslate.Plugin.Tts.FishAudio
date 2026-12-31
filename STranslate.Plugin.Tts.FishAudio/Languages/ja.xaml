@@ -163,7 +163,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceLike">で「いいね」に追加。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Change">変更</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_ModelHint">合成モデルを選ぶ前に、公式料金と利用制限をご確認ください。</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_PcmHint">既定の PCM は非圧縮の音声形式です。回線が遅い場合は MP3 に切り替えると通信量を抑えられます。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_PcmHint">PCM は非圧縮音声です。通信量を抑えるには MP3 を選択してください。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Mp3Hint">MP3 は通信量を抑えられます。通常、ビットレートが高いほど細かい音まで残せます。回線が遅い場合はビットレートを下げてみてください。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_ProsodyHint">速度は 1.00 が標準で、0.80 にするとゆっくり読み上げます。音量は 0.00 で元のままです。右にドラッグすると大きくなります。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_LoudnessHint">ラウドネス正規化をオンにすると、音量のばらつきを抑えられます。</sys:String>

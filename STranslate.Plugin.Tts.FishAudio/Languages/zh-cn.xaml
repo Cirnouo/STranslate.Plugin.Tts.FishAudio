@@ -174,7 +174,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceLike">加入喜欢。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Change">更换</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_ModelHint">选择合成模型前，可先查看官方价格与限额。</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_PcmHint">默认使用 PCM，音频未经压缩。如果网络较慢，可以改用 MP3，减少传输量。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_PcmHint">PCM 使用未压缩音频，网络较慢时可改用 MP3 减少流量</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Mp3Hint">MP3 可以减少传输量。比特率越高，通常能保留更多声音细节。网络较慢时，可以调低比特率。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_ProsodyHint">语速 1.00 为原速，调到 0.80 会读得更慢。音量 0.00 保持原音量，向右拖动可调高。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_LoudnessHint">开启响度归一化可减小音量差异。</sys:String>

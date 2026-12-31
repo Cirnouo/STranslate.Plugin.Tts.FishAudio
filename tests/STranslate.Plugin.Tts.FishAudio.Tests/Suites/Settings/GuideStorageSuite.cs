@@ -16,7 +16,7 @@ internal static class GuideStorageSuite
         static Settings Read(string json) => JsonSerializer.Deserialize<Settings>(json)!;
         var fresh = new Settings();
         AssertEnumerableEqual(GuideProgress.Order, fresh.Guide.Pending, "A new service sees every tip in order");
-        AssertEqual("pcm", fresh.AudioFormat, "New services retain the PCM default");
+        AssertEqual("mp3", fresh.AudioFormat, "New services use MP3");
         GuideItem[] added = [GuideItem.DefaultVoice, GuideItem.LanguagePresets];
         foreach (var schema in new[] { 0, 1, 2, 3 })
         foreach (var cursor in new[] { "", ",\"Guide\":null", ",\"Guide\":1,\"Guide\":2", ",\"Guide\":\"5\"" }
@@ -50,7 +50,7 @@ internal static class GuideStorageSuite
         AssertEqual(GuideItem.DefaultVoice, old.Guide.Pending.First(), "An older service can have an empty key");
         AssertEqual("mp3", old.AudioFormat, "Preserve existing output format");
         AssertEqual(128, old.Mp3Bitrate, "Preserve existing bitrate");
-        foreach (var json in new[] { "{\"SchemaVersion\":5,\"Guide\":1}", "{\"SchemaVersion\":3,\"SchemaVersion\":3,\"Guide\":1}" })
+        foreach (var json in new[] { "{\"SchemaVersion\":99,\"Guide\":1}", "{\"SchemaVersion\":3,\"SchemaVersion\":3,\"Guide\":1}" })
         {
             var readOnly = Read(json);
             AssertEqual(true, readOnly.IsReadOnly, "Future and ambiguous schema versions remain protected");

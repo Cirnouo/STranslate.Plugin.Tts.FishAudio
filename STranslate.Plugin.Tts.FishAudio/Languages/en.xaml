@@ -163,7 +163,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceLike">Add it to Likes.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Change">Change</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_ModelHint">Check the official pricing and limits before choosing a TTS model.</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_PcmHint">The default format, PCM, uses uncompressed audio. On a slow connection, switch to MP3 to use less data.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_PcmHint">PCM uses uncompressed audio. Choose MP3 to save bandwidth.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Mp3Hint">MP3 uses less data. Higher bitrates usually preserve more detail. Try a lower bitrate on slow connections.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_ProsodyHint">Speed 1.00 is the original pace. Try 0.80 for slower speech. Volume 0.00 keeps the original level. Drag right to turn it up.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_LoudnessHint" xml:space="preserve"> Turn on Normalize Loudness to even out volume changes.</sys:String>

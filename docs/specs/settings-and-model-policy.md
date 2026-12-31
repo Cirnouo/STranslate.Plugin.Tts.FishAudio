@@ -6,7 +6,7 @@ Status: current implementation after v1.2.2, including the read-only slider valu
 
 See the [versioning policy](../policies/csharp.md#settings-schema-versioning) for when to advance the schema and how to verify migrations.
 
-Canonical JSON writes `SchemaVersion` first. Missing or invalid version markers are interpreted as legacy version 0. Supported schema 0/1 settings migrate to 5 with MP3 as the missing/malformed/duplicate/unsupported audio-format fallback, preserving valid bitrate. Explicit supported PCM/MP3 choices survive. New configurations and invalid or missing formats in schemas 2 through 4 default to PCM. Valid current VoiceId/CachedVoice values take precedence over ReferenceId/CachedModel independent of property order; wrong-type current fields may recover valid legacy fields. Ordinary malformed/duplicate properties fall back independently. Supported schemas are canonically saved after migration/normalization or unknown/deleted-field cleanup. A duplicate SchemaVersion, a future schema or an unreadable or duplicated service favorite list or voice assignment puts the service in read-only mode. Compatible fields remain usable in memory, and the host file stays intact.
+Canonical JSON writes `SchemaVersion` first. Missing or invalid version markers are interpreted as legacy version 0. Supported schema 0/1 settings migrate to 5 with MP3 as the missing/malformed/duplicate/unsupported audio-format fallback, preserving valid bitrate. Explicit supported PCM/MP3 choices survive. Invalid or missing formats in schemas 2 through 4 default to PCM. Schema 5 introduces MP3 at 128 kbps, balanced latency and enabled text normalization for new services. Absent fields in older versions retain 192 kbps, normal latency and disabled text normalization. Valid current VoiceId/CachedVoice values take precedence over ReferenceId/CachedModel independent of property order; wrong-type current fields may recover valid legacy fields. Ordinary malformed/duplicate properties fall back independently. Supported schemas are canonically saved after migration/normalization or unknown/deleted-field cleanup. A duplicate SchemaVersion, a future schema or an unreadable or duplicated service favorite list or voice assignment puts the service in read-only mode. Compatible fields remain usable in memory, and the host file stays intact.
 
 ### Default voice and language presets
 
@@ -58,10 +58,10 @@ The compiled clear-action Space pair runs inside the shared calling-STA native k
 | Normalize loudness | true; sent only for supported TTS models. |
 | Temperature | 0.70, range 0.00–1.00. Zero remains valid. |
 | top_p | 0.70, plugin range 0.05–1.00. The lower bound is a client compatibility rule. |
-| Latency | `normal`; supported values `normal`, `balanced`, `low`. |
-| Normalize text | false. |
-| Audio format | PCM for new configurations; PCM/MP3 choices; legacy migration defaults to MP3. |
-| MP3 bitrate | 192; supported values 64/128/192. Retained under PCM; the whole bitrate card is hidden for PCM, visible for MP3, and the value is sent only for MP3. |
+| Latency | `balanced`; supported values `normal`, `balanced`, `low`. |
+| Normalize text | true. |
+| Audio format | MP3 for new configurations; PCM/MP3 choices; legacy migration defaults to MP3. |
+| MP3 bitrate | 128; supported values 64/128/192. Retained under PCM; the whole bitrate card is hidden for PCM, visible for MP3, and the value is sent only for MP3. |
 | Condition on previous chunks | true; describes chunks within the same synthesis request. |
 
 Non-finite/out-of-range stored numeric values use their defaults; valid values round to the displayed decimal precision with midpoint-away-from-zero rounding. All four slider values round to two decimal places. Existing values such as `0.82` survive saving and reopening. PCM sample rate is fixed at 44100, not exposed as another setting. All new fields participate in conversion, cloning, transactional save/rollback, ViewModel initialization and auto-save. CachedVoice contains selected voice display metadata and a sample URL; it is not an audio-byte cache. Its optional `Languages` array stores normalized language codes, with a backward-compatible empty default and no schema increment. The migrator recognizes this field, salvages valid string entries from mixed arrays, and canonically cleans null/malformed/duplicate or noncanonical values independently of the other cached fields. Language collections are detached read-only values in settings snapshots and leased copies; missing metadata and authoritative empty refreshes cannot retain former codes. Code normalization and provider-order retention follow the [voice language metadata contract](voice-browsing-and-preview.md#voice-language-metadata).

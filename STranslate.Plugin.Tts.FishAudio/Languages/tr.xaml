@@ -163,7 +163,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceLike">Beğenilere ekleyin.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Change">Değiştir</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_ModelHint">Sentez modeli seçmeden önce resmî fiyatlandırmayı ve sınırları inceleyin.</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_PcmHint">Varsayılan PCM biçiminde ses sıkıştırılmaz. Bağlantınız yavaşsa daha az veri kullanmak için MP3’e geçebilirsiniz.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_PcmHint">PCM sıkıştırılmamış ses kullanır. Daha az veri kullanmak için MP3 seçin.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Mp3Hint">MP3 daha az veri kullanır. Daha yüksek bit hızı genellikle sesin ayrıntılarını daha iyi korur. Bağlantınız yavaşsa bit hızını düşürmeyi deneyin.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_ProsodyHint">1,00 normal hızdır. 0,80 ile okuma yavaşlar. Ses düzeyi 0,00 iken değişmez. Sesi artırmak için kaydırıcıyı sağa sürükleyin.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_LoudnessHint" xml:space="preserve"> Ses yüksekliğini normalleştirerek ses düzeyindeki farkları azaltabilirsiniz.</sys:String>

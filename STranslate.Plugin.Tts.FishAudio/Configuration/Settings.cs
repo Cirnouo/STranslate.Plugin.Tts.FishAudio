@@ -10,10 +10,10 @@ public sealed class Settings
     public const bool DefaultNormalizeLoudness = true;
     public const double DefaultTemperature = 0.7;
     public const double DefaultTopP = 0.7;
-    public const string DefaultLatency = "normal";
-    public const bool DefaultNormalize = false;
-    public const int DefaultMp3Bitrate = 192;
-    public const string DefaultAudioFormat = "pcm";
+    public const string DefaultLatency = "balanced";
+    public const bool DefaultNormalize = true;
+    public const int DefaultMp3Bitrate = 128;
+    public const string DefaultAudioFormat = "mp3";
     public const bool DefaultConditionOnPreviousChunks = true;
 
     public int SchemaVersion { get; internal set; } = SettingsSchema.Current;
@@ -33,7 +33,7 @@ public sealed class Settings
     public double Temperature { get; set; } = DefaultTemperature;
     public double TopP { get; set; } = DefaultTopP;
     public string Latency { get; set; } = DefaultLatency;
-    public bool Normalize { get; set; }
+    public bool Normalize { get; set; } = DefaultNormalize;
     public int Mp3Bitrate { get; set; } = DefaultMp3Bitrate;
     public string AudioFormat { get; set; } = DefaultAudioFormat;
     public bool ConditionOnPreviousChunks { get; set; } = DefaultConditionOnPreviousChunks;

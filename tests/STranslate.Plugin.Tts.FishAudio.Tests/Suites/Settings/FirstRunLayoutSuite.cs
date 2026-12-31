@@ -272,7 +272,10 @@ internal static class FirstRunLayoutSuite
             AssertEqual(false, Part("GuideVoiceAction").IsVisible, "Removing a voice also removes the change action");
             InvokeButton("GuideNext");
             CheckLanguages(5);
-            AssertEqual(Label("PcmHint"), ((TextBlock)Part("AudioHint")).Text, "The default format has a PCM hint");
+            AssertEqual(Label("Mp3Hint"), ((TextBlock)Part("AudioHint")).Text, "The default format has an MP3 hint");
+            vm.AudioFormat = "pcm";
+            Layout();
+            AssertEqual(Label("PcmHint"), ((TextBlock)Part("AudioHint")).Text, "Selecting PCM shows the uncompressed format hint");
             vm.AudioFormat = "mp3";
             CheckStep(5);
             AssertEqual(Label("Mp3Hint"), ((TextBlock)Part("AudioHint")).Text, "Changing format explains the bitrate");

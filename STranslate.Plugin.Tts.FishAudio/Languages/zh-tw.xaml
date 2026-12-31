@@ -163,7 +163,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceLike">加入喜歡。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Change">更換</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_ModelHint">選擇合成模型前，可先查看官方價格與限制。</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_PcmHint">預設使用 PCM，音訊未經壓縮。如果網路較慢，可以改用 MP3，減少傳輸量。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_PcmHint">PCM 使用未壓縮音訊，網路較慢時可改用 MP3 減少流量</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Mp3Hint">MP3 可以減少傳輸量。位元率越高，通常能保留越多聲音細節。網路較慢時，可以調低位元率。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_ProsodyHint">語速 1.00 為原速，調到 0.80 會讀得更慢。音量 0.00 保持原音量，向右拖曳可調高。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_LoudnessHint">開啟響度歸一化可減少音量差異。</sys:String>

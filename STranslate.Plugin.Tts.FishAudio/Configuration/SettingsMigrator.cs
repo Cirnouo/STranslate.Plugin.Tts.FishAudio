@@ -57,8 +57,16 @@ internal static class SettingsMigrator
         ReadSchema(properties, settings);
         settings.SourceSchemaVersion = settings.SchemaVersion;
         ReadProfile(properties, settings);
-        // PCM became the default in schema 2. Later schema upgrades must not move this boundary.
-        var defaultAudioFormat = settings.SchemaVersion < SettingsSchema.PcmDefault ? "mp3" : Settings.DefaultAudioFormat;
+        // Old services retain the defaults of their own writer even when a field was omitted.
+        var legacyDefaults = settings.SchemaVersion < SettingsSchema.ModelSelection;
+        var defaultAudioFormat = settings.SchemaVersion is >= SettingsSchema.PcmDefault and < SettingsSchema.ModelSelection
+            ? "pcm" : Settings.DefaultAudioFormat;
+        if (legacyDefaults)
+        {
+            settings.Latency = "normal";
+            settings.Mp3Bitrate = 192;
+            settings.Normalize = false;
+        }
         settings.AudioFormat = defaultAudioFormat;
 
         if (properties.Keys.Any(name => !KnownSettingsProperties.Contains(name)))
@@ -81,6 +89,13 @@ internal static class SettingsMigrator
             settings.NeedsCanonicalSave = true;
         }
         ReadInt32(properties, "Mp3Bitrate", value => settings.Mp3Bitrate = value, settings);
+        if (legacyDefaults)
+        {
+            if (!SettingsNormalizer.Latencies.Contains(settings.Latency, StringComparer.Ordinal))
+                settings.Latency = "normal";
+            if (!SettingsNormalizer.Mp3Bitrates.Contains(settings.Mp3Bitrate))
+                settings.Mp3Bitrate = 192;
+        }
         ReadBoolean(properties, "ConditionOnPreviousChunks", value => settings.ConditionOnPreviousChunks = value, settings);
         ReadCachedVoice(properties, settings);
 

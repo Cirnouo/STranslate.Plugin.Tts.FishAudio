@@ -24,8 +24,9 @@ internal static class RegressionCatalog
         Add("streaming.entry/cancellation-probe-observes-synchronous-retirement", "core", () => StreamingEntrySuite.CancellationProbeObservesSynchronousRetirementAsync());
         Add("streaming.entry/cancellation-probe-retains-only-active-observation", "core", () => StreamingEntrySuite.CancellationProbeRetainsOnlyActiveObservationAsync());
         Add("streaming.entry/transport-failures-do-not-expose-credentials", "core", () => StreamingEntrySuite.TransportFailuresDoNotExposeCredentialsAsync());
-        AddSync("settings.streaming/missing-configuration-loads-pcm", "core", () => StreamingSettingsSuite.MissingConfigurationLoadsPcm());
-        AddSync("settings.streaming/legacy-formats-migrate-and-current-defaults-use-pcm", "core", () => StreamingSettingsSuite.LegacyFormatsMigrateAndCurrentDefaultsUsePcm());
+        AddSync("settings.streaming/new-and-upgraded-defaults", "core", StreamingSettingsSuite.NewAndExistingDefaultsSurviveReopening);
+        AddSync("settings.streaming/missing-configuration-loads-mp3", "core", () => StreamingSettingsSuite.MissingConfigurationLoadsMp3());
+        AddSync("settings.streaming/legacy-formats-migrate-and-current-defaults-use-mp3", "core", () => StreamingSettingsSuite.LegacyFormatsMigrateAndCurrentDefaultsUseMp3());
         AddSync("settings.streaming/future-and-duplicate-schemas-remain-read-only", "core", () => StreamingSettingsSuite.FutureAndDuplicateSchemasRemainReadOnly());
         AddSync("settings.streaming/invalid-streaming-field-types-default-independently", "core", () => StreamingSettingsSuite.InvalidStreamingFieldTypesDefaultIndependently());
         AddSync("settings.streaming/new-fields-round-trip-and-snapshots-preserve-all-settings", "core", () => StreamingSettingsSuite.NewFieldsRoundTripAndSnapshotsPreserveAllSettings());
