@@ -14,6 +14,10 @@ public sealed class VoiceHeaderPanel : Panel
     public static readonly DependencyProperty AuthorTextProperty = DependencyProperty.Register(
         nameof(AuthorText), typeof(string), typeof(VoiceHeaderPanel), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsMeasure));
 
+    public static readonly DependencyProperty VoiceTagProperty = DependencyProperty.Register(
+        nameof(VoiceTag), typeof(string), typeof(VoiceHeaderPanel), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsMeasure));
+
+    public string? VoiceTag { get => (string?)GetValue(VoiceTagProperty); set => SetValue(VoiceTagProperty, value); }
     public string? TitleText { get => (string?)GetValue(TitleTextProperty); set => SetValue(TitleTextProperty, value); }
     public string? AuthorText { get => (string?)GetValue(AuthorTextProperty); set => SetValue(AuthorTextProperty, value); }
 

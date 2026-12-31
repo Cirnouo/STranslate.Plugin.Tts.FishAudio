@@ -7,6 +7,7 @@ using System.Windows.Documents;
 using System.Windows.Markup;
 using System.Windows.Media;
 using System.Windows.Interop;
+using System.Windows.Input;
 using System.Windows.Threading;
 using System.Windows.Media.Imaging;
 using iNKORE.UI.WPF.Modern;
@@ -51,6 +52,12 @@ internal static class VoiceCardLayoutSuite
         foreach (var mode in new[] { VoiceBrowseMode.Search, VoiceBrowseMode.ById, VoiceBrowseMode.Favorites })
             AddBehavior(group, width, dpi, dark, mode,
                 group == "description" ? fixture => InspectDescriptions(fixture, proofDirectory) : InspectRuntimeHeaders);
+
+        foreach (var dark in new[] { false, true })
+        foreach (var dpi in new[] { 1d, 1.25, 1.5 })
+        foreach (var width in new[] { 320d, 640 })
+        foreach (var mode in new[] { VoiceBrowseMode.Search, VoiceBrowseMode.ById, VoiceBrowseMode.Favorites })
+            AddBehavior("tags", width, dpi, dark, mode, InspectVoiceTags);
 
         foreach (var dark in new[] { false, true })
         foreach (var dpi in new[] { 1d, 1.25, 1.5 })
@@ -271,6 +278,60 @@ internal static class VoiceCardLayoutSuite
             else card.CreatedAt = VoiceCreationDateSuite.Date;
             SettingsLayoutSuite.Layout(view, width);
             AssertEqual(VoiceCreationDateConverter.Format(VoiceCreationDateSuite.Date, TimeZoneInfo.Local), date.Text, "Restoring creation date restores the compiled local-day binding");
+        }
+    }
+
+    private static void InspectVoiceTags(CardFixture fixture)
+    {
+        foreach (var part in fixture.Parts())
+        {
+            var title = part.Title;
+            var name = (TextBlock)title.Content;
+            var marker = (VoiceTagIcon)title.Template.FindName("VoiceTagMarker", title);
+            var copy = (System.Windows.Shapes.Path)title.Template.FindName("CopyIcon", title);
+            var originalId = title.CommandParameter;
+            var originalName = name.Text;
+            var originalWidth = name.MaxWidth;
+            AssertEqual(false, IsPresented(marker), "A missing tag leaves the original header intact");
+            foreach (var tag in new string?[] { "male", "female", null })
+            {
+                if (part.Selected) fixture.ViewModel.CachedVoiceTag = tag;
+                else fixture.Card.VoiceTag = tag;
+                SettingsLayoutSuite.Layout(fixture.View, fixture.Width);
+                AssertEqual(originalName, name.Text, "The same name survives a metadata refresh");
+                AssertEqual(originalId, title.CommandParameter, "The title still copies its own Voice ID");
+                AssertEqual(tag is not null, IsPresented(marker), "Only unambiguous metadata occupies the slot");
+                if (tag is null)
+                {
+                    AssertEqual(originalWidth, name.MaxWidth, "Removing metadata returns the full title slot");
+                    AssertInlineHeader(title, part.Author, part.Actions, part.CardRoot);
+                    continue;
+                }
+
+                var hint = tag == "male" ? "Tag · Male voice" : "Tag · Female voice";
+                AssertEqual(hint, AutomationProperties.GetItemStatus(title), "The keyboard copy action exposes a localized tag status");
+                AssertEqual(hint, marker.ToolTip, "A marker has independent hover text");
+                AssertEqual(hint, AutomationProperties.GetName(marker), "The marker has an accessible label");
+                AssertEqual(new Size(16, 16), marker.RenderSize, "Tag vector retains its card size at fractional DPI");
+                AssertEqual(true, Math.Abs(name.MaxWidth - Math.Max(0, title.ActualWidth - 37)) < .001,
+                    "The title yields space for both vectors before ellipsis");
+                var left = marker.TranslatePoint(new Point(), title).X;
+                AssertEqual(true, Math.Abs(left - 4 - name.MaxWidth) < .001
+                    && Math.Abs(copy.TranslatePoint(new Point(), title).X - left - 21) < .001,
+                    "Four DIP precede the tag and five separate it from Copy");
+                AssertEqual(true, part.Action.IsHitTestVisible && title.TranslatePoint(new Point(title.ActualWidth, 0), part.CardRoot).X
+                    <= part.Actions.TranslatePoint(new Point(), part.CardRoot).X + .001, "The action strip remains reserved");
+                new RenderTargetBitmap(32, 32, 192, 192, PixelFormats.Pbgra32).Render(marker);
+                var ink = Drawings(VisualTreeHelper.GetDrawing(marker)!).OfType<GeometryDrawing>().Single(shape => shape.Pen is not null);
+                var expected = tag == "male"
+                    ? (fixture.Dark ? Color.FromRgb(0x67, 0xbd, 0xff) : Color.FromRgb(0x14, 0x75, 0xd3))
+                    : (fixture.Dark ? Color.FromRgb(0xff, 0x87, 0xbb) : Color.FromRgb(0xd9, 0x3b, 0x83));
+                AssertEqual(expected, ((SolidColorBrush)ink.Pen!.Brush).Color, "The provider tag uses distinct theme-aware vector ink");
+                var press = new MouseButtonEventArgs(Mouse.PrimaryDevice, Environment.TickCount, MouseButton.Left)
+                    { RoutedEvent = UIElement.PreviewMouseLeftButtonDownEvent };
+                marker.RaiseEvent(press);
+                AssertEqual(true, press.Handled && !title.IsPressed, "Pressing the tag cannot arm the copy button");
+            }
         }
     }
 

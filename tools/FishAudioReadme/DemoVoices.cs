@@ -51,6 +51,7 @@ internal sealed class DemoVoices
         AuthorName = voice.AuthorName,
         TaskCount = voice.TaskCount,
         Languages = voice.Languages,
+        VoiceTag = voice.VoiceTag,
         CreatedAt = voice.CreatedAt,
         CoverUrl = Cover(voice.VoiceId),
         PreviewNeedsVoiceLookup = true,

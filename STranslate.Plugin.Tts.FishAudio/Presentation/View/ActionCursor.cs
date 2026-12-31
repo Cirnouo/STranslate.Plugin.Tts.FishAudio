@@ -45,7 +45,7 @@ public static class ActionCursor
         foreach (var current in ancestors)
         {
             // Nearest ownership wins: embedded buttons remain actions, editor/link text remains native.
-            if (current is TextBoxBase or PasswordBox or Hyperlink or HyperlinkButton) return;
+            if (current is VoiceTagIcon or TextBoxBase or PasswordBox or Hyperlink or HyperlinkButton) return;
             if (current is SettingsCard card && !card.IsClickEnabled) return;
             if (current is ComboBox { IsEditable: true } combo && !IsDropDownButton(source, combo)) return;
             if (current is ButtonBase or ComboBoxItem or ComboBox or ToggleSwitch or Slider or ScrollBar || GetIsAction(current))

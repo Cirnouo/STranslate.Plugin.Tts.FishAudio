@@ -73,6 +73,8 @@ A voice selects timbre; a model selects the synthesis engine. A voice's communit
 | Save it for later | Click Like or Unlike to save or remove a voice. Removing it does not clear the voice currently in use. A random voice has no fixed ID to save. |
 | Copy its Voice ID | Click the **card title** or the copy icon beside it to copy the full ID. |
 
+A blue icon beside the title indicates a male voice and a pink icon indicates a female voice. Both reflect Fish Audio tags. You can still use voices with no clear tag.
+
 Open **Search adjustments** and choose one or more languages. Select **All** or deselect the last language to remove this filter. Selecting every language individually still limits the search to the listed languages. Fish Audio determines how they combine. Choose **Relevance first**, **Most used first**, or **Newest first**.
 
 Collapse the options to see a chip for each nondefault choice. Click a chip to remove that choice without changing the displayed results.

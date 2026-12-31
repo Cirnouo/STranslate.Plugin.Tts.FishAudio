@@ -138,6 +138,8 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Adjustments">Arama seçenekleri</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Language">Diller</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Multiple">Çoklu seçim</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_MaleHint">Etiket · Erkek sesi</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_FemaleHint">Etiket · Kadın sesi</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_AllLanguages">Tümü</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Sort">Sıralama</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Remove">{0} filtresini kaldır</sys:String>

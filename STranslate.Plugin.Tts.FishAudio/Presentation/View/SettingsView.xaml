@@ -173,6 +173,7 @@
         <Style x:Key="VoiceTitleButtonStyle" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
             <Setter Property="MinWidth" Value="0" />
             <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Tag" Value="{Binding VoiceTag, RelativeSource={RelativeSource AncestorType=view:VoiceHeaderPanel}}" />
             <Setter Property="Padding" Value="0,0,17,0" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="Background" Value="Transparent" />
@@ -187,6 +188,9 @@
                         <Grid Background="{TemplateBinding Background}" ClipToBounds="True">
                             <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Left"
                                               VerticalAlignment="Center" ClipToBounds="True" />
+                            <view:VoiceTagIcon x:Name="VoiceTagMarker" Width="16" Height="16" Margin="0,0,17,0"
+                                               HorizontalAlignment="Right" VerticalAlignment="Center" Cursor="Arrow"
+                                               VoiceTag="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" />
                             <Path x:Name="CopyIcon" Width="12" Height="12" Stretch="Uniform"
                                   HorizontalAlignment="Right" VerticalAlignment="Center" IsHitTestVisible="False"
                                   Stroke="{DynamicResource TextFillColorSecondaryBrush}" StrokeThickness="1.2"
@@ -196,6 +200,7 @@
                         </Grid>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="VoiceTagMarker" Property="VoiceTag" Value="{x:Null}" />
                                 <Setter TargetName="CopyIcon" Property="Visibility" Value="Collapsed" />
                             </Trigger>
                             <Trigger Property="IsMouseOver" Value="True">
@@ -206,7 +211,16 @@
                 </Setter.Value>
             </Setter>
             <Style.Triggers>
+                <Trigger Property="Tag" Value="male">
+                    <Setter Property="Padding" Value="0,0,37,0" />
+                    <Setter Property="AutomationProperties.ItemStatus" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_MaleHint}" />
+                </Trigger>
+                <Trigger Property="Tag" Value="female">
+                    <Setter Property="Padding" Value="0,0,37,0" />
+                    <Setter Property="AutomationProperties.ItemStatus" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_FemaleHint}" />
+                </Trigger>
                 <Trigger Property="IsEnabled" Value="False">
+                    <Setter Property="AutomationProperties.ItemStatus" Value="" />
                     <Setter Property="Padding" Value="0" />
                     <Setter Property="Focusable" Value="False" />
                     <Setter Property="ToolTipService.IsEnabled" Value="False" />
@@ -486,7 +500,7 @@
                                 </Button>
                             </StackPanel>
                             <view:VoiceHeaderPanel MinHeight="32" UseLayoutRounding="False" ClipToBounds="True"
-                                                  TitleText="{Binding Text, ElementName=CardTitleText}" AuthorText="{Binding AuthorName}">
+                                                  TitleText="{Binding Text, ElementName=CardTitleText}" AuthorText="{Binding AuthorName}" VoiceTag="{Binding VoiceTag}">
                                 <Button HorizontalAlignment="Stretch" Style="{StaticResource VoiceTitleButtonStyle}"
                                         Command="{Binding DataContext.CopyVoiceIdCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                         CommandParameter="{Binding Id}">
@@ -903,7 +917,7 @@
                                         Visibility="{Binding CachedVoiceId, Converter={StaticResource StringToVisibilityConverter}}" />
                                 </StackPanel>
                                 <view:VoiceHeaderPanel MinHeight="32" UseLayoutRounding="False" ClipToBounds="True"
-                                                      TitleText="{Binding Text, ElementName=SelectedTitleText}" AuthorText="{Binding CachedVoiceAuthor}">
+                                                      TitleText="{Binding Text, ElementName=SelectedTitleText}" AuthorText="{Binding CachedVoiceAuthor}" VoiceTag="{Binding CachedVoiceTag}">
                                     <Button HorizontalAlignment="Stretch" Style="{StaticResource VoiceTitleButtonStyle}" Command="{Binding CopyVoiceIdCommand}"
                                             CommandParameter="{Binding CachedVoiceId}">
                                         <Button.ToolTip>

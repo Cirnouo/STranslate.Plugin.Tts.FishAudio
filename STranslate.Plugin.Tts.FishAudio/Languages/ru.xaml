@@ -138,6 +138,8 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Adjustments">Параметры поиска</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Language">Языки</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Multiple">Можно выбрать несколько</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_MaleHint">Тег · Мужской голос</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_FemaleHint">Тег · Женский голос</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_AllLanguages">Все</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Sort">Сортировка</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Remove">Убрать фильтр «{0}»</sys:String>
