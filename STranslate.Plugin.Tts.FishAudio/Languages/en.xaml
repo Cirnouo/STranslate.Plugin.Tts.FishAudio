@@ -193,7 +193,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_SaveFailed">Couldn’t save your progress. Try again.</sys:String>
 
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_AutoSelect">Auto-select voice</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_AutoSelectHint">Choose a voice for each language in the menu at the top right of the Voice section. Turning this off keeps your presets and uses only the default voice.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_AutoSelectHint">Choose a voice based on the text language</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_Default">Default voice</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_Switch">Choose which voice to edit</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_Add">Add language</sys:String>

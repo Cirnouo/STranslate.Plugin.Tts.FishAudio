@@ -193,7 +193,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_SaveFailed">진행 상황을 저장하지 못했습니다. 다시 시도하세요.</sys:String>
 
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_AutoSelect">언어별 음성 자동 선택</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_AutoSelectHint">보이스 섹션 오른쪽 위 메뉴에서 언어별로 보이스를 지정하세요. 꺼도 프리셋은 유지되며 기본 보이스만 사용합니다.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_AutoSelectHint">텍스트 언어에 따라 보이스를 선택합니다</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_Default">기본 보이스</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_Switch">설정할 보이스 선택</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_Add">언어 추가</sys:String>

@@ -193,7 +193,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_SaveFailed">進行状況を保存できません。もう一度お試しください。</sys:String>
 
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_AutoSelect">言語で音声を自動選択</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_AutoSelectHint">「ボイス」欄の右上にあるメニューで、言語ごとにボイスを指定できます。オフにしても設定は残り、既定の音声だけを使います。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_AutoSelectHint">テキストの言語に合わせて声を選択します</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_Default">既定の音声</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_Switch">設定する音声を切り替える</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_Add">言語を追加</sys:String>

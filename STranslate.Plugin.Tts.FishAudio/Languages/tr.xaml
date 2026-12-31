@@ -193,7 +193,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_SaveFailed">İlerleme kaydedilemedi. Tekrar deneyin.</sys:String>
 
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_AutoSelect">Otomatik ses seçimi</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_AutoSelectHint">Ses bölümünün sağ üst köşesindeki menüden her dil için bir ses seçin. Kapattığınızda ön ayarlar korunur ve yalnızca varsayılan ses kullanılır.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_AutoSelectHint">Metnin diline göre ses seçer</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_Default">Varsayılan ses</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_Switch">Düzenlenecek sesi seç</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_Add">Dil ekle</sys:String>
