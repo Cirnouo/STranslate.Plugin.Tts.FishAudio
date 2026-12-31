@@ -865,6 +865,9 @@ internal static class SearchAdjustmentControlSuite
         var count = Part<TextBlock>(view, "SearchCount");
         var info = Part<ToggleButton>(view, "SearchCountInfo");
         var hint = Part<Border>(view, "SearchCountHint");
+        var bubble = Part<Popup>(view, "SearchCountPopup");
+        var clock = new ManualStreamingTimeProvider();
+        view.CountPopover.Clock = clock;
         var body = Part<FrameworkElement>(view, "VoiceSearchResultsBody");
         var cards = vm.SearchResults;
         static void Activate(ToggleButton button)
@@ -880,12 +883,31 @@ internal static class SearchAdjustmentControlSuite
             "Only a small information action separates an uncertain total and Clear");
         var before = body.TranslatePoint(default, view).Y;
         Activate(info);
-        AssertEqual(true, hint.IsVisible && body.TranslatePoint(default, view).Y > before,
-            "The estimate explanation occupies space only on demand");
+        AssertEqual(true, bubble.IsOpen && hint.IsVisible && ReferenceEquals(bubble.PlacementTarget, info)
+            && PresentationSource.FromVisual(hint) != PresentationSource.FromVisual(view)
+            && Math.Abs(body.TranslatePoint(default, view).Y - before) <= 1,
+            "The anchored estimate floats over the results without moving them");
         AssertEqual(AutomationProperties.GetHelpText(info), ((TextBlock)hint.Child).Text, "The same explanation is accessible without sight");
         Activate(info);
-        AssertEqual(true, !hint.IsVisible && Math.Abs(body.TranslatePoint(default, view).Y - before) <= 1,
-            "Closing the explanation reclaims its layout slot");
+        AssertEqual(true, !bubble.IsOpen && info.IsChecked == false, "A second click closes the explanation");
+        Activate(info);
+        clock.Advance(TimeSpan.FromSeconds(5));
+        Drain();
+        AssertEqual(true, bubble.IsOpen, "The explanation remains available for reading");
+        clock.Advance(TimeSpan.FromSeconds(1));
+        Drain();
+        AssertEqual(true, !bubble.IsOpen && info.IsChecked == false, "The explanation closes after six seconds");
+
+        Activate(info);
+        clock.Advance(TimeSpan.FromSeconds(6));
+        info.IsChecked = false;
+        info.IsChecked = true;
+        Drain();
+        AssertEqual(true, bubble.IsOpen, "A queued timeout cannot close a newer explanation");
+        InputManager.Current.ProcessInput(new MouseButtonEventArgs(Mouse.PrimaryDevice, Environment.TickCount, MouseButton.Left)
+            { RoutedEvent = Mouse.PreviewMouseDownEvent, Source = summary });
+        Drain();
+        AssertEqual(false, bubble.IsOpen, "A press outside dismisses the count explanation");
 
         SetLocale(view, "zh-cn");
         vm.EditSearchOptions(["zh", "ko", "ru", "pt", "hi", "id", "tr"], "task_count");
@@ -970,6 +992,10 @@ internal static class SearchAdjustmentControlSuite
             { RoutedEvent = Mouse.PreviewMouseDownEvent, Source = summary });
         AssertEqual(false, popup.IsOpen, "An outside press dismisses the overflow");
         Invoke(more);
+        Activate(info);
+        AssertEqual(true, bubble.IsOpen && !popup.IsOpen, "The count takes overlay ownership from the filter list");
+        Invoke(more);
+        AssertEqual(true, popup.IsOpen && !bubble.IsOpen, "The filter list dismisses the count bubble");
         var clearLeft = clear.TranslatePoint(default, summary).X;
         ToggleOptions(Control(view));
         AssertEqual(true, !popup.IsOpen && !chips.IsVisible && actions.IsVisible && count.IsVisible,
@@ -979,6 +1005,12 @@ internal static class SearchAdjustmentControlSuite
                 - info.TranslatePoint(default, summary).X) <= 2
             && Math.Abs(clearLeft - clear.TranslatePoint(default, summary).X) < 1,
             "Expanded search options keep the count and information together on the left, and Clear on the right");
+        Activate(info);
+        AssertEqual(true, bubble.IsOpen && hint.IsVisible, "The same popover can open on the left");
+        InputManager.Current.ProcessInput(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(info)!, Environment.TickCount, Key.Escape)
+            { RoutedEvent = Keyboard.PreviewKeyDownEvent, Source = info });
+        Drain();
+        AssertEqual(true, !bubble.IsOpen && Control(view).IsVisible, "Escape closes just the bubble before the options");
         ToggleOptions(Control(view));
         AssertEqual(true, chips.IsVisible && !chips.IsExpanded && ReferenceEquals(cards, vm.SearchResults),
             "Closing the editor restores the compact draft and the same published cards");
@@ -1062,6 +1094,7 @@ internal static class SearchAdjustmentControlSuite
         Drain();
         AssertEqual(1, http.GetCallCount, "Clearing a page draft does not submit it on blur");
         AssertEqual(true, input.IsKeyboardFocused && input.Text == "kept", "Clear restores the surviving input without editing it");
+        AssertEqual(false, Part<Popup>(view, "SearchCountPopup").IsOpen, "Clearing the results retires the bubble");
         AssertEqual(false, count.IsVisible || fold.IsVisible || clear.IsVisible || page.IsVisible,
             "Clear removes all four result controls");
         AssertEqual(true, summary.IsVisible && Part<SearchFilterChips>(view, "SearchChips").IsVisible,

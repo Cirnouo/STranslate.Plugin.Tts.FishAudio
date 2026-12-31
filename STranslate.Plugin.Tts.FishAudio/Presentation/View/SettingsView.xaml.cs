@@ -16,10 +16,13 @@ public partial class SettingsView : UserControl
     private static readonly Uri ProjectRepositoryUri = new("https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio");
     internal Action<ProcessStartInfo> RepositoryLinkLauncher { get; set; } = startInfo => Process.Start(startInfo)?.Dispose();
 
+    internal SearchCountPopover CountPopover { get; }
+
     public SettingsView()
     {
         InitializeComponent();
         SearchChips.AdjustmentButton = AdjustmentButton;
+        CountPopover = new SearchCountPopover(this);
         PreviewMouseDown += OnPreviewMouseDown;
         InitializeGuideLayer();
     }
@@ -112,12 +115,6 @@ public partial class SettingsView : UserControl
 
     private static string ReplaceSelection(TextBox input, string replacement) =>
         input.Text.Remove(input.SelectionStart, input.SelectionLength).Insert(input.SelectionStart, replacement);
-
-    private void SearchCountInfo_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
-    {
-        if (sender is ToggleButton { IsVisible: false } info)
-            info.IsChecked = false;
-    }
 
     private void SearchResultsClearButton_Click(object sender, RoutedEventArgs e)
     {
