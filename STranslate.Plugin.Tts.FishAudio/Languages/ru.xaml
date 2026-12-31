@@ -73,7 +73,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_TopP">Разнообразие</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_TopP_Description">Управляет разнообразием при ядерном сэмплировании</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Latency">Режим задержки</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Latency_Description">«Низкая задержка» сокращает ожидание первого слова. «Приоритет качества» повышает стабильность синтеза. «Сбалансированный» учитывает оба фактора.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Latency_Description">«Низкая задержка» сокращает ожидание первого слова. «Приоритет качества» повышает стабильность синтеза.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Latency_Normal">Приоритет качества</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Latency_Balanced">Сбалансированный</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Latency_Low">Низкая задержка</sys:String>

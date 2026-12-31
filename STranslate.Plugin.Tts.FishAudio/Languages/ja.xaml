@@ -73,7 +73,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_TopP">多様性</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_TopP_Description">核サンプリング多様性制御</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Latency">レイテンシモード</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Latency_Description">低レイテンシは最初の一音が聞こえるまでの時間を短縮し、品質優先は音声合成の安定性を重視します。バランスは両者を兼ね備えたモードです。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Latency_Description">低レイテンシは最初の一音が聞こえるまでの時間を短縮し、品質優先は音声合成の安定性を重視します。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Latency_Normal">品質優先</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Latency_Balanced">バランス</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Latency_Low">低レイテンシ</sys:String>

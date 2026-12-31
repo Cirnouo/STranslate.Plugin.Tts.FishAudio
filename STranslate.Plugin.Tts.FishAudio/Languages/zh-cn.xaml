@@ -80,7 +80,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_TopP">多样性</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_TopP_Description">核采样多样性控制</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Latency">延迟模式</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Latency_Description">低延迟缩短首字等待时间，质量优先侧重合成稳定性，平衡兼顾两者</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Latency_Description">低延迟缩短首字等待时间，质量优先侧重合成稳定性</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Latency_Normal">质量优先</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Latency_Balanced">平衡</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Latency_Low">低延迟</sys:String>

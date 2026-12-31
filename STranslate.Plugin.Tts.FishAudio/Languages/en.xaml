@@ -73,7 +73,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_TopP">Diversity</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_TopP_Description">Nucleus sampling diversity control</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Latency">Latency Mode</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Latency_Description">Low Latency starts speech sooner. Quality First favors more stable synthesis. Balanced combines the two.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Latency_Description">Low Latency starts speech sooner. Quality First favors more stable synthesis.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Latency_Normal">Quality First</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Latency_Balanced">Balanced</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Latency_Low">Low Latency</sys:String>

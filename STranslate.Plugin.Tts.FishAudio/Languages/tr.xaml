@@ -73,7 +73,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_TopP">Çeşitlilik</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_TopP_Description">Çekirdek örnekleme çeşitliliğini ayarlar</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Latency">Gecikme modu</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Latency_Description">Düşük gecikme ilk sözcüğü daha erken duymanızı sağlar. Kalite öncelikli mod, ses sentezinde kararlılığa öncelik verir. Dengeli mod ikisini de gözetir.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Latency_Description">Düşük gecikme ilk sözcüğü daha erken duymanızı sağlar. Kalite öncelikli mod, ses sentezinde kararlılığa öncelik verir.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Latency_Normal">Kalite öncelikli</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Latency_Balanced">Dengeli</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Latency_Low">Düşük gecikme</sys:String>

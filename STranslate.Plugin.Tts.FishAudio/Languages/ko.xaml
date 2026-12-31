@@ -73,7 +73,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_TopP">다양성</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_TopP_Description">핵 샘플링 다양성 제어</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Latency">지연 모드</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Latency_Description">저지연은 첫 음성이 들릴 때까지의 대기 시간을 줄이고, 품질 우선은 음성 합성의 안정성을 높입니다. 균형은 두 가지를 모두 고려합니다.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Latency_Description">저지연은 첫 음성이 들릴 때까지의 대기 시간을 줄이고, 품질 우선은 음성 합성의 안정성을 높입니다.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Latency_Normal">품질 우선</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Latency_Balanced">균형</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Latency_Low">저지연</sys:String>
