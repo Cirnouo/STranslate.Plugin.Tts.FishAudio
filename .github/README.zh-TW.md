@@ -120,7 +120,8 @@
 
 無須填入金鑰或選擇聲音即可前後切換並完成引導，中途關閉後可繼續，也可確認後略過<br>正式朗讀需要有效的 API Key
 
-1. 在 **帳戶** 中貼上 [Fish Audio API Key](https://fish.audio/app/api-keys)，按 **驗證** 測試金鑰是否有效，成功後會更新餘額
+1. 在 **帳戶** 中貼上 [Fish Audio API Key](https://fish.audio/app/api-keys)，按 **驗證** 檢查金鑰是否有效<br>
+   朗讀需要 **Text to Speech**，搜尋聲音需要 **Voice Models → Read**。如需查看餘額，建立 Scoped 金鑰時請展開 **Customize**，在 **Billing & Compliance** 下勾選 [**Billing / Wallet Read**](https://docs.fish.audio/developer-guide/getting-started/api-keys-and-scopes)。只有團隊擁有者或管理員可以授予此權限
 2. 在 **聲音** 中點選勾號套用想用的聲音，試聽和加入喜歡均可選
 3. 選擇 **合成模型**，確認[模型權限與費用](../docs/user-guide/README.zh-TW.md#playback-and-cost)，付費模型需要足夠的 API 餘額
 4. **音訊輸出** 預設使用 MP3 128 kbps，需要未壓縮音訊時可選 PCM。也可選 Opus，首次使用時由伺服器自動選擇位元率

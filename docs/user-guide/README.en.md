@@ -18,7 +18,7 @@ Search, ID lookup and public-sample previews work without a Key, but still need 
 
 When you first open settings for a new service, the guide highlights each section in turn. Edit the highlighted settings directly and collapse or expand the tips as needed. You can go back, move on or finish without entering a key or choosing a voice.
 
-1. Create a key on the [official API Key page](https://fish.audio/app/api-keys) and paste it into **API Key** under **Account**. Keep it private and avoid extra spaces or line breaks. Select **Validate** to check the key. A successful check updates your balance.
+1. Create a key on the [official API Key page](https://fish.audio/app/api-keys) and paste it into **API Key** under **Account**. Keep it private and avoid extra spaces or line breaks. Select **Validate** to check the key.
 2. Search under **Voice**. Select an avatar to hear a sample and the check mark to apply the voice. For a random voice, leave the selection empty or clear it.
 3. Choose a **Synthesis Model** and review the [cost](#playback-and-cost). If you applied a voice, select **Change** next to its name in the tip to change the default voice.
 4. **Audio Output** defaults to MP3 at 128 kbps. Choose PCM for uncompressed audio. Opus starts with automatic bitrate selection.
@@ -31,9 +31,11 @@ Each service saves its settings and guide progress separately. If you close sett
 
 ### Optional: credits, manual installation and updates
 
-Use **Get API Key** to open the official site. Select **Validate** to check the key again and refresh your balance without synthesizing speech. The success message appears for four seconds. The balance stays visible.
+Use **Text to Speech** for synthesis and **Voice Models → Read** for voice search. To see your balance, open **Customize** when creating a Scoped key and select [**Billing / Wallet Read**](https://docs.fish.audio/developer-guide/getting-started/api-keys-and-scopes) under **Billing & Compliance**. Only a team owner or admin can grant this permission.
 
-Under **Account Info**, **Balance** shows “Not checked yet” until the plugin retrieves the balance for the current key. The amount starts with `$` for US dollars (USD) and keeps the decimal places returned by Fish Audio, even for zero. The **Validate** button sits on the right in wide panels and below the description in narrow panels.
+**Validate** checks the current key and its permissions. Success appears for four seconds. Use the refresh icon beside the balance to query it separately. Automatic balance checks at startup and after successful speech require a confirmed `billing:read` grant. Verify the key again after changing permissions.
+
+“Not checked yet” means no balance is available. “No access” indicates a missing wallet permission. The amount starts with `$` for US dollars (USD) and keeps the decimal places returned by Fish Audio, even for zero. The **Validate** button sits on the right in wide panels and below the description in narrow panels.
 
 For manual installation, download `STranslate.Plugin.Tts.FishAudio.spkg` from [Releases](https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio/releases), then import it through **Settings → Plugins → Install**.
 
@@ -181,7 +183,7 @@ There is no separate proxy switch or address field in the plugin. If Fish Audio 
 
 ## 6. Troubleshoot and recover
 
-Check a rejected key. If verification is inconclusive, check the connection and balance permissions. For troubleshooting, increase the log level in STranslate Settings → About and filter for `STranslate.Plugin.Tts.FishAudio`. Remove sensitive data before sharing.
+Check a rejected key. If verification is inconclusive, check the connection and account restrictions. For troubleshooting, increase the log level in STranslate Settings → About and filter for `STranslate.Plugin.Tts.FishAudio`. Remove sensitive data before sharing.
 
 <a id="troubleshooting"></a>
 ### Keys, connection and playback
@@ -191,13 +193,13 @@ Check a rejected key. If verification is inconclusive, check the connection and 
 | Search fails after entering a Key | Copy a valid key from the official page without extra whitespace/newlines, or clear the key to browse public voices. Synthesis and credits still require a valid key. |
 | Changing the Key stops a lookup or loading | Old queries and previews still loading are canceled; an already playing sample continues. Existing voices, selection and likes stay. Later queries use the new key; start a new lookup or preview when needed. |
 | Key editing is temporarily locked | Wait for the current speech or credit request to finish. |
-| Credits unavailable | Check the key, account permissions and host connection, then select **Validate**. |
+| Balance unavailable | Check Billing / Wallet Read and network access, then select the refresh icon beside the balance. |
 | Search works, speech fails | Check [both connections](#network-and-proxy), then model availability and account permissions. |
 | The model dropdown is empty after an upgrade | Choose an available synthesis model in the plugin settings, then start reading. |
 | Long wait before audio | Check system networking and the output device, and compare PCM and MP3. Model generation and server queues can also affect startup. |
 | Speech synthesis interrupted | If the stream fails after PCM playback starts, the plugin tries to finish the audio already received. The ending may be missing. You can stop at any time. There is no automatic retry. |
 | Silent or interrupted audio | Check Windows output selection, system/app volume and device connection. Fix the cause, then decide whether to retry manually. Volume 0 dB is not mute. |
-| Charges after stopping / balance unchanged | Stopping does not reverse provider charges. Wait and select **Validate**, then check the official bill; see [cost limits](#playback-and-cost). |
+| Charges after stopping / balance unchanged | Stopping does not reverse provider charges. Wait and refresh the balance, then check the official bill; see [cost limits](#playback-and-cost). |
 
 <a id="voices-favorites-and-saving"></a>
 

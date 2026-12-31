@@ -120,7 +120,8 @@ New services show the full guide when you first open settings. After an update, 
 
 You can move between steps and finish without a key or voice. Close settings to resume later, or skip the guide after confirmation. Reading aloud requires a valid API key.
 
-1. Paste your [Fish Audio API Key](https://fish.audio/app/api-keys) under **Account**. Select **Validate** to check the key. A successful check updates your balance.
+1. Paste your [Fish Audio API Key](https://fish.audio/app/api-keys) under **Account** and select **Validate** to check the key.<br>
+   Use **Text to Speech** for synthesis and **Voice Models → Read** for voice search. To see your balance, open **Customize** when creating a Scoped key and select [**Billing / Wallet Read**](https://docs.fish.audio/developer-guide/getting-started/api-keys-and-scopes) under **Billing & Compliance**. Only a team owner or admin can grant this permission.
 2. Under **Voice**, select the check mark to apply a voice. Previewing and liking it are optional.
 3. Choose a **Synthesis Model** and check [model access and costs](../docs/user-guide/README.en.md#playback-and-cost). Paid models require sufficient API credits.
 4. **Audio Output** defaults to MP3 at 128 kbps. Choose PCM for uncompressed audio. Opus starts with automatic bitrate selection.

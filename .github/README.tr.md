@@ -120,7 +120,8 @@ Yeni bir hizmetin ayarlarını ilk açtığınızda rehberin tamamı gösterilir
 
 Anahtar girmeden veya ses seçmeden adımlar arasında gezinebilir ve rehberi bitirebilirsiniz. Daha sonra kaldığınız yerden devam edebilir veya onay vererek rehberi atlayabilirsiniz. Sesli okuma için geçerli bir API anahtarı gerekir.
 
-1. [Fish Audio API Key](https://fish.audio/app/api-keys) değerini **Hesap** bölümüne yapıştırın. Anahtarın geçerliliğini kontrol etmek için **Doğrula** düğmesine basın. Doğrulama başarılı olursa bakiye güncellenir.
+1. [Fish Audio API Key](https://fish.audio/app/api-keys) değerini **Hesap** bölümüne yapıştırın ve **Doğrula** düğmesine basın.<br>
+   Seslendirme için **Text to Speech**, ses arama için **Voice Models → Read** seçin. Bakiyeyi görmek için Scoped anahtar oluştururken **Customize** seçeneğini açın ve **Billing & Compliance** altında [**Billing / Wallet Read**](https://docs.fish.audio/developer-guide/getting-started/api-keys-and-scopes) iznini işaretleyin. Bu izni yalnızca ekip sahibi veya yöneticisi verebilir.
 2. **Ses** bölümünde istediğiniz sesi uygulamak için onay işaretine tıklayın. Ön dinleme ve beğenme isteğe bağlıdır.
 3. **Sentez modeli** alanında bir model seçin ve [erişim koşullarıyla maliyeti (EN)](../docs/user-guide/README.en.md#playback-and-cost) kontrol edin. Ücretli modeller için yeterli API bakiyesi gerekir.
 4. **Ses çıkışı** varsayılan olarak MP3 128 kbps kullanır. Sıkıştırılmamış ses için PCM seçin. Opus için başlangıçta bit hızı otomatik seçilir.

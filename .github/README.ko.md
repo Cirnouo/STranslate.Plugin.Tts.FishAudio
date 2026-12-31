@@ -120,7 +120,8 @@ Fish Audio 커뮤니티의 실제 보이스 카드를 골라 배치한 예시입
 
 키를 입력하거나 보이스를 선택하지 않아도 앞뒤로 이동하고 안내를 마칠 수 있습니다. 중간에 닫았다가 이어서 진행하거나 확인 후 건너뛸 수 있습니다. 실제 읽기에는 유효한 API Key가 필요합니다.
 
-1. **계정**에 [Fish Audio API Key](https://fish.audio/app/api-keys)를 붙여 넣고 **확인**을 눌러 키가 유효한지 확인합니다. 확인에 성공하면 잔액이 갱신됩니다.
+1. **계정**에 [Fish Audio API Key](https://fish.audio/app/api-keys)를 붙여 넣고 **확인**을 눌러 키를 확인합니다.<br>
+   읽기에는 **Text to Speech**, 보이스 검색에는 **Voice Models → Read**가 필요합니다. 잔액을 보려면 Scoped 키 생성 시 **Customize**를 열고 **Billing & Compliance**에서 [**Billing / Wallet Read**](https://docs.fish.audio/developer-guide/getting-started/api-keys-and-scopes)를 선택하세요. 팀 소유자 또는 관리자만 이 권한을 부여할 수 있습니다.
 2. **보이스**에서 원하는 목소리의 체크 표시를 눌러 적용하세요. 미리 듣기와 좋아요는 선택 사항입니다.
 3. **합성 모델**을 선택하고 [모델 권한 및 비용](../docs/user-guide/README.ko.md#playback-and-cost)을 확인하세요. 유료 모델에는 충분한 API 잔액이 필요합니다.
 4. **오디오 출력**의 기본값은 MP3 128 kbps입니다. 비압축 오디오는 PCM을 선택하세요. Opus의 초기 비트레이트 설정은 자동입니다.
