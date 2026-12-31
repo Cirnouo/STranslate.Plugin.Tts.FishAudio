@@ -160,8 +160,9 @@ internal static class TtsSuite
                 : "STranslate_Plugin_Tts_FishAudio_Validation_TtsRequired", snackbar.LastError,
                 "Identify the confirmed reason without another request");
             var vm = plugin.GetOrCreateSettingsViewModel();
-            AssertEqual(false, vm.IsApiKeyVerified || vm.HasValidationError || vm.ShowValidationSuccess || vm.HasPermissionDetails,
+            AssertEqual(false, vm.IsApiKeyVerified || vm.HasValidationError || vm.ShowValidationSuccess,
                 "Startup did not verify the key or publish manual feedback");
+            AssertEqual(!rejected, vm.HasMissingPermissions, "Only a confirmed missing scope has an authorization remedy");
             await vm.RefreshCreditCommand.ExecuteAsync(null);
             AssertEnumerableEqual(new[] { SelfUrl }, http.GetUrls, "No wallet, voice or synthesis probe for a rejected key");
 

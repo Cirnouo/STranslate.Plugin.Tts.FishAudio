@@ -145,7 +145,7 @@ internal static class VoicePermissionSuite
         var vm = plugin.GetOrCreateSettingsViewModel();
         AssertEqual("Public selected voice", vm.CachedVoiceTitle, "Startup publishes the selected voice from the anonymous request");
         AssertEqual("3.45", vm.UserCredit, "Voice routing does not change wallet authorization");
-        AssertEqual(false, vm.HasPermissionDetails || vm.ShowValidationSuccess, "Startup does not publish manual validation feedback");
+        AssertEqual(false, vm.HasMissingPermissions || vm.ShowValidationSuccess, "Startup does not publish manual validation feedback");
         AssertNoModelFeedback(vm, snackbar);
     }
 

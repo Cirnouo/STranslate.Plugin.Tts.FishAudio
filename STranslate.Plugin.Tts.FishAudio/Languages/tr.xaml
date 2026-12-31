@@ -243,13 +243,10 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_EditKey">{0} sayfasında mevcut anahtarı düzenleyin.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_KeysPage">API Keys</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_OpenKeysFailed">API Keys sayfası açılamadı. Varsayılan tarayıcınızı kontrol edin.</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Customize">Customize altında Billing &amp; Compliance bölümünü bulun.</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Enable">Billing / Wallet Read seçeneğini işaretleyip kaydedin.</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Granted">İzin verildi</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Missing">İzin verilmedi</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Speech">Ses sentezi</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Balance">Bakiye sorgusu</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Customize">Customize bölümünü açın ve aşağıdaki izinleri seçin.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Enable">Kaydedin ve eklentide anahtarı tekrar doğrulayın.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_SpeechMissing">Konuşma sentezi izni yok</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Unavailable">Kullanılamıyor</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Required">Zorunlu</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Optional">İsteğe bağlı</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Unknown">Doğrulanmadı</sys:String>
 </ResourceDictionary>

@@ -202,7 +202,8 @@ internal static class CreditRefreshSuite
             await vm.ValidateApiKeyCommand.ExecuteAsync(null);
             AssertEqual(expected, settings.CredentialIdentity.Permissions, "Read only exact, effective capability names");
             AssertEqual(expected.CanSynthesize, vm.IsApiKeyVerified, "Verification requires effective synthesis permission");
-            AssertEqual(true, vm.HasPermissionDetails, "Manual validation reports all known scopes even for a rejected key");
+            AssertEqual(!expected.CanSynthesize || !expected.CanReadBilling, vm.HasMissingPermissions,
+                "Only a missing speech or wallet grant needs guidance");
             AssertEqual(!expected.CanSynthesize, vm.IsValidationRejected, "Missing speech access is a definitive rejection");
             AssertEqual(!expected.CanReadBilling, vm.IsBillingRestricted, "Display wallet permission separately from synthesis");
             AssertEqual(expected.CanReadModels ? AppliedKey : "", settings.VoiceApiKey, "Only authorized model lookups use the real credential");
@@ -217,8 +218,7 @@ internal static class CreditRefreshSuite
             "Rejected keys and missing billing access suppress both automatic and manual wallet reads");
         http.GetException = new TimeoutException("offline timeout");
         await vm.ValidateApiKeyCommand.ExecuteAsync(null);
-        AssertEqual(false, vm.HasPermissionDetails, "An inconclusive retry hides the previous grants");
-        AssertEqual(true, vm.HasPermissionSummary, "The same key keeps a row with unknown permissions");
+        AssertEqual(true, vm.HasMissingPermissions, "An inconclusive retry retains known restrictions for the same key");
         AssertEqual(true, vm.IsValidationUnverified && vm.IsSpeechRestricted && vm.IsBillingRestricted,
             "An inconclusive retry cannot erase confirmed restrictions");
         AssertEqual("", settings.VoiceApiKey, "A failed retry cannot reauthorize authenticated model requests");

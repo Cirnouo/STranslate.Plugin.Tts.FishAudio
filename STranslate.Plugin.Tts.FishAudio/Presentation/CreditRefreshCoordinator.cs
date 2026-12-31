@@ -21,8 +21,7 @@ internal sealed class CreditRefreshCoordinator : IDisposable
     private readonly Action<bool> _setVerified;
     private readonly Action<bool> _setBillingRestricted;
     private readonly Action<ValidationIssue> _setFailure;
-    private readonly Action<KeyPermissions?, bool> _setPermissions;
-    private bool _showPermissionDetails;
+    private readonly Action<KeyPermissions?> _setPermissions;
     private readonly TimeProvider _clock;
     private CancellationTokenSource? _credentialLifetime = new();
     private ITimer? _hideTimer;
@@ -46,7 +45,7 @@ internal sealed class CreditRefreshCoordinator : IDisposable
         Action<bool> setBillingRestricted,
         Action<ValidationIssue> setFailure,
         TimeProvider? clock,
-        Action<KeyPermissions?, bool> setPermissions)
+        Action<KeyPermissions?> setPermissions)
     {
         _context = context;
         _settings = settings;
@@ -84,7 +83,7 @@ internal sealed class CreditRefreshCoordinator : IDisposable
         ClearFeedback();
         _setVerified(false);
         _setBillingRestricted(false);
-        ReportPermissions(null, false);
+        _setPermissions(null);
         _setUserCredit("");
     }
 
@@ -134,12 +133,6 @@ internal sealed class CreditRefreshCoordinator : IDisposable
         _startupCreditRefreshCycle = null;
     }
 
-    private void ReportPermissions(KeyPermissions? permissions, bool showDetails)
-    {
-        _showPermissionDetails = showDetails;
-        _setPermissions(permissions, showDetails);
-    }
-
     private async Task RequestAsync(Request request, CredentialIdentity? expected = null)
     {
         var manual = request != Request.AutomaticBalance;
@@ -177,8 +170,8 @@ internal sealed class CreditRefreshCoordinator : IDisposable
                 ClearFeedback();
                 if (!IsCurrent()) return;
                 _setVerified(false);
-                // Keep enforcement active while the new check replaces the displayed grants.
-                if (IsCurrent()) ReportPermissions(credential.Permissions, false);
+                // Keep known restrictions active until this key is checked again.
+                if (IsCurrent()) _setPermissions(credential.Permissions);
             }
 
             if (!IsCurrent()) return;
@@ -203,7 +196,7 @@ internal sealed class CreditRefreshCoordinator : IDisposable
                         Volatile.Write(ref _billingGrant, credential);
                     _setBillingRestricted(!permissions.CanReadBilling);
                     if (!IsCurrent()) return;
-                    ReportPermissions(permissions, true);
+                    _setPermissions(permissions);
                     if (!IsCurrent()) return;
                     if (!permissions.CanSynthesize)
                     {
@@ -253,7 +246,7 @@ internal sealed class CreditRefreshCoordinator : IDisposable
                 {
                     if (!IsCurrent() || !credential.IsBillingRestricted) return;
                     _setBillingRestricted(true);
-                    if (IsCurrent()) ReportPermissions(credential.Permissions, _showPermissionDetails);
+                    if (IsCurrent()) _setPermissions(credential.Permissions);
                 });
             }
             if (manual)
@@ -273,7 +266,7 @@ internal sealed class CreditRefreshCoordinator : IDisposable
                         return;
                     }
                     if (status == System.Net.HttpStatusCode.Unauthorized)
-                        ReportPermissions(credential.Permissions, false);
+                        _setPermissions(credential.Permissions);
                     if (!IsCurrent()) return;
                     _setFailure(status == System.Net.HttpStatusCode.Unauthorized
                         ? ValidationIssue.Rejected : ValidationIssue.Unverified);
@@ -350,7 +343,7 @@ internal sealed class CreditRefreshCoordinator : IDisposable
                 // The wallet may still be waiting for its independent timeout.
                 _runOnUiThread(() =>
                 {
-                    if (IsAttached(startupCreditRefreshCycle)) ReportPermissions(_settings.CredentialIdentity.Permissions, false);
+                    if (IsAttached(startupCreditRefreshCycle)) _setPermissions(_settings.CredentialIdentity.Permissions);
                 });
             }
             var result = await startupCreditRefreshCycle.Completion;
@@ -378,7 +371,7 @@ internal sealed class CreditRefreshCoordinator : IDisposable
         if (!Current()) return;
         if (result is null)
         {
-            if (credential.IsRejected) ReportPermissions(credential.Permissions, false);
+            if (credential.IsRejected) _setPermissions(credential.Permissions);
             return;
         }
 
@@ -386,7 +379,7 @@ internal sealed class CreditRefreshCoordinator : IDisposable
         if (permissions.CanSynthesize && permissions.CanReadBilling)
             Volatile.Write(ref _billingGrant, credential);
         _setBillingRestricted(!permissions.CanReadBilling);
-        if (Current()) ReportPermissions(permissions, false);
+        if (Current()) _setPermissions(permissions);
         if (Current() && result.Balance is { } balance) PublishBalance(0, balance.Credit);
         if (Current()) _setVerified(permissions.CanSynthesize);
     }

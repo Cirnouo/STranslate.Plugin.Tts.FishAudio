@@ -98,7 +98,7 @@ internal static class ProjectRepositoryLinkSuite
         opened = null;
         link.RaiseEvent(new RequestNavigateEventArgs(new Uri("https://example.invalid/untrusted"), "") { RoutedEvent = Hyperlink.RequestNavigateEvent });
         AssertEqual<ProcessStartInfo?>(null, opened, "An unexpected routed URI must never reach the shell boundary");
-        var keys = (Hyperlink)view.FindName("BillingKeysLink");
+        var keys = (Hyperlink)view.FindName("PermissionKeysLink");
         var caption = (string)view.FindResource("STranslate_Plugin_Tts_FishAudio_Credit_KeysPage");
         AssertEqual(true, keys.Focusable && keys.NavigateUri == providerLink.NavigateUri, "The help link points to the same key manager");
         AssertEqual(caption, keys.Inlines.OfType<Run>().Single().Text, "Only the localized API Keys label is a hyperlink");

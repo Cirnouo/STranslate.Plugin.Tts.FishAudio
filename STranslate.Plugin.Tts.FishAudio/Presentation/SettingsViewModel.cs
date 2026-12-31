@@ -67,21 +67,20 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(RefreshCreditCommand))]
+    [NotifyPropertyChangedFor(nameof(HasMissingPermissions))]
     public partial bool IsBillingRestricted { get; private set; }
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(RefreshCreditCommand))]
+    [NotifyPropertyChangedFor(nameof(HasMissingPermissions))]
     public partial bool IsSpeechRestricted { get; private set; }
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(RefreshCreditCommand))]
+    [NotifyPropertyChangedFor(nameof(HasMissingPermissions))]
     public partial bool IsKeyRejected { get; private set; }
 
-    [ObservableProperty]
-    public partial bool HasPermissionDetails { get; private set; }
-
-    [ObservableProperty]
-    public partial bool HasPermissionSummary { get; private set; }
+    public bool HasMissingPermissions => !IsKeyRejected && (IsSpeechRestricted || IsBillingRestricted);
 
     private bool _anonymousVoiceAccess;
 
@@ -423,7 +422,6 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
             {
                 IsValidationRejected = issue == ValidationIssue.Rejected;
                 IsValidationUnverified = issue == ValidationIssue.Unverified;
-                if (issue != ValidationIssue.None) HasPermissionSummary = true;
                 OnPropertyChanged(nameof(HasValidationError));
             },
             creditTimeProvider, ApplyKeyPermissions);
@@ -590,12 +588,10 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
 
     // ── 账户命令 ──
 
-    private void ApplyKeyPermissions(KeyPermissions? permissions, bool manual)
+    private void ApplyKeyPermissions(KeyPermissions? permissions)
     {
         IsKeyRejected = _settings.CredentialIdentity.IsRejected;
         IsSpeechRestricted = !IsKeyRejected && permissions is { CanSynthesize: false };
-        HasPermissionDetails = manual && permissions is not null;
-        if (HasPermissionDetails) HasPermissionSummary = true;
 
         var anonymous = _settings.CredentialIdentity.Permissions is { CanReadModels: false };
         if (_anonymousVoiceAccess == anonymous) return;
@@ -981,10 +977,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
                         _settings.CredentialIdentity = new CredentialIdentity();
                 }
                 if (!string.Equals(previousKey, _settings.ApiKey, StringComparison.Ordinal))
-                {
-                    HasPermissionSummary = false;
                     _creditRefreshCoordinator.OnCredentialsChanged();
-                }
                 InvalidateVoiceCredentials();
                 return;
             case nameof(VoiceId):

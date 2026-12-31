@@ -18,14 +18,14 @@ public partial class SettingsView : UserControl
     internal Action<ProcessStartInfo> ExternalLinkLauncher { get; set; } = startInfo => Process.Start(startInfo)?.Dispose();
 
     internal InfoPopover CountPopover { get; }
-    internal InfoPopover BillingPopover { get; }
+    internal InfoPopover PermissionPopover { get; }
 
     public SettingsView()
     {
         InitializeComponent();
         SearchChips.AdjustmentButton = AdjustmentButton;
         CountPopover = new InfoPopover(this, SearchCountInfo, SearchCountPopup, SearchCountPointer);
-        BillingPopover = new InfoPopover(this, BillingHelpToggle, BillingPopup, BillingPointer, BillingKeysLink);
+        PermissionPopover = new InfoPopover(this, PermissionHelpToggle, PermissionPopup, PermissionPointer, PermissionKeysLink);
         PreviewMouseDown += OnPreviewMouseDown;
         InitializeGuideLayer();
     }
@@ -63,7 +63,7 @@ public partial class SettingsView : UserControl
     private void ProjectRepositoryLink_RequestNavigate(object sender, RequestNavigateEventArgs args) =>
         Navigate(args, ProjectRepositoryUri, "STranslate_Plugin_Tts_FishAudio_RepositoryLink_Failed");
 
-    private void BillingKeysLink_RequestNavigate(object sender, RequestNavigateEventArgs args) =>
+    private void PermissionKeysLink_RequestNavigate(object sender, RequestNavigateEventArgs args) =>
         Navigate(args, ApiKeysUri, "STranslate_Plugin_Tts_FishAudio_Credit_OpenKeysFailed");
 
     private void Navigate(RequestNavigateEventArgs args, Uri expected, string failureKey)
