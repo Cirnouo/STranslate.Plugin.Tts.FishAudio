@@ -35,7 +35,7 @@ STranslate に戻り、**Fish Audio TTS** を選んで短文を読み上げま�
 
 **Scoped** キーを作成し、**Text to Speech** を有効にします。残高を確認するには、チームの所有者または管理者が **Customize → Billing & Compliance** で [**Billing / Wallet Read**](https://docs.fish.audio/developer-guide/getting-started/api-keys-and-scopes) を選択します。より広い権限を持つ **Classic** キーも作成できます。
 
-[API Keys](https://fish.audio/app/developers/api-keys/) で使用中のキーを編集します。**Scoped** の場合は **Customize → Billing & Compliance** で **Billing / Wallet Read** を選択して保存します。種類を変更できる場合は **Classic** にも切り替えられます。
+[API Keys](https://fish.audio/app/developers/api-keys/) で使用中のキーを編集します。**Scoped** の場合は **Customize → Billing & Compliance** で **Billing / Wallet Read** を選択して保存します。
 
 **確認** ではキーと権限だけを調べ、成功メッセージを 4 秒間表示します。残高は右側の更新アイコンから取得できます。`billing:read` が確認された場合のみ、起動時と読み上げ成功後に残高を自動更新します。権限の変更後はキーを再確認してください。
 

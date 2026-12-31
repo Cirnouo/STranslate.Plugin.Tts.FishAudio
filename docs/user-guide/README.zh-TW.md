@@ -37,7 +37,7 @@
 
 建立金鑰時，建議選擇 **Scoped**，啟用 **Text to Speech**。如需查詢餘額，請團隊擁有者或管理員在 **Customize → Billing & Compliance** 下勾選 [**Billing / Wallet Read**](https://docs.fish.audio/developer-guide/getting-started/api-keys-and-scopes)。也可以建立權限更廣的 **Classic** 金鑰
 
-在 [API Keys](https://fish.audio/app/developers/api-keys/) 編輯目前的金鑰。保留 **Scoped** 時，展開 **Customize**，在 **Billing & Compliance** 勾選 **Billing / Wallet Read** 並儲存。若可切換金鑰類型，也可以改為 **Classic**
+在 [API Keys](https://fish.audio/app/developers/api-keys/) 編輯目前的金鑰。保留 **Scoped** 時，展開 **Customize**，在 **Billing & Compliance** 勾選 **Billing / Wallet Read** 並儲存
 
 **驗證** 只向 Fish Audio 查詢目前金鑰及其權限，成功提示顯示 4 秒。按餘額右側的重新整理圖示可單獨查詢餘額。外掛僅在確認有 `billing:read` 時才會在啟動和朗讀成功後自動查詢餘額。權限變更後請重新驗證
 
