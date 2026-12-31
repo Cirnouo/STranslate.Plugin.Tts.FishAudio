@@ -80,11 +80,10 @@ public static class SettingsNormalizer
 
     private static bool NormalizeSelectedModel(Settings settings)
     {
-        if (settings.SelectedModel is "" or "s1" || FishAudioModelPolicy.IsSupported(settings.SelectedModel)
-            || settings.IsReadOnly)
+        if (settings.IsReadOnly || FishAudioModelPolicy.IsSupported(settings.SelectedModel))
             return false;
 
-        settings.SelectedModel = "";
+        settings.SelectedModel = FishAudioModelPolicy.DefaultModel;
         return true;
     }
 

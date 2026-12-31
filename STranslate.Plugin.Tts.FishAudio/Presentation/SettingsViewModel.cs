@@ -118,8 +118,6 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         }
     }
 
-    public bool IsSelectedModelRetired => !FishAudioModelPolicy.IsSupported(SelectedModel);
-
     // ── 已选声音展示 ──
 
     [ObservableProperty]
@@ -1081,7 +1079,6 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
 
         OnPropertyChanged(nameof(SelectedModel));
         OnPropertyChanged(nameof(SelectedAvailableModel));
-        OnPropertyChanged(nameof(IsSelectedModelRetired));
         OnPropertyChanged(nameof(IsNormalizeLoudnessEnabled));
         OnPropertyChanged(nameof(IsSamplingConfigurable));
     }

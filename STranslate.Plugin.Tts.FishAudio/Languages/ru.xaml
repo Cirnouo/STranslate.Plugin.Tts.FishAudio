@@ -52,7 +52,6 @@
 
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Engine">Модель синтеза</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Engine_Description">Синтез речи может быть платным. Проверьте цены и лимиты модели.</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Retired">Сохранённая модель недоступна. Выберите модель синтеза заново.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Pricing">Официальные цены и лимиты</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Sampling">Для модели {0} сервер автоматически регулирует параметр «{1}». Ваше значение сохраняется.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Unavailable">Выберите поддерживаемую модель Fish Audio в настройках.</sys:String>
@@ -206,7 +205,6 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_Clear">Сбросить выбор и использовать случайный голос</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_Remove">Удалить настройку для этого языка</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_SaveFailed">Не удалось сохранить настройки голоса. Повторите попытку.</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Migrated">Поддержка S1 завершена. Для синтеза теперь действует тариф S3 Pro.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_ApiKey_Rejected">API Key отклонён (HTTP 401). Проверьте, что ключ введён полностью и не отозван.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Request_Forbidden">Доступ запрещён (HTTP 403). Проверьте права аккаунта и API Key.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Request_Payment">Требуется оплата (HTTP 402). Проверьте баланс и лимиты расходов.</sys:String>

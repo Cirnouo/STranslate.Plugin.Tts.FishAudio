@@ -56,7 +56,6 @@
     <!-- 模型 (原引擎) -->
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Engine">合成模型</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Engine_Description">朗读可能产生费用，使用前请查看模型价格与限额</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Retired">原模型不可用，请重新选择合成模型</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Pricing">官方价格与限额</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Sampling">{0} 模型的{1}由服务端自动调节，原有设置会保留</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Unavailable">请在设置中选择受支持的 Fish Audio 模型</sys:String>
@@ -217,7 +216,6 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_Clear">清除声音，改用随机声音</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_Remove">移除该语言预设</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_SaveFailed">无法保存声音设置，请重试</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Migrated">S1 已停用，已切换至 S3 Pro，朗读将按新模型计费</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_ApiKey_Rejected">API Key 未通过认证（HTTP 401），请核对密钥是否完整、是否已被撤销</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Request_Forbidden">没有执行此操作的权限（HTTP 403），请检查账户和 API Key 权限</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Request_Payment">服务要求付款（HTTP 402），请检查账户余额及消费限额</sys:String>

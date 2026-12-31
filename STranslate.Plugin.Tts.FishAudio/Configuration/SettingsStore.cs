@@ -38,13 +38,6 @@ public static class SettingsStore
             if (SettingsNormalizer.Normalize(settings))
                 settings.NeedsCanonicalSave = true;
 
-            if (!settings.IsReadOnly && settings.SelectedModel == "s1")
-            {
-                // S1 is the only explicitly approved automatic migration.
-                settings.SelectedModel = FishAudioModelPolicy.S3ProModel;
-                settings.NeedsCanonicalSave = true;
-            }
-
             if (!settings.IsReadOnly && settings.FavoriteVoiceImportPending)
                 ImportLegacyFavorites(context, settings);
 

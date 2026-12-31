@@ -94,10 +94,8 @@ public class Main : ITtsPlugin
 
         if (!FishAudioModelPolicy.IsSupported(operation.Settings.SelectedModel))
         {
-            var messageKey = FishAudioModelPolicy.IsRetired(operation.Settings.SelectedModel)
-                ? "STranslate_Plugin_Tts_FishAudio_Model_Retired"
-                : "STranslate_Plugin_Tts_FishAudio_Model_Unavailable";
-            operation.Context.Snackbar.ShowWarning(operation.Context.GetTranslation(messageKey));
+            operation.Context.Snackbar.ShowWarning(operation.Context.GetTranslation(
+                "STranslate_Plugin_Tts_FishAudio_Model_Unavailable"));
             return;
         }
 

@@ -274,7 +274,7 @@ internal static class TtsSuite
 
         await plugin.PlayAudioAsync("offline model selection fixture");
 
-        AssertEqual("STranslate_Plugin_Tts_FishAudio_Model_Retired", snackbar.LastWarning, "A read-only legacy choice needs localized guidance");
+        AssertEqual("STranslate_Plugin_Tts_FishAudio_Model_Unavailable", snackbar.LastWarning, "Playback with an unusable read-only selection is blocked");
         AssertEqual(0, storage.SaveCount, "Read-only settings are never written");
         AssertEqual(0, sessionCreations, "Unmigrated legacy IDs must never create a synthesis session");
         AssertEqual(0, http.GetCallCount + http.PostAsBytesCallCount, "The rejected playback must not issue an API request");
@@ -301,12 +301,11 @@ internal static class TtsSuite
         plugin.Init(replacement);
         await plugin.PendingStartupTask.WaitAsync(RegressionExecution.Timeout);
         network.Set(true);
-        AssertEqual("STranslate_Plugin_Tts_FishAudio_Model_Migrated", snackbar.LastInfo, "Only a committed S1 migration notifies the user");
-        AssertEqual(1, snackbar.InfoCount, "Exactly one migration notice");
+        AssertEqual(0, snackbar.InfoCount, "Startup validation never announces a model change");
         network.Set(false);
         plugin.Init(replacement);
         await plugin.PendingStartupTask.WaitAsync(RegressionExecution.Timeout);
-        AssertEqual(1, snackbar.InfoCount, "Reopening does not repeat migration");
+        AssertEqual(0, snackbar.InfoCount, "Reopening is also silent");
         network.Set(true);
         await plugin.PlayAudioAsync("offline model selection fixture");
 

@@ -538,7 +538,10 @@ internal static class SettingsLayoutSuite
             }
 
             AssertEnumerableEqual(new[] { "drama-3", "s3-pro", "s2.1-pro", "s2-pro" }, selector.Items.Cast<string>(), "The selector lists supported models in display order");
-            AssertEqual(null, selector.SelectedItem as string, "A retired free selection must stay blank");
+            AssertEqual("s3-pro", selector.SelectedItem as string, "Initialization selects the default before presenting the model card");
+            AssertEqual(1, modelDescription.Children.OfType<TextBlock>().Count(), "The card shows the normal pricing description only");
+            AssertEqual(0, snackbar.InfoCount, "Startup validation does not announce the previous model");
+            AssertEqual<string?>(null, snackbar.LastWarning, "There is no reselection warning");
             AssertEqual(view.FindResource("STranslate_Plugin_Tts_FishAudio_Engine_Description"), notice.Text, "The localized pricing notice appears in model settings");
             AssertEqual("docs.fish.audio", pricing.NavigateUri.Host, "Model settings link to provider pricing");
             Layout(view, 400);
@@ -549,18 +552,17 @@ internal static class SettingsLayoutSuite
             AssertEqual("low", latency.SelectedItem as string, "The saved low latency remains intact");
             AssertEqual("low", settings.Latency, "Displaying the effective latency must not overwrite the saved preference");
             AssertEqual(2, sliders.Length, "Both sampling controls are present");
-            AssertEqual(true, editor.IsSelectedModelRetired, "Reselection guidance persists until a choice is saved");
-            AssertSamplingDisplay(true);
-            AssertModelNotices(view, "", "low");
+            AssertSamplingDisplay(false);
+            AssertModelNotices(view, "s3-pro", "low");
             AssertEqual(1, storage.SaveCount, "Opening settings must not save on top of the migration");
 
             storage.OnSave = () => throw new InvalidOperationException("Synthetic model save failure");
             selector.SetCurrentValue(ComboBox.SelectedItemProperty, "drama-3");
             DrainBindings();
-            AssertEqual(null, selector.SelectedItem as string, "Rejected choices restore the blank selection");
-            AssertEqual("", settings.SelectedModel, "A failed save must not publish the prospective model");
+            AssertEqual("s3-pro", selector.SelectedItem as string, "Rejected choices restore the validated selection");
+            AssertEqual("s3-pro", settings.SelectedModel, "A failed save must not publish the prospective model");
             AssertEqual("STranslate_Plugin_Tts_FishAudio_Model_SaveFailed", snackbar.LastError, "The failed selection explains its save failure");
-            AssertModelNotices(view, "", "low");
+            AssertModelNotices(view, "s3-pro", "low");
 
             storage.OnSave = null;
             selector.SetCurrentValue(ComboBox.SelectedItemProperty, "s3-pro");
@@ -570,7 +572,6 @@ internal static class SettingsLayoutSuite
             AssertEqual(true, sliders.All(slider => !slider.IsEnabled), "S3 Pro disables sampling controls");
             AssertSamplingDisplay(false);
 
-            AssertEqual(false, editor.IsSelectedModelRetired, "A verified choice clears the warning");
             selector.SetCurrentValue(ComboBox.SelectedItemProperty, "s2-pro");
             DrainBindings();
             AssertModelNotices(view, "s2-pro", "low");
@@ -580,7 +581,7 @@ internal static class SettingsLayoutSuite
             AssertSamplingDisplay(true);
             AssertEqual(0.55, settings.Temperature, "Switching models preserves the stored temperature");
             AssertEqual(0.61, settings.TopP, "Switching models preserves the stored Top P");
-            AssertEqual(4, storage.SaveCount, "Each explicit model choice attempts one save");
+            AssertEqual(3, storage.SaveCount, "Only changed model choices attempt a save");
             foreach (var model in new[] { "drama-3", "s2.1-pro" })
             {
                 selector.SetCurrentValue(ComboBox.SelectedItemProperty, model);
@@ -589,7 +590,7 @@ internal static class SettingsLayoutSuite
                 AssertModelNotices(view, model, "low");
                 AssertSamplingDisplay(true);
             }
-            AssertEqual(6, storage.SaveCount, "Changing notice visibility adds no saves");
+            AssertEqual(5, storage.SaveCount, "Changing notice visibility adds no saves");
         });
 
     internal static async Task LatencyRemainsVisibleAfterModelSwitchAsync()

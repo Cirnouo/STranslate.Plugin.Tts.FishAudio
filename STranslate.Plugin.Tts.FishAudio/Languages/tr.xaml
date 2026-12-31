@@ -52,7 +52,6 @@
 
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Engine">Sentez modeli</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Engine_Description">Seslendirme ücretli olabilir. Önce model fiyatlarını ve sınırlarını kontrol edin.</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Retired">Kayıtlı model kullanılamıyor. Bir sentez modeli seçin.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Pricing">Resmî fiyatlandırma ve sınırlar</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Sampling">{0} modelinde sunucu “{1}” ayarını otomatik olarak yapar. Kayıtlı değeriniz korunur.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Unavailable">Ayarlardan desteklenen bir Fish Audio modeli seçin.</sys:String>
@@ -206,7 +205,6 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_Clear">Sesi temizle ve rastgele bir ses kullan</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_Remove">Bu dilin ön ayarını kaldır</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_SaveFailed">Ses ayarı kaydedilemedi. Tekrar deneyin.</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Migrated">S1 kullanımdan kaldırıldı. Artık S3 Pro ve bu modelin ücretleri geçerli.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_ApiKey_Rejected">API Key reddedildi (HTTP 401). Anahtarın eksiksiz ve geçerli olduğunu kontrol edin.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Request_Forbidden">Erişim reddedildi (HTTP 403). Hesap ve API Key izinlerini kontrol edin.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Request_Payment">Ödeme gerekiyor (HTTP 402). Bakiyenizi ve harcama sınırlarını kontrol edin.</sys:String>

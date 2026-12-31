@@ -278,9 +278,9 @@ internal static class SettingsStorageSuite
 
     internal static void LegacyFreeModelMigratesDuringCanonicalSettingsCleanup()
     {
-        const string nextModel = "";
-        foreach (var schema in new[] { 0, 1, 2, 3, 4, SettingsSchema.Current })
-        foreach (var legacy in new[] { "s2.1-pro-free", "s3-pro-free", "unknown" })
+        const string nextModel = "s3-pro";
+        foreach (var schema in Enumerable.Range(0, SettingsSchema.Current + 1))
+        foreach (var legacy in new[] { "s1", "s2.1-pro-free", "s3-pro-free", "unknown", "", "  " })
         {
             var settings = DeserializeSettings($$"""
                 {"SchemaVersion":{{schema}},"SelectedModel":"{{legacy}}","IsS21ProFreePromoDismissed":true}
@@ -296,16 +296,16 @@ internal static class SettingsStorageSuite
             SettingsStore.Commit(context, loaded, lease);
             AssertEqual(nextModel, settings.SelectedModel, "Committing the migration updates the host-owned settings");
 
-            AssertEqual(nextModel, loaded.SelectedModel, "Unverified models require an explicit choice");
+            AssertEqual(nextModel, loaded.SelectedModel, "Unsupported selections use the current default");
             AssertEqual(1, storage.SaveCount, "The obsolete promo preference is removed in a single canonical save");
             AssertEqual(false, savedJson!.Contains("IsS21ProFreePromoDismissed", StringComparison.Ordinal), "Canonical settings omit obsolete promo preferences");
             var reopened = DeserializeSettings(savedJson);
-            AssertEqual(nextModel, reopened.SelectedModel, "Reopening persisted settings still requires an explicit choice");
+            AssertEqual(nextModel, reopened.SelectedModel, "Reopening preserves the validated default");
             AssertEqual(false, reopened.NeedsCanonicalSave, "Canonical cleanup completes on the first save");
         }
     }
 
-    internal static void MissingOrAmbiguousRoutesStayUnselected()
+    internal static void MissingOrAmbiguousModelsUseDefault()
     {
         foreach (var json in new[]
         {
@@ -315,9 +315,9 @@ internal static class SettingsStorageSuite
         {
             var context = CreateContext(settings: DeserializeSettings(json));
             var loaded = SettingsStore.Load(context, DateTimeOffset.UnixEpoch);
-            AssertEqual("", loaded.SelectedModel, "Invalid saved intent cannot become a paid route");
+            AssertEqual("s3-pro", loaded.SelectedModel, "Invalid model fields use the service default");
             var saved = JsonSerializer.Serialize(loaded);
-            AssertEqual("", DeserializeSettings(saved).SelectedModel, "An unrelated save cannot authorize synthesis");
+            AssertEqual("s3-pro", DeserializeSettings(saved).SelectedModel, "The first write persists the default");
         }
     }
 
@@ -335,7 +335,7 @@ internal static class SettingsStorageSuite
         };
 
         AssertEqual(true, SettingsNormalizer.Normalize(settings, DateTimeOffset.UnixEpoch), "Invalid or over-precision structured settings should normalize");
-        AssertEqual("", settings.SelectedModel, "Unavailable model should normalize through runtime policy");
+        AssertEqual(FishAudioModelPolicy.DefaultModel, settings.SelectedModel, "Invalid models use the configured default");
         AssertEqual(Settings.DefaultLatency, settings.Latency, "Invalid latency should normalize to default");
         AssertEqual(Settings.DefaultMp3Bitrate, settings.Mp3Bitrate, "Invalid bitrate should normalize to default");
         AssertEqual(1.08, settings.Speed, "Speed midpoint should round to displayed hundredths away from zero");

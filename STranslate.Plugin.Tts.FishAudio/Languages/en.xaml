@@ -52,7 +52,6 @@
 
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Engine">Synthesis Model</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Engine_Description">Synthesis may incur charges. Check model pricing and limits before use.</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Retired">The saved model is unavailable. Choose a synthesis model.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Pricing">Official pricing and limits</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Sampling">For the {0} model, the server adjusts {1} automatically. Your saved value stays the same.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Unavailable">Choose a supported Fish Audio model in settings.</sys:String>
@@ -206,7 +205,6 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_Clear">Clear voice and use a random voice</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_Remove">Remove this language preset</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_SaveFailed">Couldn’t save the voice setting. Try again.</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Migrated">S1 has been retired. Synthesis now uses S3 Pro and its pricing.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_ApiKey_Rejected">API Key rejected (HTTP 401). Check that the key is complete and has not been revoked.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Request_Forbidden">Access denied (HTTP 403). Check account and API Key permissions.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Request_Payment">Payment required (HTTP 402). Check your balance and spending limits.</sys:String>

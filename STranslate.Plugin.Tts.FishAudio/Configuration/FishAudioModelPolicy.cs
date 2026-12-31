@@ -14,9 +14,6 @@ internal static class FishAudioModelPolicy
     internal static bool IsSupported(string? model) =>
         AvailableModels.Contains(model, StringComparer.Ordinal);
 
-    internal static bool IsRetired(string? model) =>
-        model is "s1" or "s3-pro-free" or "s2.1-pro-free";
-
     internal static bool SupportsSamplingControls(string model) => model != S3ProModel;
 
     internal static bool SupportsNormalizeLoudness(string model) =>

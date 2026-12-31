@@ -52,7 +52,6 @@
 
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Engine">合成モデル</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Engine_Description">読み上げには料金が発生する場合があります。事前に料金と上限をご確認ください。</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Retired">保存したモデルを利用できません。合成モデルを選び直してください。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Pricing">公式料金と利用制限</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Sampling">{0} モデルの{1}はサーバーが自動調整します。現在の設定は保持されます。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Unavailable">設定で対応する Fish Audio モデルを選択してください。</sys:String>
@@ -206,7 +205,6 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_Clear">音声を解除してランダムに選ぶ</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_Remove">この言語のプリセットを削除</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_SaveFailed">音声設定を保存できませんでした。もう一度お試しください。</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Migrated">S1 の提供終了に伴い S3 Pro に移行しました。今後は新しい料金が適用されます。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_ApiKey_Rejected">API Key が拒否されました（HTTP 401）。入力漏れや失効がないか確認してください。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Request_Forbidden">アクセス拒否（HTTP 403）。アカウントと API Key の権限を確認してください。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Request_Payment">支払いが必要です（HTTP 402）。残高と利用上限を確認してください。</sys:String>
