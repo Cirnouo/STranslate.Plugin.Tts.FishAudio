@@ -940,6 +940,12 @@ internal static class SearchAdjustmentControlSuite
         Drain();
         AssertEqual(1, http.GetCallCount, "Enter dispatches once");
         AssertEqual(true, count.IsVisible && count.Text.TrimStart().StartsWith("24", StringComparison.Ordinal), "Published count is visible");
+        view.FontFamily = new System.Windows.Media.FontFamily("Microsoft YaHei UI");
+        Drain();
+        AssertEqual(view.FontFamily.Source, count.FontFamily.Source, "The count follows the host settings typeface");
+        AssertEqual(true, count.Inlines.OfType<System.Windows.Documents.Run>().All(run => run.FontFamily.Source == view.FontFamily.Source),
+            "Digits and the localized suffix share one proportional typeface");
+        AssertEqual(11d, count.FontSize, "Keep the existing compact count size");
         var original = (count.Text, count.Foreground);
         var cards = vm.SearchResults;
         var fold = Part<ToggleButton>(view, "VoiceSearchResultsToggle");

@@ -1282,7 +1282,8 @@
                                         Background="Transparent" BorderThickness="0" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"
                                         Padding="8,0" MinWidth="0" MinHeight="28" FontSize="12" Margin="0,0,6,0"/>
                                 <TextBlock x:Name="SearchCount" VerticalAlignment="Center" Margin="0,0,6,0" FontSize="11"
-                                           Foreground="{DynamicResource TextFillColorTertiaryBrush}" FontFamily="Consolas">
+                                           Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+                                           FontFamily="{Binding FontFamily, RelativeSource={RelativeSource AncestorType=view:SettingsView}}">
                                     <Run Text="{Binding DisplayedSearchCount, Mode=OneWay}" />
                                     <Run Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_ResultCount}" />
                                 </TextBlock>
