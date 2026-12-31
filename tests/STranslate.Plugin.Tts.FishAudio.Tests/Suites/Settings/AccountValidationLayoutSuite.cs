@@ -390,24 +390,38 @@ internal static class AccountValidationLayoutSuite
             CheckReport(false, false);
         }
         AssertEqual(true, vm.IsValidationRejected, "Missing both permissions fails the speech requirement");
+        var help = (Border)view.FindName("PermissionHelp");
+        var originalMargin = key.Margin;
+        // Leave room for the instructions on both sides of the two icons.
+        key.Margin = new Thickness(0, 200, 0, 0);
+        Measure(476);
+        Idle();
+        void CheckReachable(ToggleButton other)
+        {
+            var center = other.PointToScreen(new Point(other.ActualWidth / 2, other.ActualHeight / 2));
+            var surface = new Rect(help.PointToScreen(default), help.PointToScreen(new Point(help.ActualWidth, help.ActualHeight)));
+            AssertEqual(false, surface.Contains(center), $"{locale}: the other help icon remains clickable");
+        }
         speechToggle.IsChecked = true;
         Idle();
         CheckSteps(true, false);
+        CheckReachable(toggle);
         AssertEqual(true, ReferenceEquals(speechToggle, popup.PlacementTarget), "Speech help is anchored to its own icon");
         toggle.IsChecked = true;
         Idle();
         CheckSteps(false, true);
+        CheckReachable(speechToggle);
         AssertEqual(true, !speechToggle.IsChecked.GetValueOrDefault() && ReferenceEquals(toggle, popup.PlacementTarget),
             "Switching to balance closes the speech instructions and moves the pointer");
         toggle.IsChecked = false;
         Idle();
+        key.Margin = originalMargin;
         http.GetResponseJson = TtsOnly;
         await vm.ValidateApiKeyCommand.ExecuteAsync(null);
         Measure(320);
         CheckReport(true, false);
         AssertEqual(true, vm.IsApiKeyVerified && !vm.IsValidationRejected, "A billing grant is optional");
         var line = (Grid)view.FindName("BalanceLine");
-        var help = (Border)view.FindName("PermissionHelp");
         AssertEqual(Visibility.Collapsed, line.Visibility, "No stale balance or refresh icon for an unprivileged key");
         AssertEqual(true, ((TextBlock)view.FindName("BalanceUnavailable")).IsVisible, "Unavailable is distinct from unchecked");
         AssertEqual(false, popup.IsOpen, "Help stays closed until requested");

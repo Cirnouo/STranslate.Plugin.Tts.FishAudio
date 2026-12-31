@@ -169,7 +169,9 @@ internal sealed class InfoPopover
     private CustomPopupPlacement[] Place(Size size, Size target, Point offset)
     {
         if (_opening is null || PresentationSource.FromVisual(_trigger) is null) return [];
-        var placements = PopupViewport.PlaceWithinBounds(_trigger, size, target, false, Bounds());
+        // Open away from the other permission button when both placements fit.
+        var preferAbove = _trigger == _view.SpeechHelpToggle && _view.BalanceHelpToggle.IsVisible;
+        var placements = PopupViewport.PlaceWithinBounds(_trigger, size, target, false, Bounds(), preferAbove);
         if (placements.Length == 0) return placements;
         var point = placements[0].Point;
         var dpi = PopupViewport.ScreenScale(_trigger);
