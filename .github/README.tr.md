@@ -40,7 +40,7 @@
 <br clear="both" />
 
 > [!IMPORTANT]
-> Yeni yapılandırmalarda varsayılan model `s3-pro-free` olur. Ücretsiz erişim **31 Aralık 2026** tarihinde sona erecek. Adil kullanım sınırları geçerlidir. Güncel koşulları kontrol edin. [Fiyatlar ve sınırlar](https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits)
+> Yeni hizmetler S3 Pro kullanır. Seslendirme ücretli olabilir. Ücretsiz model kullandıysanız yeni bir model seçin. [Fiyatlar ve sınırlar](https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits)
 
 ## Kurulum
 

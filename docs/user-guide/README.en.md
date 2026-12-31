@@ -20,7 +20,7 @@ When you first open settings for a new service, the guide highlights each sectio
 
 1. Create a key on the [official API Key page](https://fish.audio/app/api-keys) and paste it into **API Key** under **Account**. Keep it private and avoid extra spaces or line breaks. Select **Validate** to check the key. A successful check updates your balance.
 2. Search under **Voice**. Select an avatar to hear a sample and the check mark to apply the voice. For a random voice, leave the selection empty or clear it.
-3. Choose a **Synthesis Model** and review the [cost](#playback-and-cost). We recommend `s3-pro-free` when available. If you applied a voice, select **Change** next to its name in the tip to change the default voice.
+3. Choose a **Synthesis Model** and review the [cost](#playback-and-cost). If you applied a voice, select **Change** next to its name in the tip to change the default voice.
 4. Under **Audio Output**, keep the default PCM format or switch to MP3 to reduce data use on a slow connection.
 5. Under **Prosody**, adjust speed and volume. The defaults of 1.00 and 0.00 dB keep the original speed and volume.
 6. Under **Generation**, review latency mode, text normalization and context conditioning. You can keep the defaults for your first reading. Select **Finish**.
@@ -98,11 +98,11 @@ Once a sample is playing from any card, Apply/Clear, Like/Unlike, queries, pagin
 
 Account registration, credits, capabilities and billing follow the [official documentation](https://docs.fish.audio) and [API pricing](https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits).
 
-Models appear in this order: `s3-pro-free`, `s3-pro`, `drama-3`, `s2.1-pro`, `s2-pro` and `s1`. New configurations default to `s3-pro-free`. Upgrades retain supported saved models and migrate an earlier free-model selection to `s3-pro-free`.
+New services use `s3-pro`. You can also select `drama-3`, `s2.1-pro` or `s2-pro`.
 
-Fish Audio offers `s3-pro-free` at no charge under its fair-use limits. Paid models use credits at official rates. Deductions can lag, and the plugin has no hard spending limit. Voice previews play existing samples without running synthesis.
+Paid models use credits at official rates. Deductions can lag, and the plugin has no hard spending limit. Voice previews play existing samples without running synthesis.
 
-S1 remains selectable. Fish Audio retires it on December 31, 2026. Subsequent requests that specify S1 will be served by S3 Pro at the same price. You can switch to `s3-pro` in advance. [Official migration guide](https://docs.fish.audio/developer-guide/models-pricing/migrate-from-s1)
+S1 migrates to S3 Pro. For a retired free model or an invalid choice, check pricing and choose a model. [Official migration guide](https://docs.fish.audio/developer-guide/models-pricing/migrate-from-s1)
 
 ### Stop, replace and check credits
 
@@ -126,7 +126,7 @@ Edits save automatically. These are new-configuration defaults; change one setti
 | Expressiveness (Temperature) | 0.7 | 0–1 | Higher is more varied, lower more consistent; zero is valid. |
 | Diversity (Top P) | 0.7 | 0.05–1 | Adjusts sampling diversity; this is the plugin's allowed range. |
 
-Fish Audio manages sampling for both S3 models. The Expressiveness and Diversity sliders are disabled, and your saved values are retained. Each card explains the selected model’s restriction. For `s3-pro-free`, the Latency Mode card also explains what happens when Low Latency is unavailable.
+S3 Pro manages sampling on the server. The two sampling sliders are disabled and your values are retained.
 
 Click the slider track or drag the thumb to adjust a value. For finer control, focus the slider and use the arrow keys to change the value by 0.01 at a time. The read-only number beside the slider shows two decimal places. The mouse wheel scrolls the page.
 
@@ -135,7 +135,7 @@ Click the slider track or drag the thumb to adjust a value. For finer control, f
 | Option | Default and use |
 |---|---|
 | Normalize Loudness | On. Shown only for `s2.1-pro` and `s2-pro`. Other models hide it while keeping the value; returning restores it. |
-| Latency Mode | Choose Quality First (default) or Balanced. Low Latency works on every model except `s3-pro-free`, which temporarily uses Quality First instead. Switch back without changing the setting to restore Low Latency. |
+| Latency Mode | Quality First by default. Balanced and Low Latency are also available. |
 | Text Normalization | Off; can turn numbers, units and similar content into more readable text. |
 | Context Conditioning | On; uses earlier content within this synthesis for consistency, not audio from previous readings. |
 

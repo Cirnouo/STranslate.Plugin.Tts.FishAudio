@@ -135,6 +135,7 @@ internal sealed class PluginInitializationCoordinator : IDisposable
         InitializationState? previousState = null;
         TaskCompletionSource? publicationCompletion = null;
         var published = false;
+        var migratedS1 = false;
         try
         {
             lock (_persistenceGate)
@@ -206,6 +207,8 @@ internal sealed class PluginInitializationCoordinator : IDisposable
 
                         if (!settingsCommitted)
                         {
+                            migratedS1 = replacementWriteLease.StorageSettings?.SelectedModel == "s1"
+                                && replacementSettings.SelectedModel == FishAudioModelPolicy.S3ProModel;
                             SettingsStore.Commit(context, replacementSettings, replacementWriteLease);
                             settingsCommitted = true;
                         }
@@ -262,6 +265,12 @@ internal sealed class PluginInitializationCoordinator : IDisposable
             finally
             {
                 SynchronizeSettingUiDataContext();
+            }
+
+            if (migratedS1 && !preparedState.StartupRefreshCancellationTokenSource.IsCancellationRequested)
+            {
+                try { context.Snackbar.ShowInfo(context.GetTranslation("STranslate_Plugin_Tts_FishAudio_Model_Migrated")); }
+                catch { /* The change is already committed. */ }
             }
         }
         catch

@@ -14,6 +14,8 @@ public sealed class TestSnackbar : ISnackbar
     public string? LastError { get; private set; }
     public string? LastWarning { get; private set; }
     public string? LastSuccess { get; private set; }
+    public string? LastInfo { get; private set; }
+    public int InfoCount { get; private set; }
     public int SuccessCount { get; private set; }
 
     public void Show(string message, Severity severity, int duration, string? actionLabel, Action? action)
@@ -38,10 +40,14 @@ public sealed class TestSnackbar : ISnackbar
 
     public void ShowInfo(string message, int duration)
     {
+        LastInfo = message;
+        InfoCount++;
     }
 
     public void Clear()
     {
+        LastInfo = null;
+        InfoCount = 0;
         LastError = null;
         LastWarning = null;
         LastSuccess = null;

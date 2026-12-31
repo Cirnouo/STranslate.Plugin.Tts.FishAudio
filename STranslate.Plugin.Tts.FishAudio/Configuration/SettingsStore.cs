@@ -35,10 +35,10 @@ public static class SettingsStore
             if (SettingsNormalizer.Normalize(settings))
                 settings.NeedsCanonicalSave = true;
 
-            if (!settings.IsReadOnly && FishAudioModelPolicy.IsRetired(settings.SelectedModel))
+            if (!settings.IsReadOnly && settings.SelectedModel == "s1")
             {
-                // The free successor becomes active only when this candidate commits.
-                settings.SelectedModel = FishAudioModelPolicy.S3ProFreeModel;
+                // S1 is the only explicitly approved automatic migration.
+                settings.SelectedModel = FishAudioModelPolicy.S3ProModel;
                 settings.NeedsCanonicalSave = true;
             }
 
@@ -112,8 +112,17 @@ public static class SettingsStore
 
             if (settings.NeedsCanonicalSave && !settings.IsReadOnly)
             {
-                if (!Persist(context, settings, writeLease, settings))
-                    throw new IOException("The host did not persist the migrated Fish Audio settings.");
+                try
+                {
+                    if (!Persist(context, settings, writeLease, settings))
+                        throw new IOException("The host did not persist the migrated Fish Audio settings.");
+                }
+                catch (Exception error)
+                {
+                    try { context.Logger?.LogError("Fish Audio migration failed at storage commit ({ErrorType})", error.GetType().Name); }
+                    catch { /* Keep the storage failure. */ }
+                    throw;
+                }
             }
             else
             {

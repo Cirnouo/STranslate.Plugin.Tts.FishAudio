@@ -86,7 +86,7 @@ internal static class StreamingSessionSuite
 
     internal static async Task ModelAndRequestSnapshotAreExactBeforeConnectAsync()
     {
-        foreach (var model in new[] { "", "typo", "S2.1-PRO", "s2.1-pro-free" })
+        foreach (var model in new[] { "", "typo", "s3-pro-free", "s1", "S2.1-PRO", "s2.1-pro-free" })
         {
             var socket = new FishAudioSocketDouble();
             var socketCreations = 0;
@@ -99,7 +99,7 @@ internal static class StreamingSessionSuite
             AssertEqual(true, failure is InvalidOperationException, "Unavailable native models must fail locally");
             AssertEqual(0, socketCreations, "Missing, unknown and retired model IDs must fail before creating a socket");
         }
-        foreach (var model in new[] { "s1", "s2-pro", "s2.1-pro", "drama-3", "s3-pro", "s3-pro-free" })
+        foreach (var model in new[] { "s2-pro", "s2.1-pro", "drama-3", "s3-pro" })
         foreach (var format in new[] { "pcm", "mp3" })
         {
             var socket = new FishAudioSocketDouble();
@@ -118,7 +118,7 @@ internal static class StreamingSessionSuite
             AssertEqual(model, socketModel, "The socket must receive the exact accepted model from the captured request");
             var body = socket.Sent.First().GetProperty("request");
             AssertEqual("", body.GetProperty("text").GetString(), "Start must never upload the full input");
-            AssertEqual(model == "s3-pro-free" ? "normal" : "low", body.GetProperty("latency").GetString(),
+            AssertEqual("low", body.GetProperty("latency").GetString(),
                 "Native TTS sends a supported latency for the exact model");
             AssertEqual(44100, body.GetProperty("sample_rate").GetInt32(), "Native rate must stay explicitly 44.1kHz");
             AssertEqual(format == "mp3", body.TryGetProperty("mp3_bitrate", out var bitrate), "MP3 bitrate must be format-specific");

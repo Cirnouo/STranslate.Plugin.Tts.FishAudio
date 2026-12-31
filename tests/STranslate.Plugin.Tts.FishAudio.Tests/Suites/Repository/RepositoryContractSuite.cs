@@ -24,7 +24,7 @@ internal static class RepositoryContractSuite
         {
             var root = System.Xml.Linq.XDocument.Load(FindRepoFile($"STranslate.Plugin.Tts.FishAudio/Languages/{locale}.xaml")).Root!;
             var entries = root.Elements().ToArray();
-            AssertEqual(174, entries.Length, $"{locale} must define the full resource set without fallback");
+            AssertEqual(172, entries.Length, $"{locale} must define the full resource set without fallback");
             AssertEqual(true, entries.All(entry => entry.Name.LocalName == "String"
                 && ((string?)entry.Attribute(keyName))?.StartsWith(prefix, StringComparison.Ordinal) == true
                 && !string.IsNullOrWhiteSpace(entry.Value)), $"{locale} must have nonempty keyed string resources");
@@ -38,22 +38,15 @@ internal static class RepositoryContractSuite
         AssertEqual("Add language", english[prefix + "Profile_Add"], "The menu can create an unassigned language");
         AssertEqual("Languages", english[prefix + "Search_Language"], "Search has a standalone language heading");
         AssertEqual("Select multiple", english[prefix + "Search_Multiple"], "The multi-select hint has an independent resource");
-        string[] protectedTokens = ["S2-Pro", "s3-pro-free", "s2.1-pro", "S2", "Fish Audio", "API", "ID", "MP3", "kbps", "dB", "80+", "300", "2026-11-30", "UTC"];
+        string[] protectedTokens = ["S3 Pro", "S2", "Fish Audio", "API", "ID", "MP3", "kbps", "dB", "80+", "300"];
         foreach (var locale in UiLocales.All)
         {
             var resources = Load(locale);
             AssertEqual(false, resources[prefix + "Streaming_Incomplete"] == resources[prefix + "Streaming_Failed"],
                 $"{locale} distinguishes incomplete speech from a generic synthesis failure");
-            foreach (var key in new[] { "Sampling", "NoLowLatency", "LatencyFallback" })
-            {
-                var format = resources[prefix + "Model_" + key];
-                var example = key == "Sampling"
-                    ? string.Format(format, "ModelName", "SettingTitle")
-                    : string.Format(format, "ModelName");
-                AssertEqual(1, Regex.Matches(example, "ModelName").Count, $"{locale}/{key} names the selected model once");
-                AssertEqual(key == "Sampling" ? 1 : 0, Regex.Matches(example, "SettingTitle").Count,
-                    $"{locale}/{key} uses the setting title only for sampling");
-            }
+            var example = string.Format(resources[prefix + "Model_Sampling"], "ModelName", "SettingTitle");
+            AssertEqual(1, Regex.Matches(example, "ModelName").Count, $"{locale} names the selected model once");
+            AssertEqual(1, Regex.Matches(example, "SettingTitle").Count, $"{locale} names the sampling setting once");
             AssertEqual(locale, resources[prefix + "Languages_UiLocale"].ToLowerInvariant(),
                 "Each UI dictionary must explicitly identify its language-name culture");
             AssertEqual(true, english.Keys.Order(StringComparer.Ordinal).SequenceEqual(resources.Keys.Order(StringComparer.Ordinal)),

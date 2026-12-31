@@ -18,7 +18,7 @@ internal static class TtsSuite
         plugin.Init(CreateContext(settings: oldSettings, httpService: oldService));
         await plugin.PendingStartupTask.WaitAsync(RegressionExecution.Timeout);
         var oldVm = plugin.GetOrCreateSettingsViewModel();
-        var newSettings = CreateTtsSettings(FishAudioModelPolicy.S1Model);
+        var newSettings = CreateTtsSettings(FishAudioModelPolicy.Drama3Model);
         newSettings.ApiKey = DraftKey;
         var (newService, newHttp) = TestHttpServiceProxy.Create();
         newHttp.GetAsyncHandler = (url, _, _) => Task.FromResult(url.Contains("/wallet/") ? "{\"credit\":\"2.00\"}" : throw new InvalidOperationException("Unexpected startup GET"));
@@ -140,7 +140,7 @@ internal static class TtsSuite
         AssertEqual(0, http.GetCallCount + http.PostAsBytesCallCount, "The rejected playback must not issue an API request");
 
         // A writable replacement may migrate only when its generation commits.
-        var writable = new Settings { ApiKey = AppliedKey, SelectedModel = legacyModel };
+        var writable = new Settings { ApiKey = AppliedKey, SelectedModel = "s1" };
         var replacement = CreateContext(snackbar: snackbar, settings: writable, httpService: service);
         var replacementStorage = (ContextProxy)(object)replacement;
         replacementStorage.OnSave = () => throw new InvalidOperationException("Expected model migration save failure");
@@ -149,7 +149,7 @@ internal static class TtsSuite
         try { plugin.Init(replacement); }
         catch (InvalidOperationException error) when (error.Message == "Expected model migration save failure") { failed = true; }
         AssertEqual(true, failed, "The original initialization save failure must remain observable");
-        AssertEqual(legacyModel, writable.SelectedModel, "A failed migration rolls back host storage");
+        AssertEqual("s1", writable.SelectedModel, "A failed migration rolls back host storage");
         AssertEqual(legacyModel, plugin.GetOrCreateSettingsViewModel().SelectedModel, "A failed migration cannot publish its candidate");
 
         network.Set(true);
@@ -161,13 +161,19 @@ internal static class TtsSuite
         plugin.Init(replacement);
         await plugin.PendingStartupTask.WaitAsync(RegressionExecution.Timeout);
         network.Set(true);
-        using var utc = OverrideLocalUtcNow(new DateTimeOffset(2027, 1, 1, 0, 0, 1, TimeSpan.Zero));
+        AssertEqual("STranslate_Plugin_Tts_FishAudio_Model_Migrated", snackbar.LastInfo, "Only a committed S1 migration notifies the user");
+        AssertEqual(1, snackbar.InfoCount, "Exactly one migration notice");
+        network.Set(false);
+        plugin.Init(replacement);
+        await plugin.PendingStartupTask.WaitAsync(RegressionExecution.Timeout);
+        AssertEqual(1, snackbar.InfoCount, "Reopening does not repeat migration");
+        network.Set(true);
         await plugin.PlayAudioAsync("offline model selection fixture");
 
-        AssertEqual("s3-pro-free", writable.SelectedModel, "Successful migration persists the canonical ID");
-        AssertEqual(1, sessionCreations, "Passing the posted offer date must not stop the migrated model");
+        AssertEqual("s3-pro", writable.SelectedModel, "Successful migration persists the canonical ID");
+        AssertEqual(1, sessionCreations, "One explicit request reaches the migrated model");
         AssertEqual(1, session.Calls, "An accepted playback must not retry");
-        AssertEqual("s3-pro-free", session.Request!.Model, "Playback after the notice date uses the same explicit free model");
+        AssertEqual("s3-pro", session.Request!.Model, "Playback uses the exact migrated S3 model");
     }
 
     internal static async Task PlayAudioWithFormattedKeyStreamsWithoutCreditValidationAsync()

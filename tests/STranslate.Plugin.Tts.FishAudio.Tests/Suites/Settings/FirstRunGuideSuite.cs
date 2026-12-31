@@ -51,7 +51,7 @@ internal static class FirstRunGuideSuite
         vm.GuideNextCommand.Execute(null);
         AssertEqual(true, vm.IsLanguagePresetsStep && vm.IsVoiceStep, "Both tips use the same voice section");
         vm.GuideNextCommand.Execute(null);
-        AssertEqual(true, vm.IsModelStep && vm.RecommendFreeModel, "The model step recommends the available free model");
+        AssertEqual(true, vm.IsModelStep, "The setup guide includes model pricing");
         vm.SelectedAvailableModel = FishAudioModelPolicy.S3ProModel;
         vm.ClearVoiceCommand.Execute(null);
         AssertEqual("", settings.VoiceId, "Clearing removes the saved selection");
@@ -72,7 +72,7 @@ internal static class FirstRunGuideSuite
         proxy.OnSave = null;
         snackbar.Clear();
         vm.GuideNextCommand.Execute(null);
-        AssertEqual(true, vm.IsAudioStep && !vm.RecommendFreeModel, "Retry opens output without the model hint");
+        AssertEqual(true, vm.IsAudioStep, "Retry opens output without the model hint");
         vm.GuideNextCommand.Execute(null);
         AssertEqual(true, vm.IsProsodyStep, "Prosody follows output");
         vm.GuideNextCommand.Execute(null);

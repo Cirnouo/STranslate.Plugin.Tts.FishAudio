@@ -55,12 +55,10 @@
 
     <!-- 模型 (原引擎) -->
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Engine">合成模型</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Engine_Description">s3-pro-free 的免费活动截止日期为 2026 年 12 月 31 日。</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Retired">当前配置中保存的模型不可用。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Engine_Description">朗读可能产生费用，使用前请查看模型价格与限额</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Retired">原模型不可用，请重新选择合成模型</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Pricing">官方价格与限额</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Sampling">{0} 模型的{1}由服务端自动调节，原有设置会保留。</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_NoLowLatency">{0} 模型不支持低延迟，可选「质量优先」或「平衡」。</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_LatencyFallback">{0} 模型不支持低延迟，暂时使用「质量优先」。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Unavailable">请在设置中选择受支持的 Fish Audio 模型。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_SaveFailed">无法保存合成模型。</sys:String>
 
@@ -175,7 +173,6 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceApply">应用声音，</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceLike">加入喜欢。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Change">更换</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Recommend">首次使用推荐免费模型 s3-pro-free。选择其他模型前，可先查看官方价格与限额。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_ModelHint">选择合成模型前，可先查看官方价格与限额。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_PcmHint">默认使用 PCM，音频未经压缩。如果网络较慢，可以改用 MP3，减少传输量。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Mp3Hint">MP3 可以减少传输量。比特率越高，通常能保留更多声音细节。网络较慢时，可以调低比特率。</sys:String>
@@ -203,4 +200,5 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_Clear">清除声音，改用随机声音</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_Remove">移除该语言预设</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_SaveFailed">无法保存声音设置，请重试。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Migrated">S1 已停用，已切换至 S3 Pro，朗读将按新模型计费</sys:String>
 </ResourceDictionary>

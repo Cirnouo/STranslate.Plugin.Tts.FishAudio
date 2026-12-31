@@ -18,7 +18,7 @@ internal static class StreamingSettingsSuite
 
     internal static void LegacyFormatsMigrateAndCurrentDefaultsUsePcm()
     {
-        AssertEqual(4, SettingsSchema.Current, "Streaming settings use schema 4");
+        AssertEqual(5, SettingsSchema.Current, "Schema 5 distinguishes new services and unselected legacy routes");
         AssertEqual("pcm", new Settings().AudioFormat, "New settings use PCM");
         foreach (var schema in new[] { "", "\"SchemaVersion\":0,", "\"SchemaVersion\":1," })
         {
@@ -150,8 +150,8 @@ internal static class StreamingSettingsSuite
 
     internal static void ModelOrderDefaultsAndSavedChoicesStayIndependent()
     {
-        AssertEnumerableEqual(new[] { "s3-pro-free", "s3-pro", "drama-3", "s2.1-pro", "s2-pro", "s1" }, FishAudioModelPolicy.AvailableModels, "Both S3 models must be available in the expected order");
-        AssertEqual("s3-pro-free", new Settings().SelectedModel, "New settings default to S3 Pro Free");
+        AssertEnumerableEqual(new[] { "s3-pro", "drama-3", "s2.1-pro", "s2-pro" }, FishAudioModelPolicy.AvailableModels, "All four models must be available in the expected order");
+        AssertEqual("s3-pro", new Settings().SelectedModel, "New settings default to S3 Pro");
         foreach (var model in FishAudioModelPolicy.AvailableModels)
         {
             var settings = new Settings { SelectedModel = model };
@@ -193,7 +193,7 @@ internal static class StreamingSettingsSuite
         {
             var document = XDocument.Load(FindRepoFile($"STranslate.Plugin.Tts.FishAudio/Languages/{locale}.xaml"));
             foreach (var suffix in new[] { "Format_Description", "Streaming_Failed", "Streaming_Incomplete", "Model_Retired", "Model_Unavailable", "Model_SaveFailed",
-                "Model_Sampling", "Model_NoLowLatency", "Model_LatencyFallback" })
+                "Model_Sampling", "Model_Migrated" })
                 AssertEqual(true, document.Root!.Elements().Any(e => (string?)e.Attribute(x + "Key") == "STranslate_Plugin_Tts_FishAudio_" + suffix && !string.IsNullOrWhiteSpace(e.Value)), $"{locale} translates {suffix}");
         }
     }

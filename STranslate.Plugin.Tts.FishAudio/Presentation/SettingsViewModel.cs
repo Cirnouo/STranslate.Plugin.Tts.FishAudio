@@ -89,7 +89,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         }
     }
 
-    public bool IsSelectedModelRetired => FishAudioModelPolicy.IsRetired(SelectedModel);
+    public bool IsSelectedModelRetired => !FishAudioModelPolicy.IsSupported(SelectedModel);
 
     // ── 已选声音展示 ──
 
@@ -177,7 +177,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
 
     public string EffectiveLatency
     {
-        get => FishAudioModelPolicy.EffectiveLatency(SelectedModel, SelectedLatency);
+        get => SelectedLatency;
         set
         {
             if (value != EffectiveLatency && EffectiveLatencies.Contains(value, StringComparer.Ordinal))
@@ -326,7 +326,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     // ── 静态选项 ──
 
     public IReadOnlyList<string> Models => FishAudioModelPolicy.AvailableModels;
-    public IReadOnlyList<string> EffectiveLatencies => FishAudioModelPolicy.AvailableLatencies(SelectedModel);
+    public IReadOnlyList<string> EffectiveLatencies => SettingsNormalizer.Latencies;
     public static IReadOnlyList<int> Mp3Bitrates { get; } = SettingsNormalizer.Mp3Bitrates;
     public static IReadOnlyList<string> AudioFormats { get; } = SettingsNormalizer.AudioFormats;
 
@@ -935,8 +935,6 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(IsSelectedModelRetired));
         OnPropertyChanged(nameof(IsNormalizeLoudnessEnabled));
         OnPropertyChanged(nameof(IsSamplingConfigurable));
-        OnPropertyChanged(nameof(EffectiveLatencies));
-        OnPropertyChanged(nameof(EffectiveLatency));
     }
 
     private void RestoreModelSelection()

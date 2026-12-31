@@ -40,7 +40,7 @@
 <br clear="both" />
 
 > [!IMPORTANT]
-> New configurations use `s3-pro-free` by default. The free offer ends on **December 31, 2026**, subject to fair-use limits. Check the official terms for updates. [Pricing and limits](https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits)
+> New services use S3 Pro. Synthesis may incur charges. If you used a free model, choose a new model. [Pricing and limits](https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits)
 
 ## Installation
 

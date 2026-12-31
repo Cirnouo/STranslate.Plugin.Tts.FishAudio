@@ -51,12 +51,10 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_RandomVoice">Случайный голос</sys:String>
 
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Engine">Модель синтеза</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Engine_Description">Бесплатный доступ к s3-pro-free завершится 31 декабря 2026 года.</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Retired">Модель, сохранённая в текущих настройках, недоступна.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Engine_Description">Синтез речи может быть платным. Проверьте цены и лимиты модели.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Retired">Сохранённая модель недоступна. Выберите модель синтеза заново.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Pricing">Официальные цены и лимиты</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Sampling">Для модели {0} сервер автоматически регулирует параметр «{1}». Ваше значение сохраняется.</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_NoLowLatency">Модель {0} не поддерживает низкую задержку. Выберите «Приоритет качества» или «Сбалансированный».</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_LatencyFallback">Модель {0} не поддерживает низкую задержку. Временно используется режим «Приоритет качества».</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Unavailable">Выберите поддерживаемую модель Fish Audio в настройках.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_SaveFailed">Не удалось сохранить модель синтеза.</sys:String>
 
@@ -164,7 +162,6 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceApply">Применить голос.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceLike">Отметить «Нравится».</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Change">Сменить</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Recommend">Для начала рекомендуем бесплатную модель s3-pro-free. Прежде чем выбрать другую модель, проверьте официальные цены и лимиты.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_ModelHint">Прежде чем выбрать модель синтеза, проверьте официальные цены и лимиты.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_PcmHint">По умолчанию используется PCM без сжатия. При медленном соединении выберите MP3, чтобы сократить объём трафика.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Mp3Hint">MP3 экономит трафик. Чем выше битрейт, тем больше деталей обычно сохраняется. При медленном соединении попробуйте снизить битрейт.</sys:String>
@@ -192,4 +189,5 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_Clear">Сбросить выбор и использовать случайный голос</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_Remove">Удалить настройку для этого языка</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_SaveFailed">Не удалось сохранить настройки голоса. Повторите попытку.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Migrated">Поддержка S1 завершена. Для синтеза теперь действует тариф S3 Pro.</sys:String>
 </ResourceDictionary>

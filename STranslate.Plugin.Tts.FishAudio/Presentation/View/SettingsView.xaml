@@ -55,13 +55,6 @@
                 </DataTrigger>
             </Style.Triggers>
         </Style>
-        <Style x:Key="LatencyFooter" TargetType="Border" BasedOn="{StaticResource NoticeFooter}">
-            <Style.Triggers>
-                <DataTrigger Binding="{Binding SelectedModel}" Value="s3-pro-free">
-                    <Setter Property="Visibility" Value="Visible" />
-                </DataTrigger>
-            </Style.Triggers>
-        </Style>
         <Style x:Key="NoticeIcon" TargetType="ui:FontIcon">
             <Setter Property="Icon" Value="{x:Static ui:FluentSystemIcons.Info_16_Regular}" />
             <Setter Property="FontSize" Value="16" />
@@ -74,14 +67,6 @@
             <Setter Property="FontSize" Value="{DynamicResource SettingsCardDescriptionFontSize}" />
             <Setter Property="FontWeight" Value="Normal" />
             <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
-        </Style>
-        <Style x:Key="LatencyNoticeText" TargetType="TextBlock" BasedOn="{StaticResource NoticeText}">
-            <Setter Property="Tag" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Model_NoLowLatency}" />
-            <Style.Triggers>
-                <DataTrigger Binding="{Binding SelectedLatency}" Value="low">
-                    <Setter Property="Tag" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Model_LatencyFallback}" />
-                </DataTrigger>
-            </Style.Triggers>
         </Style>
         <!-- Repository-owned rounded contour, shared by outline/filled Like actions and their tab. -->
         <Geometry x:Key="VoiceLikeHeartGeometry">M 12,4 C 11.2,4 10.6,2.5 8.7,1.7 C 5.8,0.4 2.5,1.75 1.3,4.5 C -1,9.8 3.4,15.4 10,20.2 C 11.2,21.1 12.8,21.1 14,20.2 C 20.6,15.4 25,9.8 22.7,4.5 C 21.5,1.75 18.2,0.4 15.3,1.7 C 13.4,2.5 12.8,4 12,4 Z</Geometry>
@@ -1400,7 +1385,7 @@
                 <ui:SettingsCard Initialized="SettingsCard_Initialized" x:Name="SynthesisModelCard" Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_Engine}">
                     <ui:SettingsCard.Description>
                         <StackPanel>
-                            <TextBlock x:Name="FreeModelNotice" TextWrapping="Wrap" FontSize="{DynamicResource SettingsCardDescriptionFontSize}"
+                            <TextBlock x:Name="PricingNotice" TextWrapping="Wrap" FontSize="{DynamicResource SettingsCardDescriptionFontSize}"
                                        Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Engine_Description}" />
                             <TextBlock TextWrapping="Wrap"
                                        Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Model_Retired}"
@@ -1599,9 +1584,8 @@
                                 <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Timer_24_Regular}" />
                             </ui:SettingsCard.HeaderIcon>
                             <ComboBox MinWidth="120"
-                                      ItemsSource="{Binding EffectiveLatencies, NotifyOnTargetUpdated=True}"
-                                      SelectedItem="{Binding EffectiveLatency, Mode=TwoWay}"
-                                      TargetUpdated="LatencyOptions_TargetUpdated">
+                                      ItemsSource="{Binding EffectiveLatencies}"
+                                      SelectedItem="{Binding EffectiveLatency, Mode=TwoWay}">
                                 <ComboBox.ItemTemplate>
                                     <DataTemplate>
                                         <TextBlock>
@@ -1626,19 +1610,6 @@
                                 </ComboBox.ItemTemplate>
                             </ComboBox>
                         </ui:SettingsCard>
-                        <Border x:Name="LatencyLimits" Style="{StaticResource LatencyFooter}">
-                            <DockPanel>
-                                <ui:FontIcon Style="{StaticResource NoticeIcon}" />
-                                <TextBlock x:Name="LatencyNotice" Style="{StaticResource LatencyNoticeText}">
-                                    <TextBlock.Text>
-                                        <MultiBinding Converter="{StaticResource ModelNoticeConverter}" Mode="OneWay">
-                                            <Binding RelativeSource="{RelativeSource Self}" Path="Tag" />
-                                            <Binding Path="SelectedModel" />
-                                        </MultiBinding>
-                                    </TextBlock.Text>
-                                </TextBlock>
-                            </DockPanel>
-                        </Border>
                     </Grid>
 
                     <ui:SettingsCard Initialized="SettingsCard_Initialized"

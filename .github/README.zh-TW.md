@@ -40,7 +40,7 @@
 <br clear="both" />
 
 > [!IMPORTANT]
-> 預設模型 `s3-pro-free` 的免費活動截止日期為 **2026 年 12 月 31 日**，適用公平使用限制，期限以官方為準　[官方價格與限制](https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits)
+> 新服務預設使用 S3 Pro，朗讀可能產生費用，原免費模型使用者請重新選擇模型　[官方價格與限制](https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits)
 
 ## 安裝
 

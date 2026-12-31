@@ -491,7 +491,7 @@ internal static class SettingsLayoutSuite
             var selector = BoundComboBox(view, nameof(SettingsViewModel.SelectedAvailableModel));
             var latency = BoundComboBox(view, nameof(SettingsViewModel.EffectiveLatency));
             var modelDescription = (StackPanel)Ancestor<SettingsCard>(selector).Description;
-            var notice = (TextBlock)view.FindName("FreeModelNotice");
+            var notice = (TextBlock)view.FindName("PricingNotice");
             var pricing = modelDescription.Children.OfType<HyperlinkButton>().Single();
             var sliders = Descendants(view).OfType<Slider>().Where(slider =>
                 BindingOperations.GetBinding(slider, Slider.ValueProperty)?.Path.Path
@@ -507,56 +507,51 @@ internal static class SettingsLayoutSuite
                 AssertEqual(settings.TopP.ToString("F2"), values[1].Text, "The Top P value remains readable across model changes");
             }
 
-            AssertEnumerableEqual(new[] { "s3-pro-free", "s3-pro", "drama-3", "s2.1-pro", "s2-pro", "s1" }, selector.Items.Cast<string>(), "The selector shows both S3 models and the existing choices");
-            AssertEqual("s3-pro-free", selector.SelectedItem as string, "The selector shows the committed free successor");
-            AssertEqual(view.FindResource("STranslate_Plugin_Tts_FishAudio_Engine_Description"), notice.Text, "The localized free offer appears in model settings");
+            AssertEnumerableEqual(new[] { "s3-pro", "drama-3", "s2.1-pro", "s2-pro" }, selector.Items.Cast<string>(), "Only supported models are listed");
+            AssertEqual(null, selector.SelectedItem as string, "A retired free selection must stay blank");
+            AssertEqual(view.FindResource("STranslate_Plugin_Tts_FishAudio_Engine_Description"), notice.Text, "The localized pricing notice appears in model settings");
             AssertEqual("docs.fish.audio", pricing.NavigateUri.Host, "Model settings link to provider pricing");
             Layout(view, 400);
-            AssertEqual(TextWrapping.Wrap, notice.TextWrapping, "The free-model notice wraps on narrow settings pages");
+            AssertEqual(TextWrapping.Wrap, notice.TextWrapping, "The pricing notice wraps on narrow settings pages");
             AssertEqual(true, notice.TranslatePoint(new Point(notice.ActualWidth, 0), view).X <= 400,
-                "The free-model notice fits on a narrow settings page");
-            AssertEnumerableEqual(new[] { "normal", "balanced" }, latency.Items.Cast<string>(), "The free model excludes low latency");
-            AssertEqual("normal", latency.SelectedItem as string, "A saved low preference is presented as quality first on the free model");
+                "The pricing notice fits on a narrow settings page");
+            AssertEnumerableEqual(new[] { "normal", "balanced", "low" }, latency.Items.Cast<string>(), "All three latency choices remain available");
+            AssertEqual("low", latency.SelectedItem as string, "The saved low latency remains intact");
             AssertEqual("low", settings.Latency, "Displaying the effective latency must not overwrite the saved preference");
             AssertEqual(2, sliders.Length, "Both sampling controls are present");
-            AssertEqual(true, sliders.All(slider => !slider.IsEnabled), "The free model's sampling controls are disabled");
-            AssertSamplingDisplay(false);
-            AssertModelNotices(view, "s3-pro-free", "low");
+            AssertEqual(true, editor.IsSelectedModelRetired, "Reselection guidance persists until a choice is saved");
+            AssertSamplingDisplay(true);
+            AssertModelNotices(view, "", "low");
             AssertEqual(1, storage.SaveCount, "Opening settings must not save on top of the migration");
 
             storage.OnSave = () => throw new InvalidOperationException("Synthetic model save failure");
             selector.SetCurrentValue(ComboBox.SelectedItemProperty, "drama-3");
             DrainBindings();
-            AssertEqual("s3-pro-free", selector.SelectedItem as string, "A rejected choice restores the committed model");
-            AssertEqual("s3-pro-free", settings.SelectedModel, "A failed save must not publish the prospective model");
+            AssertEqual(null, selector.SelectedItem as string, "Rejected choices restore the blank selection");
+            AssertEqual("", settings.SelectedModel, "A failed save must not publish the prospective model");
             AssertEqual("STranslate_Plugin_Tts_FishAudio_Model_SaveFailed", snackbar.LastError, "The failed selection explains its save failure");
-            AssertModelNotices(view, "s3-pro-free", "low");
+            AssertModelNotices(view, "", "low");
 
             storage.OnSave = null;
             selector.SetCurrentValue(ComboBox.SelectedItemProperty, "s3-pro");
             DrainBindings();
             AssertModelNotices(view, "s3-pro", "low");
             AssertEqual("low", latency.SelectedItem as string, "The paid S3 model restores the saved low latency");
-            AssertEqual(true, sliders.All(slider => !slider.IsEnabled), "Both S3 models disable sampling controls");
+            AssertEqual(true, sliders.All(slider => !slider.IsEnabled), "S3 Pro disables sampling controls");
             AssertSamplingDisplay(false);
 
-            selector.SetCurrentValue(ComboBox.SelectedItemProperty, "s3-pro-free");
-            DrainBindings();
-            AssertModelNotices(view, "s3-pro-free", "low");
-            AssertEqual("normal", latency.SelectedItem as string, "Entering the free model restores its effective selection after removing Low");
-            AssertEqual("low", settings.Latency, "Removing the unavailable latency item must not write a new preference");
-
+            AssertEqual(false, editor.IsSelectedModelRetired, "A verified choice clears the warning");
             selector.SetCurrentValue(ComboBox.SelectedItemProperty, "s2-pro");
             DrainBindings();
             AssertModelNotices(view, "s2-pro", "low");
             AssertEqual("s2-pro", settings.SelectedModel, "The explicit choice reaches host storage");
-            AssertEqual("low", latency.SelectedItem as string, "Leaving the free model restores the original Low preference");
+            AssertEqual("low", latency.SelectedItem as string, "Changing models preserves the original Low preference");
             AssertEqual(true, sliders.All(slider => slider.IsEnabled), "Switching back restores the sampling controls");
             AssertSamplingDisplay(true);
             AssertEqual(0.55, settings.Temperature, "Switching models preserves the stored temperature");
             AssertEqual(0.61, settings.TopP, "Switching models preserves the stored Top P");
-            AssertEqual(5, storage.SaveCount, "Each explicit model choice attempts one save");
-            foreach (var model in new[] { "drama-3", "s2.1-pro", "s1" })
+            AssertEqual(4, storage.SaveCount, "Each explicit model choice attempts one save");
+            foreach (var model in new[] { "drama-3", "s2.1-pro" })
             {
                 selector.SetCurrentValue(ComboBox.SelectedItemProperty, model);
                 DrainBindings();
@@ -564,16 +559,16 @@ internal static class SettingsLayoutSuite
                 AssertModelNotices(view, model, "low");
                 AssertSamplingDisplay(true);
             }
-            AssertEqual(8, storage.SaveCount, "Changing notice visibility adds no saves");
+            AssertEqual(6, storage.SaveCount, "Changing notice visibility adds no saves");
         });
 
-    internal static async Task S3FreeLatencyRemainsVisibleAfterModelSwitchAsync()
+    internal static async Task LatencyRemainsVisibleAfterModelSwitchAsync()
     {
         foreach (var savedLatency in new[] { "normal", "balanced", "low" })
-            await RunOnStaThreadAsync(() => S3FreeLatencyRemainsVisibleAfterModelSwitch(savedLatency));
+            await RunOnStaThreadAsync(() => LatencyRemainsVisibleAfterModelSwitch(savedLatency));
     }
 
-    private static void S3FreeLatencyRemainsVisibleAfterModelSwitch(string savedLatency)
+    private static void LatencyRemainsVisibleAfterModelSwitch(string savedLatency)
     {
         using var network = OverrideNetworkAvailability(false);
         using var plugin = new Main();
@@ -607,7 +602,7 @@ internal static class SettingsLayoutSuite
                 for (var index = 0; index < model.Items.Count; index++)
                 {
                     var item = (ComboBoxItem)model.ItemContainerGenerator.ContainerFromIndex(index);
-                    AssertNotNull(item, "The native model selector generates all six items");
+                    AssertNotNull(item, "The native model selector generates all four items");
                     var presenter = VisualDescendants(item).OfType<ContentPresenter>().Single(part => Equals(part.Content, model.Items[index]));
                     var labels = VisualDescendants(presenter).OfType<TextBlock>().Select(text => text.Text);
                     AssertEnumerableEqual(new[] { (string)model.Items[index] }, labels, "Each dropdown item contains only the plain model name");
@@ -616,16 +611,15 @@ internal static class SettingsLayoutSuite
             finally { model.IsDropDownOpen = false; }
         }
         AssertEqual(savedLatency, latency.SelectionBoxItem as string, "Paid S3 must display the saved latency");
-        model.SetCurrentValue(Selector.SelectedIndexProperty, model.Items.IndexOf("s3-pro-free"));
+        model.SetCurrentValue(Selector.SelectedIndexProperty, model.Items.IndexOf("s2-pro"));
         Layout(view, 480);
 
-        AssertModelNotices(view, "s3-pro-free", savedLatency);
-        var freeLatency = savedLatency == "low" ? "normal" : savedLatency;
-        AssertEqual("s3-pro-free", settings.SelectedModel, "The model switch must reach host storage");
-        AssertEqual(freeLatency, latency.SelectedItem as string,
-            $"The free model must select {freeLatency} after switching from saved {savedLatency}");
-        AssertEqual(freeLatency, latency.SelectionBoxItem as string, "The closed dropdown must display the effective latency");
-        var label = freeLatency == "normal" ? "Normal" : "Balanced";
+        AssertModelNotices(view, "s2-pro", savedLatency);
+        AssertEqual("s2-pro", settings.SelectedModel, "The model switch must reach host storage");
+        AssertEqual(savedLatency, latency.SelectedItem as string,
+            "Switching models retains the stored preference");
+        AssertEqual(savedLatency, latency.SelectionBoxItem as string, "The closed dropdown must display the effective latency");
+        var label = savedLatency switch { "normal" => "Normal", "low" => "Low", _ => "Balanced" };
         var expectedText = (string)view.FindResource($"STranslate_Plugin_Tts_FishAudio_Latency_{label}");
         AssertEqual(true, VisualDescendants(latency).OfType<TextBlock>().Any(text => text.Text == expectedText),
             "The closed dropdown renders the localized label for the selected latency");
@@ -640,14 +634,14 @@ internal static class SettingsLayoutSuite
 
         if (savedLatency == "low")
         {
-            model.SetCurrentValue(Selector.SelectedIndexProperty, model.Items.IndexOf("s3-pro-free"));
+            model.SetCurrentValue(Selector.SelectedIndexProperty, model.Items.IndexOf("s2-pro"));
             Layout(view, 480);
-            AssertModelNotices(view, "s3-pro-free", "low");
+            AssertModelNotices(view, "s2-pro", "low");
             latency.SetCurrentValue(Selector.SelectedIndexProperty, latency.Items.IndexOf("balanced"));
             Layout(view, 480);
-            AssertEqual("balanced", latency.SelectionBoxItem as string, "The dropdown still displays an explicit free latency edit");
+            AssertEqual("balanced", latency.SelectionBoxItem as string, "The dropdown still displays an explicit latency edit");
             AssertEqual("balanced", settings.Latency, "An explicit latency edit persists through the host");
-            AssertModelNotices(view, "s3-pro-free", "balanced");
+            AssertModelNotices(view, "s2-pro", "balanced");
             AssertEqual(4, storage.SaveCount, "One model switch and one latency edit produce exactly two saves");
         }
     }
@@ -655,13 +649,13 @@ internal static class SettingsLayoutSuite
     private static void AssertModelNotices(SettingsView view, string model, string savedLatency)
     {
         const string prefix = "STranslate_Plugin_Tts_FishAudio_";
-        var s3 = model is "s3-pro-free" or "s3-pro";
-        foreach (var setting in new[] { "Temperature", "TopP", "Latency" })
+        var s3 = model == "s3-pro";
+        foreach (var setting in new[] { "Temperature", "TopP" })
         {
             var card = (SettingsCard)view.FindName(setting + "Card");
             var limits = (Border)view.FindName(setting + "Limits");
             var text = (TextBlock)view.FindName(setting + "Notice");
-            var visible = setting == "Latency" ? model == "s3-pro-free" : s3;
+            var visible = s3;
             var title = (string)view.FindResource(prefix + setting);
             AssertEqual(title, card.Header, $"{setting} retains its original header");
             AssertEqual(view.FindResource(prefix + setting + "_Description"), ((TextBlock)card.Description).Text,
@@ -670,17 +664,14 @@ internal static class SettingsLayoutSuite
             if (!visible) continue;
             AssertEqual(Visibility.Visible, text.Visibility, $"{model}/{setting} displays the notice text");
 
-            var key = setting != "Latency" ? "Sampling" : savedLatency == "low" ? "LatencyFallback" : "NoLowLatency";
+            const string key = "Sampling";
             var format = (string)view.FindResource(prefix + "Model_" + key);
-            var expected = setting == "Latency" ? string.Format(format, model) : string.Format(format, model, title);
+            var expected = string.Format(format, model, title);
             AssertEqual(expected, text.Text, $"{model}/{setting} shows the localized notice for saved latency {savedLatency}");
             AssertEqual(true, text.Text.Contains(model, StringComparison.Ordinal), $"{setting} names the accepted model");
-            if (setting != "Latency")
-            {
-                var other = (string)view.FindResource(prefix + (setting == "Temperature" ? "TopP" : "Temperature"));
-                AssertEqual(true, text.Text.Contains(title, StringComparison.Ordinal) && !text.Text.Contains(other, StringComparison.Ordinal),
-                    $"{model}/{setting} explains only the setting on its own card");
-            }
+            var other = (string)view.FindResource(prefix + (setting == "Temperature" ? "TopP" : "Temperature"));
+            AssertEqual(true, text.Text.Contains(title, StringComparison.Ordinal) && !text.Text.Contains(other, StringComparison.Ordinal),
+                $"{model}/{setting} explains only the setting on its own card");
         }
     }
 
@@ -700,7 +691,7 @@ internal static class SettingsLayoutSuite
 
     private static void ModelNoticeLayout(string locale, bool dark, double dpi)
     {
-        var settings = new Settings { SelectedModel = "s3-pro-free", Latency = "low" };
+        var settings = new Settings { SelectedModel = "s3-pro", Latency = "low" };
         using var vm = new SettingsViewModel(CreateContext(settings: settings), settings);
         var view = CreateThemedView(vm);
         view.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri(FindRepoFile($"STranslate.Plugin.Tts.FishAudio/Languages/{locale}.xaml"), UriKind.Absolute) });
@@ -711,21 +702,21 @@ internal static class SettingsLayoutSuite
         VisualTreeHelper.SetRootDpi(view, new DpiScale(dpi, dpi));
 
         var modelCard = (SettingsCard)view.FindName("SynthesisModelCard");
-        var freeOffer = (TextBlock)view.FindName("FreeModelNotice");
-        var fields = new[] { "Temperature", "TopP", "Latency" };
+        var pricingNotice = (TextBlock)view.FindName("PricingNotice");
+        var fields = new[] { "Temperature", "TopP" };
         var cards = fields.Select(field => (SettingsCard)view.FindName(field + "Card")).ToArray();
         var advanced = (FrameworkElement)view.FindName("FullSettings");
         AssertEqual(Visibility.Visible, advanced.Visibility, "The full editor shows the advanced settings");
         var generation = (FrameworkElement)view.FindName("GenerationSection");
         AssertEqual(true, advanced.Parent == ((FrameworkElement)modelCard.Parent).Parent && generation.Parent == advanced
             && cards.All(card => ((Grid)card.Parent).Parent == generation),
-            "The standalone model selector sits alongside the group containing all three cards with footers");
-        AssertEqual(view.FindResource("SettingsCardDescriptionFontSize"), freeOffer.FontSize,
-            "The free offer uses the native card description size");
+            "The standalone model selector sits alongside the group containing both sampling cards");
+        AssertEqual(view.FindResource("SettingsCardDescriptionFontSize"), pricingNotice.FontSize,
+            "The pricing notice uses the native card description size");
 
         foreach (var width in new[] { 640d, 480d, 400d, 320d })
         {
-            vm.SelectedModel = "s3-pro-free";
+            vm.SelectedModel = "s3-pro";
             vm.SelectedLatency = "low";
             Layout(view, width);
             var context = $"{locale}/{(dark ? "dark" : "light")}/{dpi * 100}%/{width}";
@@ -744,13 +735,9 @@ internal static class SettingsLayoutSuite
                 && selectorLeft + selector.ActualWidth <= modelCard.ActualWidth + .01
                 && modelLeft >= 0 && modelLeft + modelCard.ActualWidth <= width + .01,
                 $"{context} the model selector stays inside its card and the viewport");
-            CheckFooters("s3-pro-free", "low");
+            CheckFooters("s3-pro", "low");
 
             vm.SelectedLatency = "balanced";
-            Layout(view, width);
-            CheckFooters("s3-pro-free", "balanced");
-
-            vm.SelectedModel = "s3-pro";
             Layout(view, width);
             CheckFooters("s3-pro", "balanced");
 
@@ -805,7 +792,7 @@ internal static class SettingsLayoutSuite
             var bounds = Bounds(text);
             AssertEqual(true, Bounds(icon).Right <= bounds.Left && icon.IsEnabled && text.IsEnabled,
                 $"{context} the icon and explanation remain readable beside a disabled control");
-            AssertEqual(freeOffer.FontSize, text.FontSize, $"{context} uses the same size as the model offer");
+            AssertEqual(pricingNotice.FontSize, text.FontSize, $"{context} uses the same size as the pricing notice");
             AssertEqual(FontWeights.Normal, text.FontWeight, $"{context} uses regular description weight");
             var actualDpi = VisualTreeHelper.GetDpi(text);
             AssertEqual((dpi, dpi), (actualDpi.DpiScaleX, actualDpi.DpiScaleY), $"{context} notice inherits actual root DPI");
@@ -828,14 +815,14 @@ internal static class SettingsLayoutSuite
 
     private static void LoudnessCardFollowsModelCapability(bool stored)
     {
-        var settings = new Settings { NormalizeLoudness = stored, SelectedModel = FishAudioModelPolicy.S1Model };
+        var settings = new Settings { NormalizeLoudness = stored, SelectedModel = FishAudioModelPolicy.Drama3Model };
         using var viewModel = new SettingsViewModel(CreateContext(settings: settings), settings);
         var view = CreateThemedView(viewModel);
         DrainBindings();
         var toggle = Descendants(view).OfType<ToggleSwitch>().Single(control =>
             BindingOperations.GetBinding(control, ToggleSwitch.IsOnProperty)?.Path.Path == nameof(SettingsViewModel.NormalizeLoudness));
         var card = Ancestor<SettingsCard>(toggle);
-        AssertEqual(Visibility.Collapsed, card.Visibility, "S1 must hide the entire unavailable loudness card");
+        AssertEqual(Visibility.Collapsed, card.Visibility, "Drama 3 must hide the entire unavailable loudness card");
         AssertEqual(stored, settings.NormalizeLoudness, "Hiding loudness must preserve its saved value");
         viewModel.SelectedModel = FishAudioModelPolicy.S21ProModel;
         DrainBindings();

@@ -147,18 +147,7 @@
                                         <Run Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Group_Voice}" /> · <Run Text="{Binding CachedVoiceTitle, Mode=OneWay}" />
                                     </TextBlock>
                                 </DockPanel>
-                                <TextBlock TextWrapping="Wrap">
-                                    <TextBlock.Style>
-                                        <Style TargetType="TextBlock">
-                                            <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_ModelHint}" />
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding RecommendFreeModel}" Value="True">
-                                                    <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_Recommend}" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </TextBlock.Style>
-                                </TextBlock>
+                                <TextBlock TextWrapping="Wrap" Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_ModelHint}" />
                             </StackPanel>
                             <TextBlock x:Name="AudioHint" Visibility="{Binding IsAudioStep, Converter={StaticResource VisibleWhen}}" TextWrapping="Wrap">
                                 <TextBlock.Style>

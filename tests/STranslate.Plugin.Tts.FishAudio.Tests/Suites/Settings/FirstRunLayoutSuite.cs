@@ -260,8 +260,8 @@ internal static class FirstRunLayoutSuite
             AssertEqual(Label("Change"), ((Button)Part("GuideVoiceAction")).Content, "The bubble can return to voice selection");
             vm.SelectedModel = FishAudioModelPolicy.S3ProModel;
             Layout();
-            AssertEqual(true, ((TextBlock)Part("FreeModelNotice")).Text.Contains("2026", StringComparison.Ordinal),
-                "The promotion date remains present for a paid model");
+            AssertEqual(false, string.IsNullOrWhiteSpace(((TextBlock)Part("PricingNotice")).Text),
+                "The model step explains the cost of synthesis");
             InvokeButton("GuideVoiceAction");
             CheckStep(2);
             vm.ClearVoiceCommand.Execute(null);

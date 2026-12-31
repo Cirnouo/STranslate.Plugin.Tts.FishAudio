@@ -51,12 +51,10 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_RandomVoice">Random Voice</sys:String>
 
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Engine">Synthesis Model</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Engine_Description">Free access to s3-pro-free ends on December 31, 2026.</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Retired">The model saved in the current configuration is unavailable.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Engine_Description">Synthesis may incur charges. Check model pricing and limits before use.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Retired">The saved model is unavailable. Choose a synthesis model.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Pricing">Official pricing and limits</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Sampling">For the {0} model, the server adjusts {1} automatically. Your saved value stays the same.</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_NoLowLatency">The {0} model does not support Low Latency. Choose Quality First or Balanced.</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_LatencyFallback">The {0} model does not support Low Latency, so Quality First is used temporarily.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Unavailable">Choose a supported Fish Audio model in settings.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_SaveFailed">Could not save the synthesis model.</sys:String>
 
@@ -164,7 +162,6 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceApply">Apply the voice.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceLike">Add it to Likes.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Change">Change</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Recommend">For your first try, we recommend the free s3-pro-free model. Check the official pricing and limits before choosing another model.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_ModelHint">Check the official pricing and limits before choosing a TTS model.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_PcmHint">The default format, PCM, uses uncompressed audio. On a slow connection, switch to MP3 to use less data.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Mp3Hint">MP3 uses less data. Higher bitrates usually preserve more detail. Try a lower bitrate on slow connections.</sys:String>
@@ -192,4 +189,5 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_Clear">Clear voice and use a random voice</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_Remove">Remove this language preset</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_SaveFailed">Couldn’t save the voice setting. Try again.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Migrated">S1 has been retired. Synthesis now uses S3 Pro and its pricing.</sys:String>
 </ResourceDictionary>

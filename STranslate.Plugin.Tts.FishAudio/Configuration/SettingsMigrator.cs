@@ -51,7 +51,9 @@ internal static class SettingsMigrator
             throw new JsonException("Fish Audio settings must be a JSON object.");
 
         var properties = CollectProperties(root);
-        var settings = new Settings();
+        // Only the host's fresh Settings constructor may opt into the default paid model.
+        // Missing, malformed and duplicated selections in a stored document stay unselected.
+        var settings = new Settings { SelectedModel = "" };
         ReadSchema(properties, settings);
         settings.SourceSchemaVersion = settings.SchemaVersion;
         ReadProfile(properties, settings);

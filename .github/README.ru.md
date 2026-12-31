@@ -40,7 +40,7 @@
 <br clear="both" />
 
 > [!IMPORTANT]
-> По умолчанию используется `s3-pro-free`. Бесплатный доступ завершится **31 декабря 2026 года**. Действуют ограничения на использование. Сверяйтесь с актуальными условиями. [Тарифы и лимиты](https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits)
+> Новые службы используют S3 Pro. Синтез может быть платным. Если вы использовали бесплатную модель, выберите другую. [Тарифы и лимиты](https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits)
 
 ## Установка
 

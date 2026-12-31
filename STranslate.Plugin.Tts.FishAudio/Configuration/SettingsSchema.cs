@@ -6,5 +6,6 @@ public static class SettingsSchema
     internal const int PcmDefault = 2;
     internal const int ServiceFavorites = 3;
     internal const int VoiceProfiles = 4;
-    public const int Current = VoiceProfiles;
+    internal const int ModelSelection = 5;
+    public const int Current = ModelSelection;
 }

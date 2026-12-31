@@ -25,7 +25,6 @@ public partial class SettingsViewModel
     [NotifyPropertyChangedFor(nameof(IsLastStep))]
     [NotifyPropertyChangedFor(nameof(ShowGuideBack))]
     [NotifyPropertyChangedFor(nameof(ShowVoiceBrowser))]
-    [NotifyPropertyChangedFor(nameof(RecommendFreeModel))]
     [NotifyCanExecuteChangedFor(nameof(GuideNextCommand))]
     [NotifyCanExecuteChangedFor(nameof(GuideBackCommand))]
     private partial GuideLocation Location { get; set; }
@@ -51,7 +50,6 @@ public partial class SettingsViewModel
     public bool IsLastStep => IsGuiding && !Location.ChangeDefault && GuideStep == GuideStepCount;
     public bool ShowGuideBack => !Location.ChangeDefault && GuideStep > 1;
     public bool ShowVoiceBrowser => IsFullEditor || IsVoiceStep;
-    public bool RecommendFreeModel => IsModelStep && FishAudioModelPolicy.IsSupported(FishAudioModelPolicy.S3ProFreeModel);
 
     private GuideItem? CurrentGuidePage => PageAt(Location);
     private GuideItem? PageAt(GuideLocation location) => location.ChangeDefault ? GuideItem.DefaultVoice

@@ -87,7 +87,7 @@ internal static class InitializationLifecycleSuite
         backingStore.Replace(new Settings
         {
             ApiKey = DraftKey,
-            SelectedModel = FishAudioModelPolicy.S1Model,
+            SelectedModel = FishAudioModelPolicy.Drama3Model,
         });
         var newContext = CreateContext();
         var newContextProxy = (ContextProxy)(object)newContext;
@@ -256,7 +256,7 @@ internal static class InitializationLifecycleSuite
         var viewModel = await viewModelTask.WaitAsync(RegressionExecution.Timeout);
 
         AssertEqual(false, viewModelPublishedBeforeCommit, "Settings ViewModel publication should wait for an in-flight replacement commit");
-        AssertEqual(FishAudioModelPolicy.S3ProFreeModel, viewModel.SelectedModel, "The waiting settings ViewModel request should bind the committed replacement state");
+        AssertEqual("", viewModel.SelectedModel, "The waiting settings ViewModel request should bind the committed replacement state");
         AssertEqual(1, replacementContextProxy.SaveCount, "Replacement normalization should canonical-save exactly once");
     }
 
@@ -475,7 +475,7 @@ internal static class InitializationLifecycleSuite
 
     internal static async Task LegacyFreeModelMigratesWithoutAStartupTimeRequestAsync()
     {
-        const string nextModel = "s3-pro-free";
+        const string nextModel = "";
         using var network = OverrideNetworkAvailability(true);
         var settings = JsonSerializer.Deserialize<Settings>("""
             {"SchemaVersion":2,"SelectedModel":"s2.1-pro-free"}
@@ -488,7 +488,7 @@ internal static class InitializationLifecycleSuite
         plugin.Init(context, new DateTimeOffset(2026, 12, 2, 0, 0, 0, TimeSpan.Zero));
         await plugin.PendingStartupTask.WaitAsync(RegressionExecution.Timeout);
 
-        AssertEqual(nextModel, settings.SelectedModel, "Startup must persist the canonical free model");
+        AssertEqual(nextModel, settings.SelectedModel, "Startup must require an explicit replacement");
         AssertEqual(1, ((ContextProxy)(object)context).SaveCount, "Migration must persist once");
         AssertEqual(nextModel, plugin.GetOrCreateSettingsViewModel().SelectedModel, "The view model must reflect the committed migration");
         AssertEqual(0, http.GetCallCount, "Startup with no selected voice or API key must not issue a time lookup");
@@ -516,7 +516,7 @@ internal static class InitializationLifecycleSuite
 
         AssertEqual("ABC", settings.ApiKey, "Startup normalization should not clear malformed API Key text");
         AssertEqual("not-a-voice-id", settings.VoiceId, "Startup normalization should not clear malformed Voice ID text");
-        AssertEqual("s3-pro-free", settings.SelectedModel, "Startup must migrate the free model when canonicalizing other settings");
+        AssertEqual("", settings.SelectedModel, "Other repairs cannot silently select a paid model");
         AssertEqual("normal", settings.Latency, "Invalid latency should normalize to default");
         AssertEqual(192, settings.Mp3Bitrate, "Invalid MP3 bitrate should normalize to default");
         AssertEqual(1.0, settings.Speed, "Invalid speed should normalize to default");
@@ -1006,7 +1006,7 @@ internal static class InitializationLifecycleSuite
         backingStore.Replace(new Settings
         {
             ApiKey = DraftKey,
-            SelectedModel = FishAudioModelPolicy.S1Model,
+            SelectedModel = FishAudioModelPolicy.Drama3Model,
         });
         var newLoadStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var releaseNewLoad = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);

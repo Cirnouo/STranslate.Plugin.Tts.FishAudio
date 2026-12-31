@@ -51,12 +51,10 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_RandomVoice">Rastgele ses</sys:String>
 
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Engine">Sentez modeli</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Engine_Description">s3-pro-free modeline ücretsiz erişim 31 Aralık 2026 tarihinde sona erecek.</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Retired">Geçerli yapılandırmada kayıtlı model kullanılamıyor.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Engine_Description">Seslendirme ücretli olabilir. Önce model fiyatlarını ve sınırlarını kontrol edin.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Retired">Kayıtlı model kullanılamıyor. Bir sentez modeli seçin.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Pricing">Resmî fiyatlandırma ve sınırlar</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Sampling">{0} modelinde sunucu “{1}” ayarını otomatik olarak yapar. Kayıtlı değeriniz korunur.</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_NoLowLatency">{0} modeli düşük gecikmeyi desteklemiyor. “Kalite öncelikli” veya “Dengeli” seçeneğini kullanabilirsiniz.</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_LatencyFallback">{0} modeli düşük gecikmeyi desteklemediğinden geçici olarak “Kalite öncelikli” kullanılıyor.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Unavailable">Ayarlardan desteklenen bir Fish Audio modeli seçin.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_SaveFailed">Sentez modeli kaydedilemedi.</sys:String>
 
@@ -164,7 +162,6 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceApply">Sesi uygulayın.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceLike">Beğenilere ekleyin.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Change">Değiştir</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Recommend">İlk deneme için ücretsiz s3-pro-free modelini öneririz. Başka bir model seçmeden önce resmî fiyatlandırmayı ve sınırları inceleyin.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_ModelHint">Sentez modeli seçmeden önce resmî fiyatlandırmayı ve sınırları inceleyin.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_PcmHint">Varsayılan PCM biçiminde ses sıkıştırılmaz. Bağlantınız yavaşsa daha az veri kullanmak için MP3’e geçebilirsiniz.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Mp3Hint">MP3 daha az veri kullanır. Daha yüksek bit hızı genellikle sesin ayrıntılarını daha iyi korur. Bağlantınız yavaşsa bit hızını düşürmeyi deneyin.</sys:String>
@@ -192,4 +189,5 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_Clear">Sesi temizle ve rastgele bir ses kullan</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_Remove">Bu dilin ön ayarını kaldır</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_SaveFailed">Ses ayarı kaydedilemedi. Tekrar deneyin.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Migrated">S1 kullanımdan kaldırıldı. Artık S3 Pro ve bu modelin ücretleri geçerli.</sys:String>
 </ResourceDictionary>

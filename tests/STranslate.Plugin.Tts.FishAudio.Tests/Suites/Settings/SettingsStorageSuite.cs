@@ -278,11 +278,12 @@ internal static class SettingsStorageSuite
 
     internal static void LegacyFreeModelMigratesDuringCanonicalSettingsCleanup()
     {
-        const string nextModel = "s3-pro-free";
-        foreach (var schema in new[] { 0, 1, 2 })
+        const string nextModel = "";
+        foreach (var schema in new[] { 0, 1, 2, 3, 4, SettingsSchema.Current })
+        foreach (var legacy in new[] { "s2.1-pro-free", "s3-pro-free", "unknown" })
         {
             var settings = DeserializeSettings($$"""
-                {"SchemaVersion":{{schema}},"SelectedModel":"s2.1-pro-free","IsS21ProFreePromoDismissed":true}
+                {"SchemaVersion":{{schema}},"SelectedModel":"{{legacy}}","IsS21ProFreePromoDismissed":true}
                 """);
             var context = CreateContext(settings: settings);
             var storage = (ContextProxy)(object)context;
@@ -290,17 +291,33 @@ internal static class SettingsStorageSuite
             storage.SaveSettings = value => savedJson = JsonSerializer.Serialize(value);
 
             var loaded = SettingsStore.Load(context, out var lease);
-            AssertEqual("s2.1-pro-free", settings.SelectedModel, "Preparing a migration leaves the host-owned settings unchanged");
+            AssertEqual(legacy, settings.SelectedModel, "Preparing a migration leaves the host-owned settings unchanged");
             AssertEqual(0, storage.SaveCount, "Preparing the legacy migration cannot write ahead of commit");
             SettingsStore.Commit(context, loaded, lease);
             AssertEqual(nextModel, settings.SelectedModel, "Committing the migration updates the host-owned settings");
 
-            AssertEqual(nextModel, loaded.SelectedModel, "The old free model migrates to its free successor");
+            AssertEqual(nextModel, loaded.SelectedModel, "Unverified models require an explicit choice");
             AssertEqual(1, storage.SaveCount, "The obsolete promo preference is removed in a single canonical save");
             AssertEqual(false, savedJson!.Contains("IsS21ProFreePromoDismissed", StringComparison.Ordinal), "Canonical settings omit obsolete promo preferences");
             var reopened = DeserializeSettings(savedJson);
-            AssertEqual(nextModel, reopened.SelectedModel, "Reopening persisted settings retains the canonical free model");
+            AssertEqual(nextModel, reopened.SelectedModel, "Reopening persisted settings still requires an explicit choice");
             AssertEqual(false, reopened.NeedsCanonicalSave, "Canonical cleanup completes on the first save");
+        }
+    }
+
+    internal static void MissingOrAmbiguousRoutesStayUnselected()
+    {
+        foreach (var json in new[]
+        {
+            "{}", """{"SchemaVersion":5}""", """{"SelectedModel":17}""",
+            """{"SelectedModel":"s1","SelectedModel":"s3-pro"}""", """{"SelectedModel":"S1"}""",
+        })
+        {
+            var context = CreateContext(settings: DeserializeSettings(json));
+            var loaded = SettingsStore.Load(context, DateTimeOffset.UnixEpoch);
+            AssertEqual("", loaded.SelectedModel, "Invalid saved intent cannot become a paid route");
+            var saved = JsonSerializer.Serialize(loaded);
+            AssertEqual("", DeserializeSettings(saved).SelectedModel, "An unrelated save cannot authorize synthesis");
         }
     }
 
@@ -318,7 +335,7 @@ internal static class SettingsStorageSuite
         };
 
         AssertEqual(true, SettingsNormalizer.Normalize(settings, DateTimeOffset.UnixEpoch), "Invalid or over-precision structured settings should normalize");
-        AssertEqual(FishAudioModelPolicy.S3ProFreeModel, settings.SelectedModel, "Unavailable model should normalize through runtime policy");
+        AssertEqual("", settings.SelectedModel, "Unavailable model should normalize through runtime policy");
         AssertEqual(Settings.DefaultLatency, settings.Latency, "Invalid latency should normalize to default");
         AssertEqual(Settings.DefaultMp3Bitrate, settings.Mp3Bitrate, "Invalid bitrate should normalize to default");
         AssertEqual(1.08, settings.Speed, "Speed midpoint should round to displayed hundredths away from zero");

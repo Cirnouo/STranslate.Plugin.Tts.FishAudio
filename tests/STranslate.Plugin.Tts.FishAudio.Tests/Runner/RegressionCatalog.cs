@@ -118,6 +118,7 @@ internal static class RegressionCatalog
         Add("settings.guide/startup-failed-check", "core", () => FirstRunGuideSuite.StartupBalanceAsync(validKey: false, hasVoice: true));
         Add("settings.guide/manual-validation", "core", () => FirstRunGuideSuite.ManualValidationAsync());
         Add("settings.guide/favorite-page", "core", () => FirstRunGuideSuite.FavoritePageAsync());
+        AddSync("settings.storage/ambiguous-routes", "core", SettingsStorageSuite.MissingOrAmbiguousRoutesStayUnselected);
         AddSync("settings.storage/model-choice-readback", "core", SettingsStorageSuite.ModelSelectionRequiresReadback);
         AddSync("settings.storage/nested-profile-edits", "core", GuideStorageSuite.NestedProfileEdits);
         AddSync("settings.storage/language-assignments", "core", GuideStorageSuite.VoiceAssignments);
@@ -366,7 +367,7 @@ internal static class RegressionCatalog
         Add("input.clear/run-requests", "core", () => InputClearSuite.RunRequestsAsync());
         Add("input.clear/run", "native-settings", () => InputClearControlSuite.RunAsync());
         Add("settings.layout/s3-model-controls-follow-capabilities", "native-settings", () => SettingsLayoutSuite.S3ModelControlsFollowCapabilitiesInCompiledSettingsAsync());
-        Add("settings.layout/s3-free-latency-remains-visible-after-model-switch", "native-settings", () => SettingsLayoutSuite.S3FreeLatencyRemainsVisibleAfterModelSwitchAsync());
+        Add("settings.layout/latency-remains-visible-after-model-switch", "native-settings", () => SettingsLayoutSuite.LatencyRemainsVisibleAfterModelSwitchAsync());
         AddCases(SettingsLayoutSuite.CreateModelNoticeCases(), "native-settings");
         Add("settings.cards/release-unhosted-view", "native-settings", () => SettingsCardLifetimeSuite.ReleasesViewsAsync(false));
         Add("settings.cards/release-hosted-view", "native-settings", () => SettingsCardLifetimeSuite.ReleasesViewsAsync(true));

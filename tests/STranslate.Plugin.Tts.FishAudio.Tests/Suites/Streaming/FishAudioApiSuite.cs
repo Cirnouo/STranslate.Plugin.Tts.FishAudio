@@ -59,21 +59,21 @@ internal static class FishAudioApiSuite
         AssertEqual(FishAudioModelPolicy.S2ProModel, headers["model"], "TTS request should include selected model header");
         AssertEqual(TimeSpan.FromSeconds(60), http.LastPostOptions?.Timeout, "TTS request should set an explicit timeout");
 
-        settings = CreateTtsSettings(FishAudioModelPolicy.S1Model);
+        settings = CreateTtsSettings(FishAudioModelPolicy.Drama3Model);
         settings.NormalizeLoudness = true;
         (httpService, http) = TestHttpServiceProxy.Create();
 
         await FishAudioApi.PostTtsAsync(CreateContext(settings: settings, httpService: httpService), settings, "hello", CancellationToken.None);
 
         prosody = AssertDictionary(
-            AssertDictionary(http.LastPostBody, "s1 TTS request body should be a dictionary")["prosody"],
-            "s1 TTS prosody should be a dictionary");
+            AssertDictionary(http.LastPostBody, "Drama 3 TTS request body should be a dictionary")["prosody"],
+            "Drama 3 TTS prosody should be a dictionary");
 
-        headers = AssertHeaders(http.LastPostOptions, "s1 TTS request should include headers");
-        AssertEqual(FishAudioModelPolicy.S1Model, headers["model"], "s1 TTS request should include selected model header");
-        AssertEqual(false, prosody.ContainsKey("normalize_loudness"), "s1 TTS request should omit unsupported normalize_loudness");
-        AssertEqual(1.25, prosody["speed"], "s1 TTS request should still include speed");
-        AssertEqual(-2.5, prosody["volume"], "s1 TTS request should still include volume");
+        headers = AssertHeaders(http.LastPostOptions, "Drama 3 TTS request should include headers");
+        AssertEqual(FishAudioModelPolicy.Drama3Model, headers["model"], "Drama 3 TTS request should include selected model header");
+        AssertEqual(false, prosody.ContainsKey("normalize_loudness"), "Drama 3 TTS request should omit unsupported normalize_loudness");
+        AssertEqual(1.25, prosody["speed"], "Drama 3 TTS request should still include speed");
+        AssertEqual(-2.5, prosody["volume"], "Drama 3 TTS request should still include volume");
     }
 
     internal static async Task PostTtsUsesTheSelectedS3ModelAndSupportedLatencyAsync()
@@ -81,8 +81,7 @@ internal static class FishAudioApiSuite
         foreach (var (model, latency, expected) in new[]
         {
             ("s3-pro", "low", "low"),
-            ("s3-pro-free", "low", "normal"),
-            ("s3-pro-free", "balanced", "balanced"),
+            ("s3-pro", "balanced", "balanced"),
         })
         {
             var settings = CreateTtsSettings(model);
@@ -102,7 +101,7 @@ internal static class FishAudioApiSuite
 
     internal static async Task PostTtsRejectsUnavailableModelsBeforeHttpAsync()
     {
-        foreach (var model in new[] { "s2.1-pro-free", "S2.1-PRO", "", "unknown" })
+        foreach (var model in new[] { "s3-pro-free", "s1", "s2.1-pro-free", "S2.1-PRO", "", "unknown" })
         {
             var settings = CreateTtsSettings(model);
             var (httpService, http) = TestHttpServiceProxy.Create();

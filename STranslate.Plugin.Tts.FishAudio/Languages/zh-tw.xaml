@@ -51,12 +51,10 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_RandomVoice">隨機聲音</sys:String>
 
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Engine">合成模型</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Engine_Description">s3-pro-free 的免費活動截止日期為 2026 年 12 月 31 日。</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Retired">目前設定中儲存的模型無法使用。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Engine_Description">朗讀可能產生費用，使用前請查看模型價格與限額</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Retired">原模型無法使用，請重新選擇合成模型</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Pricing">官方價格與限制</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Sampling">{0} 模型的{1}由伺服器自動調節，原有設定會保留。</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_NoLowLatency">{0} 模型不支援低延遲，可選「品質優先」或「平衡」。</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_LatencyFallback">{0} 模型不支援低延遲，暫時使用「品質優先」。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Unavailable">請在設定中選擇支援的 Fish Audio 模型。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_SaveFailed">無法儲存合成模型。</sys:String>
 
@@ -164,7 +162,6 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceApply">套用聲音，</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceLike">加入喜歡。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Change">更換</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Recommend">首次使用建議選擇免費模型 s3-pro-free。選擇其他模型前，可先查看官方價格與限制。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_ModelHint">選擇合成模型前，可先查看官方價格與限制。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_PcmHint">預設使用 PCM，音訊未經壓縮。如果網路較慢，可以改用 MP3，減少傳輸量。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Mp3Hint">MP3 可以減少傳輸量。位元率越高，通常能保留越多聲音細節。網路較慢時，可以調低位元率。</sys:String>
@@ -192,4 +189,5 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_Clear">清除聲音，改用隨機聲音</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_Remove">移除此語言預設</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_SaveFailed">無法儲存聲音設定，請再試一次。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Migrated">S1 已停用，已切換至 S3 Pro，朗讀將依新模型計費</sys:String>
 </ResourceDictionary>
