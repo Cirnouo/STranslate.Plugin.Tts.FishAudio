@@ -1,6 +1,7 @@
 using STranslate.Plugin.Tts.FishAudio.Caching;
 using System.IO;
 using System.Threading;
+using STranslate.Plugin.Tts.FishAudio.FishAudio;
 
 namespace STranslate.Plugin.Tts.FishAudio.Presentation;
 
@@ -61,7 +62,7 @@ internal sealed class CoverImageCacheDisplayManager
         catch (Exception ex)
         {
             CompleteCurrentClear(operationId, setClearing, refreshDisplay);
-            _context.Snackbar.ShowError(ex.Message);
+            ReportFailure(ex);
             return;
         }
 
@@ -90,7 +91,7 @@ internal sealed class CoverImageCacheDisplayManager
         catch (Exception ex)
         {
             if (IsCurrentClear(operationId))
-                _context.Snackbar.ShowError(ex.Message);
+                ReportFailure(ex);
         }
         finally
         {
@@ -99,6 +100,12 @@ internal sealed class CoverImageCacheDisplayManager
             else
                 refreshCacheSize();
         }
+    }
+
+    private void ReportFailure(Exception error)
+    {
+        new OperationLog(_context, AudioOperation.Cache).Failed(error);
+        _context.Snackbar.ShowError(_context.GetTranslation("STranslate_Plugin_Tts_FishAudio_ClearCache_Failed"));
     }
 
     private bool IsCurrentClear(long operationId) =>

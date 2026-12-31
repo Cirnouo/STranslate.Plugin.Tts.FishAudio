@@ -102,7 +102,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Preview_RefreshFailed">Failed to refresh the preview audio link. Please try again later.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Text_Empty">Text is empty</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_VoiceId_Empty">Please enter a Voice ID first</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_VoiceId_InvalidFormat">Invalid Voice ID format</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_VoiceId_InvalidFormat">Voice ID requires 32 characters (0–9, a–f). Current length is {0}.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Voice_NotFound">Voice not found</sys:String>
 
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_SearchResults">Search results</sys:String>
@@ -190,4 +190,13 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_Remove">Remove this language preset</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_SaveFailed">Couldn’t save the voice setting. Try again.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Migrated">S1 has been retired. Synthesis now uses S3 Pro and its pricing.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_ApiKey_Rejected">API Key rejected (HTTP 401). Check that the key is complete and has not been revoked.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Request_Forbidden">Access denied (HTTP 403). Check account and API Key permissions.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Request_Payment">Payment required (HTTP 402). Check your balance and spending limits.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Request_Limited">Request limited (HTTP 429). Try again later.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Request_Server">Fish Audio returned a server error. Try again later.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Request_Connection">Could not connect to Fish Audio. Check your network and system proxy.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Voice_LookupFailed">Could not load voice details. Try looking up the voice again.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_ClearCache_Failed">Could not clear the cache. Check folder permissions and files in use.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Voice_LookupTimeout">Voice lookup timed out after 15 seconds. Check your connection and try again.</sys:String>
 </ResourceDictionary>

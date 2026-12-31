@@ -359,7 +359,7 @@ internal sealed class PluginInitializationCoordinator : IDisposable
         }
         catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
         {
-            context.Logger?.LogWarning(ex, "Fish Audio startup refresh failed");
+            context.Logger?.LogWarning("Fish Audio startup refresh failed ({ErrorType})", ex.GetType().Name);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {

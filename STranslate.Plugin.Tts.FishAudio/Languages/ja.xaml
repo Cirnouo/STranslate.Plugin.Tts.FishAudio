@@ -102,7 +102,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Preview_RefreshFailed">試聴音声リンクの更新に失敗しました。後でもう一度お試しください。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Text_Empty">テキストが空です</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_VoiceId_Empty">ボイス ID を入力してください</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_VoiceId_InvalidFormat">ボイス ID の形式が正しくありません</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_VoiceId_InvalidFormat">音声 ID は半角の 0–9 と a–f で 32 文字です。現在は {0} 文字です。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Voice_NotFound">ボイスが見つかりません</sys:String>
 
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_SearchResults">検索結果</sys:String>
@@ -190,4 +190,13 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_Remove">この言語のプリセットを削除</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_SaveFailed">音声設定を保存できませんでした。もう一度お試しください。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Migrated">S1 の提供終了に伴い S3 Pro に移行しました。今後は新しい料金が適用されます。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_ApiKey_Rejected">API Key が拒否されました（HTTP 401）。入力漏れや失効がないか確認してください。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Request_Forbidden">アクセス拒否（HTTP 403）。アカウントと API Key の権限を確認してください。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Request_Payment">支払いが必要です（HTTP 402）。残高と利用上限を確認してください。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Request_Limited">リクエストが制限されました（HTTP 429）。時間をおいてお試しください。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Request_Server">Fish Audio でサーバーエラーが発生しました。時間をおいてお試しください。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Request_Connection">Fish Audio に接続できません。ネットワークとシステムプロキシを確認してください。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Voice_LookupFailed">音声の詳細を取得できません。再度検索してください。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_ClearCache_Failed">キャッシュを削除できません。フォルダーの権限や使用中のファイルを確認してください。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Voice_LookupTimeout">音声の照会が 15 秒でタイムアウトしました。接続を確認して再試行してください。</sys:String>
 </ResourceDictionary>

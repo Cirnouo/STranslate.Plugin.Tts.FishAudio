@@ -1,5 +1,7 @@
 using Microsoft.Extensions.Logging;
 using STranslate.Plugin.Tts.FishAudio.Configuration;
+using System.Net;
+using System.Net.Http;
 using System.Net.NetworkInformation;
 
 namespace STranslate.Plugin.Tts.FishAudio.FishAudio;
@@ -49,20 +51,36 @@ internal static class FishAudioRequestPolicy
         return true;
     }
 
-    internal static string GetUserFacingError(IPluginContext context, Exception exception) =>
-        IsTimeout(exception)
-            ? context.GetTranslation(RequestTimeoutKey)
-            : exception.Message;
+    private const string Prefix = "STranslate_Plugin_Tts_FishAudio_";
+
+    internal static HttpStatusCode? Status(Exception exception)
+    {
+        for (Exception? current = exception; current is not null; current = current.InnerException)
+            if (current is HttpRequestException { StatusCode: { } status }) return status;
+        return null;
+    }
+
+    internal static string GetUserFacingError(IPluginContext context, Exception exception,
+        string fallbackKey = Prefix + "Voice_LookupFailed")
+    {
+        var key = Status(exception) switch
+        {
+            HttpStatusCode.Unauthorized => Prefix + "ApiKey_Rejected",
+            HttpStatusCode.Forbidden => Prefix + "Request_Forbidden",
+            HttpStatusCode.PaymentRequired => Prefix + "Request_Payment",
+            HttpStatusCode.TooManyRequests => Prefix + "Request_Limited",
+            HttpStatusCode.RequestTimeout or HttpStatusCode.GatewayTimeout => RequestTimeoutKey,
+            >= HttpStatusCode.InternalServerError => Prefix + "Request_Server",
+            _ when IsTimeout(exception) => RequestTimeoutKey,
+            _ when exception is HttpRequestException { StatusCode: null } => Prefix + "Request_Connection",
+            _ => fallbackKey,
+        };
+        return context.GetTranslation(key);
+    }
 
     internal static bool IsTimeout(Exception exception) =>
-        exception is TimeoutException
-        || exception is TaskCanceledException
+        exception is TimeoutException or OperationCanceledException
         || exception.InnerException is not null && IsTimeout(exception.InnerException);
-
-    internal static void LogRequestFailure(IPluginContext context, string operation, Exception exception)
-    {
-        context.Logger?.LogError(exception, "{Operation} failed", operation);
-    }
 
     private static void LogPreflightWarning(IPluginContext context, string operation, string reason)
     {

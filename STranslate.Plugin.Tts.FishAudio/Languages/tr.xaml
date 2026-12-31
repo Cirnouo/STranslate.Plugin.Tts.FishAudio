@@ -102,7 +102,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Preview_RefreshFailed">Önizleme sesinin bağlantısı yenilenemedi. Daha sonra yeniden deneyin.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Text_Empty">Metin boş</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_VoiceId_Empty">Önce ses ID&apos;sini girin</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_VoiceId_InvalidFormat">Ses ID&apos;sinin biçimi geçersiz</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_VoiceId_InvalidFormat">Ses ID değeri 32 karakter olmalı (0–9, a–f). Girilen uzunluk {0}.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Voice_NotFound">Ses bulunamadı</sys:String>
 
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_SearchResults">Arama sonuçları</sys:String>
@@ -190,4 +190,13 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_Remove">Bu dilin ön ayarını kaldır</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_SaveFailed">Ses ayarı kaydedilemedi. Tekrar deneyin.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Migrated">S1 kullanımdan kaldırıldı. Artık S3 Pro ve bu modelin ücretleri geçerli.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_ApiKey_Rejected">API Key reddedildi (HTTP 401). Anahtarın eksiksiz ve geçerli olduğunu kontrol edin.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Request_Forbidden">Erişim reddedildi (HTTP 403). Hesap ve API Key izinlerini kontrol edin.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Request_Payment">Ödeme gerekiyor (HTTP 402). Bakiyenizi ve harcama sınırlarını kontrol edin.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Request_Limited">İstek sınırlandı (HTTP 429). Daha sonra tekrar deneyin.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Request_Server">Fish Audio sunucu hatası. Daha sonra tekrar deneyin.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Request_Connection">Fish Audio bağlantısı kurulamadı. Ağı ve sistem proxy ayarlarını kontrol edin.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Voice_LookupFailed">Ses ayrıntıları alınamadı. Yeniden arayın.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_ClearCache_Failed">Önbellek temizlenemedi. Klasör izinlerini ve kullanılan dosyaları kontrol edin.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Voice_LookupTimeout">Ses sorgusu 15 saniye içinde yanıtlanmadı. Bağlantıyı kontrol edip tekrar deneyin.</sys:String>
 </ResourceDictionary>

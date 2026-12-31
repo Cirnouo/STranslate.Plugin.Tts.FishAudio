@@ -11,6 +11,7 @@ using System.Text.RegularExpressions;
 
 public sealed class TestSnackbar : ISnackbar
 {
+    public int ErrorCount { get; private set; }
     public string? LastError { get; private set; }
     public string? LastWarning { get; private set; }
     public string? LastSuccess { get; private set; }
@@ -30,6 +31,7 @@ public sealed class TestSnackbar : ISnackbar
 
     public void ShowError(string message, int duration)
     {
+        ErrorCount++;
         LastError = message;
     }
 
@@ -48,6 +50,7 @@ public sealed class TestSnackbar : ISnackbar
     {
         LastInfo = null;
         InfoCount = 0;
+        ErrorCount = 0;
         LastError = null;
         LastWarning = null;
         LastSuccess = null;
@@ -57,11 +60,13 @@ public sealed class TestSnackbar : ISnackbar
 
 public sealed class TestLogger : ILogger
 {
-    private readonly List<(LogLevel Level, string Message)> _entries = [];
+    public LogLevel MinimumLevel { get; set; } = LogLevel.Trace;
+    private readonly System.Collections.Concurrent.ConcurrentQueue<(LogLevel Level, string Message)> _entries = new();
+    public IReadOnlyList<string> Messages => _entries.Select(e => e.Message).ToArray();
 
     public IDisposable BeginScope<TState>(TState state) where TState : notnull => NullScope.Instance;
 
-    public bool IsEnabled(LogLevel logLevel) => true;
+    public bool IsEnabled(LogLevel logLevel) => logLevel >= MinimumLevel && logLevel != LogLevel.None;
 
     public void Log<TState>(
         LogLevel logLevel,
@@ -70,7 +75,10 @@ public sealed class TestLogger : ILogger
         Exception? exception,
         Func<TState, Exception?, string> formatter)
     {
-        _entries.Add((logLevel, formatter(state, exception)));
+        if (!IsEnabled(logLevel)) return;
+        var fields = state is IEnumerable<KeyValuePair<string, object?>> items
+            ? string.Join(" ", items.Where(pair => pair.Key != "{OriginalFormat}").Select(pair => pair.Value)) : "";
+        _entries.Enqueue((logLevel, $"{formatter(state, exception)} {fields} {exception}"));
     }
 
     public bool Contains(LogLevel level, string messagePart) =>

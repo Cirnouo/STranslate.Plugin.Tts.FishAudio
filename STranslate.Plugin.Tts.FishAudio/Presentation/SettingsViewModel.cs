@@ -513,7 +513,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         }
         catch (Exception exception)
         {
-            _context.Logger.LogError(exception, "Failed to copy voice ID to the clipboard.");
+            new OperationLog(_context, AudioOperation.Clipboard).Failed(exception);
             _context.Snackbar.ShowError(_context.GetTranslation("STranslate_Plugin_Tts_FishAudio_CopyVoiceId_Failed"));
         }
     }

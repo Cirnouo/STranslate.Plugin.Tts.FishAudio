@@ -119,6 +119,7 @@ internal static class RegressionCatalog
         Add("settings.guide/startup-failed-check", "core", () => FirstRunGuideSuite.StartupBalanceAsync(validKey: false, hasVoice: true));
         Add("settings.guide/manual-validation", "core", () => FirstRunGuideSuite.ManualValidationAsync());
         Add("settings.guide/favorite-page", "core", () => FirstRunGuideSuite.FavoritePageAsync());
+        AddSync("settings.storage/diagnostic-redaction", "core", DiagnosticSuite.RedactedStatusAndLevels);
         AddSync("settings.storage/ambiguous-routes", "core", SettingsStorageSuite.MissingOrAmbiguousRoutesStayUnselected);
         AddSync("settings.storage/model-choice-readback", "core", SettingsStorageSuite.ModelSelectionRequiresReadback);
         AddSync("settings.storage/nested-profile-edits", "core", GuideStorageSuite.NestedProfileEdits);

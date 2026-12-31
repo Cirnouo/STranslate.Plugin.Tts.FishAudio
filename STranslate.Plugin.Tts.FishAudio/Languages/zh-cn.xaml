@@ -113,7 +113,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Preview_RefreshFailed">试听链接刷新失败，请稍后重试</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Text_Empty">文本为空</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_VoiceId_Empty">请先输入声音 ID</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_VoiceId_InvalidFormat">声音 ID 格式不正确</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_VoiceId_InvalidFormat">声音 ID 应为 32 位小写字母 a–f 和数字 0–9 的组合，当前为 {0} 位</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Voice_NotFound">未找到该声音</sys:String>
 
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_SearchResults">搜索结果</sys:String>
@@ -201,4 +201,13 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_Remove">移除该语言预设</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_SaveFailed">无法保存声音设置，请重试。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Migrated">S1 已停用，已切换至 S3 Pro，朗读将按新模型计费</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_ApiKey_Rejected">API Key 未通过认证（HTTP 401），请核对密钥是否完整、是否已被撤销</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Request_Forbidden">没有执行此操作的权限（HTTP 403），请检查账户和 API Key 权限</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Request_Payment">服务要求付款（HTTP 402），请检查账户余额及消费限额</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Request_Limited">请求受到限制（HTTP 429），请稍后重试</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Request_Server">Fish Audio 服务端发生错误，请稍后重试</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Request_Connection">无法连接 Fish Audio，请检查网络连接和系统代理</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Voice_LookupFailed">未能获取声音详情，请稍后重新查询</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_ClearCache_Failed">清理缓存失败，请检查缓存目录的写入权限及文件占用情况</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Voice_LookupTimeout">查询声音超时（15 秒），未收到声音详情，请检查网络后重新查询</sys:String>
 </ResourceDictionary>

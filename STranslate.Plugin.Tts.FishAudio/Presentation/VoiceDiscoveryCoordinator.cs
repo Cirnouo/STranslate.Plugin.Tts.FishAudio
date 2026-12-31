@@ -183,13 +183,16 @@ internal sealed class VoiceDiscoveryCoordinator : IDisposable
 
         if (!SettingsValidation.IsValidVoiceIdFormat(voiceId))
         {
-            SetVoiceIdError(_context.GetTranslation("STranslate_Plugin_Tts_FishAudio_VoiceId_InvalidFormat"));
+            var hint = _context.GetTranslation("STranslate_Plugin_Tts_FishAudio_VoiceId_InvalidFormat");
+            SetVoiceIdError(string.Format(hint, voiceId.Length));
             return;
         }
 
         var apiKey = _getApiKey();
         var credentialScope = VoiceMetadataCache.CredentialScope(apiKey);
         var operationId = BeginVoiceIdOperation(out var cts);
+        var log = new OperationLog(_context, AudioOperation.Lookup);
+        log.Started();
         _setSubmittingVoiceId(true);
         SetVoiceIdError(null);
 
@@ -197,6 +200,7 @@ internal sealed class VoiceDiscoveryCoordinator : IDisposable
         {
             if (_metadataCache.TryGet(voiceId, out var cachedMetadata, credentialScope))
             {
+                log.Completed();
                 _setByIdResult(MapMetadata(cachedMetadata));
                 return;
             }
@@ -205,6 +209,7 @@ internal sealed class VoiceDiscoveryCoordinator : IDisposable
             if (!IsCurrentVoiceIdOperation(operationId))
                 return;
 
+            log.Completed();
             if (model is null || !IsSelectableVoice(model))
             {
                 SetVoiceIdError(_context.GetTranslation("STranslate_Plugin_Tts_FishAudio_Voice_NotFound"));
@@ -219,11 +224,17 @@ internal sealed class VoiceDiscoveryCoordinator : IDisposable
         }
         catch (OperationCanceledException) when (cts.IsCancellationRequested)
         {
+            log.Cancelled();
         }
         catch (Exception ex)
         {
             if (IsCurrentVoiceIdOperation(operationId))
-                SetVoiceIdError(FishAudioRequestPolicy.GetUserFacingError(_context, ex));
+            {
+                log.Failed(ex);
+                _context.Snackbar.ShowError(FishAudioRequestPolicy.IsTimeout(ex)
+                    ? _context.GetTranslation("STranslate_Plugin_Tts_FishAudio_Voice_LookupTimeout")
+                    : FishAudioRequestPolicy.GetUserFacingError(_context, ex));
+            }
         }
         finally
         {

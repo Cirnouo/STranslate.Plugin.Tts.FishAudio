@@ -102,7 +102,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Preview_RefreshFailed">試聽連結重新整理失敗，請稍後重試</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Text_Empty">文字為空</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_VoiceId_Empty">請先輸入聲音 ID</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_VoiceId_InvalidFormat">聲音 ID 格式不正確</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_VoiceId_InvalidFormat">聲音 ID 應由 32 個小寫字母 a–f 和數字 0–9 組成，目前為 {0} 位</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Voice_NotFound">找不到該聲音</sys:String>
 
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_SearchResults">搜尋結果</sys:String>
@@ -190,4 +190,13 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_Remove">移除此語言預設</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_SaveFailed">無法儲存聲音設定，請再試一次。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Model_Migrated">S1 已停用，已切換至 S3 Pro，朗讀將依新模型計費</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_ApiKey_Rejected">API Key 未通過驗證（HTTP 401），請確認金鑰是否完整或已遭撤銷</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Request_Forbidden">無權執行此操作（HTTP 403），請檢查帳戶和 API Key 權限</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Request_Payment">服務要求付款（HTTP 402），請檢查帳戶餘額與消費限制</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Request_Limited">請求受到限制（HTTP 429），請稍後重試</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Request_Server">Fish Audio 伺服器發生錯誤，請稍後重試</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Request_Connection">無法連線至 Fish Audio，請檢查網路與系統代理</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Voice_LookupFailed">未能取得聲音詳細資訊，請稍後重新查詢</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_ClearCache_Failed">清理快取失敗，請檢查快取目錄權限和檔案是否使用中</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Voice_LookupTimeout">查詢聲音逾時（15 秒），尚未收到聲音詳細資訊，請檢查網路後重新查詢</sys:String>
 </ResourceDictionary>

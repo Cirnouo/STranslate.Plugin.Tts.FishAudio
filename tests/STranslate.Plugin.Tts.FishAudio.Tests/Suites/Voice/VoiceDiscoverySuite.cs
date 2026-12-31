@@ -97,8 +97,6 @@ internal static class VoiceDiscoverySuite
             ("abcdef0123456789abcdef0123456789\n", null, "", "STranslate_Plugin_Tts_FishAudio_VoiceId_InvalidFormat"),
             ("11111111111111111111111111111111", new HttpRequestException("missing", null, HttpStatusCode.NotFound), "", "STranslate_Plugin_Tts_FishAudio_Voice_NotFound"),
             ("11111111111111111111111111111111", null, "{\"_id\":\"11111111111111111111111111111111\",\"type\":\"asr\"}", "STranslate_Plugin_Tts_FishAudio_Voice_NotFound"),
-            ("11111111111111111111111111111111", new TimeoutException(), "", "STranslate_Plugin_Tts_FishAudio_Request_Timeout"),
-            ("11111111111111111111111111111111", new InvalidOperationException("lookup failed"), "", "lookup failed"),
         ];
         foreach (var item in cases)
         {
@@ -159,7 +157,7 @@ internal static class VoiceDiscoverySuite
         AssertEqual<string?>(null, view.VoiceIdError, "Editing an invalid draft must immediately clear its former error");
         await view.SubmitVoiceIdCommand.ExecuteAsync(null);
         view.VoiceIdInput = "11111111111111111111111111111111";
-        http.GetException = new TimeoutException();
+        http.GetException = new HttpRequestException("missing", null, HttpStatusCode.NotFound);
         await view.SubmitVoiceIdCommand.ExecuteAsync(null);
         AssertNotNull(view.VoiceIdError, "The failed request should publish an error before replacement");
         var pending = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -385,23 +383,25 @@ internal static class VoiceDiscoverySuite
         http.GetException = new TimeoutException("lookup timed out");
         viewModel.VoiceIdInput = "11111111111111111111111111111111";
         await viewModel.SubmitVoiceIdCommand.ExecuteAsync(null);
+        AssertEqual<string?>(null, viewModel.VoiceIdError, "Network failures do not mark valid input");
         AssertEqual(
-            "STranslate_Plugin_Tts_FishAudio_Request_Timeout",
-            viewModel.VoiceIdError,
+            "STranslate_Plugin_Tts_FishAudio_Voice_LookupTimeout",
+            snackbar.LastError,
             "Voice by-ID timeout should show the localized timeout error instead of not found");
 
         http.GetException = new InvalidOperationException("server unavailable");
         viewModel.VoiceIdInput = "22222222222222222222222222222222";
         await viewModel.SubmitVoiceIdCommand.ExecuteAsync(null);
-        AssertEqual("server unavailable", viewModel.VoiceIdError, "Non-404 lookup failures should preserve failure details");
+        AssertEqual("STranslate_Plugin_Tts_FishAudio_Voice_LookupFailed", snackbar.LastError, "Server failures do not echo exception text");
+        snackbar.Clear();
 
         http.GetException = null;
         http.GetResponseJson = "null";
         viewModel.VoiceIdInput = "44444444444444444444444444444444";
         await viewModel.SubmitVoiceIdCommand.ExecuteAsync(null);
         AssertEqual(
-            "Fish Audio model lookup returned an empty response.",
-            viewModel.VoiceIdError,
+            "STranslate_Plugin_Tts_FishAudio_Voice_LookupFailed",
+            snackbar.LastError,
             "Successful non-404 lookup responses that deserialize to null should be treated as response errors");
     }
 
