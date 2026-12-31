@@ -118,6 +118,9 @@ internal static class RegressionCatalog
         AddSync("voice.favorites/reentrant-navigation", "core", FavoritePageFlowSuite.ReentrantNavigation);
         Add("voice.favorites/leave-during-publication", "core", FavoritePageFlowSuite.LeaveDuringDetailPublicationAsync);
         AddSync("voice.favorites/leased-visibility-revocation", "core", FavoritePageFlowSuite.LeasedVisibilityRevocation);
+        Add("voice.discovery/search-cancellation-callback", "core", VoiceRequestRetirementSuite.CancellationCallbackAsync);
+        Add("voice.discovery/reentrant-clear-replacement", "core", VoiceRequestRetirementSuite.NewSearchDuringClearAsync);
+        Add("voice.discovery/lookup-edited-during-publication", "core", VoiceRequestRetirementSuite.LookupEditedDuringPublicationAsync);
         AddSync("settings.storage/diagnostic-redaction", "core", DiagnosticSuite.RedactedStatusAndLevels);
         AddSync("settings.storage/diagnose-clipboard-failures", "core", DiagnosticSuite.ClipboardFailures);
         AddSync("settings.storage/ambiguous-routes", "core", SettingsStorageSuite.MissingOrAmbiguousRoutesStayUnselected);
