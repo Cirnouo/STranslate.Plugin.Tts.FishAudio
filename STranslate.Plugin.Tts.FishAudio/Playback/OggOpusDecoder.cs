@@ -27,6 +27,10 @@ internal sealed class OggOpusDecoder(CancellationToken cancellationToken = defau
     private int _headers;
     private int _preSkip;
     private long _decoded;
+    private long? _tailTrim;
+
+    internal (int Headers, long Decoded, int PreSkip, long? TailTrim) Progress =>
+        (_headers, _decoded, _preSkip, _tailTrim);
     private bool _ended;
     private bool _disposed;
     private IOpusDecoder? _decoder;
@@ -134,6 +138,7 @@ internal sealed class OggOpusDecoder(CancellationToken cancellationToken = defau
             ? _packetBytes != 0 || granule < previous || granule > _decoded || granule <= _preSkip
             : granule != _decoded))
             throw new InvalidDataException("Inconsistent Opus sample position.");
+        if (_ended) _tailTrim = _decoded - granule;
     }
 
     private void ReadHeader(ReadOnlySpan<byte> data)

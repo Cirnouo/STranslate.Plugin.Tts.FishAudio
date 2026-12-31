@@ -107,7 +107,9 @@ internal static class OpusSettingsSuite
             var http = new SynthesisHttpDouble("audio/opus");
             using var client = http.CreateClient();
             var output = new StreamingAudioOutputDouble();
-            using var session = new HttpStreamingTtsSession(client, () => new StreamingAudioPlayer(() => output));
+            var logger = new TestLogger();
+            using var session = new HttpStreamingTtsSession(client, () => new StreamingAudioPlayer(() => output),
+                log: new StreamingLog(logger));
             var bytes = valid ? OpusSuite.Fixture() : "RIFF"u8.ToArray();
             foreach (var part in bytes.Chunk(3)) http.Body.Send(part);
             http.Body.Finish();
@@ -127,6 +129,11 @@ internal static class OpusSettingsSuite
                 AssertEqual(0, output.InitCount, "Never play unknown bytes as PCM");
             }
             AssertEqual(1, http.Calls, "No automatic fallback");
+            var detail = logger.Messages.Single(message => message.Contains("Ogg Opus headers"));
+            AssertEqual(true, detail.Contains(valid ? "headers 2, decoded 1920 samples, pre-skip 312, end trim 120" : "headers 0, decoded 0"),
+                "Report only verified Opus framing and the playback trim in samples");
+            AssertEqual(logger.Messages.First().Split(' ')[2], detail.Split(' ')[2], "The decoder reports the synthesis request ID");
+            AssertEqual(false, logger.Contains("Preview"), "No source text in decoder diagnostics");
         }
     }
 }

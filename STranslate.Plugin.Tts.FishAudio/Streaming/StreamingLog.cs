@@ -70,6 +70,18 @@ internal sealed class StreamingLog(ILogger? logger)
         catch { /* Logging is optional. */ }
     }
 
+    internal void Opus(OggOpusDecoder decoder)
+    {
+        try
+        {
+            if (logger?.IsEnabled(LogLevel.Debug) != true) return;
+            var p = decoder.Progress;
+            logger.LogDebug("Fish Audio {RequestId} Ogg Opus headers {Headers}, decoded {Decoded} samples, pre-skip {PreSkip}, end trim {EndTrim}",
+                _id, p.Headers, p.Decoded, p.PreSkip, p.TailTrim);
+        }
+        catch { /* No audio or metadata is forwarded, even after a malformed packet. */ }
+    }
+
     internal void Cancelled(PlaybackCancellation reason)
     {
         try

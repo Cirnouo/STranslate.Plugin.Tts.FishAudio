@@ -76,6 +76,8 @@ internal sealed class StreamingActivity
         _firstPcm.TrySetResult();
     }
 
+    internal void ReportOpus(OggOpusDecoder decoder) => _log?.Opus(decoder);
+
     internal void ReportStage(StreamingStage stage)
     {
         TimeSpan elapsed;

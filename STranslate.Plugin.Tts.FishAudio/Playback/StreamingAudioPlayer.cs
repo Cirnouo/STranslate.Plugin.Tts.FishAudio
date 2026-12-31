@@ -76,6 +76,7 @@ internal sealed class StreamingAudioPlayer : IStreamingAudioPlayer
         {
             // Each owned resource gets an independent cleanup attempt. A release
             // failure is observable only when playback had no earlier failure.
+            if (decoder is OggOpusDecoder opus) activity.ReportOpus(opus);
             if (cancel is not null) CaptureCleanupFailure(ref failure, cancel.Dispose);
             if (output is not null)
             {
