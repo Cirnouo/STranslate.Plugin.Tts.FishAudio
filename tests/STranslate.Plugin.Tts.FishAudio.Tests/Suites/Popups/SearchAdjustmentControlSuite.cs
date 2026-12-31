@@ -1021,6 +1021,15 @@ internal static class SearchAdjustmentControlSuite
         var fold = Part<ToggleButton>(view, "VoiceSearchResultsToggle");
         var input = Part<TextBox>(view, "VoiceSearchInput");
         var summary = Part<Grid>(view, "SearchSummary");
+        var inputRow = Part<DockPanel>(view, "VoiceSearchInputRow");
+        var indicator = Part<ContentControl>(Part<SearchFilterChips>(view, "SearchChips"), "FilterIndicator");
+        double CenterBelowInput() => indicator.TranslatePoint(new Point(0, indicator.ActualHeight / 2), inputRow).Y
+            - inputRow.ActualHeight;
+        vm.EditSearchOptions(["de"], "score");
+        Drain();
+        var initialCenter = CenterBelowInput();
+        AssertEqual(true, indicator.IsVisible && initialCenter > 0, "The draft appears below the input before searching");
+        vm.EditSearchOptions(null, "score");
         await vm.SearchVoicesCommand.ExecuteAsync(null);
         Drain();
         AssertEqual(true, ResultCaption(count) == "1002 results" && vm.SearchHasUncertainExtent,
@@ -1030,6 +1039,8 @@ internal static class SearchAdjustmentControlSuite
         ToggleOptions(control);
         AssertEqual(true, count.TranslatePoint(default, summary).X < clear.TranslatePoint(default, summary).X
             && clear.TranslatePoint(default, summary).X < fold.TranslatePoint(default, summary).X, "Count, clear and fold retain their order");
+        AssertEqual(true, Math.Abs(initialCenter - CenterBelowInput()) < .5,
+            "Result actions keep the filter row centered at the same distance below the input");
         CheckCompactSummary(view, vm);
         AssertEqual(1, http.GetCallCount, "Resizing, help, filter disclosure and removal never submit a search");
         page.Focus();
@@ -1047,6 +1058,8 @@ internal static class SearchAdjustmentControlSuite
             "Clear removes all four result controls");
         AssertEqual(true, summary.IsVisible && Part<SearchFilterChips>(view, "SearchChips").IsVisible,
             "Draft chips retain their own header space");
+        AssertEqual(true, Math.Abs(initialCenter - CenterBelowInput()) < .5,
+            "Clearing results keeps the filter row at the same distance below the input");
         vm.SwitchToByIdCommand.Execute(null);
         vm.SwitchToSearchCommand.Execute(null);
         Drain();

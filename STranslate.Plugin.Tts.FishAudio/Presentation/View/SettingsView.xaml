@@ -1205,7 +1205,7 @@
                             </Grid>
                         </DockPanel>
                         <view:SearchAdjustmentControl x:Name="SearchAdjustments"/>
-                        <Grid x:Name="SearchSummary">
+                        <Grid x:Name="SearchSummary" MinHeight="28">
                             <Grid.Style>
                                 <Style TargetType="Grid">
                                     <Setter Property="Visibility" Value="Collapsed"/>
