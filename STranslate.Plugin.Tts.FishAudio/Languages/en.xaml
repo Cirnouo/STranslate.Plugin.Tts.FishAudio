@@ -233,7 +233,6 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_FirstPcm">Waiting for playable audio</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_ResponseBody">Receiving more audio</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Device">Waiting for audio output</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Access">Balance checks require Billing / Wallet Read</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Restricted">Balance access not granted</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Refresh">Refresh balance</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Forbidden">Balance access denied (HTTP 403). Ask an admin to enable Billing / Wallet Read, then verify the key again.</sys:String>

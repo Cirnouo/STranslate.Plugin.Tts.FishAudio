@@ -244,7 +244,6 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_FirstPcm">等待首段可播放音频</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_ResponseBody">接收后续音频</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Device">等待播放设备输出</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Access">查询余额需要 Billing / Wallet Read 权限</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Restricted">未授权查询余额</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Refresh">刷新余额</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Forbidden">无权查询余额（HTTP 403），请让管理员为此密钥开启 Billing / Wallet Read 后重新校验</sys:String>

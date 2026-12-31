@@ -44,6 +44,8 @@ internal static class AccountValidationLayoutSuite
         var label = (string)view.FindResource("STranslate_Plugin_Tts_FishAudio_Credit");
         AssertEqual(view.FindResource("STranslate_Plugin_Tts_FishAudio_AccountInfo"), card.Header, "Localize the account title");
         AssertEqual(Visibility.Visible, placeholder.Visibility, "An unchecked balance has a placeholder");
+        AssertEqual(Visibility.Collapsed, ((FrameworkElement)card.Description).Visibility,
+            "An unchecked balance needs no permission instructions");
         var notLoaded = view.FindResource("STranslate_Plugin_Tts_FishAudio_Credit_NotLoaded");
         AssertEqual($"{label}\u2002{notLoaded}", DisplayText(placeholder),
             "Show the localized placeholder without a currency symbol");
@@ -382,8 +384,8 @@ internal static class AccountValidationLayoutSuite
         AssertEqual(missing, speechState.Text, "Show the denied speech state beside the required label");
         AssertEqual(required, speechRole.Text, "Denied speech is still required");
         AssertEqual(granted, walletState.Text, "Report wallet access independently of speech");
-        AssertEqual(view.FindResource("STranslate_Plugin_Tts_FishAudio_Credit_Access"),
-            ((TextBlock)view.FindName("BalanceDescription")).Text, "The account description stays about balance access");
+        AssertEqual(Visibility.Collapsed, ((FrameworkElement)account.Description).Visibility,
+            "Missing speech permission does not add a message to the account card");
         AssertEqual(view.FindResource("STranslate_Plugin_Tts_FishAudio_Validation_TtsRequired"),
             ((TextBlock)card.Description).Text, "Only validation describes the missing speech permission");
 
@@ -393,6 +395,9 @@ internal static class AccountValidationLayoutSuite
         var line = (Grid)view.FindName("BalanceLine");
         var help = (Border)view.FindName("BillingHelp");
         AssertEqual(Visibility.Collapsed, line.Visibility, "No stale balance or refresh icon for an unprivileged key");
+        AssertEqual(true, ((FrameworkElement)account.Description).IsVisible, "Only a confirmed billing restriction shows the help");
+        AssertEqual(view.FindResource("STranslate_Plugin_Tts_FishAudio_Credit_Restricted"),
+            ((TextBlock)view.FindName("BalanceDescription")).Text, "Explain the missing wallet permission");
         var toggle = (ToggleButton)view.FindName("BillingHelpToggle");
         var popup = (Popup)view.FindName("BillingPopup");
         AssertEqual(true, toggle.Visibility == Visibility.Visible && !popup.IsOpen, "Only the information icon appears before activation");

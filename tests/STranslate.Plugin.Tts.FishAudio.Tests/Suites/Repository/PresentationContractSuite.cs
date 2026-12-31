@@ -48,7 +48,7 @@ internal static class PresentationContractSuite
             xaml.Contains($"Property=\"Text\" Value=\"{{DynamicResource {placeholderKey}}}\"", StringComparison.Ordinal),
             "The not-loaded credit state should use a persistent DynamicResource");
         AssertEqual(true, xaml.Contains("Binding=\"{Binding IsBillingRestricted}\" Value=\"True\"", StringComparison.Ordinal)
-            && xaml.Contains("Property=\"Text\" Value=\"{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit_Restricted}\"", StringComparison.Ordinal),
+            && xaml.Contains("Text=\"{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit_Restricted}\"", StringComparison.Ordinal),
             "A restricted account explains the permission instead of showing the balance");
         AssertEqual(true, xaml.Contains("Binding=\"{Binding UserCredit}\" Value=\"\"", StringComparison.Ordinal), "The not-loaded placeholder should be driven by empty UserCredit state");
         AssertEqual(true, xaml.Contains("ToolTip=\"{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit_Currency}\"", StringComparison.Ordinal),

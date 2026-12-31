@@ -233,7 +233,6 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_FirstPcm">再生可能な音声の受信</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_ResponseBody">後続の音声受信</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Device">音声出力待ち</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Access">残高照会には Billing / Wallet Read が必要です</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Restricted">残高照会の権限がありません</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Refresh">残高を更新</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Forbidden">残高の参照権限がありません（HTTP 403）。管理者に Billing / Wallet Read の有効化を依頼し、キーを再確認してください。</sys:String>

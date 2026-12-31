@@ -648,23 +648,14 @@
                             <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Person_24_Regular}" />
                         </ui:SettingsCard.HeaderIcon>
                         <ui:SettingsCard.Description>
-                            <DockPanel HorizontalAlignment="Left">
+                            <DockPanel HorizontalAlignment="Left"
+                                       Visibility="{Binding IsBillingRestricted, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}">
                                 <ToggleButton x:Name="BillingHelpToggle" DockPanel.Dock="Right" Style="{StaticResource InfoToggle}"
                                               Content="i" Height="19" Margin="2,0,0,0" VerticalAlignment="Center"
                                               Visibility="{Binding IsBillingRestricted, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}"
                                               AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit_How}"/>
-                                <TextBlock x:Name="BalanceDescription" VerticalAlignment="Center" TextWrapping="Wrap">
-                                    <TextBlock.Style>
-                                        <Style TargetType="TextBlock">
-                                            <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit_Access}" />
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding IsBillingRestricted}" Value="True">
-                                                    <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit_Restricted}" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </TextBlock.Style>
-                                </TextBlock>
+                                <TextBlock x:Name="BalanceDescription" VerticalAlignment="Center" TextWrapping="Wrap"
+                                           Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit_Restricted}" />
                             </DockPanel>
                         </ui:SettingsCard.Description>
                         <Grid x:Name="BalanceLine" MinHeight="32" HorizontalAlignment="{Binding HorizontalAlignment, RelativeSource={RelativeSource AncestorType=ContentPresenter}}">

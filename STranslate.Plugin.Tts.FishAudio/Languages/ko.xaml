@@ -233,7 +233,6 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_FirstPcm">첫 오디오 대기</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_ResponseBody">추가 오디오 수신</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Device">오디오 출력 대기</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Access">잔액 조회에는 Billing / Wallet Read 권한이 필요합니다</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Restricted">잔액 조회 권한 없음</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Refresh">잔액 새로 고침</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Forbidden">잔액 조회 권한이 없습니다(HTTP 403). 관리자에게 Billing / Wallet Read 권한을 요청한 후 키를 다시 확인하세요.</sys:String>
