@@ -623,6 +623,18 @@ internal static class SettingsLayoutSuite
         var model = BoundComboBox(view, nameof(SettingsViewModel.SelectedAvailableModel));
         var latency = BoundComboBox(view, nameof(SettingsViewModel.EffectiveLatency));
 
+        var description = (TextBlock)view.LatencyCard.Description;
+        AssertEqual(TextWrapping.Wrap, description.TextWrapping, "The latency explanation allows line wrapping");
+        AssertEqual(view.FindResource("STranslate_Plugin_Tts_FishAudio_Latency_Description"), description.Text,
+            "The card describes the choices in the active language");
+        if (savedLatency == "balanced")
+        {
+            Layout(view, 320);
+            var edge = description.TranslatePoint(new Point(description.ActualWidth, 0), view);
+            AssertEqual(true, description.ActualHeight > description.FontSize * 1.8 && edge.X <= 321,
+                "The full latency explanation wraps within a narrow host");
+            Layout(view, 480);
+        }
         AssertEqual("s3-pro", model.SelectedItem as string, "A fresh service selects S3 Pro even with Drama first");
         AssertEqual(1, model.SelectedIndex, "The default selection occupies the second row");
         AssertEqual(0, storage.SaveCount, "Opening the selector cannot replace the default with the first item");

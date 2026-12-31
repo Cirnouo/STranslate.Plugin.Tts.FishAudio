@@ -73,7 +73,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_TopP">多様性</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_TopP_Description">核サンプリング多様性制御</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Latency">レイテンシモード</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Latency_Description">レイテンシと品質のトレードオフ</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Latency_Description">低レイテンシは最初の一音が聞こえるまでの時間を短縮し、品質優先は音声合成の安定性を重視します。バランスは両者を兼ね備えたモードです。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Latency_Normal">品質優先</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Latency_Balanced">バランス</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Latency_Low">低レイテンシ</sys:String>
@@ -185,7 +185,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_LoudnessHint">ラウドネス正規化をオンにすると、音量のばらつきを抑えられます。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AutoSamplingHint">このモデルでは表現力と多様性が自動で調整されます。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_SamplingHint">表現力と多様性で読み上げ方の変化の幅を調整できます。</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_GenerationHint">レイテンシモードで応答速度と音質のバランスを調整します。テキスト正規化は数字や単位の読み上げを助け、コンテキスト連携は長文のつながりを自然にします。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_GenerationHint">レイテンシモードで読み上げ開始までの時間と音声合成の安定性のバランスを調整します。テキスト正規化は数字や単位の読み上げを助け、コンテキスト連携は長文のつながりを自然にします。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_SkipTitle">ガイドをスキップしますか？</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_SkipMessage">入力済みの設定は保持されます。今後の更新で追加されたガイドは引き続き表示されます。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Stay">続ける</sys:String>

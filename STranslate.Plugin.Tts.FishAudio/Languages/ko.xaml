@@ -73,7 +73,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_TopP">다양성</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_TopP_Description">핵 샘플링 다양성 제어</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Latency">지연 모드</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Latency_Description">지연과 품질 간의 균형</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Latency_Description">저지연은 첫 음성이 들릴 때까지의 대기 시간을 줄이고, 품질 우선은 음성 합성의 안정성을 높입니다. 균형은 두 가지를 모두 고려합니다.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Latency_Normal">품질 우선</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Latency_Balanced">균형</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Latency_Low">저지연</sys:String>
@@ -185,7 +185,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_LoudnessHint" xml:space="preserve"> 라우드니스 정규화를 켜면 음량 차이를 줄일 수 있습니다.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AutoSamplingHint">이 모델은 표현력과 다양성을 자동으로 조절합니다.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_SamplingHint">표현력과 다양성에 따라 읽는 방식이 달라집니다.</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_GenerationHint" xml:space="preserve"> 지연 모드로 응답 속도와 음질의 균형을 맞출 수 있습니다. 텍스트 정규화는 숫자와 단위를 읽는 데 도움이 되고, 컨텍스트 연동은 긴 글의 흐름을 자연스럽게 이어 줍니다.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_GenerationHint" xml:space="preserve"> 지연 모드로 첫 음성이 들리기까지의 대기 시간과 음성 합성 안정성 간의 균형을 조절합니다. 텍스트 정규화는 숫자와 단위를 읽는 데 도움이 되고, 컨텍스트 연동은 긴 글의 흐름을 자연스럽게 이어 줍니다.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_SkipTitle">안내를 건너뛸까요?</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_SkipMessage">입력한 설정은 유지됩니다. 이후 업데이트에서 추가된 안내는 계속 표시됩니다.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Stay">계속</sys:String>

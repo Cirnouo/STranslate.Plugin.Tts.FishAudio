@@ -1981,7 +1981,7 @@
                         <ui:SettingsCard Initialized="SettingsCard_Initialized" x:Name="LatencyCard" Background="Transparent" BorderBrush="Transparent"
                                          Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_Latency}">
                             <ui:SettingsCard.Description>
-                                <TextBlock Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Latency_Description}" />
+                                <TextBlock Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Latency_Description}" TextWrapping="Wrap" />
                             </ui:SettingsCard.Description>
                             <ui:SettingsCard.HeaderIcon>
                                 <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Timer_24_Regular}" />

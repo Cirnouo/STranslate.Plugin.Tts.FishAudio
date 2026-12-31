@@ -80,7 +80,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_TopP">多样性</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_TopP_Description">核采样多样性控制</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Latency">延迟模式</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Latency_Description">延迟与质量的权衡</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Latency_Description">低延迟缩短首字等待时间，质量优先侧重合成稳定性，平衡兼顾两者</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Latency_Normal">质量优先</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Latency_Balanced">平衡</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Latency_Low">低延迟</sys:String>
@@ -196,7 +196,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_LoudnessHint">开启响度归一化可减小音量差异</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AutoSamplingHint">当前模型会自动调节表现力和多样性</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_SamplingHint">表现力和多样性会影响朗读的变化程度</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_GenerationHint">延迟模式用于平衡响应速度和音质。文本规范化帮助朗读数字和单位，上下文关联让长文衔接更自然</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_GenerationHint">延迟模式可调节首字等待时间与合成稳定性之间的平衡。文本规范化帮助朗读数字和单位，上下文关联让长文衔接更自然</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_SkipTitle">跳过引导？</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_SkipMessage">已填写的设置会保留。今后更新时仍会显示新增指引</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Stay">继续引导</sys:String>

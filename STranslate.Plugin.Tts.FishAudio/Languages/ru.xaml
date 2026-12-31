@@ -73,7 +73,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_TopP">Разнообразие</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_TopP_Description">Управляет разнообразием при ядерном сэмплировании</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Latency">Режим задержки</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Latency_Description">Баланс между задержкой и качеством</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Latency_Description">«Низкая задержка» сокращает ожидание первого слова. «Приоритет качества» повышает стабильность синтеза. «Сбалансированный» учитывает оба фактора.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Latency_Normal">Приоритет качества</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Latency_Balanced">Сбалансированный</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Latency_Low">Низкая задержка</sys:String>
@@ -185,7 +185,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_LoudnessHint" xml:space="preserve"> Включите нормализацию громкости, чтобы сгладить перепады.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AutoSamplingHint">Эта модель сама регулирует выразительность и разнообразие.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_SamplingHint">Выразительность и разнообразие влияют на изменчивость интонации.</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_GenerationHint" xml:space="preserve"> Режим задержки позволяет выбрать баланс скорости и качества звука. Нормализация текста помогает читать числа и единицы измерения, а учёт контекста сглаживает переходы в длинном тексте.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_GenerationHint" xml:space="preserve"> Режим задержки позволяет выбрать баланс между временем ожидания первого слова и стабильностью синтеза. Нормализация текста помогает читать числа и единицы измерения, а учёт контекста сглаживает переходы в длинном тексте.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_SkipTitle">Пропустить подсказки?</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_SkipMessage">Ваши настройки сохранятся. Новые подсказки появятся после обновления.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Stay">Продолжить</sys:String>
