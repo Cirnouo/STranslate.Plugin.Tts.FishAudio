@@ -48,6 +48,9 @@
         <Content Include="Assets\Licenses\flag-icons.LICENSE.txt">
             <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
         </Content>
+        <Content Include="Assets\Licenses\Concentus.LICENSE.txt">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </Content>
         <Content Include="Assets\Licenses\CLD2.LICENSE.txt">
             <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
         </Content>
@@ -62,6 +65,7 @@
 
     <ItemGroup>
         <PackageReference Include="STranslate.Plugin" Version="1.0.16" />
+        <PackageReference Include="Concentus" Version="2.2.3" />
         <PackageReference Include="NAudio.Core" Version="2.3.0" />
         <PackageReference Include="NAudio.WinMM" Version="2.3.0" />
         <PackageReference Include="Panlingo.LanguageIdentification.CLD2" Version="0.8.1" />
@@ -79,6 +83,8 @@
             AfterTargets="ResolveLockFileCopyLocalFiles"
             Condition="'$(DesignTimeBuild)' != 'true'">
         <ItemGroup>
+            <_FishAudioOpusRuntime Include="@(RuntimeCopyLocalItems)"
+                Condition="'%(RuntimeCopyLocalItems.NuGetPackageId)' == 'Concentus' and '%(RuntimeCopyLocalItems.Filename)' == 'Concentus' and '%(RuntimeCopyLocalItems.Extension)' == '.dll'" />
             <_FishAudioPreviewCoreRuntime Include="@(RuntimeCopyLocalItems)"
                 Condition="'%(RuntimeCopyLocalItems.NuGetPackageId)' == 'NAudio.Core' and '%(RuntimeCopyLocalItems.Filename)' == 'NAudio.Core' and '%(RuntimeCopyLocalItems.Extension)' == '.dll'" />
             <_FishAudioPreviewWinMMRuntime Include="@(RuntimeCopyLocalItems)"
@@ -89,12 +95,14 @@
             <_FishAudioCldNative Include="@(RuntimeTargetsCopyLocalItems)"
                 Condition="'%(RuntimeTargetsCopyLocalItems.NuGetPackageId)' == 'Panlingo.LanguageIdentification.CLD2.Native' and '%(RuntimeTargetsCopyLocalItems.PathInPackage)' == 'runtimes/win-x64/native/libcld2.dll'" />
         </ItemGroup>
+        <Error Condition="'@(_FishAudioOpusRuntime->Count())' != '1'"
+               Text="Ogg Opus playback requires exactly one managed Concentus.dll before packaging." />
         <Error Condition="'@(_FishAudioPreviewCoreRuntime->Count())' != '1' or '@(_FishAudioPreviewWinMMRuntime->Count())' != '1'"
                Text="Preview runtime resolution must provide exactly NAudio.Core.dll and NAudio.WinMM.dll before packaging." />
         <Error Condition="'@(_FishAudioCldRuntime->Count())' != '2' or '@(_FishAudioCldNative->Count())' != '1'"
                Text="Offline detection requires the CLD2 assemblies and win-x64 native runtime before packaging." />
         <ItemGroup>
-            <ReferenceCopyLocalPaths Include="@(_FishAudioCldRuntime);@(_FishAudioCldNative);@(_FishAudioPreviewCoreRuntime);@(_FishAudioPreviewWinMMRuntime)"
+            <ReferenceCopyLocalPaths Include="@(_FishAudioOpusRuntime);@(_FishAudioCldRuntime);@(_FishAudioCldNative);@(_FishAudioPreviewCoreRuntime);@(_FishAudioPreviewWinMMRuntime)"
                                      Exclude="@(ReferenceCopyLocalPaths)"
                                      KeepDuplicates="false" />
         </ItemGroup>

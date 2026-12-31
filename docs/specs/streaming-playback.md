@@ -10,6 +10,12 @@ Status: current implementation with bounded playback after a receive failure. [S
 
 The player accepts nonempty aligned 16-bit PCM blocks and requires a stable `WaveFormat`. MP3 uses the actual decompressor output format; it does not reinterpret compressed bytes as PCM or force a mono/rate conversion. WAV/Opus are not exposed. No format failure triggers another synthesis.
 
+## Ogg Opus decoder
+
+[OggOpusDecoder](../../STranslate.Plugin.Tts.FishAudio/Playback/OggOpusDecoder.cs) accepts one version-1 mono OpusHead with mapping family zero, an OpusTags packet and a contiguous, zero-origin [Ogg Opus stream](https://www.rfc-editor.org/rfc/rfc7845). It verifies page CRCs, serial number, page sequence and continuation flags before decoding. It bounds pages to 65,307 bytes, audio packets to 61,440 bytes and comments to one MiB. Each decoder call emits at most 5,760 samples. A continuing managed decoder applies the signed header gain and produces 48 kHz mono 16-bit PCM. Positions count samples at 48 kHz even if the encoder originally used another rate. Leading pre-skip and final granule trimming are applied exactly once. An unknown container, mismatched page, missing EOS, incomplete packet or invalid granule fails playback.
+
+[Offline packet regressions](../../tests/STranslate.Plugin.Tts.FishAudio.Tests/Suites/Playback/OpusSuite.cs) use synthetic silence and continuation pages. No captured ordinary HTTP Opus response is available in the repository. These fixtures cannot establish the provider's actual framing.
+
 ## Start, ring and pressure
 
 The first PCM block creates a five-second software ring in the decoder output format. The producer writes aligned slices of at most 16 KiB and advances only by the accepted count. At four seconds buffered it waits until three seconds or less; the ring's five-second capacity is an independent hard bound. Waiting, rather than dropping, preserves ordered real samples.

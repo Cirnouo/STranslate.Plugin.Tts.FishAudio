@@ -55,6 +55,8 @@ internal static class BuildCommandSuite
 
     internal static void PackageMissingAudioRuntimeDependencyFails()
     {
+        Missing("Concentus.dll");
+        Missing("Assets/Licenses/Concentus.LICENSE.txt");
         Missing("NAudio.Core.dll");
         Missing("NAudio.WinMM.dll");
     }

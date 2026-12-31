@@ -113,6 +113,9 @@ internal static class ManagedBuildSuite
 
     internal sealed class Fixture : IProcessRunner, IDisposable
     {
+        private const string Dependencies = """
+            {"runtimeTarget":{"name":"fixture"},"targets":{"fixture":{"Concentus/2.2.3":{"runtime":{"lib/net8.0/Concentus.dll":{}}}}}}
+            """;
         private const string Manifest = """{"PluginID":"f1183ad1f848454dad5c4a770a68f36a","ExecuteFileName":"STranslate.Plugin.Tts.FishAudio.dll"}""";
         internal RepositoryLayout Repo { get; } = new(Directory.CreateTempSubdirectory("Fish build 测试 ").FullName);
         internal BuildPipeline Pipeline => new(Repo, this);
@@ -149,7 +152,7 @@ internal static class ManagedBuildSuite
             File.Delete(path);
             using var zip = ZipFile.Open(path, ZipArchiveMode.Create);
             var names = new List<string> { dll, "plugin.json", "icon.png", "NAudio.Core.dll", "NAudio.WinMM.dll",
-                RepositoryLayout.Plugin + ".deps.json",
+                RepositoryLayout.Plugin + ".deps.json", "Concentus.dll", "Assets/Licenses/Concentus.LICENSE.txt",
                 "Panlingo.LanguageIdentification.CLD2.dll", "Panlingo.LanguageIdentification.CLD2.Native.dll",
                 "runtimes/win-x64/native/libcld2.dll", "Assets/Licenses/CLD2.LICENSE.txt",
                 "Assets/Licenses/Octicons.LICENSE.txt", "Assets/Licenses/flag-icons.LICENSE.txt" };
@@ -158,11 +161,18 @@ internal static class ManagedBuildSuite
                 names.Add($"Languages/{language}.json");
                 names.Add($"Languages/{language}.xaml");
             }
+            foreach (var name in names.Where(name => name != dll && name != "plugin.json"))
+            {
+                var built = Path.Combine(output, name);
+                Directory.CreateDirectory(Path.GetDirectoryName(built)!);
+                File.WriteAllText(built, name.EndsWith(".deps.json") ? Dependencies : "payload");
+            }
             if (extra is not null) names.Add(extra);
             foreach (var name in names.Where(name => name != Omit))
             {
                 using var writer = new StreamWriter(zip.CreateEntry(name).Open());
-                writer.Write(name == "plugin.json" ? Manifest : "payload");
+                writer.Write(name == "plugin.json" ? Manifest :
+                    name.EndsWith(".deps.json") ? Dependencies : "payload");
             }
             return path;
         }

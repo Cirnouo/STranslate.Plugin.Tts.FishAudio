@@ -10,7 +10,8 @@ internal static class PackageVerifier
     private const string Manifest = "plugin.json";
     private static readonly string[] Required =
     [
-        Manifest, Assembly, "NAudio.Core.dll", "NAudio.WinMM.dll",
+        Manifest, Assembly, "Concentus.dll", "Assets/Licenses/Concentus.LICENSE.txt",
+        "NAudio.Core.dll", "NAudio.WinMM.dll",
         RepositoryLayout.Plugin + ".deps.json",
         "Panlingo.LanguageIdentification.CLD2.dll", "Panlingo.LanguageIdentification.CLD2.Native.dll",
         "runtimes/win-x64/native/libcld2.dll", "Assets/Licenses/CLD2.LICENSE.txt",
@@ -49,8 +50,18 @@ internal static class PackageVerifier
             json.RootElement.GetProperty("ExecuteFileName").GetString() != Assembly)
             throw new InvalidDataException("Unexpected plugin identity.");
 
+        using var dependencies = entries[RepositoryLayout.Plugin + ".deps.json"].Open();
+        using var deps = JsonDocument.Parse(dependencies);
+        var root = deps.RootElement;
+        var target = root.GetProperty("runtimeTarget").GetProperty("name").GetString()!;
+        var runtime = root.GetProperty("targets").GetProperty(target);
+        if (!runtime.EnumerateObject().Any(item => item.Name.StartsWith("Concentus/", StringComparison.Ordinal)
+            && item.Value.TryGetProperty("runtime", out var files)
+            && files.EnumerateObject().Any(file => Path.GetFileName(file.Name) == "Concentus.dll")))
+            throw new InvalidDataException("Plugin dependency manifest does not resolve Concentus.dll.");
+
         if (output is null) return;
-        foreach (var name in new[] { Manifest, Assembly })
+        foreach (var name in Required)
         {
             using var payload = entries[name].Open();
             using var built = File.OpenRead(Path.Combine(output, name));

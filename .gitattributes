@@ -6,3 +6,5 @@ docs/evidences/**/*.pcm binary
 STranslate.Plugin.Tts.FishAudio/Assets/Licenses/Octicons.LICENSE.txt -text
 STranslate.Plugin.Tts.FishAudio/Assets/Licenses/flag-icons.LICENSE.txt -text
 STranslate.Plugin.Tts.FishAudio/Assets/Licenses/CLD2.LICENSE.txt -text
+# The upstream Concentus notice includes a space after the colon on its first line.
+STranslate.Plugin.Tts.FishAudio/Assets/Licenses/Concentus.LICENSE.txt -text whitespace=-blank-at-eol,space-before-tab,cr-at-eol

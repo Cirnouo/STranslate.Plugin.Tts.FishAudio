@@ -35,6 +35,10 @@ internal static class RegressionCatalog
         AddSync("settings.streaming/model-order-defaults-and-saved-choices-stay-independent", "core", () => StreamingSettingsSuite.ModelOrderDefaultsAndSavedChoicesStayIndependent());
         AddSync("settings.streaming/view-model-format-and-model-toggles-preserve-settings", "core", () => StreamingSettingsSuite.ViewModelFormatAndModelTogglesPreserveSettings());
         AddSync("settings.streaming/streaming-settings-ui-resources-are-complete", "core", () => StreamingSettingsSuite.StreamingSettingsUiResourcesAreComplete());
+        AddSync("playback.opus/arbitrary-splits-and-trim", "core", OpusSuite.ArbitrarySplitsAndTrim);
+        AddSync("playback.opus/reject-malformed-streams", "core", OpusSuite.RejectMalformedStreams);
+        AddSync("playback.opus/cancel-between-packets", "core", OpusSuite.CancelBetweenPackets);
+        AddSync("playback.opus/installed-decoder-loads", "core", OpusSuite.InstalledDecoderLoads);
         foreach (var owner in StreamingPlaybackSuite.CreateCases()) Add(owner.Id, "core", owner.Run);
         Add("streaming.entry/incomplete-speech", "core", StreamingEntrySuite.IncompleteSpeechIsReportedOnceAsync);
         AddSync("settings.api-key/api-key-format-accepts-legacy-and-prefixed-keys", "core", () => ApiKeyCompatibilitySuite.ApiKeyFormatAcceptsLegacyAndPrefixedKeys());
