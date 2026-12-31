@@ -125,6 +125,10 @@ internal static class RegressionCatalog
         AddSync("settings.storage/deny-expired-writes", "core", HostPersistenceSuite.DenyExpiredWrites);
         AddSync("lifecycle.initialization/host-log-severity", "core", HostPersistenceSuite.InitializationSeverity);
         Add("voice.cover-cache/clear-failure-recovery", "core", HostPersistenceSuite.CacheFailureRecoveryAsync);
+        Add("settings.guide/escape-and-rebind", "native-settings", GuideInputFlowSuite.EscapeAndRebindAsync);
+        Add("settings.guide/voice-focus-reveal", "native-settings", GuideInputFlowSuite.VoiceFocusRevealAsync);
+        Add("input.actions/editable-and-inline-cursors", "native-input", GuideInputFlowSuite.EditableAndInlineCursorsAsync);
+        Add("popup.languages/scroll-retirement", "native-popups", GuideInputFlowSuite.LanguageOverflowLifetimeAsync);
         AddSync("settings.storage/diagnostic-redaction", "core", DiagnosticSuite.RedactedStatusAndLevels);
         AddSync("settings.storage/diagnose-clipboard-failures", "core", DiagnosticSuite.ClipboardFailures);
         AddSync("settings.storage/ambiguous-routes", "core", SettingsStorageSuite.MissingOrAmbiguousRoutesStayUnselected);
