@@ -168,7 +168,7 @@ internal static class StreamingSettingsSuite
 
     internal static void ModelOrderDefaultsAndSavedChoicesStayIndependent()
     {
-        AssertEnumerableEqual(new[] { "s3-pro", "drama-3", "s2.1-pro", "s2-pro" }, FishAudioModelPolicy.AvailableModels, "All four models must be available in the expected order");
+        AssertEnumerableEqual(new[] { "drama-3", "s3-pro", "s2.1-pro", "s2-pro" }, FishAudioModelPolicy.AvailableModels, "All four models must be available in the expected order");
         AssertEqual("s3-pro", new Settings().SelectedModel, "New settings default to S3 Pro");
         foreach (var model in FishAudioModelPolicy.AvailableModels)
         {

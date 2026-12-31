@@ -9,7 +9,7 @@ internal static class FishAudioModelPolicy
     internal const string DefaultModel = S3ProModel;
 
     internal static IReadOnlyList<string> AvailableModels { get; } =
-        Array.AsReadOnly(new[] { S3ProModel, Drama3Model, S21ProModel, S2ProModel });
+        Array.AsReadOnly(new[] { Drama3Model, S3ProModel, S21ProModel, S2ProModel });
 
     internal static bool IsSupported(string? model) =>
         AvailableModels.Contains(model, StringComparer.Ordinal);

@@ -507,7 +507,7 @@ internal static class SettingsLayoutSuite
                 AssertEqual(settings.TopP.ToString("F2"), values[1].Text, "The Top P value remains readable across model changes");
             }
 
-            AssertEnumerableEqual(new[] { "s3-pro", "drama-3", "s2.1-pro", "s2-pro" }, selector.Items.Cast<string>(), "Only supported models are listed");
+            AssertEnumerableEqual(new[] { "drama-3", "s3-pro", "s2.1-pro", "s2-pro" }, selector.Items.Cast<string>(), "The selector lists supported models in display order");
             AssertEqual(null, selector.SelectedItem as string, "A retired free selection must stay blank");
             AssertEqual(view.FindResource("STranslate_Plugin_Tts_FishAudio_Engine_Description"), notice.Text, "The localized pricing notice appears in model settings");
             AssertEqual("docs.fish.audio", pricing.NavigateUri.Host, "Model settings link to provider pricing");
@@ -572,7 +572,7 @@ internal static class SettingsLayoutSuite
     {
         using var network = OverrideNetworkAvailability(false);
         using var plugin = new Main();
-        var settings = new Settings { Guide = GuideProgress.Completed, SelectedModel = "s3-pro", Latency = savedLatency };
+        var settings = new Settings { Guide = GuideProgress.Completed, Latency = savedLatency };
         var context = CreateContext(settings: settings);
         var storage = (ContextProxy)(object)context;
         plugin.Init(context);
@@ -592,6 +592,9 @@ internal static class SettingsLayoutSuite
         var model = BoundComboBox(view, nameof(SettingsViewModel.SelectedAvailableModel));
         var latency = BoundComboBox(view, nameof(SettingsViewModel.EffectiveLatency));
 
+        AssertEqual("s3-pro", model.SelectedItem as string, "A fresh service selects S3 Pro even with Drama first");
+        AssertEqual(1, model.SelectedIndex, "The default selection occupies the second row");
+        AssertEqual(0, storage.SaveCount, "Opening the selector cannot replace the default with the first item");
         AssertModelNotices(view, "s3-pro", savedLatency);
         if (savedLatency == "low")
         {
