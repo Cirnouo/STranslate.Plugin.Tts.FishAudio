@@ -596,7 +596,15 @@ internal sealed class VoiceDiscoveryCoordinator : IDisposable
         var voiceIdCancellation = _voiceIdCancellationTokenSource;
         _searchCancellationTokenSource = null;
         _voiceIdCancellationTokenSource = null;
-        CancelSearch(searchCancellation);
+        // Disposal propagates the first callback failure after retiring both sources.
+        try { searchCancellation?.Cancel(); }
+        catch (Exception failure)
+        {
+            new OperationLog(_context, AudioOperation.Search).Failed(failure, recoverable: true);
+            try { voiceIdCancellation?.Cancel(); }
+            catch (Exception secondary) { new OperationLog(_context, AudioOperation.Lookup).Failed(secondary, recoverable: true); }
+            throw;
+        }
         voiceIdCancellation?.Cancel();
     }
 }

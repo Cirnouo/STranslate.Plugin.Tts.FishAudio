@@ -1094,8 +1094,12 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         _previewRefreshCoordinator.Dispose();
         IsSearching = false;
         IsSubmittingVoiceId = false;
-        _voiceDiscoveryCoordinator.Dispose();
-        _previewPlayback.Dispose();
-        _creditRefreshCoordinator.Dispose();
+        Exception? failure = null;
+        foreach (var owner in new IDisposable[] { _voiceDiscoveryCoordinator, _previewPlayback, _creditRefreshCoordinator })
+        {
+            try { owner.Dispose(); }
+            catch (Exception error) { failure ??= error; }
+        }
+        if (failure is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(failure);
     }
 }
