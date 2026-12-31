@@ -11,10 +11,16 @@
     <a href="https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio/actions/workflows/codeql.yml"><img alt="CodeQL" src="https://img.shields.io/github/actions/workflow/status/Cirnouo/STranslate.Plugin.Tts.FishAudio/codeql.yml?branch=main&amp;label=CodeQL&amp;logo=github&amp;logoColor=white" /></a>
     <a href="../LICENSE"><img alt="License" src="https://img.shields.io/github/license/Cirnouo/STranslate.Plugin.Tts.FishAudio?label=License" /></a>
   </p>
-  <a href="../docs/assets/tr/voices.png">
+  <a href="../docs/assets/tr/voices.png#gh-light-mode-only">
     <picture>
       <source media="(max-width: 640px)" srcset="../docs/assets/tr/discover-narrow.png" />
       <img src="../docs/assets/tr/discover.png" width="100%" alt="Açık ve koyu temada seçili ses, arama sonuçları, dil etiketleri ve ön dinleme ilerlemesi." />
+    </picture>
+  </a>
+  <a href="../docs/assets/tr/voices-dark.png#gh-dark-mode-only">
+    <picture>
+      <source media="(max-width: 640px)" srcset="../docs/assets/tr/discover-narrow-dark.png" />
+      <img src="../docs/assets/tr/discover-dark.png" width="100%" alt="Açık ve koyu temada seçili ses, arama sonuçları, dil etiketleri ve ön dinleme ilerlemesi." />
     </picture>
   </a>
   <p><a href="#kurulum">Kurulum</a> · <a href="#kullanım">Kullanım</a> · <a href="../docs/user-guide/README.en.md">Kılavuz (EN)</a> · <a href="https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio/releases">Sürümler</a></p>
@@ -22,7 +28,8 @@
 
 ## Özellikler
 
-<img align="right" width="41%" src="../docs/assets/tr/voices.svg" alt="Topluluk sesleri" />
+<a href="../docs/assets/tr/voices.svg#gh-light-mode-only"><img align="right" width="41%" src="../docs/assets/tr/voices.svg" alt="Topluluk sesleri" /></a>
+<a href="../docs/assets/tr/voices-dark.svg#gh-dark-mode-only"><img align="right" width="41%" src="../docs/assets/tr/voices-dark.svg" alt="Topluluk sesleri" /></a>
 
 - **Ses keşfi**  Fish Audio topluluğunun ses kataloğunda ada göre arayın ve dile göre filtreleyin. Sayfalar arasında gezinerek farklı anlatıcı ve karakter seslerini dinleyin. Aynı adlı sesleri ID ile ayırt edebilir, beğendiklerinizi cihazınıza kaydedebilirsiniz.
 - **Otomatik ses seçimi**  Eklenti metnin başından dili algılar ve tüm metni o dil için seçtiğiniz sesle okur. Eşleşen bir ön ayar yoksa varsayılan sesi kullanır.
@@ -61,9 +68,9 @@ Windows için STranslate ayarlarından eklenti mağazasını açın. **Fish Audi
       <td valign="top">Kalp simgesi sesi Beğeniler listesine ekler. Onay işareti sesi seçer ve üstteki kartı günceller.</td>
     </tr>
     <tr>
-      <td><a href="../docs/assets/tr/voices.png"><img src="../docs/assets/tr/by-name.png" alt="Arama ve filtreleme" width="100%" /></a></td>
-      <td><a href="../docs/assets/tr/voices-dark.png"><img src="../docs/assets/tr/sample.png" alt="Örneği dinleme · Furina" width="100%" /></a></td>
-      <td><a href="../docs/assets/tr/voices.png"><img src="../docs/assets/tr/actions.png" alt="Beğenme ve seçme" width="100%" /></a></td>
+      <td><a href="../docs/assets/tr/voices.png#gh-light-mode-only"><img src="../docs/assets/tr/by-name.png" alt="Arama ve filtreleme" width="100%" /></a><a href="../docs/assets/tr/voices-dark.png#gh-dark-mode-only"><img src="../docs/assets/tr/by-name-dark.png" alt="Arama ve filtreleme" width="100%" /></a></td>
+      <td><a href="../docs/assets/tr/voices.png#gh-light-mode-only"><img src="../docs/assets/tr/sample.png" alt="Örneği dinleme · Furina" width="100%" /></a><a href="../docs/assets/tr/voices-dark.png#gh-dark-mode-only"><img src="../docs/assets/tr/sample-dark.png" alt="Örneği dinleme · Furina" width="100%" /></a></td>
+      <td><a href="../docs/assets/tr/voices.png#gh-light-mode-only"><img src="../docs/assets/tr/actions.png" alt="Beğenme ve seçme" width="100%" /></a><a href="../docs/assets/tr/voices-dark.png#gh-dark-mode-only"><img src="../docs/assets/tr/actions-dark.png" alt="Beğenme ve seçme" width="100%" /></a></td>
     </tr>
   </tbody>
 </table>
@@ -73,7 +80,7 @@ Windows için STranslate ayarlarından eklenti mağazasını açın. **Fish Audi
     <tr><th width="100%">Dil ön ayarları</th></tr>
   </thead>
   <tbody>
-    <tr><td align="center">“Ses” bölümünün sağ üst köşesindeki “Varsayılan ses” menüsünü açın. “Dil ekle” ile her dil için bir ses seçin.<br><br><img src="../docs/assets/tr/language-presets.png" alt="Varsayılan sesi, İngilizce için Furina’yı, Fransızca için rastgele sesi ve “Dil ekle” düğmesini gösteren ses menüsü." width="100%" /></td></tr>
+    <tr><td align="center">“Ses” bölümünün sağ üst köşesindeki “Varsayılan ses” menüsünü açın. “Dil ekle” ile her dil için bir ses seçin.<br><br><a href="../docs/assets/tr/language-presets.png#gh-light-mode-only"><img src="../docs/assets/tr/language-presets.png" alt="Varsayılan sesi, İngilizce için Furina’yı, Fransızca için rastgele sesi ve “Dil ekle” düğmesini gösteren ses menüsü." width="100%" /></a><a href="../docs/assets/tr/language-presets-dark.png#gh-dark-mode-only"><img src="../docs/assets/tr/language-presets-dark.png" alt="Varsayılan sesi, İngilizce için Furina’yı, Fransızca için rastgele sesi ve “Dil ekle” düğmesini gösteren ses menüsü." width="100%" /></a></td></tr>
   </tbody>
 </table>
 
@@ -83,11 +90,11 @@ Windows için STranslate ayarlarından eklenti mağazasını açın. **Fish Audi
   </thead>
   <tbody>
     <tr>
-      <td valign="top">Ses ID’sini yapıştırıp Enter tuşuna basın. Adı ve yükleyeni kontrol edip onay işaretine tıklayın.<br><br><img src="../docs/assets/tr/by-id.png" alt="ID ile arama · 神尾观铃" width="100%" /></td>
-      <td valign="top" rowspan="3">Örnekte <code>s2.1-pro</code> seçilidir. İfade gücünü, çeşitliliği ve gecikme modunu ayarlayın. Metin normalleştirme ile bağlam kullanımını açıp kapatabilirsiniz.<br><br><img src="../docs/assets/tr/generation.png" alt="Üretim" width="100%" /></td>
+      <td valign="top">Ses ID’sini yapıştırıp Enter tuşuna basın. Adı ve yükleyeni kontrol edip onay işaretine tıklayın.<br><br><a href="../docs/assets/tr/by-id.png#gh-light-mode-only"><img src="../docs/assets/tr/by-id.png" alt="ID ile arama · 神尾观铃" width="100%" /></a><a href="../docs/assets/tr/by-id-dark.png#gh-dark-mode-only"><img src="../docs/assets/tr/by-id-dark.png" alt="ID ile arama · 神尾观铃" width="100%" /></a></td>
+      <td valign="top" rowspan="3">Örnekte <code>s2.1-pro</code> seçilidir. İfade gücünü, çeşitliliği ve gecikme modunu ayarlayın. Metin normalleştirme ile bağlam kullanımını açıp kapatabilirsiniz.<br><br><a href="../docs/assets/tr/generation.png#gh-light-mode-only"><img src="../docs/assets/tr/generation.png" alt="Üretim" width="100%" /></a><a href="../docs/assets/tr/generation-dark.png#gh-dark-mode-only"><img src="../docs/assets/tr/generation-dark.png" alt="Üretim" width="100%" /></a></td>
     </tr>
     <tr><th>Hız ve ses düzeyi</th></tr>
-    <tr><td valign="top">Kaydırıcıyı sürükleyin veya seçip ok tuşlarıyla ince ayar yapın. 0 dB özgün ses düzeyini korur.<br><br><img src="../docs/assets/tr/pace.png" alt="Hız ve ses düzeyi" width="100%" /></td></tr>
+    <tr><td valign="top">Kaydırıcıyı sürükleyin veya seçip ok tuşlarıyla ince ayar yapın. 0 dB özgün ses düzeyini korur.<br><br><a href="../docs/assets/tr/pace.png#gh-light-mode-only"><img src="../docs/assets/tr/pace.png" alt="Hız ve ses düzeyi" width="100%" /></a><a href="../docs/assets/tr/pace-dark.png#gh-dark-mode-only"><img src="../docs/assets/tr/pace-dark.png" alt="Hız ve ses düzeyi" width="100%" /></a></td></tr>
   </tbody>
 </table>
 

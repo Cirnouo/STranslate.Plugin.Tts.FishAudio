@@ -66,7 +66,7 @@ internal static class Artwork
             dc.Pop();
         });
 
-    internal static BitmapSource Discover(BitmapSource light, BitmapSource dark, bool narrow)
+    internal static BitmapSource Discover(BitmapSource light, BitmapSource dark, bool narrow, bool night)
     {
         var size = narrow ? new Size(678, 686) : new Size(900, 650);
         if (dark.PixelWidth != light.PixelWidth || dark.PixelHeight != light.PixelHeight)
@@ -81,14 +81,8 @@ internal static class Artwork
         {
             var stage = new Rect(size);
             dc.PushClip(new RectangleGeometry(stage, 16, 16));
-            dc.DrawRectangle(new LinearGradientBrush(Color.FromRgb(247, 201, 174), Color.FromRgb(147, 174, 215), 32), null, stage);
-            Glow(0.1, 0, .67, .72, Color.FromRgb(255, 239, 201));
-            Glow(.58, .2, .62, .67, Color.FromRgb(255, 215, 205));
-            Glow(1, .36, .58, .63, Color.FromRgb(221, 237, 252));
-            Glow(0, 1, .63, .85, Color.FromRgb(67, 73, 113));
-            Glow(.9, 1.1, .61, .65, Color.FromRgb(77, 92, 141));
-
-            var shadow = new SolidColorBrush(Color.FromArgb(5, 18, 24, 39));
+            PaintBackdrop();
+            var shadow = new SolidColorBrush(night ? Color.FromArgb(5, 18, 18, 17) : Color.FromArgb(5, 18, 24, 39));
             for (var spread = 22; spread > 0; spread--)
             {
                 var layer = Rect.Inflate(frame, spread, spread);
@@ -108,6 +102,28 @@ internal static class Artwork
             dc.Pop();
             dc.Pop();
             dc.Pop();
+
+            void PaintBackdrop()
+            {
+                Color Tone(byte red, byte green, byte blue)
+                {
+                    if (!night) return Color.FromRgb(red, green, blue);
+                    var gray = .2126 * red + .7152 * green + .0722 * blue;
+                    byte Channel(byte value, byte neutral)
+                    {
+                        var muted = gray + .78 * (value - gray);
+                        return (byte)Math.Round(neutral + .87 * (muted - neutral));
+                    }
+                    return Color.FromRgb(Channel(red, 42), Channel(green, 40), Channel(blue, 37));
+                }
+
+                dc.DrawRectangle(new LinearGradientBrush(Tone(250, 219, 198), Tone(177, 205, 235), 32), null, stage);
+                Glow(.1, 0, .67, .72, Tone(255, 239, 201));
+                Glow(.58, .2, .62, .67, Tone(255, 222, 214));
+                Glow(1, .36, .58, .63, Tone(233, 246, 255));
+                Glow(0, 1, .63, .85, Tone(187, 193, 227));
+                Glow(.9, 1.1, .61, .65, Tone(173, 192, 224));
+            }
 
             void Glow(double cx, double cy, double rx, double ry, Color color)
             {

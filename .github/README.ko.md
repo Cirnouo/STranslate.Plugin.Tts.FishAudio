@@ -11,10 +11,16 @@
     <a href="https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio/actions/workflows/codeql.yml"><img alt="CodeQL" src="https://img.shields.io/github/actions/workflow/status/Cirnouo/STranslate.Plugin.Tts.FishAudio/codeql.yml?branch=main&amp;label=CodeQL&amp;logo=github&amp;logoColor=white" /></a>
     <a href="../LICENSE"><img alt="License" src="https://img.shields.io/github/license/Cirnouo/STranslate.Plugin.Tts.FishAudio?label=License" /></a>
   </p>
-  <a href="../docs/assets/ko/voices.png">
+  <a href="../docs/assets/ko/voices.png#gh-light-mode-only">
     <picture>
       <source media="(max-width: 640px)" srcset="../docs/assets/ko/discover-narrow.png" />
       <img src="../docs/assets/ko/discover.png" width="100%" alt="밝은 테마와 어두운 테마에서 본 선택한 목소리, 검색 결과, 언어 태그와 미리 듣기 진행 상태" />
+    </picture>
+  </a>
+  <a href="../docs/assets/ko/voices-dark.png#gh-dark-mode-only">
+    <picture>
+      <source media="(max-width: 640px)" srcset="../docs/assets/ko/discover-narrow-dark.png" />
+      <img src="../docs/assets/ko/discover-dark.png" width="100%" alt="밝은 테마와 어두운 테마에서 본 선택한 목소리, 검색 결과, 언어 태그와 미리 듣기 진행 상태" />
     </picture>
   </a>
   <p><a href="#설치">설치</a> · <a href="#사용-방법">사용 방법</a> · <a href="../docs/user-guide/README.ko.md">사용자 가이드</a> · <a href="https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio/releases">릴리스</a></p>
@@ -22,7 +28,8 @@
 
 ## 기능 소개
 
-<img align="right" width="41%" src="../docs/assets/ko/voices.svg" alt="커뮤니티 보이스" />
+<a href="../docs/assets/ko/voices.svg#gh-light-mode-only"><img align="right" width="41%" src="../docs/assets/ko/voices.svg" alt="커뮤니티 보이스" /></a>
+<a href="../docs/assets/ko/voices-dark.svg#gh-dark-mode-only"><img align="right" width="41%" src="../docs/assets/ko/voices-dark.svg" alt="커뮤니티 보이스" /></a>
 
 - **목소리 찾기**  Fish Audio 커뮤니티에서 이름으로 검색하고 언어별로 필터링하세요. 페이지를 넘기며 다양한 내레이션과 캐릭터 목소리를 미리 들어 볼 수 있습니다. 이름이 같을 때는 ID로 찾아 적용하고, 자주 쓰는 목소리는 이 기기의 좋아요 목록에 저장하세요.
 - **언어별 음성 자동 선택**  글의 첫 부분에서 언어를 감지해 해당 언어에 지정한 목소리로 끝까지 읽습니다. 일치하는 프리셋이 없으면 기본 보이스를 사용합니다.
@@ -61,9 +68,9 @@ Windows용 STranslate에서 **설정 → 플러그인 → 마켓** 을 열고 **
       <td valign="top">하트를 누르면 좋아요에 저장됩니다. 체크 표시를 누르면 적용되고 상단 카드가 바뀝니다.</td>
     </tr>
     <tr>
-      <td><a href="../docs/assets/ko/voices.png"><img src="../docs/assets/ko/by-name.png" alt="검색 및 필터" width="100%" /></a></td>
-      <td><a href="../docs/assets/ko/voices-dark.png"><img src="../docs/assets/ko/sample.png" alt="샘플 미리 듣기 · Furina" width="100%" /></a></td>
-      <td><a href="../docs/assets/ko/voices.png"><img src="../docs/assets/ko/actions.png" alt="좋아요 및 적용" width="100%" /></a></td>
+      <td><a href="../docs/assets/ko/voices.png#gh-light-mode-only"><img src="../docs/assets/ko/by-name.png" alt="검색 및 필터" width="100%" /></a><a href="../docs/assets/ko/voices-dark.png#gh-dark-mode-only"><img src="../docs/assets/ko/by-name-dark.png" alt="검색 및 필터" width="100%" /></a></td>
+      <td><a href="../docs/assets/ko/voices.png#gh-light-mode-only"><img src="../docs/assets/ko/sample.png" alt="샘플 미리 듣기 · Furina" width="100%" /></a><a href="../docs/assets/ko/voices-dark.png#gh-dark-mode-only"><img src="../docs/assets/ko/sample-dark.png" alt="샘플 미리 듣기 · Furina" width="100%" /></a></td>
+      <td><a href="../docs/assets/ko/voices.png#gh-light-mode-only"><img src="../docs/assets/ko/actions.png" alt="좋아요 및 적용" width="100%" /></a><a href="../docs/assets/ko/voices-dark.png#gh-dark-mode-only"><img src="../docs/assets/ko/actions-dark.png" alt="좋아요 및 적용" width="100%" /></a></td>
     </tr>
   </tbody>
 </table>
@@ -73,7 +80,7 @@ Windows용 STranslate에서 **설정 → 플러그인 → 마켓** 을 열고 **
     <tr><th width="100%">언어별 프리셋</th></tr>
   </thead>
   <tbody>
-    <tr><td align="center">‘보이스’ 오른쪽 위에서 ‘기본 보이스’를 누르고 ‘언어 추가’를 선택해 언어별로 보이스를 지정하세요.<br><br><img src="../docs/assets/ko/language-presets.png" alt="기본 보이스, 영어용 Furina, 프랑스어용 무작위 보이스와 언어 추가 버튼이 보이는 보이스 메뉴." width="100%" /></td></tr>
+    <tr><td align="center">‘보이스’ 오른쪽 위에서 ‘기본 보이스’를 누르고 ‘언어 추가’를 선택해 언어별로 보이스를 지정하세요.<br><br><a href="../docs/assets/ko/language-presets.png#gh-light-mode-only"><img src="../docs/assets/ko/language-presets.png" alt="기본 보이스, 영어용 Furina, 프랑스어용 무작위 보이스와 언어 추가 버튼이 보이는 보이스 메뉴." width="100%" /></a><a href="../docs/assets/ko/language-presets-dark.png#gh-dark-mode-only"><img src="../docs/assets/ko/language-presets-dark.png" alt="기본 보이스, 영어용 Furina, 프랑스어용 무작위 보이스와 언어 추가 버튼이 보이는 보이스 메뉴." width="100%" /></a></td></tr>
   </tbody>
 </table>
 
@@ -83,11 +90,11 @@ Windows용 STranslate에서 **설정 → 플러그인 → 마켓** 을 열고 **
   </thead>
   <tbody>
     <tr>
-      <td valign="top">보이스 ID를 붙여 넣고 Enter를 누릅니다. 이름과 제작자를 확인한 뒤 체크 표시를 누릅니다.<br><br><img src="../docs/assets/ko/by-id.png" alt="ID로 지정 · 神尾观铃" width="100%" /></td>
-      <td valign="top" rowspan="3">예시는 <code>s2.1-pro</code>입니다. 표현력, 다양성, 지연 모드를 조절하고 텍스트 정규화와 컨텍스트 연동을 켜거나 끌 수 있습니다.<br><br><img src="../docs/assets/ko/generation.png" alt="생성 매개변수" width="100%" /></td>
+      <td valign="top">보이스 ID를 붙여 넣고 Enter를 누릅니다. 이름과 제작자를 확인한 뒤 체크 표시를 누릅니다.<br><br><a href="../docs/assets/ko/by-id.png#gh-light-mode-only"><img src="../docs/assets/ko/by-id.png" alt="ID로 지정 · 神尾观铃" width="100%" /></a><a href="../docs/assets/ko/by-id-dark.png#gh-dark-mode-only"><img src="../docs/assets/ko/by-id-dark.png" alt="ID로 지정 · 神尾观铃" width="100%" /></a></td>
+      <td valign="top" rowspan="3">예시는 <code>s2.1-pro</code>입니다. 표현력, 다양성, 지연 모드를 조절하고 텍스트 정규화와 컨텍스트 연동을 켜거나 끌 수 있습니다.<br><br><a href="../docs/assets/ko/generation.png#gh-light-mode-only"><img src="../docs/assets/ko/generation.png" alt="생성 매개변수" width="100%" /></a><a href="../docs/assets/ko/generation-dark.png#gh-dark-mode-only"><img src="../docs/assets/ko/generation-dark.png" alt="생성 매개변수" width="100%" /></a></td>
     </tr>
     <tr><th>속도와 음량</th></tr>
-    <tr><td valign="top">슬라이더를 끌거나 선택한 후 방향키로 미세 조정합니다. 0 dB는 원래 음량을 유지합니다.<br><br><img src="../docs/assets/ko/pace.png" alt="속도와 음량" width="100%" /></td></tr>
+    <tr><td valign="top">슬라이더를 끌거나 선택한 후 방향키로 미세 조정합니다. 0 dB는 원래 음량을 유지합니다.<br><br><a href="../docs/assets/ko/pace.png#gh-light-mode-only"><img src="../docs/assets/ko/pace.png" alt="속도와 음량" width="100%" /></a><a href="../docs/assets/ko/pace-dark.png#gh-dark-mode-only"><img src="../docs/assets/ko/pace-dark.png" alt="속도와 음량" width="100%" /></a></td></tr>
   </tbody>
 </table>
 

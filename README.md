@@ -11,10 +11,16 @@
     <a href="https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio/actions/workflows/codeql.yml"><img alt="CodeQL" src="https://img.shields.io/github/actions/workflow/status/Cirnouo/STranslate.Plugin.Tts.FishAudio/codeql.yml?branch=main&amp;label=CodeQL&amp;logo=github&amp;logoColor=white" /></a>
     <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/Cirnouo/STranslate.Plugin.Tts.FishAudio?label=License" /></a>
   </p>
-  <a href="docs/assets/zh-CN/voices.png">
+  <a href="docs/assets/zh-CN/voices.png#gh-light-mode-only">
     <picture>
       <source media="(max-width: 640px)" srcset="docs/assets/zh-CN/discover-narrow.png" />
       <img src="docs/assets/zh-CN/discover.png" width="100%" alt="深浅色界面中的已选声音、搜索结果、多语言标签和试听进度" />
+    </picture>
+  </a>
+  <a href="docs/assets/zh-CN/voices-dark.png#gh-dark-mode-only">
+    <picture>
+      <source media="(max-width: 640px)" srcset="docs/assets/zh-CN/discover-narrow-dark.png" />
+      <img src="docs/assets/zh-CN/discover-dark.png" width="100%" alt="深浅色界面中的已选声音、搜索结果、多语言标签和试听进度" />
     </picture>
   </a>
   <p><a href="#安装">安装插件</a> · <a href="#使用说明">使用说明</a> · <a href="docs/user-guide/README.md">用户指南</a> · <a href="https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio/releases">下载更新</a></p>
@@ -22,7 +28,8 @@
 
 ## 功能概览
 
-<img align="right" width="41%" src="docs/assets/zh-CN/voices.svg" alt="社区声音精选" />
+<a href="docs/assets/zh-CN/voices.svg#gh-light-mode-only"><img align="right" width="41%" src="docs/assets/zh-CN/voices.svg" alt="社区声音精选" /></a>
+<a href="docs/assets/zh-CN/voices-dark.svg#gh-dark-mode-only"><img align="right" width="41%" src="docs/assets/zh-CN/voices-dark.svg" alt="社区声音精选" /></a>
 
 - **声音发现**　在 Fish Audio 社区声音市场按名称搜索、按语言筛选，翻页试听不同风格的旁白和虚拟角色声音<br>遇到同名声音时，可通过 ID 精确查找并应用，常用声音可以保存到本机的「喜欢」列表
 - **智能选声**　根据文本开头识别语言，用对应的预设声音读完整篇，没有匹配的预设时使用默认声音
@@ -64,9 +71,9 @@
       <td valign="top">点爱心加入「喜欢」，点勾号应用，顶部卡片会换成新声音</td>
     </tr>
     <tr>
-      <td><a href="docs/assets/zh-CN/voices.png"><img src="docs/assets/zh-CN/by-name.png" alt="搜索与筛选" width="100%" /></a></td>
-      <td><a href="docs/assets/zh-CN/voices-dark.png"><img src="docs/assets/zh-CN/sample.png" alt="试听样本 · 芙宁娜" width="100%" /></a></td>
-      <td><a href="docs/assets/zh-CN/voices.png"><img src="docs/assets/zh-CN/actions.png" alt="收藏与应用" width="100%" /></a></td>
+      <td><a href="docs/assets/zh-CN/voices.png#gh-light-mode-only"><img src="docs/assets/zh-CN/by-name.png" alt="搜索与筛选" width="100%" /></a><a href="docs/assets/zh-CN/voices-dark.png#gh-dark-mode-only"><img src="docs/assets/zh-CN/by-name-dark.png" alt="搜索与筛选" width="100%" /></a></td>
+      <td><a href="docs/assets/zh-CN/voices.png#gh-light-mode-only"><img src="docs/assets/zh-CN/sample.png" alt="试听样本 · 芙宁娜" width="100%" /></a><a href="docs/assets/zh-CN/voices-dark.png#gh-dark-mode-only"><img src="docs/assets/zh-CN/sample-dark.png" alt="试听样本 · 芙宁娜" width="100%" /></a></td>
+      <td><a href="docs/assets/zh-CN/voices.png#gh-light-mode-only"><img src="docs/assets/zh-CN/actions.png" alt="收藏与应用" width="100%" /></a><a href="docs/assets/zh-CN/voices-dark.png#gh-dark-mode-only"><img src="docs/assets/zh-CN/actions-dark.png" alt="收藏与应用" width="100%" /></a></td>
     </tr>
   </tbody>
 </table>
@@ -76,7 +83,7 @@
     <tr><th width="100%">语言预设</th></tr>
   </thead>
   <tbody>
-    <tr><td align="center">在「声音」右上角点「默认声音」，选择「添加语言」，为每种语言选好声音<br><br><img src="docs/assets/zh-CN/language-presets.png" alt="声音菜单中的默认声音、中文固定声音、法语随机声音和「添加语言」入口" width="100%" /></td></tr>
+    <tr><td align="center">在「声音」右上角点「默认声音」，选择「添加语言」，为每种语言选好声音<br><br><a href="docs/assets/zh-CN/language-presets.png#gh-light-mode-only"><img src="docs/assets/zh-CN/language-presets.png" alt="声音菜单中的默认声音、中文固定声音、法语随机声音和「添加语言」入口" width="100%" /></a><a href="docs/assets/zh-CN/language-presets-dark.png#gh-dark-mode-only"><img src="docs/assets/zh-CN/language-presets-dark.png" alt="声音菜单中的默认声音、中文固定声音、法语随机声音和「添加语言」入口" width="100%" /></a></td></tr>
   </tbody>
 </table>
 
@@ -86,11 +93,11 @@
   </thead>
   <tbody>
     <tr>
-      <td valign="top">粘贴声音 ID，按 Enter 查找，确认后点勾号应用<br><br><img src="docs/assets/zh-CN/by-id.png" alt="通过 ID 查找 · 牧濑红莉栖" width="100%" /></td>
-      <td valign="top" rowspan="3">以 <code>s2.1-pro</code> 为例，调整表现力、多样性和延迟模式，按需开启文本规范化与上下文关联<br><br><img src="docs/assets/zh-CN/generation.png" alt="生成参数" width="100%" /></td>
+      <td valign="top">粘贴声音 ID，按 Enter 查找，确认后点勾号应用<br><br><a href="docs/assets/zh-CN/by-id.png#gh-light-mode-only"><img src="docs/assets/zh-CN/by-id.png" alt="通过 ID 查找 · 牧濑红莉栖" width="100%" /></a><a href="docs/assets/zh-CN/by-id-dark.png#gh-dark-mode-only"><img src="docs/assets/zh-CN/by-id-dark.png" alt="通过 ID 查找 · 牧濑红莉栖" width="100%" /></a></td>
+      <td valign="top" rowspan="3">以 <code>s2.1-pro</code> 为例，调整表现力、多样性和延迟模式，按需开启文本规范化与上下文关联<br><br><a href="docs/assets/zh-CN/generation.png#gh-light-mode-only"><img src="docs/assets/zh-CN/generation.png" alt="生成参数" width="100%" /></a><a href="docs/assets/zh-CN/generation-dark.png#gh-dark-mode-only"><img src="docs/assets/zh-CN/generation-dark.png" alt="生成参数" width="100%" /></a></td>
     </tr>
     <tr><th>语速与音量</th></tr>
-    <tr><td valign="top">拖动滑块或用方向键微调，0 dB 保持原音量<br><br><img src="docs/assets/zh-CN/pace.png" alt="语速与音量" width="100%" /></td></tr>
+    <tr><td valign="top">拖动滑块或用方向键微调，0 dB 保持原音量<br><br><a href="docs/assets/zh-CN/pace.png#gh-light-mode-only"><img src="docs/assets/zh-CN/pace.png" alt="语速与音量" width="100%" /></a><a href="docs/assets/zh-CN/pace-dark.png#gh-dark-mode-only"><img src="docs/assets/zh-CN/pace-dark.png" alt="语速与音量" width="100%" /></a></td></tr>
   </tbody>
 </table>
 

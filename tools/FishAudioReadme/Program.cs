@@ -10,8 +10,13 @@ namespace FishAudioReadme;
 internal static class Program
 {
     private static readonly string[] Locales = ["zh-CN", "zh-TW", "en", "ja", "ko", "ru", "tr"];
-    private static readonly string[] Scenes = ["discover", "discover-narrow", "voices", "voices-dark",
-        "by-name", "by-id", "sample", "actions", "language-presets", "pace", "generation"];
+    private static readonly string[] Scenes =
+    [
+        "discover", "discover-narrow", "discover-dark", "discover-narrow-dark",
+        "voices", "voices-dark", "by-name", "by-name-dark", "by-id", "by-id-dark",
+        "sample", "sample-dark", "actions", "actions-dark", "language-presets", "language-presets-dark",
+        "pace", "pace-dark", "generation", "generation-dark"
+    ];
 
     [STAThread]
     private static int Main(string[] args)
@@ -63,13 +68,14 @@ internal static class Program
 
     private static byte[] Encode(string name, BitmapSource bitmap)
     {
+        if (name.EndsWith("-dark", StringComparison.Ordinal)) name = name[..^5];
         var dimensions = (bitmap.PixelWidth, bitmap.PixelHeight);
         var valid = name switch
         {
             "discover" => dimensions == (1800, 1300),
             "discover-narrow" => dimensions == (1356, 1372),
             "by-name" or "sample" or "actions" => dimensions == (636, 300),
-            "voices" or "voices-dark" => dimensions is (1332, > 1600 and < 3000),
+            "voices" => dimensions is (1332, > 1600 and < 3000),
             "pace" => dimensions is (904 or 976, > 250 and < 800),
             "by-id" => dimensions is (1048 or 1172, > 350 and < 800),
             "generation" => dimensions is (1048 or 1172, > 700 and < 1700),

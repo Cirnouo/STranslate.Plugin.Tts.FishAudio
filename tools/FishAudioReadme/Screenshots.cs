@@ -15,6 +15,9 @@ namespace FishAudioReadme;
 
 internal static class Screenshots
 {
+    private static readonly FontFamily CaptureFont = new("Microsoft YaHei UI");
+    private static readonly DpiScale CaptureDpi = new(1.25, 1.25);
+
     internal static Dictionary<string, BitmapSource> Render(string locale)
     {
         var data = new DemoVoices(locale);
@@ -22,8 +25,10 @@ internal static class Screenshots
         var chinese = locale.StartsWith("zh-", StringComparison.Ordinal);
         var light = CaptureTheme(false);
         var dark = CaptureTheme(true);
-        images.Add("discover", Artwork.Discover(light, dark, narrow: false));
-        images.Add("discover-narrow", Artwork.Discover(light, dark, narrow: true));
+        images.Add("discover", Artwork.Discover(light, dark, narrow: false, night: false));
+        images.Add("discover-narrow", Artwork.Discover(light, dark, narrow: true, night: false));
+        images.Add("discover-dark", Artwork.Discover(light, dark, narrow: false, night: true));
+        images.Add("discover-narrow-dark", Artwork.Discover(light, dark, narrow: true, night: true));
         return images;
 
         BitmapSource CaptureTheme(bool night)
@@ -39,6 +44,9 @@ internal static class Screenshots
                 PositionX = 20, PositionY = 20, Width = 630, Height = 3400, WindowStyle = unchecked((int)0x80000000)
             }) { RootVisual = view };
 
+            // Realize the native text views before applying the capture DPI.
+            Layout(view, 630);
+            VisualTreeHelper.SetRootDpi(view, CaptureDpi);
             Layout(view, 630);
             var sample = vm.SearchResults[1];
             sample.IsBeingPreviewed = true;
@@ -50,34 +58,33 @@ internal static class Screenshots
                 throw new InvalidDataException();
             var header = (FrameworkElement)view.VoiceSection.Children[0];
             var firstThree = Section(view, header, cards[2]);
-            images.Add(night ? "voices-dark" : "voices", Section(view, header, cards[^1]));
+            var suffix = night ? "-dark" : "";
+            images.Add("voices" + suffix, Section(view, header, cards[^1]));
+            images.Add("sample" + suffix, Preview(view, cards[1]));
+            images.Add("actions" + suffix, Actions(view, vm, cards[1]));
+            images.Add("language-presets" + suffix, Presets(view, sample));
 
-            if (night)
-            {
-                images.Add("sample", Preview(view, cards[1]));
-                data.ShowLookup(vm);
-                Layout(view, chinese ? 488 : 550);
-                images.Add("by-id", Section(view, view.SearchTabButton, view.VoiceSection));
-                images.Add("generation", Section(view, (FrameworkElement)view.GenerationSection.Children[1], view.GenerationSection));
-            }
-            else
-            {
-                images.Add("actions", Actions(view, vm, cards[1]));
-                images.Add("language-presets", Presets(view, sample));
-                vm.SearchQuery = vm.SearchResults[0].Title;
-                Layout(view, 630);
-                images.Add("by-name", Search(view));
-                Layout(view, chinese ? 416 : 452);
-                images.Add("pace", Section(view, (FrameworkElement)view.ProsodySection.Children[1],
-                    (FrameworkElement)view.ProsodySection.Children[2]));
-            }
+            vm.SearchQuery = vm.SearchResults[0].Title;
+            Layout(view, 630);
+            images.Add("by-name" + suffix, Search(view));
+            vm.SearchQuery = "";
+
+            data.ShowLookup(vm);
+            Layout(view, chinese ? 488 : 550);
+            images.Add("by-id" + suffix, Section(view, view.SearchTabButton, view.VoiceSection));
+            images.Add("generation" + suffix, Section(view, (FrameworkElement)view.GenerationSection.Children[1], view.GenerationSection));
+
+            Layout(view, chinese ? 416 : 452);
+            images.Add("pace" + suffix, Section(view, (FrameworkElement)view.ProsodySection.Children[1],
+                (FrameworkElement)view.ProsodySection.Children[2]));
             return firstThree;
         }
     }
 
     private static SettingsView CreateView(SettingsViewModel vm, bool night, ResourceDictionary language)
     {
-        var view = new SettingsView { DataContext = vm };
+        var view = new SettingsView { DataContext = vm, FontFamily = CaptureFont };
+        view.Resources["ContentControlThemeFontFamily"] = CaptureFont;
         var dictionaries = view.Resources.MergedDictionaries;
         dictionaries.Add(new ThemeResources { RequestedTheme = night ? ApplicationTheme.Dark : ApplicationTheme.Light });
         dictionaries.Add(new iNKORE.UI.WPF.Modern.Controls.XamlControlsResources());
@@ -189,6 +196,8 @@ internal static class Screenshots
             picker.OpenPopup();
             view.Dispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);
             var popup = picker.PopupSurface;
+            if (PresentationSource.FromVisual(popup)?.RootVisual is Visual popupRoot)
+                VisualTreeHelper.SetRootDpi(popupRoot, CaptureDpi);
             popup.UpdateLayout();
             if (!picker.ProfilePopup.IsOpen || !popup.IsVisible || PresentationSource.FromVisual(popup) is null
                 || !picker.AddLanguageButton.IsVisible || picker.PopupScroll.ScrollableHeight > 0)
