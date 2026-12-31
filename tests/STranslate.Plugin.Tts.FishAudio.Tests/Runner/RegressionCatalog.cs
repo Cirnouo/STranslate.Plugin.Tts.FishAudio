@@ -108,6 +108,8 @@ internal static class RegressionCatalog
         Add("streaming.http/request-and-response-guards", "core", HttpLifecycleSuite.RequestAndResponseGuardsAsync);
         Add("streaming.http/session-ownership", "core", HttpLifecycleSuite.SessionOwnershipAsync);
         Add("streaming.http/incomplete-output", "core", HttpLifecycleSuite.IncompleteOutputAsync);
+        Add("voice.cover-cache/pending-ownership", "core", CoverOwnershipSuite.PendingOwnershipAsync);
+        Add("voice.cover-cache/external-disk-changes", "core", CoverOwnershipSuite.DiskChangesAsync);
         AddSync("settings.storage/diagnostic-redaction", "core", DiagnosticSuite.RedactedStatusAndLevels);
         AddSync("settings.storage/diagnose-clipboard-failures", "core", DiagnosticSuite.ClipboardFailures);
         AddSync("settings.storage/ambiguous-routes", "core", SettingsStorageSuite.MissingOrAmbiguousRoutesStayUnselected);
