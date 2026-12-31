@@ -1147,6 +1147,7 @@ internal static class SearchAdjustmentControlSuite
             "Digits and the localized suffix share one proportional typeface");
         AssertEqual(11d, count.FontSize, "Keep the existing compact count size");
         var original = (ResultCaption(count), count.Foreground);
+        var submittedBrushes = (submit.Foreground, submit.Background);
         var cards = vm.SearchResults;
         var fold = Part<ToggleButton>(view, "VoiceSearchResultsToggle");
         fold.IsChecked = false;
@@ -1156,6 +1157,8 @@ internal static class SearchAdjustmentControlSuite
         AssertEqual(true, ReferenceEquals(cards, vm.SearchResults) && !Part<FrameworkElement>(view, "VoiceSearchResultsBody").IsVisible,
             "Changing a folded search retains its exact objects and expansion");
         AssertEqual(original, (ResultCaption(count), count.Foreground), "Criteria do not change the text or brush of a folded result count");
+        AssertEqual(true, vm.HasUnsubmittedSearch, "The current filters differ from those submitted");
+        AssertEqual(submittedBrushes, (submit.Foreground, submit.Background), "Draft changes preserve the magnifier and its background");
         AssertEqual(1, http.GetCallCount, "Editing a folded search stays local");
         http.GetException = new TimeoutException();
         await vm.SearchVoicesCommand.ExecuteAsync(null);

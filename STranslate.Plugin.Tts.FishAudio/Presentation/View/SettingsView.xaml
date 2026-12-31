@@ -1154,8 +1154,6 @@
                                     <Style TargetType="Button" BasedOn="{StaticResource VoiceQueryButtonStyle}">
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding HasUnsubmittedSearch}" Value="True">
-                                                <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}"/>
-                                                <Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}"/>
                                                 <Setter Property="AutomationProperties.Name" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_Submit}"/>
                                             </DataTrigger>
                                         </Style.Triggers>
