@@ -310,19 +310,22 @@ internal static class AccountValidationLayoutSuite
             AssertEqual(true, popup.IsOpen, "Open the common authorization instructions");
             AssertEqual(needsSpeech, speechStep.IsVisible, "Only mention Text to Speech when needed");
             AssertEqual(needsWallet, walletStep.IsVisible, "Only mention Billing / Wallet Read when needed");
-            var section = (TextBlock)view.FindName("WalletGrantSection");
-            AssertEqual(needsWallet, section.IsVisible, "The billing section follows the wallet permission");
             if (needsWallet)
             {
-                AssertEqual("Billing / Wallet Read", walletStep.Text, "Keep the entire permission name together");
-                var surface = (FrameworkElement)popup.Child;
-                var label = Bounds(walletStep, surface);
-                var parent = Bounds(section, surface);
-                AssertEqual(true, label.Width > 0 && label.Height > 0 && label.Height < walletStep.FontSize * 1.8
-                    && label.Right <= surface.ActualWidth + 1 && label.Bottom <= surface.ActualHeight + 1,
-                    $"{locale}/{view.Width}: the complete wallet permission fits on one line inside the popover");
-                AssertEqual(true, Math.Abs(label.Top - parent.Top) <= 1 || Math.Abs(label.Left - parent.Left) <= 1,
-                    "A wrapped permission starts at the path indent");
+                AssertEqual("Billing & Compliance → Billing / Wallet Read", walletStep.Text, "Show the complete billing path");
+                var surface = (Border)view.FindName("PermissionHelp");
+                var path = Bounds(walletStep, surface);
+                AssertEqual(true, walletStep.ActualWidth + 1 >= walletStep.DesiredSize.Width
+                    && walletStep.ActualHeight < walletStep.FontSize * 1.8 && path.Height > 0
+                    && path.Left >= surface.Padding.Left - 1 && path.Right <= surface.ActualWidth - surface.Padding.Right + 1
+                    && path.Bottom <= surface.ActualHeight - surface.Padding.Bottom + 1,
+                    $"{locale}/{view.Width}: the whole billing path fits on a single line within the popover padding");
+                if (needsSpeech)
+                {
+                    var letter = Bounds((TextBlock)view.FindName("WalletGrantPrefix"), surface);
+                    AssertEqual(true, letter.Left >= surface.Padding.Left - 1 && letter.Right <= path.Left + 1
+                        && Math.Abs(letter.Top - path.Top) <= 1, "The b. prefix and billing path share one line");
+                }
             }
             foreach (var (name, prefix) in new[] { ("SpeechGrantPrefix", "a."), ("WalletGrantPrefix", "b.") })
             {

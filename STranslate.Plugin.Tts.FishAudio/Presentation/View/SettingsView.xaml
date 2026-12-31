@@ -836,19 +836,20 @@
                                         <TextBlock Text="2" Width="22" FontSize="12" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
                                         <StackPanel>
                                             <TextBlock FontSize="12" TextWrapping="Wrap" Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit_Customize}" />
-                                            <DockPanel Margin="0,3,0,0" Visibility="{Binding IsSpeechRestricted, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}">
-                                                <TextBlock x:Name="SpeechGrantPrefix" FontSize="12" Width="17" Text="a."
-                                                           Visibility="{Binding NeedsBillingPermission, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}" />
-                                                <TextBlock x:Name="SpeechGrantStep" FontSize="12" TextWrapping="Wrap" Text="Inference → Text to Speech" />
-                                            </DockPanel>
-                                            <DockPanel Margin="0,3,0,0" Visibility="{Binding NeedsBillingPermission, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}">
-                                                <TextBlock x:Name="WalletGrantPrefix" FontSize="12" Width="17" Text="b."
-                                                           Visibility="{Binding IsSpeechRestricted, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}" />
-                                                <WrapPanel>
-                                                    <TextBlock x:Name="WalletGrantSection" FontSize="12" Margin="0,0,4,0" TextWrapping="Wrap" Text="Billing &amp; Compliance →" />
-                                                    <TextBlock x:Name="WalletGrantStep" FontSize="12" TextWrapping="Wrap" Text="Billing / Wallet Read" />
-                                                </WrapPanel>
-                                            </DockPanel>
+                                            <Viewbox HorizontalAlignment="Left" Stretch="Uniform" StretchDirection="DownOnly">
+                                                <StackPanel>
+                                                    <DockPanel Margin="0,3,0,0" Visibility="{Binding IsSpeechRestricted, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}">
+                                                        <TextBlock x:Name="SpeechGrantPrefix" FontSize="12" Width="17" Text="a."
+                                                                   Visibility="{Binding NeedsBillingPermission, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}" />
+                                                        <TextBlock x:Name="SpeechGrantStep" FontSize="12" Text="Inference → Text to Speech" />
+                                                    </DockPanel>
+                                                    <DockPanel Margin="0,3,0,0" Visibility="{Binding NeedsBillingPermission, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}">
+                                                        <TextBlock x:Name="WalletGrantPrefix" FontSize="12" Width="17" Text="b."
+                                                                   Visibility="{Binding IsSpeechRestricted, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}" />
+                                                        <TextBlock x:Name="WalletGrantStep" FontSize="12" Text="Billing &amp; Compliance → Billing / Wallet Read" />
+                                                    </DockPanel>
+                                                </StackPanel>
+                                            </Viewbox>
                                         </StackPanel>
                                     </DockPanel>
                                     <DockPanel>
