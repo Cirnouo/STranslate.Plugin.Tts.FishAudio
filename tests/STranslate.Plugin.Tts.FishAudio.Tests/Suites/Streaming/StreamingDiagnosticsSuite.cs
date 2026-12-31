@@ -145,6 +145,12 @@ internal static class StreamingDiagnosticsSuite
         AssertEqual((SynthesisWait.ResponseBody, 30), (failure.Stage, failure.Seconds), "Report the specific phase and budget");
         AssertEqual(true, logger.Contains(LogLevel.Error, "timeout stage ResponseBody, budget 30 s, received 4"),
             "The diagnostic names the stalled stage and preserves partial transfer totals");
+        var context = ContextProxy.CreateContext();
+        const string stream = "STranslate_Plugin_Tts_FishAudio_Streaming_";
+        AssertEqual(stream + "Timeout", FishAudioRequestPolicy.SynthesisFailure(context, failure, false),
+            "A timeout before output requires the localized timeout explanation");
+        AssertEqual(stream + "Timeout " + stream + "Incomplete", FishAudioRequestPolicy.SynthesisFailure(context, failure, true),
+            "Explain partial playback and the timeout in the same notification");
         AssertEqual(false, session.PartialPlayback || logger.Contains("playback complete"), "A timeout neither succeeds nor permits a failure drain");
         AssertEqual(true, http.Body.Disposed && player.Disposed, "Cancel both workers on timeout");
         AssertEqual(1, http.Calls, "A timeout never resubmits the original text");

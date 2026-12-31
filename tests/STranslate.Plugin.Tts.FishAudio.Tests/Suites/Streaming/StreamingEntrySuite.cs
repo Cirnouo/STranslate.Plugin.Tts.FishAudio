@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using STranslate.Plugin.Tts.FishAudio;
 using STranslate.Plugin.Tts.FishAudio.Configuration;
 using STranslate.Plugin.Tts.FishAudio.Streaming;
@@ -53,6 +54,9 @@ internal static class StreamingEntrySuite
         {
             await session.Entered.Task.WaitAsync(RegressionExecution.Timeout);
             AssertEqual(input, session.Text, "The exact UTF-8 limit includes punctuation, markup and multibyte characters");
+            await plugin.PlayAudioAsync("  \r\n\t").WaitAsync(RegressionExecution.Timeout);
+            AssertEqual("STranslate_Plugin_Tts_FishAudio_Text_Empty", snackbar.LastWarning, "Blank text stops before replacing output");
+            AssertEqual(false, session.CancellationObserved, "A blank replacement keeps the previous playback active");
             await plugin.PlayAudioAsync(input + "!").WaitAsync(RegressionExecution.Timeout);
             AssertEqual("STranslate_Plugin_Tts_FishAudio_Text_TooLong", snackbar.LastWarning, "Explain the byte limit");
             AssertEqual(1, session.Calls, "Never synthesize a truncated or split version of oversized input");
@@ -106,8 +110,9 @@ internal static class StreamingEntrySuite
         };
         var final = new StreamingSessionDouble();
         var created = 0;
+        var logger = new TestLogger();
         using var plugin = CreatePlugin(() => ++created == 1 ? first : final);
-        plugin.Init(CreateContext(settings: CreateTtsSettings(FishAudioModelPolicy.S2ProModel)));
+        plugin.Init(CreateContext(settings: CreateTtsSettings(FishAudioModelPolicy.S2ProModel), logger: logger));
         await plugin.PendingStartupTask.WaitAsync(RegressionExecution.Timeout);
         network.Set(true);
         var firstCall = plugin.PlayAudioAsync("first");
@@ -121,6 +126,8 @@ internal static class StreamingEntrySuite
         await AssertCanceledAsync(secondCall);
         await thirdCall.WaitAsync(RegressionExecution.Timeout);
         AssertEqual(2, created, "A superseded waiting call must not create a redundant synthesis session");
+        AssertEqual(2, logger.Messages.Count(message => message.Contains("cancelled by Superseded", StringComparison.Ordinal)),
+            "Both the active session and the superseded waiter record the replacement reason");
         AssertEqual("third", final.Text, "Only the latest call may acquire output after retirement");
         AssertEqual(1, first.DisposeCount, "Cancelled output must be disposed before replacement starts");
     }
@@ -133,8 +140,9 @@ internal static class StreamingEntrySuite
             using var caller = new CancellationTokenSource();
             var session = new StreamingSessionDouble { Handler = (_, _, token) => Task.Delay(Timeout.InfiniteTimeSpan, token) };
             var snackbar = new TestSnackbar();
+            var logger = new TestLogger();
             using var plugin = CreatePlugin(() => session);
-            plugin.Init(CreateContext(snackbar: snackbar, settings: CreateTtsSettings(FishAudioModelPolicy.S2ProModel)));
+            plugin.Init(CreateContext(snackbar: snackbar, settings: CreateTtsSettings(FishAudioModelPolicy.S2ProModel), logger: logger));
             await plugin.PendingStartupTask.WaitAsync(RegressionExecution.Timeout);
             network.Set(true);
             var playback = plugin.PlayAudioAsync("cancel", caller.Token);
@@ -143,6 +151,9 @@ internal static class StreamingEntrySuite
             await AssertCanceledAsync(playback);
             AssertEqual(true, session.CancellationObserved, "Caller/disposal must reach the owned streaming token");
             AssertEqual(1, session.DisposeCount, "Cancellation must dispose the session");
+            AssertEqual(true, logger.Contains(LogLevel.Trace, dispose ? "cancelled by Disposed" : "cancelled by Caller"),
+                "The reason distinguishes host stop from disposal");
+            AssertEqual(false, logger.Contains(LogLevel.Error, "TTS request failed"), "An expected stop is not a synthesis failure");
             AssertEqual<string?>(null, snackbar.LastError, "Expected stop must not become a playback error snackbar");
         }
     }

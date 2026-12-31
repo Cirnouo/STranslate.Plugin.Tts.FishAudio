@@ -86,6 +86,63 @@ internal static class SoftwareOutputSuite
         }
     }
 
+    internal static async Task LateInputFailureAsync(bool holdRead)
+    {
+        var input = new DelayedInput(holdRead);
+        var output = new StreamingAudioOutputDouble();
+        using var player = new StreamingAudioPlayer(() => output);
+        using var stop = new CancellationTokenSource();
+        var operation = player.PlayAsync(input, "pcm", () => { }, new StreamingActivity(new ManualStreamingTimeProvider()), stop.Token);
+        try
+        {
+            await input.Waiting.Task.WaitAsync(RegressionExecution.Timeout);
+            stop.Cancel();
+            AssertEqual(true, await HttpStreamingSuite.FailedAsync(operation) is OperationCanceledException,
+                "A blocked read or disposal cannot extend the caller's stop");
+            AssertEqual((1, 1), (output.StopCount, output.DisposeCount), "Release output before an uncooperative iterator returns");
+            AssertEqual(holdRead ? 0 : 1, input.Disposals, "Do not dispose an iterator concurrently with MoveNext");
+        }
+        finally
+        {
+            stop.Cancel();
+            if (holdRead) input.Read.TrySetException(new IOException("late read"));
+            input.ReleaseDisposal.TrySetResult();
+            await input.Finished.Task.WaitAsync(RegressionExecution.Timeout);
+        }
+        AssertEqual((1, 1), (input.Disposals, output.DisposeCount), "Late faults cannot double-dispose or reacquire output");
+        AssertEqual(true, operation.IsCanceled, "An eventual source fault cannot replace the cancellation result");
+    }
+
+    private sealed class DelayedInput(bool holdRead) :
+        IAsyncEnumerable<ReadOnlyMemory<byte>>, IAsyncEnumerator<ReadOnlyMemory<byte>>
+    {
+        private bool _sent;
+        internal int Disposals;
+        internal TaskCompletionSource Waiting { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        internal TaskCompletionSource<bool> Read { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        internal TaskCompletionSource ReleaseDisposal { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        internal TaskCompletionSource Finished { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public ReadOnlyMemory<byte> Current { get; } = new byte[] { 1, 2 };
+        public IAsyncEnumerator<ReadOnlyMemory<byte>> GetAsyncEnumerator(CancellationToken token = default) => this;
+
+        public ValueTask<bool> MoveNextAsync()
+        {
+            if (!_sent) { _sent = true; return new(true); }
+            if (!holdRead) return new(false);
+            Waiting.TrySetResult();
+            return new(Read.Task);
+        }
+
+        public async ValueTask DisposeAsync()
+        {
+            Interlocked.Increment(ref Disposals);
+            if (!holdRead) Waiting.TrySetResult();
+            await ReleaseDisposal.Task;
+            Finished.TrySetResult();
+            throw new IOException("late disposal");
+        }
+    }
+
     private sealed class ContractDecoder(PcmBlock[] blocks) : IStreamingPcmDecoder
     {
         public int Disposals { get; private set; }

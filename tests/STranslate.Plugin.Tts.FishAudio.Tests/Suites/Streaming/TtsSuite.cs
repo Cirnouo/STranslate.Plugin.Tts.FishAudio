@@ -82,6 +82,9 @@ internal static class TtsSuite
         releaseCredit.TrySetResult("{\"credit\":\"2.00\"}");
         await newStartup.WaitAsync(RegressionExecution.Timeout);
         await WaitUntilAsync(() => !newVm.IsApiKeyInputLocked, "new startup credit lock release");
+        AssertEqual(true, oldLogger.Contains(LogLevel.Trace, "cancelled by Retired"), "The original generation reports cancellation");
+        AssertEqual(false, newLogger.Contains("cancelled by Retired") || oldLogger.Contains("snapshot test"),
+            "Keep the original cancellation on its own logger and omit private speech");
     }
 
     internal static async Task PlayAudioPreflightStopsBeforeRequestForMissingNetworkAsync()
