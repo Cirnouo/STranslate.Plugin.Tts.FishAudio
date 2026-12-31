@@ -4,6 +4,7 @@ using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
+using STranslate.Plugin.Tts.FishAudio.Configuration;
 using STranslate.Plugin.Tts.FishAudio.ViewModel;
 
 namespace STranslate.Plugin.Tts.FishAudio.View;
@@ -12,7 +13,7 @@ public partial class SearchFilterChips : UserControl
 {
     private const int MaximumInlineCount = 3;
     private readonly PillOverflowPopup _overflow;
-    private readonly List<SearchLanguageOption> _options = [];
+    private readonly List<SearchFilterOption> _options = [];
     private int _inlineCount = -1;
     private double[]? _naturalWidths;
     private const string ResourcePrefix = "STranslate_Plugin_Tts_FishAudio_Search_";
@@ -20,6 +21,8 @@ public partial class SearchFilterChips : UserControl
         typeof(SearchFilterChips), new PropertyMetadata("en", Refresh));
     public static readonly DependencyProperty LanguagesProperty = DependencyProperty.Register(nameof(Languages),
         typeof(IReadOnlyList<string>), typeof(SearchFilterChips), new PropertyMetadata(null, Refresh));
+    public static readonly DependencyProperty VoiceTagProperty = DependencyProperty.Register(nameof(VoiceTag),
+        typeof(string), typeof(SearchFilterChips), new PropertyMetadata(null, Refresh));
     public static readonly DependencyProperty SortProperty = DependencyProperty.Register(nameof(Sort),
         typeof(string), typeof(SearchFilterChips), new PropertyMetadata("score", Refresh));
 
@@ -27,6 +30,12 @@ public partial class SearchFilterChips : UserControl
     {
         get => (IReadOnlyList<string>?)GetValue(LanguagesProperty);
         set => SetValue(LanguagesProperty, value);
+    }
+
+    public string? VoiceTag
+    {
+        get => (string?)GetValue(VoiceTagProperty);
+        set => SetValue(VoiceTagProperty, value);
     }
 
     public string Sort
@@ -64,24 +73,29 @@ public partial class SearchFilterChips : UserControl
         foreach (var code in Languages ?? [])
         {
             var label = VoiceLanguagePresentation.Describe(code, (string)GetValue(LocaleProperty));
-            Add(new SearchLanguageOption(code, label.Name, label.Flag));
+            Add(new SearchFilterOption(code, label.Name, label.Flag));
+        }
+        if (VoiceTag is VoiceTagMetadata.Male or VoiceTagMetadata.Female)
+        {
+            var key = VoiceTag == VoiceTagMetadata.Male ? "Male" : "Female";
+            Add(new SearchFilterOption(null, TryFindResource(ResourcePrefix + key) as string ?? "", null, VoiceTag));
         }
         if (Sort is "task_count" or "created_at")
         {
             var key = Sort == "task_count" ? "Popularity" : "CreationTime";
-            Add(new SearchLanguageOption(null, TryFindResource(ResourcePrefix + key) as string ?? "", null));
+            Add(new SearchFilterOption(null, TryFindResource(ResourcePrefix + key) as string ?? "", null));
         }
         InvalidateMeasure();
     }
 
-    private void Add(SearchLanguageOption option)
+    private void Add(SearchFilterOption option)
     {
         _options.Add(option);
         if (_options.Count <= MaximumInlineCount)
             Chips.Children.Insert(Chips.Children.Count - 1, CreateChip(option, "FilterChip"));
     }
 
-    private Button CreateChip(SearchLanguageOption option, string style)
+    private Button CreateChip(SearchFilterOption option, string style)
     {
         var action = string.Format(TryFindResource(ResourcePrefix + "Remove") as string ?? "{0}", option.Name);
         var button = new Button { Style = (Style)FindResource(style), Content = option, ToolTip = action };
@@ -189,16 +203,18 @@ public partial class SearchFilterChips : UserControl
 
     private void Remove(object sender, RoutedEventArgs e)
     {
-        if (sender is not Button { Content: SearchLanguageOption option } button
+        if (sender is not Button { Content: SearchFilterOption option } button
             || DataContext is not SettingsViewModel vm) return;
         var index = Chips.Children.IndexOf(button);
         var popupIndex = PopupPanel.Children.IndexOf(button);
         if (index < 0 && (popupIndex < 0 || !IsExpanded)) return;
 
         if (option.Code is { } language)
-            vm.EditSearchOptions(vm.SearchLanguages.Where(code => code != language), vm.SearchSort);
+            vm.EditSearchOptions(vm.SearchLanguages.Where(code => code != language), vm.SearchSort, vm.SearchTag);
+        else if (option.VoiceTag is not null)
+            vm.EditSearchOptions(vm.SearchLanguages, vm.SearchSort, tag: null);
         else
-            vm.EditSearchOptions(vm.SearchLanguages, "score");
+            vm.EditSearchOptions(vm.SearchLanguages, "score", vm.SearchTag);
 
         Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() =>
         {

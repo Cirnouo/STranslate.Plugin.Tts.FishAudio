@@ -269,7 +269,7 @@ internal static class ControlCursorSuite
         var buttons = Visuals(adjustment).OfType<ButtonBase>().Where(button => button.IsVisible).ToArray();
         AssertEqual(SearchAdjustmentSuite.ExpectedLanguages.Count + 1,
             buttons.OfType<ToggleButton>().Count(button => button is not RadioButton), "Exercise every language tile including All");
-        AssertEqual(3, buttons.OfType<RadioButton>().Count(), "All native sort radios are exercised");
+        AssertEqual(6, buttons.OfType<RadioButton>().Count(), "All native tag and sort radios are exercised");
         foreach (var button in buttons.Where(CanPoint)) AssertHand(button, $"Inline search action {button.GetType().Name}/{button.Name} is Hand");
         trigger.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         SettingsLayoutSuite.Layout(view, width);

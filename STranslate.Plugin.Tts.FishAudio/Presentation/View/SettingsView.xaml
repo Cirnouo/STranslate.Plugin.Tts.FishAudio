@@ -1237,7 +1237,7 @@
                             </Grid.Style>
                             <view:SearchSummaryPanel>
                                 <view:SearchFilterChips x:Name="SearchChips" VerticalAlignment="Center"
-                                    Languages="{Binding SearchLanguages}" Sort="{Binding SearchSort}">
+                                    Languages="{Binding SearchLanguages}" VoiceTag="{Binding SearchTag}" Sort="{Binding SearchSort}">
                                     <view:SearchFilterChips.Style>
                                         <Style TargetType="view:SearchFilterChips">
                                             <Style.Triggers>

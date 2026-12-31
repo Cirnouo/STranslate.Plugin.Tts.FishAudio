@@ -138,6 +138,9 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Adjustments">検索オプション</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Language">言語</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Multiple">複数選択可</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Tag">タグ</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Male">男声</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Female">女声</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_MaleHint">タグ · 男声</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_FemaleHint">タグ · 女声</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_AllLanguages">すべて</sys:String>

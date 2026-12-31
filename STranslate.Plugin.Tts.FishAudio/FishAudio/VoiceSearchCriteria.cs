@@ -1,3 +1,5 @@
+using STranslate.Plugin.Tts.FishAudio.Configuration;
+
 namespace STranslate.Plugin.Tts.FishAudio.FishAudio;
 
 internal enum VoiceSearchSort { Score, TaskCount, CreatedAt }
@@ -11,6 +13,7 @@ internal sealed class VoiceSearchOptions
         "hi", "id", "tr", "vi", "th", "el", "it",
     ]);
     internal IReadOnlyList<string> Languages { get; }
+    internal string? Tag { get; }
     internal VoiceSearchSort Sort { get; }
     internal string SortParameter => Sort switch
     {
@@ -19,7 +22,7 @@ internal sealed class VoiceSearchOptions
         _ => "score",
     };
 
-    internal VoiceSearchOptions(IEnumerable<string>? languages = null, VoiceSearchSort sort = VoiceSearchSort.Score)
+    internal VoiceSearchOptions(IEnumerable<string>? languages = null, VoiceSearchSort sort = VoiceSearchSort.Score, string? tag = null)
     {
         var selected = new HashSet<string>(StringComparer.Ordinal);
         foreach (var language in languages ?? [])
@@ -29,6 +32,9 @@ internal sealed class VoiceSearchOptions
             selected.Add(language);
         }
         if (!Enum.IsDefined(sort)) throw new ArgumentOutOfRangeException(nameof(sort));
+        if (tag is not (null or VoiceTagMetadata.Male or VoiceTagMetadata.Female))
+            throw new ArgumentOutOfRangeException(nameof(tag));
+        Tag = tag;
         Languages = Array.AsReadOnly(PresetLanguages.Where(selected.Contains).ToArray());
         Sort = sort;
     }
@@ -41,11 +47,12 @@ internal sealed class VoiceSearchCriteria
     internal string Query { get; }
     internal static IReadOnlyList<string> PresetLanguages => VoiceSearchOptions.PresetLanguages;
     internal IReadOnlyList<string> Languages => _options.Languages;
+    internal string? Tag => _options.Tag;
     internal VoiceSearchSort Sort => _options.Sort;
     internal string SortParameter => _options.SortParameter;
 
-    internal VoiceSearchCriteria(string query, IEnumerable<string>? languages = null, VoiceSearchSort sort = VoiceSearchSort.Score)
-        : this(query, new VoiceSearchOptions(languages, sort)) { }
+    internal VoiceSearchCriteria(string query, IEnumerable<string>? languages = null, VoiceSearchSort sort = VoiceSearchSort.Score, string? tag = null)
+        : this(query, new VoiceSearchOptions(languages, sort, tag)) { }
 
     internal VoiceSearchCriteria(string query, VoiceSearchOptions options)
     {

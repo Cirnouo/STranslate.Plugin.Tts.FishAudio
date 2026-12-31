@@ -31,7 +31,7 @@
 <a href="docs/assets/zh-CN/voices.svg#gh-light-mode-only"><img align="right" width="41%" src="docs/assets/zh-CN/voices.svg" alt="社区声音精选" /></a>
 <a href="docs/assets/zh-CN/voices-dark.svg#gh-dark-mode-only"><img align="right" width="41%" src="docs/assets/zh-CN/voices-dark.svg" alt="社区声音精选" /></a>
 
-- **声音发现**　在 Fish Audio 社区声音市场按名称搜索、按语言筛选，翻页试听不同风格的旁白和虚拟角色声音<br>遇到同名声音时，可通过 ID 精确查找并应用，常用声音可以保存到本机的「喜欢」列表
+- **声音发现**　在 Fish Audio 社区声音市场按名称搜索、按语言和声音标签筛选，翻页试听不同风格的旁白和虚拟角色声音<br>遇到同名声音时，可通过 ID 精确查找并应用，常用声音可以保存到本机的「喜欢」列表
 - **智能选声**　根据文本开头识别语言，用对应的预设声音读完整篇，没有匹配的预设时使用默认声音
 - **流式朗读**　插件分段发送文本，持续接收并播放音频，无需等整篇文章合成完就能听到开头<br>开启上下文关联后，后续片段会参考本次朗读的前文
 - **合成控制**　选择模型，调整语速、音量和延迟模式，部分模型还支持响度归一化、表现力和多样性
@@ -66,7 +66,7 @@
   </thead>
   <tbody>
     <tr>
-      <td valign="top">输入名称并按 Enter 搜索，可按语言筛选，按热度或时间排序</td>
+      <td valign="top">输入名称，按需选择语言、男声或女声标签及排序，再按 Enter 搜索</td>
       <td valign="top">点头像播放样本，点方形按钮停止，换一个样本试听时上一段会自动停止</td>
       <td valign="top">点爱心加入「喜欢」，点勾号应用，顶部卡片会换成新声音</td>
     </tr>

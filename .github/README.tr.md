@@ -31,7 +31,7 @@
 <a href="../docs/assets/tr/voices.svg#gh-light-mode-only"><img align="right" width="41%" src="../docs/assets/tr/voices.svg" alt="Topluluk sesleri" /></a>
 <a href="../docs/assets/tr/voices-dark.svg#gh-dark-mode-only"><img align="right" width="41%" src="../docs/assets/tr/voices-dark.svg" alt="Topluluk sesleri" /></a>
 
-- **Ses keşfi**  Fish Audio topluluğunun ses kataloğunda ada göre arayın ve dile göre filtreleyin. Sayfalar arasında gezinerek farklı anlatıcı ve karakter seslerini dinleyin. Aynı adlı sesleri ID ile ayırt edebilir, beğendiklerinizi cihazınıza kaydedebilirsiniz.
+- **Ses keşfi**  Fish Audio topluluğunun ses kataloğunda ada göre arayın ve dile ve ses etiketine göre filtreleyin. Sayfalar arasında gezinerek farklı anlatıcı ve karakter seslerini dinleyin. Aynı adlı sesleri ID ile ayırt edebilir, beğendiklerinizi cihazınıza kaydedebilirsiniz.
 - **Otomatik ses seçimi**  Eklenti metnin başından dili algılar ve tüm metni o dil için seçtiğiniz sesle okur. Eşleşen bir ön ayar yoksa varsayılan sesi kullanır.
 - **Akışla seslendirme**  Eklenti metni parçalar hâlinde gönderir ve gelen sesi oynatır. Tüm metnin hazır olmasını beklemeden dinlemeye başlayabilirsiniz. Bağlam kullanımı açıkken aynı okumanın önceki parçaları dikkate alınır.
 - **Sentez ayarları**  Modeli seçin, hızı, ses düzeyini ve gecikme modunu ayarlayın. Bazı modellerde ses yüksekliğini normalleştirebilir, ifade gücünü ve çeşitliliği değiştirebilirsiniz.
@@ -63,7 +63,7 @@ Windows için STranslate ayarlarından eklenti mağazasını açın. **Fish Audi
   </thead>
   <tbody>
     <tr>
-      <td valign="top">Bir ad yazıp Enter tuşuna basın. Dile göre filtreleyin, popülerliğe veya tarihe göre sıralayın.</td>
+      <td valign="top">Bir ad yazın, gerekirse dil, ses etiketi ve sıralama seçin, ardından Enter tuşuna basın.</td>
       <td valign="top">Dinlemek için portreye, durdurmak için kareye tıklayın. Yeni bir örnek önceki oynatmayı durdurur.</td>
       <td valign="top">Kalp simgesi sesi Beğeniler listesine ekler. Onay işareti sesi seçer ve üstteki kartı günceller.</td>
     </tr>

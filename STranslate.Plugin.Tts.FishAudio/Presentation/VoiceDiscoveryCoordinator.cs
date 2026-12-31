@@ -105,20 +105,20 @@ internal sealed class VoiceDiscoveryCoordinator : IDisposable
     internal Task SearchVoicesAsync() =>
         ExecuteSearchAsync(1, new VoiceSearchCriteria(_getSearchQuery(), _draftOptions), newSearch: true);
 
-    internal void EditSearchOptions(IEnumerable<string>? languages, string sort)
+    internal void EditSearchOptions(IEnumerable<string>? languages, string sort, string? tag = null)
     {
         if (_isDisposed || _isFacadeDisposed()) return;
 
         // Editing never claims an operation. Only a submission or navigation can replace a request.
-        _draftOptions = new VoiceSearchOptions(languages, VoiceSearchCriteria.ParseSort(sort));
+        _draftOptions = new VoiceSearchOptions(languages, VoiceSearchCriteria.ParseSort(sort), tag);
         _setDraftOptions(_draftOptions);
     }
 
     internal bool HasUnsubmittedSearch => _committedPage is { Criteria: var criteria }
-        ? criteria.Query != _getSearchQuery() || criteria.Sort != _draftOptions.Sort
+        ? criteria.Query != _getSearchQuery() || criteria.Sort != _draftOptions.Sort || criteria.Tag != _draftOptions.Tag
             || !criteria.Languages.SequenceEqual(_draftOptions.Languages)
         : !string.IsNullOrWhiteSpace(_getSearchQuery()) || _draftOptions.Languages.Count != 0
-            || _draftOptions.Sort != VoiceSearchSort.Score;
+            || _draftOptions.Sort != VoiceSearchSort.Score || _draftOptions.Tag is not null;
 
     internal int? DisplayedSearchCount => _committedPage is { } page
         ? page.Pagination.ReportedTotal ?? page.Results.Count : null;

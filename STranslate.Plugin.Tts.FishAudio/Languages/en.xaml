@@ -138,6 +138,9 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Adjustments">Search adjustments</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Language">Languages</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Multiple">Select multiple</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Tag">Tag</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Male">Male</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Female">Female</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_MaleHint">Tag · Male voice</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_FemaleHint">Tag · Female voice</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_AllLanguages">All</sys:String>

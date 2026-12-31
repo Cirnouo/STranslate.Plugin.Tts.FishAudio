@@ -110,9 +110,13 @@
                         <Border x:Name="SegmentSurface" Background="{TemplateBinding Background}" CornerRadius="4"
                                 BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1">
                             <Grid>
-                                <TextBlock x:Name="SegmentLabel" Text="{TemplateBinding Content}" TextAlignment="Center"
-                                           Margin="{TemplateBinding Padding}" VerticalAlignment="Center" TextWrapping="Wrap"
-                                           FontSize="{TemplateBinding FontSize}" Foreground="{TemplateBinding Foreground}"/>
+                                <DockPanel Margin="{TemplateBinding Padding}" VerticalAlignment="Center" HorizontalAlignment="Center">
+                                    <view:VoiceTagIcon VoiceTag="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"
+                                                       Width="14" Height="14" Margin="0,0,4,0" IsHitTestVisible="False" VerticalAlignment="Center"/>
+                                    <TextBlock x:Name="SegmentLabel" Text="{TemplateBinding Content}" TextAlignment="Center"
+                                               VerticalAlignment="Center" TextWrapping="Wrap"
+                                               FontSize="{TemplateBinding FontSize}" Foreground="{TemplateBinding Foreground}"/>
+                                </DockPanel>
                                 <Border x:Name="SortIndicator" Width="16" Height="2" CornerRadius="1" Margin="0,0,0,2"
                                         HorizontalAlignment="Center" VerticalAlignment="Bottom" Visibility="Hidden"
                                         Background="{DynamicResource AccentFillColorDefaultBrush}"/>
@@ -134,6 +138,9 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        <Style x:Key="TagSegmentStyle" TargetType="RadioButton" BasedOn="{StaticResource SortSegmentStyle}">
+            <Setter Property="AutomationProperties.HelpText" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_Tag}"/>
+        </Style>
     </UserControl.Resources>
     <Grid>
         <Grid.ColumnDefinitions>
@@ -141,6 +148,7 @@
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
@@ -156,7 +164,29 @@
         <view:LanguageWrapPanel x:Name="LanguageTiles" Grid.Column="1" HorizontalGap="4" VerticalGap="6"
             AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_Language}"
             AutomationProperties.HelpText="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_Multiple}"/>
-        <DockPanel x:Name="SortHeading" Grid.Row="1" MinHeight="32" Margin="3,6,9,0" VerticalAlignment="Top">
+        <DockPanel x:Name="TagHeading" Grid.Row="1" MinHeight="32" Margin="3,6,9,0" VerticalAlignment="Top">
+            <Path Width="16" Height="16" Margin="0,0,6,0" VerticalAlignment="Center"
+                  Data="M2,2.5 H8 L14.5,9 L9,14.5 L2,7.5 Z M6,5.5 A1,1 0 1 1 4,5.5 A1,1 0 1 1 6,5.5"
+                  Stroke="{DynamicResource TextFillColorSecondaryBrush}" StrokeThickness="1.25"
+                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" IsHitTestVisible="False"/>
+            <TextBlock Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_Tag}"
+                       FontSize="12" MaxWidth="64" VerticalAlignment="Center" TextWrapping="Wrap"
+                       Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
+        </DockPanel>
+        <UniformGrid x:Name="TagSegments" Grid.Row="1" Grid.Column="1" Margin="0,6,0,0" Rows="1" Columns="3" HorizontalAlignment="Left"
+                     KeyboardNavigation.DirectionalNavigation="Cycle"
+                     AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_Tag}">
+            <RadioButton x:Name="AllTagsRadio" Checked="Option_Changed" IsChecked="True" Style="{StaticResource TagSegmentStyle}"
+                         Content="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_AllLanguages}"
+                         AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_AllLanguages}"/>
+            <RadioButton x:Name="MaleRadio" Checked="Option_Changed" Tag="male" Style="{StaticResource TagSegmentStyle}"
+                         Content="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_Male}"
+                         AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_Male}"/>
+            <RadioButton x:Name="FemaleRadio" Checked="Option_Changed" Tag="female" Style="{StaticResource TagSegmentStyle}"
+                         Content="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_Female}"
+                         AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_Female}"/>
+        </UniformGrid>
+        <DockPanel x:Name="SortHeading" Grid.Row="2" MinHeight="32" Margin="3,6,9,0" VerticalAlignment="Top">
             <Path Width="16" Height="16" Margin="0,0,6,0" VerticalAlignment="Center"
                   Data="M2,3.5 H10 M2,7.5 H8 M2,11.5 H6 M12.5,3 V13 M9.5,10 L12.5,13 L15.5,10"
                   Stroke="{DynamicResource TextFillColorSecondaryBrush}" StrokeThickness="1.25"
@@ -166,7 +196,7 @@
                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
         </DockPanel>
         <!-- Unnamed radios group by this parent, even when multiple services share a window. -->
-        <UniformGrid x:Name="SortSegments" Grid.Row="1" Grid.Column="1" Margin="0,6,0,0" Rows="1" Columns="3" HorizontalAlignment="Left"
+        <UniformGrid x:Name="SortSegments" Grid.Row="2" Grid.Column="1" Margin="0,6,0,0" Rows="1" Columns="3" HorizontalAlignment="Left"
                      KeyboardNavigation.DirectionalNavigation="Cycle"
                      AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_Sort}">
             <RadioButton x:Name="RelevanceRadio" Checked="Option_Changed" IsChecked="True" Style="{StaticResource SortSegmentStyle}"

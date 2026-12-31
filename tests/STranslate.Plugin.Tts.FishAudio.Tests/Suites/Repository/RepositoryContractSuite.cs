@@ -24,7 +24,7 @@ internal static class RepositoryContractSuite
         {
             var root = System.Xml.Linq.XDocument.Load(FindRepoFile($"STranslate.Plugin.Tts.FishAudio/Languages/{locale}.xaml")).Root!;
             var entries = root.Elements().ToArray();
-            AssertEqual(212, entries.Length, $"{locale} must define the full resource set without fallback");
+            AssertEqual(217, entries.Length, $"{locale} must define the full resource set without fallback");
             AssertEqual(true, entries.All(entry => entry.Name.LocalName == "String"
                 && ((string?)entry.Attribute(keyName))?.StartsWith(prefix, StringComparison.Ordinal) == true
                 && !string.IsNullOrWhiteSpace(entry.Value)), $"{locale} must have nonempty keyed string resources");
@@ -48,6 +48,8 @@ internal static class RepositoryContractSuite
             AssertEqual(true, locale == "en" ? resources[prefix + "Search_SelectedFilters"] == "Selected filters"
                 : resources[prefix + "Search_SelectedFilters"] != english[prefix + "Search_SelectedFilters"],
                 $"{locale} names the filter indicator and popup in its own language");
+            foreach (var key in new[] { "Tag", "Male", "Female", "MaleHint", "FemaleHint" })
+                AssertEqual(true, resources.ContainsKey(prefix + "Search_" + key), $"{locale} provides the tag label or hint {key}");
             var removal = string.Format(resources[prefix + "Search_Remove"], "FilterLabel");
             AssertEqual(1, Regex.Matches(removal, "FilterLabel").Count, $"{locale} identifies the filter to remove once");
             AssertEqual(false, resources[prefix + "Streaming_Incomplete"] == resources[prefix + "Streaming_Failed"],

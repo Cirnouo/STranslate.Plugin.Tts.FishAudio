@@ -51,6 +51,8 @@ internal static class FishAudioApi
             url += $"&title={Uri.EscapeDataString(criteria.Query)}";
         foreach (var language in criteria.Languages)
             url += $"&language={Uri.EscapeDataString(language)}";
+        if (criteria.Tag is { } tag)
+            url += $"&tag={Uri.EscapeDataString(tag)}";
 
         var json = await context.HttpService.GetAsync(url, option, ct);
         return JsonSerializer.Deserialize<ModelListResponse>(json);

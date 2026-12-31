@@ -93,6 +93,7 @@ internal static class SearchAdjustmentControlSuite
         {
             ("popup.search-adjustment/native/drafts-apply-tile-input", () => RunOnStaThreadAsync(LanguageChangesStayLocalAsync)),
             ("popup.search-adjustment/native/clear-and-focus", () => RunOnStaThreadAsync(ClearRestoresFocusAsync)),
+            ("popup.search-adjustment/native/tag-chips", () => RunOnStaThreadAsync(TagChipsAreIndependentAsync)),
             ("popup.search-adjustment/native/removable-chips", () => RunOnStaThreadAsync(ChipsAndResultsAreIndependentAsync)),
             ("popup.search-adjustment/native/held-apply-reopens-intent", () => RunOnStaThreadAsync(PendingRefreshKeepsLatestSelectionAsync)),
             ("popup.search-adjustment/native/overlay-ownership", () => RunOnStaThreadAsync(InlineLifetime)),
@@ -1122,6 +1123,72 @@ internal static class SearchAdjustmentControlSuite
         AssertEqual(2, http.GetCallCount, "No synthetic navigation accompanies the second clear");
     }
 
+    private static async Task TagChipsAreIndependentAsync()
+    {
+        var settings = new Settings();
+        var (service, http) = TestHttpServiceProxy.Create();
+        http.GetResponseJson = """{"total":0,"items":[]}""";
+        using var vm = new SettingsViewModel(CreateContext(settings: settings, httpService: service), settings);
+        var view = SettingsLayoutSuite.CreateThemedView(vm);
+        using var source = Attach(view, 440);
+        var control = Control(view);
+        var panel = Part<SearchFilterChips>(view, "SearchChips");
+        Button[] Chips() => InlineFilters(panel);
+        void Select(string name)
+        {
+            var choice = Part<RadioButton>(control, name);
+            var peer = UIElementAutomationPeer.CreatePeerForElement(choice)!;
+            ((ISelectionItemProvider)peer.GetPattern(PatternInterface.SelectionItem)!).Select();
+            Drain();
+            AssertEqual(true, choice.IsChecked, "Tag selection has native radio semantics");
+        }
+        void Remove(int index)
+        {
+            var peer = UIElementAutomationPeer.CreatePeerForElement(Chips()[index])!;
+            ((IInvokeProvider)peer.GetPattern(PatternInterface.Invoke)!).Invoke();
+            Drain();
+        }
+
+        ToggleOptions(control);
+        AssertEqual(true, Part<RadioButton>(control, "AllTagsRadio").IsChecked, "The default tag is All");
+        Toggle(control, "ja");
+        Select("CreationRadio");
+        Select("MaleRadio");
+        Select("FemaleRadio");
+        AssertEqual(false, Part<RadioButton>(control, "MaleRadio").IsChecked, "Tag selection is exclusive");
+        AssertEqual(true, Part<RadioButton>(control, "CreationRadio").IsChecked, "Tag selection leaves sort checked");
+        ToggleOptions(control);
+        var options = Chips().Select(button => (SearchFilterOption)button.Content).ToArray();
+        AssertEqual(3, options.Length, "A language, a tag and a sort produce independent chips");
+        AssertEqual("ja", options[0].Code, "Languages precede the tag");
+        AssertEqual("female", options[1].VoiceTag, "The tag is the second choice");
+        AssertEqual("Newest first", options[2].Name, "Sort follows the tag");
+        var icon = Visuals(Chips()[1]).OfType<VoiceTagIcon>().Single();
+        AssertEqual(true, icon.IsVisible && !icon.IsHitTestVisible, "The chip icon lets the removal button receive presses");
+        Remove(1);
+        AssertEqual<string?>(null, vm.SearchTag, "Removing the tag restores All");
+        AssertEqual(("ja", "created_at"), (vm.SearchLanguages.Single(), vm.SearchSort), "The other choices survive");
+        ToggleOptions(control);
+        AssertEqual(true, Part<RadioButton>(control, "AllTagsRadio").IsChecked, "Reopening reflects chip removal");
+        Select("MaleRadio");
+        ToggleOptions(control);
+        Remove(0);
+        Remove(1);
+        AssertEqual("male", vm.SearchTag, "Removing the other two options keeps the tag");
+        AssertEqual(0, http.GetCallCount, "Tag and chip actions stay local");
+        await vm.SearchVoicesCommand.ExecuteAsync(null);
+        Drain();
+        AssertEqual(true, http.LastGetUrl!.EndsWith("&tag=male", StringComparison.Ordinal), "The draft is sent on explicit search");
+        vm.ClearSearchResultsCommand.Execute(null);
+        Drain();
+        AssertEqual(true, panel.IsVisible && Chips().Length == 1, "One tag chip survives clearing a zero-result search");
+        ToggleOptions(control);
+        Select("AllTagsRadio");
+        ToggleOptions(control);
+        AssertEqual(Visibility.Collapsed, Part<Grid>(view, "SearchSummary").Visibility, "All reclaims the empty summary");
+        AssertEqual(1, http.GetCallCount, "Resetting the final tag cannot reissue the request");
+    }
+
     private static async Task ChipsAndResultsAreIndependentAsync()
     {
         var settings = new Settings();
@@ -1747,6 +1814,15 @@ internal static class SearchAdjustmentControlSuite
             AssertEqual(Caption((string)tile.Tag == "" ? "Language" : "Multiple"), peer.GetHelpText(),
                 "Each language exposes the localized selection hint to assistive technology");
         }
+        AssertEqual(Caption("Tag"), AutomationProperties.GetName(Part<UniformGrid>(control, "TagSegments")), "Localized tag group");
+        foreach (var (name, key) in new[] { ("AllTagsRadio", "AllLanguages"), ("MaleRadio", "Male"), ("FemaleRadio", "Female") })
+        {
+            var choice = Part<RadioButton>(control, name);
+            var peer = UIElementAutomationPeer.CreatePeerForElement(choice)!;
+            AssertEqual(Caption(key), peer.GetName(), "The native tag choice uses its localized name");
+            AssertEqual(Caption("Tag"), peer.GetHelpText(), "The choice identifies the tag group");
+            AssertEqual(Caption(key), ((TextBlock)choice.Template.FindName("SegmentLabel", choice)).Text, "Visible tag caption follows locale");
+        }
         AssertEqual(Caption("Sort"), AutomationProperties.GetName(Part<UniformGrid>(control, "SortSegments")), "Localized sort group");
         foreach (var (name, key) in new[] { ("RelevanceRadio", "Relevance"), ("PopularityRadio", "Popularity"), ("CreationRadio", "CreationTime") })
         {
@@ -1798,7 +1874,23 @@ internal static class SearchAdjustmentControlSuite
         var languages = Part<Panel>(control, "LanguageTiles");
         AssertEqual(true, Math.Abs(position.X - languages.TranslatePoint(default, control).X) < 1
             && position.X + segments.ActualWidth <= control.ActualWidth + 1, "Language and sort options start in one column");
-        foreach (var group in new[] { "Language", "Sort" })
+        var tags = Part<UniformGrid>(control, "TagSegments");
+        var tagOrigin = tags.TranslatePoint(default, control);
+        AssertEqual(true, Math.Abs(position.X - tagOrigin.X) < 1 && tagOrigin.X + tags.ActualWidth <= control.ActualWidth + 1
+            && languages.TranslatePoint(new Point(0, languages.ActualHeight), control).Y <= tagOrigin.Y
+            && tagOrigin.Y + tags.ActualHeight <= position.Y, "The tag row sits between languages and sort in one column");
+        var tagChoices = tags.Children.OfType<RadioButton>().ToArray();
+        AssertEnumerableEqual(new[] { "AllTagsRadio", "MaleRadio", "FemaleRadio" }, tagChoices.Select(choice => choice.Name),
+            "The native tag choices keep the approved order");
+        foreach (var choice in tagChoices)
+        {
+            var label = (TextBlock)choice.Template.FindName("SegmentLabel", choice);
+            AssertCompleteLabel(label, choice, (string)choice.Content);
+            var icon = Visuals(choice).OfType<VoiceTagIcon>().Single();
+            AssertEqual(choice != tagChoices[0], icon.IsVisible, "Only explicit tags show a vector");
+            AssertEqual(false, icon.IsHitTestVisible, "The tag option owns its entire hit target");
+        }
+        foreach (var group in new[] { "Language", "Tag", "Sort" })
         {
             var heading = Part<DockPanel>(control, group + "Heading");
             var title = heading.Children.OfType<TextBlock>().Single();

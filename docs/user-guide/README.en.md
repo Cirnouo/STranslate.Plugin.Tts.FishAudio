@@ -77,9 +77,11 @@ A blue icon beside the title indicates a male voice and a pink icon indicates a 
 
 Open **Search adjustments** and choose one or more languages. Select **All** or deselect the last language to remove this filter. Selecting every language individually still limits the search to the listed languages. Fish Audio determines how they combine. Choose **Relevance first**, **Most used first**, or **Newest first**.
 
+Under **Tag**, choose **Male** or **Female** to have Fish Audio filter voices before paging. **All** is the default. This filter leaves By ID and Likes unchanged.
+
 Collapse the options to see a chip for each nondefault choice. Click a chip to remove that choice without changing the displayed results.
 
-Changing languages or sort order keeps the current results. Click the magnifier or press Enter in the search field to search from page one with your latest choices. Click **Search adjustments** again or press Esc to collapse the options. Your choices last for this settings session. If the search fails, the previous list and page stay in place. Paging always uses the last successful search.
+Changing languages, tags or sort order keeps the current results. Click the magnifier or press Enter in the search field to search from page one with your latest choices. Click **Search adjustments** again or press Esc to collapse the options. Your choices last for this settings session. If the search fails, the previous list and page stay in place. Paging always uses the last successful search.
 
 Search, By ID, Likes and the selected voice use the same language labels in a separate single-line row: a flag plus a name in the interface language. Wider cards show more labels, with no fixed limit of three; click `+N` to open exactly the remaining N languages in a popup. Names stay visible; only a first label whose full name cannot fit is shortened with an ellipsis (hover for its full name). Missing language metadata hides the row. Labels come from Fish Audio voice metadata, not a fixed synthesis-language whitelist, speaker nationality or a complete account of the engine's language capabilities. Unknown language codes keep their text with a generic icon.
 

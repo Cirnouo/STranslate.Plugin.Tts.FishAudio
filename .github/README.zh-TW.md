@@ -31,7 +31,7 @@
 <a href="../docs/assets/zh-TW/voices.svg#gh-light-mode-only"><img align="right" width="41%" src="../docs/assets/zh-TW/voices.svg" alt="社群聲音精選" /></a>
 <a href="../docs/assets/zh-TW/voices-dark.svg#gh-dark-mode-only"><img align="right" width="41%" src="../docs/assets/zh-TW/voices-dark.svg" alt="社群聲音精選" /></a>
 
-- **聲音探索**　在 Fish Audio 社群聲音市集依名稱搜尋、依語言篩選，翻頁試聽不同風格的旁白和虛擬角色聲音<br>遇到同名聲音時，可透過 ID 精確查詢並套用，常用聲音可以儲存到本機的「喜歡」清單
+- **聲音探索**　在 Fish Audio 社群聲音市集依名稱搜尋、依語言和聲音標籤篩選，翻頁試聽不同風格的旁白和虛擬角色聲音<br>遇到同名聲音時，可透過 ID 精確查詢並套用，常用聲音可以儲存到本機的「喜歡」清單
 - **智慧選聲**　根據文字開頭辨識語言，用對應的聲音讀完整篇，沒有相符的語言預設時使用預設聲音
 - **串流朗讀**　外掛分段傳送文字，持續接收並播放音訊，不必等整篇文章合成完就能聽到開頭<br>開啟上下文關聯後，後續片段會參考這次朗讀的前文
 - **合成控制**　選擇模型，調整語速、音量和延遲模式，部分模型也支援響度歸一化、表現力和多樣性
@@ -63,7 +63,7 @@
   </thead>
   <tbody>
     <tr>
-      <td valign="top">輸入名稱並按 Enter 搜尋，可依語言篩選，依熱門程度或時間排序</td>
+      <td valign="top">輸入名稱，視需要選擇語言、男聲或女聲標籤及排序，再按 Enter 搜尋</td>
       <td valign="top">點選頭像試聽，按方形按鈕停止，換一個樣本試聽時會自動停止上一段</td>
       <td valign="top">點愛心加入「喜歡」，點勾號套用，頂端卡片會顯示新聲音</td>
     </tr>

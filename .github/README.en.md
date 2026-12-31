@@ -31,7 +31,7 @@
 <a href="../docs/assets/en/voices.svg#gh-light-mode-only"><img align="right" width="41%" src="../docs/assets/en/voices.svg" alt="Community voices" /></a>
 <a href="../docs/assets/en/voices-dark.svg#gh-dark-mode-only"><img align="right" width="41%" src="../docs/assets/en/voices-dark.svg" alt="Community voices" /></a>
 
-- **Voice discovery**  Search the Fish Audio community library by name and filter by language. Browse pages of samples, from narration to character voices. Use an ID to select the right voice when names match, and save favorites on this device.
+- **Voice discovery**  Search the Fish Audio community library by name and filter by language and voice tag. Browse pages of samples, from narration to character voices. Use an ID to select the right voice when names match, and save favorites on this device.
 - **Automatic voice selection**  The plugin detects the language from the opening words and uses the matching preset for the entire reading. If there’s no match, it uses the default voice.
 - **Streaming speech**  The plugin sends text in chunks and plays audio as it arrives. You can listen before the entire text is ready. Context conditioning uses earlier chunks from the current reading.
 - **Synthesis controls**  Choose a model and adjust speed, volume and latency. Some models also support loudness normalization, expressiveness and diversity.
@@ -63,7 +63,7 @@ Download `STranslate.Plugin.Tts.FishAudio.spkg` from [Releases](https://github.c
   </thead>
   <tbody>
     <tr>
-      <td valign="top">Enter a name and press Enter. Filter by language and sort by popularity or date.</td>
+      <td valign="top">Type a name, choose any language, voice tag or sort order you want, then press Enter.</td>
       <td valign="top">Click a portrait to listen or the square to stop. Playing a new sample stops the previous one.</td>
       <td valign="top">Click the heart to save a voice. Click the check mark to apply it and update the top card.</td>
     </tr>
