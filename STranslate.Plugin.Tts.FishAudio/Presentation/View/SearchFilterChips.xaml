@@ -108,7 +108,7 @@
         </StackPanel>
         <Popup x:Name="FilterPopup" PlacementTarget="{Binding ElementName=MoreFilters}" Placement="Custom"
                StaysOpen="True" AllowsTransparency="True" Focusable="False">
-            <Border x:Name="PopupSurface" view:ActionCursor.IsScope="True" Width="290" Padding="12" CornerRadius="{DynamicResource OverlayCornerRadius}" BorderThickness="{DynamicResource FlyoutBorderThemeThickness}"
+            <Border x:Name="PopupSurface" view:ActionCursor.IsScope="True" MaxWidth="312" Padding="12" CornerRadius="{DynamicResource OverlayCornerRadius}" BorderThickness="{DynamicResource FlyoutBorderThemeThickness}"
                     BorderBrush="{DynamicResource FlyoutBorderThemeBrush}"
                     Background="{DynamicResource FlyoutPresenterBackground}"
                     TextElement.FontFamily="{DynamicResource ContentControlThemeFontFamily}"

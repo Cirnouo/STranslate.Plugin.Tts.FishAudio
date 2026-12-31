@@ -977,6 +977,22 @@ internal static class SearchAdjustmentControlSuite
         AssertEqual(true, chips.IsVisible && !chips.IsExpanded && ReferenceEquals(cards, vm.SearchResults),
             "Closing the editor restores the compact draft and the same published cards");
 
+        // Reopen after a narrow presentation. The limit belongs to this popup,
+        // independent of the 290-DIP read-only language menu on a voice card.
+        view.Width = 670;
+        vm.EditSearchOptions(["zh", "ko", "ru", "pt", "hi", "tr", "vi"], "score");
+        SettingsLayoutSuite.Layout(view, 670);
+        Drain();
+        Invoke(more);
+        var overflow = Overflow();
+        AssertEqual(312d, surface.ActualWidth, "Widening the viewport restores the search popup width");
+        AssertEqual(4, overflow.Length, "Only the four hidden languages appear");
+        var rows = overflow.Select(button => button.TranslatePoint(default, surface).Y).ToArray();
+        AssertEqual(true, rows[0] == rows[1] && rows[1] == rows[2] && rows[3] > rows[2],
+            "Portuguese, Hindi and Turkish fit on the first row, followed by Vietnamese");
+        provider.Collapse();
+        Drain();
+
         vm.EditSearchOptions(["de"], "score");
         SetLocale(view, "en");
         view.Width = double.NaN;

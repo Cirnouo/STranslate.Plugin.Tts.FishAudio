@@ -181,7 +181,7 @@ internal sealed class PillOverflowPopup
             && (args.VerticalChange != 0 || args.HorizontalChange != 0)) ClosePopup();
     }
     private bool PreparePopupBounds() => PopupViewport.Prepare(_trigger, _owner, _scrollOwners,
-        _surface, _scroll, [_count], 290, 280);
+        _surface, _scroll, [_count], _surface.MaxWidth, 280);
     internal void Reposition()
     {
         if (!IsPopupOpen || _owner is null) return;
