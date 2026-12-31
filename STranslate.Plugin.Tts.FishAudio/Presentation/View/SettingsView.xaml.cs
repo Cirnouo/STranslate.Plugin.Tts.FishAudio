@@ -19,6 +19,7 @@ public partial class SettingsView : UserControl
     public SettingsView()
     {
         InitializeComponent();
+        SearchChips.AdjustmentButton = AdjustmentButton;
         PreviewMouseDown += OnPreviewMouseDown;
         InitializeGuideLayer();
     }

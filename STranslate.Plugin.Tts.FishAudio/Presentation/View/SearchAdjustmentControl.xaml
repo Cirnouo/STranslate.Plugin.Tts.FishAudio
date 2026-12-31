@@ -99,7 +99,7 @@
             <Setter Property="MinHeight" Value="32"/>
             <Setter Property="MinWidth" Value="0"/>
             <Setter Property="Margin" Value="1,0"/>
-            <Setter Property="Padding" Value="9,5,9,6"/>
+            <Setter Property="Padding" Value="4,5,4,6"/>
             <Setter Property="FontSize" Value="12"/>
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="BorderBrush" Value="Transparent"/>
@@ -135,29 +135,49 @@
             </Setter>
         </Style>
     </UserControl.Resources>
-    <StackPanel>
-        <view:LanguageWrapPanel x:Name="LanguageTiles" HorizontalGap="4" VerticalGap="6"
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" MaxWidth="98"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <DockPanel x:Name="LanguageHeading" VerticalAlignment="Top" MinHeight="28" Margin="3,0,9,0">
+            <Path Width="16" Height="16" Margin="0,0,6,0" VerticalAlignment="Center"
+                  Data="M1,3.5 H10 M5.5,1 V3.5 M8,3.5 Q7,9 1,12 M3.5,6 Q5,9 8,10 M8,15 L11.5,6 L15,15 M9,12 H14"
+                  Stroke="{DynamicResource TextFillColorSecondaryBrush}" StrokeThickness="1.25"
+                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" IsHitTestVisible="False"/>
+            <TextBlock Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_Language}"
+                       FontSize="12" MaxWidth="64" VerticalAlignment="Center" TextWrapping="Wrap"
+                       Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
+        </DockPanel>
+        <view:LanguageWrapPanel x:Name="LanguageTiles" Grid.Column="1" HorizontalGap="4" VerticalGap="6"
             AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_Language}"
             AutomationProperties.HelpText="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_Multiple}"/>
-        <DockPanel Margin="0,6,0,0">
-            <Path DockPanel.Dock="Left" Width="16" Height="16" Margin="3,0,4,0" VerticalAlignment="Center"
+        <DockPanel x:Name="SortHeading" Grid.Row="1" MinHeight="32" Margin="3,6,9,0" VerticalAlignment="Top">
+            <Path Width="16" Height="16" Margin="0,0,6,0" VerticalAlignment="Center"
                   Data="M2,3.5 H10 M2,7.5 H8 M2,11.5 H6 M12.5,3 V13 M9.5,10 L12.5,13 L15.5,10"
                   Stroke="{DynamicResource TextFillColorSecondaryBrush}" StrokeThickness="1.25"
                   StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" IsHitTestVisible="False"/>
-            <!-- Unnamed radios group by this parent, even when multiple services share a window. -->
-            <UniformGrid x:Name="SortSegments" Rows="1" Columns="3" HorizontalAlignment="Left"
-                         KeyboardNavigation.DirectionalNavigation="Cycle"
-                         AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_Sort}">
-                <RadioButton x:Name="RelevanceRadio" Checked="Option_Changed" IsChecked="True" Style="{StaticResource SortSegmentStyle}"
-                             Content="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_Relevance}"
-                             AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_Relevance}"/>
-                <RadioButton x:Name="PopularityRadio" Checked="Option_Changed" Style="{StaticResource SortSegmentStyle}"
-                             Content="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_Popularity}"
-                             AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_Popularity}"/>
-                <RadioButton x:Name="CreationRadio" Checked="Option_Changed" Style="{StaticResource SortSegmentStyle}"
-                             Content="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_CreationTime}"
-                             AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_CreationTime}"/>
-            </UniformGrid>
+            <TextBlock Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_Sort}"
+                       FontSize="12" MaxWidth="64" VerticalAlignment="Center" TextWrapping="Wrap"
+                       Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
         </DockPanel>
-    </StackPanel>
+        <!-- Unnamed radios group by this parent, even when multiple services share a window. -->
+        <UniformGrid x:Name="SortSegments" Grid.Row="1" Grid.Column="1" Margin="0,6,0,0" Rows="1" Columns="3" HorizontalAlignment="Left"
+                     KeyboardNavigation.DirectionalNavigation="Cycle"
+                     AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_Sort}">
+            <RadioButton x:Name="RelevanceRadio" Checked="Option_Changed" IsChecked="True" Style="{StaticResource SortSegmentStyle}"
+                         Content="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_Relevance}"
+                         AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_Relevance}"/>
+            <RadioButton x:Name="PopularityRadio" Checked="Option_Changed" Style="{StaticResource SortSegmentStyle}"
+                         Content="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_Popularity}"
+                         AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_Popularity}"/>
+            <RadioButton x:Name="CreationRadio" Checked="Option_Changed" Style="{StaticResource SortSegmentStyle}"
+                         Content="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_CreationTime}"
+                         AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_CreationTime}"/>
+        </UniformGrid>
+    </Grid>
 </UserControl>

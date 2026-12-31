@@ -138,8 +138,10 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Adjustments">搜尋選項</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Language">語言</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Multiple">可複選</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_AllLanguages">全部語言</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_AllLanguages">全部</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Sort">排序</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Remove">移除{0}條件</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Submit">按 Enter 或點選搜尋以套用目前條件</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Relevance">相關優先</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Popularity">熱門優先</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_CreationTime">最新優先</sys:String>

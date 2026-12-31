@@ -92,6 +92,7 @@ internal static class SearchAdjustmentControlSuite
         cases.AddRange(new (string Id, Func<Task> Run)[]
         {
             ("popup.search-adjustment/native/drafts-apply-tile-input", () => RunOnStaThreadAsync(LanguageChangesStayLocalAsync)),
+            ("popup.search-adjustment/native/removable-chips", () => RunOnStaThreadAsync(ChipsAndResultsAreIndependentAsync)),
             ("popup.search-adjustment/native/held-apply-reopens-intent", () => RunOnStaThreadAsync(PendingRefreshKeepsLatestSelectionAsync)),
             ("popup.search-adjustment/native/overlay-ownership", () => RunOnStaThreadAsync(InlineLifetime)),
             ("popup.search-adjustment/native/window-scroll-lifetime", () => RunOnStaThreadAsync(WindowAndScrollLifetime)),
@@ -829,6 +830,77 @@ internal static class SearchAdjustmentControlSuite
         AssertEqual(requests + 1, http.GetCallCount, "The public Search command remains usable with applied options");
     }
 
+    private static async Task ChipsAndResultsAreIndependentAsync()
+    {
+        var settings = new Settings();
+        var (service, http) = TestHttpServiceProxy.Create();
+        http.GetResponseJson = """{"total":24,"items":[{"_id":"11111111111111111111111111111111","title":"Voice"}]}""";
+        using var vm = new SettingsViewModel(CreateContext(settings: settings, httpService: service), settings);
+        var view = SettingsLayoutSuite.CreateThemedView(vm);
+        using var source = Attach(view, 320);
+        var control = Control(view);
+        var summary = Part<Grid>(view, "SearchSummary");
+        var count = Part<TextBlock>(view, "SearchCount");
+        var panel = Part<SearchFilterChips>(view, "SearchChips");
+        Button[] Chips() => Visuals(panel).OfType<Button>().ToArray();
+        void RemoveAt(int index)
+        {
+            var button = Chips()[index];
+            AssertEqual(button.ToolTip as string, AutomationProperties.GetName(button), "Removal has the same name for hover and automation");
+            ((IInvokeProvider)UIElementAutomationPeer.CreatePeerForElement(button)!.GetPattern(PatternInterface.Invoke)!).Invoke();
+            Drain();
+        }
+
+        AssertEqual(Visibility.Collapsed, summary.Visibility, "No header space before editing or searching");
+        ToggleOptions(control);
+        Toggle(control, "ja");
+        Toggle(control, "en");
+        Part<RadioButton>(control, "PopularityRadio").IsChecked = true;
+        ToggleOptions(control);
+        AssertEqual(true, panel.IsVisible && !count.IsVisible, "Collapsed draft chips are independent of any results");
+        AssertEqual(3, Chips().Length, "Two languages and a nondefault sort have separate actions");
+        RemoveAt(0);
+        AssertEqual("ja", vm.SearchLanguages.Single(), "Chips follow preset order regardless of edit order");
+        AssertEqual(true, Chips()[0].IsKeyboardFocused, "Removing an option focuses the next chip");
+        RemoveAt(1);
+        AssertEqual("score", vm.SearchSort, "Removing sort restores relevance");
+        RemoveAt(0);
+        AssertEqual(Visibility.Collapsed, summary.Visibility, "Removing the final chip reclaims the whole row");
+        AssertEqual(true, Trigger(control).IsKeyboardFocused, "The last removal returns keyboard focus to Adjust");
+        AssertEqual(0, http.GetCallCount, "Chip removals never submit a query");
+
+        var input = Part<TextBox>(view, "VoiceSearchInput");
+        input.Text = "draft";
+        Drain();
+        var submit = Part<Button>(view, "SearchSubmitButton");
+        AssertEqual(view.FindResource("STranslate_Plugin_Tts_FishAudio_Search_Submit"), AutomationProperties.GetName(submit),
+            "The magnifier describes how to submit changed criteria");
+        var enter = input.InputBindings.OfType<KeyBinding>().Single(binding => binding.Key == Key.Enter);
+        AssertEqual(true, ReferenceEquals(enter.Command, submit.Command), "The input and magnifier share the explicit search action");
+        enter.Command!.Execute(null);
+        Drain();
+        AssertEqual(1, http.GetCallCount, "Enter dispatches once");
+        AssertEqual(true, count.IsVisible && count.Text.TrimStart().StartsWith("24", StringComparison.Ordinal), "Published count is visible");
+        var original = (count.Text, count.Foreground);
+        var cards = vm.SearchResults;
+        var fold = Part<ToggleButton>(view, "VoiceSearchResultsToggle");
+        fold.IsChecked = false;
+        ToggleOptions(control);
+        Toggle(control, "en");
+        ToggleOptions(control);
+        AssertEqual(true, ReferenceEquals(cards, vm.SearchResults) && !Part<FrameworkElement>(view, "VoiceSearchResultsBody").IsVisible,
+            "Changing a folded search retains its exact objects and expansion");
+        AssertEqual(original, (count.Text, count.Foreground), "Criteria do not change the text or brush of a folded result count");
+        AssertEqual(1, http.GetCallCount, "Editing a folded search stays local");
+        http.GetException = new TimeoutException();
+        await vm.SearchVoicesCommand.ExecuteAsync(null);
+        Drain();
+        AssertEqual(original, (count.Text, count.Foreground), "Failed submissions leave the original count untouched");
+        RemoveAt(0);
+        AssertEqual(true, count.IsVisible && !panel.IsVisible, "The result header survives the last chip");
+        AssertEqual(2, http.GetCallCount, "Editing after failure does not retry it");
+    }
+
     private static async Task PendingRefreshKeepsLatestSelectionAsync()
     {
         const string response = """{"total":24,"items":[{"_id":"11111111111111111111111111111111","title":"Voice"}]}""";
@@ -1067,11 +1139,12 @@ internal static class SearchAdjustmentControlSuite
             AssertEqual(true, results.IsVisible, "The completed search exposes its result header");
             double Top() => results.TranslatePoint(new Point(), view).Y;
             var before = Top();
+            var summaryTop = Part<Grid>(view, "SearchSummary").TranslatePoint(new Point(), view).Y;
             ToggleOptions(control);
             AssertInline(view, control);
             var bounds = control.TransformToAncestor(view).TransformBounds(new Rect(control.RenderSize));
-            AssertEqual(true, Top() >= bounds.Bottom && Top() - before >= bounds.Height - 1,
-                "The results move down as filters expand");
+            AssertEqual(true, Top() >= bounds.Bottom && Top() - summaryTop >= bounds.Height - 1,
+                "The expanded filters occupy the space before the results, replacing any chip rows");
             AssertEnumerableEqual(new[] { "en" }, Selected(control), "Resizing preserves applied languages");
             AssertEqual(true, Part<RadioButton>(control, "PopularityRadio").IsChecked, "Resizing preserves the sort order");
             ToggleOptions(control);
@@ -1390,7 +1463,7 @@ internal static class SearchAdjustmentControlSuite
     {
         var panel = Part<Panel>(control, "LanguageTiles");
         AssertEqual(true, Math.Abs(panel.TranslatePoint(new Point(), control).Y) <= 1,
-            "Filters begin immediately below the search input without a second heading");
+            "The first language row aligns with its heading");
         var nextLeft = 0d;
         var rowTop = 0d;
         var rowBottom = 0d;
@@ -1420,8 +1493,18 @@ internal static class SearchAdjustmentControlSuite
         AssertLanguagePills(control, tiles);
         var segments = Part<UniformGrid>(control, "SortSegments");
         var position = segments.TranslatePoint(default, control);
-        AssertEqual(true, position.X >= 16 && position.X < 30 && position.X + segments.ActualWidth <= control.ActualWidth + 1,
-            "Sort choices start beside the icon and stay within the inline panel");
+        var languages = Part<Panel>(control, "LanguageTiles");
+        AssertEqual(true, Math.Abs(position.X - languages.TranslatePoint(default, control).X) < 1
+            && position.X + segments.ActualWidth <= control.ActualWidth + 1, "Language and sort options start in one column");
+        foreach (var group in new[] { "Language", "Sort" })
+        {
+            var heading = Part<DockPanel>(control, group + "Heading");
+            var title = heading.Children.OfType<TextBlock>().Single();
+            AssertEqual(view.FindResource("STranslate_Plugin_Tts_FishAudio_Search_" + group), title.Text, "Headings use the active locale");
+            AssertEqual(true, heading.Children.OfType<System.Windows.Shapes.Path>().Single().IsVisible
+                && title.ActualWidth > 0 && heading.TranslatePoint(new Point(heading.ActualWidth, 0), control).X < position.X,
+                "The icon and heading have their own column before the controls");
+        }
         var choices = segments.Children.OfType<RadioButton>().ToArray();
         AssertEnumerableEqual(new[] { "RelevanceRadio", "PopularityRadio", "CreationRadio" }, choices.Select(item => item.Name),
             "The three native radio choices retain the established reading order");

@@ -73,7 +73,9 @@ A voice selects timbre; a model selects the synthesis engine. A voice's communit
 | Save it for later | Click Like or Unlike to save or remove a voice. Removing it does not clear the voice currently in use. A random voice has no fixed ID to save. |
 | Copy its Voice ID | Click the **card title** or the copy icon beside it to copy the full ID. |
 
-Click **Search adjustments** in the search field. Choose one or more languages below it. The buttons wrap to keep each language name visible. To clear your selections, choose the first button, **All languages**. Deselecting the last language also restores All languages. Selecting every language individually still limits the search to the languages shown. Fish Audio determines how selected languages combine. In the row below the languages, choose **Relevance first**, **Most used first**, or **Newest first**.
+Open **Search adjustments** and choose one or more languages. Select **All** or deselect the last language to remove this filter. Selecting every language individually still limits the search to the listed languages. Fish Audio determines how they combine. Choose **Relevance first**, **Most used first**, or **Newest first**.
+
+Collapse the options to see a chip for each nondefault choice. Click a chip to remove that choice without changing the displayed results.
 
 Changing languages or sort order keeps the current results. Click the magnifier or press Enter in the search field to search from page one with your latest choices. Click **Search adjustments** again or press Esc to collapse the options. Your choices last for this settings session. If the search fails, the previous list and page stay in place. Paging always uses the last successful search.
 
