@@ -252,10 +252,9 @@ internal static class AccountValidationLayoutSuite
         }
 
         var permissions = (Border)view.FindName("PermissionSummary");
-        var speech = (Grid)view.FindName("SpeechPermission");
-        var wallet = (Grid)view.FindName("BalancePermission");
-        var speechToggle = (ToggleButton)view.FindName("SpeechHelpToggle");
-        var toggle = (ToggleButton)view.FindName("BalanceHelpToggle");
+        var speech = (Border)view.FindName("SpeechPermission");
+        var wallet = (Border)view.FindName("BalancePermission");
+        var toggle = (ToggleButton)view.FindName("PermissionHelpToggle");
         var popup = (Popup)view.FindName("PermissionPopup");
         var speechStep = (TextBlock)view.FindName("SpeechGrantStep");
         var walletStep = (TextBlock)view.FindName("WalletGrantStep");
@@ -264,8 +263,9 @@ internal static class AccountValidationLayoutSuite
         {
             var showSpeech = speechAccess == false;
             var showBalance = balanceAccess == false;
-            AssertEqual(showSpeech, speech.IsVisible && speechToggle.IsVisible, "Only missing speech access has a help row");
-            AssertEqual(showBalance, wallet.IsVisible && toggle.IsVisible, "Only missing billing access has a help row");
+            AssertEqual(showSpeech, speech.IsVisible, "Only show speech when denied");
+            AssertEqual(showBalance, wallet.IsVisible, "Only show balance when denied");
+            AssertEqual(showSpeech || showBalance, toggle.IsVisible, "Both missing permissions share one help button");
             AssertEqual(showSpeech || showBalance ? Visibility.Visible : Visibility.Collapsed, permissions.Visibility,
                 "The footer and separator disappear together when nothing is missing");
             if (!permissions.IsVisible) return;
@@ -273,11 +273,18 @@ internal static class AccountValidationLayoutSuite
             AssertEqual(true, ReferenceEquals(key.Parent, permissions.Parent) && !ReferenceEquals(card.Parent, permissions.Parent)
                 && footer.Top >= Bounds(key, view).Bottom - 1 && footer.Bottom <= Bounds(card, view).Top + 1,
                 $"{locale}: missing permissions sit below the key input and before validation");
+            AssertEqual(1, AvatarPreviewSuite.Visuals(permissions).OfType<ToggleButton>().Count(), "One information icon");
+            AssertEqual(true, Math.Abs(Bounds(toggle, view).Right - footer.Right) <= 1, "Help is at the right edge of the footer");
             if (showSpeech && showBalance)
-                AssertEqual(true, Bounds(speech, view).Bottom <= Bounds(wallet, view).Top, "The two permissions never share a row");
-            foreach (var (id, row, visible, button) in new[]
             {
-                ("Speech", speech, showSpeech, speechToggle), ("Balance", wallet, showBalance, toggle),
+                var first = Bounds(speech, view);
+                var second = Bounds(wallet, view);
+                AssertEqual(true, first.Right <= second.Left && Math.Abs(first.Top - second.Top) <= 1,
+                    $"{locale}/{view.Width}: the two permission pills share one line");
+            }
+            foreach (var (id, row, visible) in new[]
+            {
+                ("Speech", speech, showSpeech), ("Balance", wallet, showBalance),
             })
             {
                 AssertEqual(visible ? Visibility.Visible : Visibility.Collapsed, row.Visibility, "A granted row occupies no space");
@@ -290,11 +297,11 @@ internal static class AccountValidationLayoutSuite
                         label.Text, $"{locale}/{view.Width}: {label.Name} has the expected caption");
                     var bounds = Bounds(label, view);
                     AssertEqual(true, label.IsVisible && bounds.Width > 0 && bounds.Left >= footer.Left - 1
-                        && bounds.Right <= Bounds(button, view).Left + 1,
+                        && bounds.Right <= Bounds(toggle, view).Left + 1 && bounds.Right <= Bounds(row, view).Right + 1,
                         $"{locale}/{view.Width}: {label.Name} fits in the permissions area");
                 }
-                AssertEqual(2, captions.Count(text => !button.IsAncestorOf(text)), "Only the permission and its status appear beside help");
-                AssertEqual(true, Bounds(button, view).Right <= footer.Right + 1, $"{id} help fits beside the status");
+                AssertEqual(2, captions.Length, "Only the permission and its status appear beside help");
+                AssertEqual(true, Bounds(row, view).Right <= Bounds(toggle, view).Left, "The pill cannot cover the help icon");
             }
         }
 
@@ -303,6 +310,16 @@ internal static class AccountValidationLayoutSuite
             AssertEqual(true, popup.IsOpen, "Open the common authorization instructions");
             AssertEqual(needsSpeech, speechStep.IsVisible, "Only mention Text to Speech when needed");
             AssertEqual(needsWallet, walletStep.IsVisible, "Only mention Billing / Wallet Read when needed");
+            foreach (var (name, prefix) in new[] { ("SpeechGrantPrefix", "a."), ("WalletGrantPrefix", "b.") })
+            {
+                var letter = (TextBlock)view.FindName(name);
+                AssertEqual(needsSpeech && needsWallet, letter.IsVisible, "Lettered steps are only used for both permissions");
+                AssertEqual(prefix, letter.Text, "Speech precedes billing in the authorization instructions");
+            }
+            AssertEqual(true, ReferenceEquals(toggle, popup.PlacementTarget), "All instructions point to the same button");
+            if (needsSpeech && needsWallet)
+                AssertEqual(true, Bounds(speechStep, (FrameworkElement)popup.Child).Bottom <= Bounds(walletStep, (FrameworkElement)popup.Child).Top,
+                    "Each authorization path has its own line");
         }
 
         var baseline = new[] { 600d, 320d, 475d, 476d }.ToDictionary(width => width, Measure);
@@ -380,10 +397,10 @@ internal static class AccountValidationLayoutSuite
         Measure(320);
         AssertEqual(Visibility.Visible, failure.Visibility, "Missing speech access rejects the key");
         CheckReport(false, true);
-        speechToggle.IsChecked = true;
+        toggle.IsChecked = true;
         Idle();
         CheckSteps(true, false);
-        speechToggle.IsChecked = false;
+        toggle.IsChecked = false;
         Idle();
         AssertEqual(null, account.Description, "Missing speech access does not add an account description");
         AssertEqual(view.FindResource("STranslate_Plugin_Tts_FishAudio_Validation_Description"),
@@ -398,31 +415,12 @@ internal static class AccountValidationLayoutSuite
         }
         AssertEqual(true, vm.IsValidationRejected, "Missing both permissions fails the speech requirement");
         var help = (Border)view.FindName("PermissionHelp");
-        var originalMargin = key.Margin;
-        // Leave room for the instructions on both sides of the two icons.
-        key.Margin = new Thickness(0, 200, 0, 0);
-        Measure(476);
-        Idle();
-        void CheckReachable(ToggleButton other)
-        {
-            var center = other.PointToScreen(new Point(other.ActualWidth / 2, other.ActualHeight / 2));
-            var surface = new Rect(help.PointToScreen(default), help.PointToScreen(new Point(help.ActualWidth, help.ActualHeight)));
-            AssertEqual(false, surface.Contains(center), $"{locale}: the other help icon remains clickable");
-        }
-        speechToggle.IsChecked = true;
-        Idle();
-        CheckSteps(true, false);
-        CheckReachable(toggle);
-        AssertEqual(true, ReferenceEquals(speechToggle, popup.PlacementTarget), "Speech help is anchored to its own icon");
+        Measure(320);
         toggle.IsChecked = true;
         Idle();
-        CheckSteps(false, true);
-        CheckReachable(speechToggle);
-        AssertEqual(true, !speechToggle.IsChecked.GetValueOrDefault() && ReferenceEquals(toggle, popup.PlacementTarget),
-            "Switching to balance closes the speech instructions and moves the pointer");
+        CheckSteps(true, true);
         toggle.IsChecked = false;
         Idle();
-        key.Margin = originalMargin;
         http.GetResponseJson = TtsOnly;
         await vm.ValidateApiKeyCommand.ExecuteAsync(null);
         Measure(320);

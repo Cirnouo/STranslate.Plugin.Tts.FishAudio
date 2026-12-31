@@ -165,7 +165,7 @@ internal static class PopupViewport
     }
 
     internal static CustomPopupPlacement[] PlaceWithinBounds(FrameworkElement anchor, Size popupSize,
-        Size targetSize, bool alignRight, Rect bounds, bool preferAbove = false)
+        Size targetSize, bool alignRight, Rect bounds)
     {
         if (bounds.IsEmpty) return [];
         var origin = anchor.PointToScreen(new Point());
@@ -175,7 +175,7 @@ internal static class PopupViewport
         left = Math.Clamp(left, bounds.Left, Math.Max(bounds.Left, bounds.Right - popupSize.Width));
         var below = bounds.Bottom - origin.Y - targetSize.Height - 8 * dpi.DpiScaleY;
         var above = origin.Y - 8 * dpi.DpiScaleY - bounds.Top;
-        var useAbove = (preferAbove && popupSize.Height <= above) || PreferAbove(popupSize.Height, above, below);
+        var useAbove = PreferAbove(popupSize.Height, above, below);
         var top = useAbove ? origin.Y - 8 * dpi.DpiScaleY - popupSize.Height : origin.Y + targetSize.Height + 8 * dpi.DpiScaleY;
         top = Math.Clamp(top, bounds.Top, Math.Max(bounds.Top, bounds.Bottom - popupSize.Height));
         return [new CustomPopupPlacement(new Point(left - origin.X, top - origin.Y), PopupPrimaryAxis.None)];

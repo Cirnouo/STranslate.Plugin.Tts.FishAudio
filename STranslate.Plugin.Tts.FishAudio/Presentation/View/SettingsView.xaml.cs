@@ -25,8 +25,7 @@ public partial class SettingsView : UserControl
         InitializeComponent();
         SearchChips.AdjustmentButton = AdjustmentButton;
         CountPopover = new InfoPopover(this, SearchCountInfo, SearchCountPopup, SearchCountPointer);
-        PermissionPopover = new InfoPopover(this, BalanceHelpToggle, PermissionPopup, PermissionPointer, PermissionKeysLink);
-        PermissionPopover.AttachTrigger(SpeechHelpToggle);
+        PermissionPopover = new InfoPopover(this, PermissionHelpToggle, PermissionPopup, PermissionPointer, PermissionKeysLink);
         PreviewMouseDown += OnPreviewMouseDown;
         InitializeGuideLayer();
     }
