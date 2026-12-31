@@ -167,6 +167,7 @@ internal sealed class PluginInitializationCoordinator : IDisposable
                     publicationCompletion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
                     var metadataRefreshTask = RunStartupRefreshAsync(
                         publicationCompletion.Task,
+                        startupCreditRefreshCycle.SelfCompletion,
                         identity,
                         context,
                         replacementSettings,
@@ -345,6 +346,7 @@ internal sealed class PluginInitializationCoordinator : IDisposable
 
     private async Task RunStartupRefreshAsync(
         Task publicationTask,
+        Task selfCompletion,
         object identity,
         IPluginContext context,
         Settings settings,
@@ -354,6 +356,7 @@ internal sealed class PluginInitializationCoordinator : IDisposable
         try
         {
             await publicationTask.WaitAsync(cancellationToken);
+            await selfCompletion.WaitAsync(cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
 
             await RefreshSelectedVoiceMetadataOnStartupAsync(
@@ -417,9 +420,10 @@ internal sealed class PluginInitializationCoordinator : IDisposable
         }
 
         using var favoriteStore = _voiceMetadataCache is null ? null : new FavoriteVoiceStore(context.MetaData?.PluginCacheDirectoryPath, settings);
-        var scope = VoiceMetadataCache.CredentialScope(requested.ApiKey);
+        var voiceApiKey = requested.VoiceApiKey;
+        var scope = VoiceMetadataCache.CredentialScope(voiceApiKey);
         bool SameCredential(Settings candidate) => ReferenceEquals(candidate.CredentialIdentity, requested.CredentialIdentity)
-            && string.Equals(candidate.ApiKey, requested.ApiKey, StringComparison.Ordinal);
+            && string.Equals(candidate.VoiceApiKey, voiceApiKey, StringComparison.Ordinal);
 
         // Serial requests share one initialization lifetime and never prefetch the
         // favorites list. Recheck each target before starting its own detail lookup.
@@ -438,7 +442,7 @@ internal sealed class PluginInitializationCoordinator : IDisposable
                 var indexed = voiceId != requested.VoiceId && _voiceMetadataCache is { } index
                     && index.TryGet(voiceId, out var hit, scope) && hit.VoiceTagChecked ? hit : null;
                 var model = indexed is null
-                    ? await FishAudioApi.GetModelAsync(context, FishAudioApi.MetadataApiKey(requested.ApiKey), voiceId, cancellationToken)
+                    ? await FishAudioApi.GetModelAsync(context, FishAudioApi.MetadataApiKey(voiceApiKey), voiceId, cancellationToken)
                     : null;
                 cancellationToken.ThrowIfCancellationRequested();
                 if (CurrentObservation(voiceId) != previous) continue;
@@ -498,7 +502,7 @@ internal sealed class PluginInitializationCoordinator : IDisposable
 
                 if (TryGetCurrentViewModel(identity, out var viewModel) && viewModel is not null)
                     foreach (var (language, cached) in committed)
-                        viewModel.ApplyRefreshedCachedVoice(voiceId, cached, requested.ApiKey, requested.CredentialIdentity, language);
+                        viewModel.ApplyRefreshedCachedVoice(voiceId, cached, voiceApiKey, requested.CredentialIdentity, language);
 
                 bool IsPublished(Settings latest, string language, CachedVoiceInfo cached)
                 {

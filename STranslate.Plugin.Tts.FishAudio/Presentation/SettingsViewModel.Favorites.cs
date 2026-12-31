@@ -400,7 +400,7 @@ public partial class SettingsViewModel
         object identity;
         lock (_settings)
         {
-            apiKey = _settings.ApiKey;
+            apiKey = _settings.VoiceApiKey;
             identity = _settings.CredentialIdentity;
         }
         return new FavoriteCredential(apiKey, identity);
@@ -410,7 +410,7 @@ public partial class SettingsViewModel
     {
         lock (_settings)
             return ReferenceEquals(_settings.CredentialIdentity, credential.Identity)
-                && string.Equals(_settings.ApiKey, credential.ApiKey, StringComparison.Ordinal);
+                && string.Equals(_settings.VoiceApiKey, credential.ApiKey, StringComparison.Ordinal);
     }
 
     private bool IsCurrentFavoritePage(long generation, FavoriteCredential credential) =>

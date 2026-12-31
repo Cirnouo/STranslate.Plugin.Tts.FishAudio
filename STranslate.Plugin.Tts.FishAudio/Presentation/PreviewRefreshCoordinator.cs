@@ -218,7 +218,7 @@ internal sealed class PreviewRefreshCoordinator : IDisposable
             {
                 var cached = VoiceDiscoveryCoordinator.CreateCachedVoiceInfo(model);
                 if (!_updateSettingsAndSave(settings => IsCurrentDisplayPreviewOperation(operationId, target)
-                    && string.Equals(settings.ApiKey, apiKey, StringComparison.Ordinal)
+                    && string.Equals(settings.VoiceApiKey, apiKey, StringComparison.Ordinal)
                     && TryApplyRefreshedCachedVoice(settings, target.VoiceId, cached, target.Language))) return null;
                 if (!IsCurrentDisplayPreviewOperation(operationId, target)) return null;
                 _applyCachedVoice(cached);
