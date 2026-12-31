@@ -39,6 +39,7 @@ internal static class ProjectRepositoryLinkSuite
         AssertNotNull(link, "Support must expose ordinary native hyperlink text for the project repository");
         AssertEqual("https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio", link!.NavigateUri.AbsoluteUri, "Support must target this plugin's repository");
         AssertEqual(true, link.Parent is TextBlock, "The link must be ordinary TextBlock content without button chrome");
+        AssertEqual(0, link.TextDecorations?.Count ?? 0, "The project link has no underline");
         AssertEqual(true, link.Focusable, "The native hyperlink must remain keyboard focusable");
         AssertEqual(true, System.Windows.Input.KeyboardNavigation.GetIsTabStop(link), "The native hyperlink must remain in keyboard navigation");
         var text = (TextBlock)link.Parent;
