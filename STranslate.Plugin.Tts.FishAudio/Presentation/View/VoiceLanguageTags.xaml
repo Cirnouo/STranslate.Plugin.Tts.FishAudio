@@ -34,7 +34,7 @@
     <Grid>
         <StackPanel x:Name="InlinePanel" Orientation="Horizontal" Height="20.5" Margin="0,7,0,5" ClipToBounds="True">
             <view:LanguageMoreButton x:Name="MoreButton" MinWidth="30" Height="20.5" FontSize="11" Padding="4,1"
-                    Background="Transparent" BorderThickness="0" MinHeight="0" Click="More_Click"
+                    Background="Transparent" BorderThickness="0" MinHeight="0"
                     Foreground="{DynamicResource TextFillColorSecondaryBrush}">
                 <Button.Template>
                     <ControlTemplate TargetType="view:LanguageMoreButton">

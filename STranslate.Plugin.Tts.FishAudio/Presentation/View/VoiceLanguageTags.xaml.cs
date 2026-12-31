@@ -2,8 +2,6 @@ using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
-using System.Windows.Input;
 using System.Windows.Media;
 using STranslate.Plugin.Tts.FishAudio.Configuration;
 
@@ -17,14 +15,8 @@ public partial class VoiceLanguageTags : UserControl
         typeof(string), typeof(VoiceLanguageTags), new PropertyMetadata("en", PresentationChanged));
     private static readonly DependencyProperty MoreCaptionProperty = DependencyProperty.Register("MoreCaption",
         typeof(string), typeof(VoiceLanguageTags), new PropertyMetadata("", PresentationChanged));
-    private readonly object _ownershipToken = new();
-    private readonly PopupScrollbarLane _scrollbarLane;
-    internal PopupMaterial Material { get; }
-
-    private FrameworkElement? _owner;
-    private Window? _window;
-    private bool _ownsPopupInput;
-    private readonly List<ScrollViewer> _scrollOwners = [];
+    private readonly PillOverflowPopup _overflow;
+    internal PopupMaterial Material => _overflow.Material;
     private IReadOnlyList<string> _codes = Array.Empty<string>();
     private VoiceLanguageLabel[] _labels = [];
     private ContentControl[] _inlinePills = [];
@@ -48,16 +40,10 @@ public partial class VoiceLanguageTags : UserControl
     internal VoiceLanguageTags(IPopupBackdropApi? backdropApi)
     {
         InitializeComponent();
-        _scrollbarLane = new PopupScrollbarLane(PopupScroll);
-        Material = new PopupMaterial(LanguagePopup, PopupSurface, backdropApi, "STranslate_Plugin_Tts_FishAudio_Languages_More");
-        MoreButton.TagsOwner = this;
+        _overflow = new PillOverflowPopup(this, MoreButton, LanguagePopup, PopupSurface, PopupScroll, RemainingCount,
+            "STranslate_Plugin_Tts_FishAudio_Languages_More", () => _inlineCount >= 1 && _codes.Count > _inlineCount, backdropApi);
         SetResourceReference(UiLocaleProperty, "STranslate_Plugin_Tts_FishAudio_Languages_UiLocale");
         SetResourceReference(MoreCaptionProperty, "STranslate_Plugin_Tts_FishAudio_Languages_More");
-        LanguagePopup.CustomPopupPlacementCallback = PlacePopup;
-        LanguagePopup.Closed += (_, _) => ReleasePopupOwnership();
-        DataContextChanged += (_, _) => ClosePopup();
-        Unloaded += (_, _) => ClosePopup();
-        IsVisibleChanged += (_, _) => { if (!IsVisible) ClosePopup(); };
         RefreshPresentation();
     }
 
@@ -121,7 +107,7 @@ public partial class VoiceLanguageTags : UserControl
         base.OnDpiChanged(oldDpi, newDpi);
         _naturalWidths = null;
         InvalidateMeasure();
-        Reposition();
+        _overflow.Reposition();
     }
 
     protected override void OnPropertyChanged(DependencyPropertyChangedEventArgs args)
@@ -162,14 +148,14 @@ public partial class VoiceLanguageTags : UserControl
         var found = false;
         for (; count >= 1; count--)
         {
-            overflowWidth = MeasureOverflow(_codes.Count - count);
+            overflowWidth = _overflow.MeasureOverflow(_codes.Count - count);
             var needed = prefix[count] + 4 * (count - 1) + (overflowWidth > 0 ? 4 + overflowWidth : 0);
             if (needed <= width || Math.Abs(needed - width) < .0000001) { found = true; break; }
         }
         if (!found)
         {
             count = 1;
-            overflowWidth = MeasureOverflow(_codes.Count - 1);
+            overflowWidth = _overflow.MeasureOverflow(_codes.Count - 1);
         }
         for (var index = 0; index < _inlinePills.Length; index++)
         {
@@ -192,160 +178,12 @@ public partial class VoiceLanguageTags : UserControl
             PopupPanel.Children.Clear();
             foreach (var label in _labels.Skip(count)) PopupPanel.Children.Add(CreatePill(label, "PopupLanguagePill"));
             if (remaining == 0) ClosePopup();
-            else if (IsPopupOpen) Reposition();
+            else if (IsPopupOpen) _overflow.Reposition();
         }
     }
 
-    private double MeasureOverflow(int remaining)
-    {
-        if (remaining == 0) return 0;
-        MoreButton.Visibility = Visibility.Visible;
-        // Keep one text element in the template: changing Button.Content strings can
-        // defer its ContentPresenter update until after this candidate's measure.
-        MoreCountLabel.Text = $"+{remaining}";
-        MoreButton.ApplyTemplate();
-        MoreCountLabel.InvalidateMeasure();
-        if (MoreButton.Template.FindName("Surface", MoreButton) is Border surface)
-        {
-            surface.Child.InvalidateMeasure();
-            surface.InvalidateMeasure();
-        }
-        MoreButton.InvalidateMeasure();
-        MoreButton.Measure(new Size(double.PositiveInfinity, 20.5));
-        return MoreButton.DesiredSize.Width;
-    }
-
-    private void More_Click(object sender, RoutedEventArgs args)
-    {
-        if (IsPopupOpen) ClosePopup();
-        else OpenPopup();
-        args.Handled = true;
-    }
-
-    internal void OpenPopup()
-    {
-        if (IsPopupOpen || _inlineCount < 1 || _codes.Count <= _inlineCount || !IsVisible || !IsLoaded) return;
-        _window = Window.GetWindow(this);
-        _owner = SettingsOverlayOwnership.FindOwner(this);
-        SettingsOverlayOwnership.Acquire(_owner, _ownershipToken, () => ClosePopup());
-        _owner.SizeChanged += OwnerSizeChanged;
-        _owner.IsVisibleChanged += OwnerVisibilityChanged;
-        foreach (var viewer in Ancestors(this).OfType<ScrollViewer>())
-        {
-            _scrollOwners.Add(viewer);
-            viewer.ScrollChanged += OwnerScrollChanged;
-            viewer.SizeChanged += OwnerSizeChanged;
-        }
-        if (_window is not null)
-        {
-            _window.LocationChanged += WindowLocationChanged;
-            _window.SizeChanged += OwnerSizeChanged;
-            _window.Deactivated += WindowDeactivated;
-        }
-        InputManager.Current.PreProcessInput += ObserveInput;
-        _ownsPopupInput = true;
-        try
-        {
-            if (!PreparePopupBounds()) { ReleasePopupOwnership(); return; }
-            _scrollbarLane.Begin();
-            Material.Begin();
-            LanguagePopup.IsOpen = true;
-            if (PresentationSource.FromVisual(PopupSurface) is null || !PreparePopupBounds()) { ClosePopup(); return; }
-        }
-        catch
-        {
-            // Retirement must not replace the failure that prevented opening.
-            try { ClosePopup(); } catch { }
-            throw;
-        }
-        MoreButton.IsExpanded = true;
-    }
-
-    internal void ClosePopup(bool returnFocus = false)
-    {
-        if (!LanguagePopup.IsOpen && !_ownsPopupInput) return;
-        LanguagePopup.IsOpen = false;
-        ReleasePopupOwnership();
-        if (returnFocus && MoreButton.IsVisible && MoreButton.IsLoaded) MoreButton.Focus();
-    }
-
-    private void ReleasePopupOwnership()
-    {
-        if (!_ownsPopupInput) return;
-        _ownsPopupInput = false;
-        _scrollbarLane.End();
-        MoreButton.IsExpanded = false;
-        InputManager.Current.PreProcessInput -= ObserveInput;
-        foreach (var viewer in _scrollOwners)
-        {
-            viewer.ScrollChanged -= OwnerScrollChanged;
-            viewer.SizeChanged -= OwnerSizeChanged;
-        }
-        _scrollOwners.Clear();
-        if (_window is not null)
-        {
-            _window.LocationChanged -= WindowLocationChanged;
-            _window.SizeChanged -= OwnerSizeChanged;
-            _window.Deactivated -= WindowDeactivated;
-        }
-        if (_owner is not null)
-        {
-            _owner.SizeChanged -= OwnerSizeChanged;
-            _owner.IsVisibleChanged -= OwnerVisibilityChanged;
-            SettingsOverlayOwnership.Release(_owner, _ownershipToken);
-        }
-        _window = null;
-        _owner = null;
-        // Retire all input/overlay subscriptions even if native cleanup fails.
-        Material.End();
-    }
-
-    private void ObserveInput(object sender, PreProcessInputEventArgs args)
-    {
-        // StaysOpen=true deliberately avoids Popup's mouse capture dismissal on the
-        // trigger's mouse-down followed by an accidental reopen on Button.Click.
-        if (args.StagingItem.Input is KeyEventArgs { Key: Key.Escape } key
-            && (key.RoutedEvent == Keyboard.PreviewKeyDownEvent || key.RoutedEvent == Keyboard.KeyDownEvent))
-        {
-            ClosePopup(true);
-            key.Handled = true;
-        }
-        else if (args.StagingItem.Input is MouseButtonEventArgs mouse
-                 && (mouse.RoutedEvent == Mouse.PreviewMouseDownEvent || mouse.RoutedEvent == Mouse.MouseDownEvent)
-                 && (mouse.OriginalSource ?? Mouse.DirectlyOver) is DependencyObject source
-                 && !IsWithin(source, MoreButton) && !IsWithin(source, PopupSurface)) ClosePopup();
-    }
-
-    private void OwnerVisibilityChanged(object sender, DependencyPropertyChangedEventArgs args) { if (_owner?.IsVisible != true) ClosePopup(); }
-    private void WindowDeactivated(object? sender, EventArgs args) => ClosePopup();
-    private void WindowLocationChanged(object? sender, EventArgs args) => Reposition();
-    private void OwnerSizeChanged(object sender, SizeChangedEventArgs args) => Reposition();
-    private void OwnerScrollChanged(object sender, ScrollChangedEventArgs args)
-    {
-        if (args.OriginalSource is ScrollViewer viewer && _scrollOwners.Contains(viewer)
-            && (args.VerticalChange != 0 || args.HorizontalChange != 0)) ClosePopup();
-    }
-    private bool PreparePopupBounds() => PopupViewport.Prepare(MoreButton, _owner, _scrollOwners,
-        PopupSurface, PopupScroll, [RemainingCount], 290, 280);
-    private void Reposition()
-    {
-        if (!IsPopupOpen || _owner is null) return;
-        if (!PreparePopupBounds()) { ClosePopup(); return; }
-        // Changing the offset asks WPF to re-run native custom placement.
-        LanguagePopup.HorizontalOffset = LanguagePopup.HorizontalOffset == 0 ? .01 : 0;
-    }
-
-    private CustomPopupPlacement[] PlacePopup(Size popupSize, Size targetSize, Point offset) =>
-        PopupViewport.Place(MoreButton, _owner, _scrollOwners, popupSize, targetSize, alignRight: false);
-    private static bool IsWithin(DependencyObject child, DependencyObject owner) =>
-        ReferenceEquals(child, owner) || Ancestors(child).Contains(owner);
-    private static IEnumerable<DependencyObject> Ancestors(DependencyObject child)
-    {
-        for (var parent = ParentOf(child); parent is not null; parent = ParentOf(parent)) yield return parent;
-    }
-    private static DependencyObject? ParentOf(DependencyObject child) => child is Visual
-        ? VisualTreeHelper.GetParent(child) ?? LogicalTreeHelper.GetParent(child)
-        : LogicalTreeHelper.GetParent(child);
+    internal void OpenPopup() => _overflow.OpenPopup();
+    internal void ClosePopup(bool returnFocus = false) => _overflow.ClosePopup(returnFocus);
 
     internal static Rect MonitorWorkArea(Point point)
     {

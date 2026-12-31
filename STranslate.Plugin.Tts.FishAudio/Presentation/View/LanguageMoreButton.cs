@@ -21,7 +21,7 @@ public sealed class LanguageMoreButton : Button
         get => (bool)GetValue(IsExpandedProperty);
         set => SetValue(IsExpandedProperty, value);
     }
-    internal VoiceLanguageTags? TagsOwner { get; set; }
+    internal PillOverflowPopup? Overflow { get; set; }
     protected override AutomationPeer OnCreateAutomationPeer() => new MorePeer(this);
 
     internal void NotifyExpanded(bool oldValue, bool newValue)
@@ -36,9 +36,9 @@ public sealed class LanguageMoreButton : Button
     {
         public override object? GetPattern(PatternInterface patternInterface) =>
             patternInterface == PatternInterface.ExpandCollapse ? this : base.GetPattern(patternInterface);
-        public ExpandCollapseState ExpandCollapseState => owner.TagsOwner?.IsPopupOpen == true
+        public ExpandCollapseState ExpandCollapseState => owner.Overflow?.IsPopupOpen == true
             ? ExpandCollapseState.Expanded : ExpandCollapseState.Collapsed;
-        public void Expand() => owner.TagsOwner?.OpenPopup();
-        public void Collapse() => owner.TagsOwner?.ClosePopup();
+        public void Expand() => owner.Overflow?.OpenPopup();
+        public void Collapse() => owner.Overflow?.ClosePopup();
     }
 }
