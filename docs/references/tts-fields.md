@@ -9,7 +9,7 @@ This is a compact field report for the shared HTTP body and ordinary WS `start.r
 | `references` | Inline binary reference samples; single/multiple-speaker forms. | Requires MessagePack; not used by the probe. |
 | `prosody.speed` | Default 1; guide describes 0.5–2. | Existing plugin option; no new probe matrix. |
 | `prosody.volume` | Default 0 dB. | Existing plugin option. |
-| `prosody.normalize_loudness` | Default true; explicitly effective on S2 family; accepted without effect on S1. | Drama 3 effect is unspecified; do not claim support from the default. |
+| `prosody.normalize_loudness` | Defaults to true. S3 Pro and the S2 family apply it. S1 accepts the field without changing the audio. | Drama 3 effect is unspecified; do not claim support from the default. |
 | `format`, `sample_rate` | Default MP3; nullable integer rate with format-specific choices. | [Audio format contract](audio-formats.md). |
 | `mp3_bitrate` | 64/128/192 **kbps**, default 128. | Only sent for MP3. |
 | `opus_bitrate` | -1000/24000/32000/48000/64000 **bps**, schema default -1000. | No Opus probe; prose's 32-kbps default differs from schema. |
@@ -36,9 +36,9 @@ Pronunciation dictionaries use either `{id, version}` references or inline `{ite
 
 ## Drama 3 capability boundary
 
-The official [Drama 3 guide](https://docs.fish.audio/features/text-to-speech/drama-3) documents native HTTP usage, MP3 examples, direction/phoneme tags, and multi-speaker dialogue. The [WS enum](https://docs.fish.audio/api-reference/endpoint/websocket/tts-live) explicitly includes `drama-3`. The shared request schema describes PCM, latency, and previous-chunk conditioning, but supplies no Drama 3-specific validation of their effect. Loudness normalization explicitly names the S2 family and leaves Drama 3 unspecified.
+The official [Drama 3 guide](https://docs.fish.audio/features/text-to-speech/drama-3) documents native HTTP usage, MP3 examples, direction/phoneme tags, and multi-speaker dialogue. The [WS enum](https://docs.fish.audio/api-reference/endpoint/websocket/tts-live) explicitly includes `drama-3`. The shared request schema describes PCM, latency, and previous-chunk conditioning, but supplies no Drama 3-specific validation of their effect. The [official Python SDK](https://github.com/fishaudio/fish-audio-python/blob/main/src/fishaudio/types/tts.py) identifies S3 Pro and the S2 family for loudness normalization. The [S3 Pro measurements](https://github.com/fishaudio/fish-audio-python/pull/296) compare enabled and disabled output.
 
-Consequently, clients should avoid promising S2-only loudness behavior for Drama 3 and retain the distinction between an accepted field and a confirmed effect. No paid request is needed or authorized to fill that gap in the zero-cost evidence set. Current free-model responses establish only the recorded free-engine paths.
+The [Pipecat integration](https://github.com/pipecat-ai/pipecat/pull/6163) streamed Drama 3 successfully with normalization enabled over WebSocket. It reports no comparison with the setting disabled. Keep the Drama 3 control hidden and omit the field until the effect is documented or demonstrated. No paid request is needed or authorized to fill that gap in the zero-cost evidence set. Current free-model responses establish only the recorded free-engine paths.
 
 ## Nucleus sampling boundary
 
