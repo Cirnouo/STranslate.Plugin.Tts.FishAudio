@@ -154,7 +154,10 @@ internal sealed class CreditRefreshCoordinator : IDisposable
         BeginApiKeyOperation();
         var log = new OperationLog(_context, validation ? AudioOperation.Validation : AudioOperation.Credit);
         log.Started();
+        // A finished request can still have a UI callback queued when the same key is verified again.
+        long? validationVersion = null;
         bool IsCurrent() => !_isDisposed() && !token.IsCancellationRequested
+            && (validationVersion is null || validationVersion == Volatile.Read(ref _feedbackVersion))
             && ReferenceEquals(_settings.CredentialIdentity, credential)
             && string.Equals(key, _settings.ApiKey, StringComparison.Ordinal);
 
@@ -164,7 +167,7 @@ internal sealed class CreditRefreshCoordinator : IDisposable
             if (validation)
             {
                 Volatile.Write(ref _billingGrant, null);
-                ClearFeedback();
+                validationVersion = ClearFeedback();
                 if (!IsCurrent()) return;
                 _setVerified(false);
                 // Keep known restrictions active until this key is checked again.
@@ -312,11 +315,12 @@ internal sealed class CreditRefreshCoordinator : IDisposable
         _creditOperationState.End();
     }
 
-    private void ClearFeedback()
+    private long ClearFeedback()
     {
-        Interlocked.Increment(ref _feedbackVersion);
+        var version = Interlocked.Increment(ref _feedbackVersion);
         Interlocked.Exchange(ref _hideTimer, null)?.Dispose();
         _setFeedback(ValidationFeedback.None);
+        return version;
     }
 
     private void ShowFeedback()

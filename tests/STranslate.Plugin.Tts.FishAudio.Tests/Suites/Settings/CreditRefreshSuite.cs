@@ -163,6 +163,31 @@ internal static class CreditRefreshSuite
         queued.Single()();
         AssertEqual(true, vm.ShowValidationSuccess, "An old queued callback cannot hide a newer validation");
 
+        foreach (var previousResponse in new[] { ScopedWithBilling, "not-json" })
+        {
+            queued.Clear();
+            snackbar.Clear();
+            http.GetAsyncHandler = (_, _, _) => Task.FromResult(previousResponse);
+            try
+            {
+                SettingsViewModel.UiThreadInvokerOverride = queued.Add;
+                await vm.ValidateApiKeyCommand.ExecuteAsync(null);
+            }
+            finally { SettingsViewModel.UiThreadInvokerOverride = previous; }
+
+            var release = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+            http.GetAsyncHandler = (_, _, _) => release.Task;
+            var retry = vm.ValidateApiKeyCommand.ExecuteAsync(null);
+            AssertEqual(true, queued.Count > 0 && !retry.IsCompleted, "An earlier response is waiting on the UI during the retry");
+            foreach (var publish in queued) publish();
+            AssertEqual(true, vm.IsValidatingApiKey && !vm.IsApiKeyVerified && !vm.HasValidationError,
+                "The same key's previous response cannot replace the pending indicator");
+            AssertEqual(null, snackbar.LastError, "A queued failure cannot toast during the next check");
+            release.SetResult(ScopedWithoutBilling);
+            await retry.WaitAsync(RegressionExecution.Timeout);
+            AssertEqual(true, vm.ShowValidationSuccess && !vm.IsValidatingApiKey, "Only the latest response finishes verification");
+        }
+
         foreach (var response in new[] { "null", "{}", "[]",
             """{"key_type":"scoped","scopes":["billing:read"]}""",
             """{"key_type":"scoped","effective_scopes":["billing:read",null]}""",
