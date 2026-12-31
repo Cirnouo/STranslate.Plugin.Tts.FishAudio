@@ -3,7 +3,6 @@ using STranslate.Plugin.Tts.FishAudio.Playback;
 using STranslate.Plugin.Tts.FishAudio.Streaming;
 using static AsyncTestWait;
 using static HttpStreamingSuite;
-using static StreamingSessionSuite;
 using static TestAssertions;
 
 internal static class HttpPlaybackSuite

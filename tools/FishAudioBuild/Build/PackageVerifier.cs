@@ -10,8 +10,7 @@ internal static class PackageVerifier
     private const string Manifest = "plugin.json";
     private static readonly string[] Required =
     [
-        Manifest, Assembly, "NAudio.Core.dll", "NAudio.WinMM.dll", "MessagePack.dll",
-        "MessagePack.Annotations.dll", "Microsoft.NET.StringTools.dll",
+        Manifest, Assembly, "NAudio.Core.dll", "NAudio.WinMM.dll",
         RepositoryLayout.Plugin + ".deps.json",
         "Panlingo.LanguageIdentification.CLD2.dll", "Panlingo.LanguageIdentification.CLD2.Native.dll",
         "runtimes/win-x64/native/libcld2.dll", "Assets/Licenses/CLD2.LICENSE.txt",

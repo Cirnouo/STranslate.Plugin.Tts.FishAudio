@@ -1,10 +1,10 @@
 # Streaming verification policy
 
-This policy applies to streaming changes. The [current TTS spec](../specs/tts-and-credit.md) describes native WebSocket playback; policy requirements are reusable verification rules, not claims that every platform/device scenario has been exercised.
+This policy applies to streaming changes. The [current TTS spec](../specs/tts-and-credit.md) describes HTTP streaming playback; policy requirements are reusable verification rules, not claims that every platform/device scenario has been exercised.
 
 ## Protocol and ownership
 
-Test transport fragmentation independently from application messages and codec/PCM boundaries. Exercise the selected protocol (currently MessagePack, not SSE): empty events, malformed/truncated payloads, oversize messages, unexpected event order, remote errors, normal finish and close without finish. Preserve one ordered audio stream; do not turn an error into an implicit second synthesis.
+Test transport fragmentation independently from application messages and codec/PCM boundaries. Exercise HTTP status and media validation, delayed and empty bodies, declared-length mismatches, normal EOF, truncation and a midstream disconnect. Preserve one ordered audio stream; do not turn an error into an implicit second synthesis.
 
 Define one session owner for send, receive, cancellation, device errors and terminal state. Verify cancellation while waiting for input, queue capacity, initial playback, output drain and close. Completion must distinguish normal provider finish, audio queue completion and device drain. Dispose is idempotent and late callbacks cannot touch replaced state.
 
@@ -22,7 +22,7 @@ Install the clock/output pump before a synchronously available producer can mono
 
 ## Bounded text preparation
 
-Use a deterministic corpus with a shared prefix and increasingly long tails. A guarded cursor or poison suffix must prove that startup does not enumerate, normalize or serialize the full tail. Cover Unicode scalars, grapheme clusters, long words, markup delimiters and incomplete/oversized atomic spans. Flush only at boundaries that are safe for the selected protocol and markup grammar. Do not duplicate or discard text to manufacture a better first-audio measurement.
+Verify whole-input UTF-8 byte limits before replacing playback. Include a multibyte selection at the exact limit and one byte over, escaped characters, markup and the original ending in the actual JSON request. Check one POST and no implicit retry. Use a guarded suffix to prove that the separate language sample remains bounded.
 
 ## Backpressure and liveness
 

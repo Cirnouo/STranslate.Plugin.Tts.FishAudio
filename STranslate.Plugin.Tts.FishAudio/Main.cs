@@ -6,7 +6,6 @@ using STranslate.Plugin.Tts.FishAudio.Presentation;
 using STranslate.Plugin.Tts.FishAudio.Runtime;
 using STranslate.Plugin.Tts.FishAudio.Streaming;
 using STranslate.Plugin.Tts.FishAudio.ViewModel;
-using Microsoft.Extensions.Logging;
 using System.Windows.Controls;
 
 namespace STranslate.Plugin.Tts.FishAudio;
@@ -113,6 +112,7 @@ public class Main : ITtsPlugin
         }
 
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, operation.LifetimeToken);
+        var log = new StreamingLog(operation.Context.Logger);
         var active = new ActivePlayback(cancellation);
         ActivePlayback? previous;
         lock (_playbackGate)
@@ -148,18 +148,20 @@ public class Main : ITtsPlugin
             var request = new SynthesisRequest(operation.Settings, voiceId);
             using var session = _streamingSessionFactory is { } factory
                 ? factory()
-                : new NativeStreamingTtsSession(observer: observation => operation.Context.Logger?.LogInformation(
-                    "Fish Audio streaming {Stage} at {ElapsedMilliseconds} ms",
-                    observation.Stage, observation.Elapsed.TotalMilliseconds),
-                    failureObserver: failure => failure.Log(operation.Context.Logger));
+                : new HttpStreamingTtsSession(log: log);
             try { await session.PlayAsync(request, text, cancellation.Token).ConfigureAwait(false); }
             finally { partialPlayback = session.PartialPlayback; }
 
+            cancellation.Token.ThrowIfCancellationRequested();
             if (operation.ViewModel is not null)
                 _ = operation.ViewModel.RefreshCreditSilentlyAsync();
         }
         catch (Exception ex) when (cancellation.IsCancellationRequested)
         {
+            log.Cancelled(cancellationToken.IsCancellationRequested ? PlaybackCancellation.Caller
+                : Volatile.Read(ref _disposed) ? PlaybackCancellation.Disposed
+                : operation.LifetimeToken.IsCancellationRequested ? PlaybackCancellation.Retired
+                : PlaybackCancellation.Superseded);
             // STranslate handles TaskCanceledException as a quiet stop. Keep
             // caller, supersession and retired-initialization cancellations alike.
             throw new TaskCanceledException("Fish Audio playback was canceled.", ex,
@@ -169,7 +171,7 @@ public class Main : ITtsPlugin
         {
             // Transport exceptions can contain proxy addresses or credentials.
             // Publish a fixed localized message and only a safe exception type.
-            operation.Context.Logger?.LogError("TTS request failed ({ErrorType})", ex.GetType().Name);
+            log.Failed(ex);
             var messageKey = partialPlayback
                 ? "STranslate_Plugin_Tts_FishAudio_Streaming_Incomplete"
                 : FishAudioRequestPolicy.IsTimeout(ex)

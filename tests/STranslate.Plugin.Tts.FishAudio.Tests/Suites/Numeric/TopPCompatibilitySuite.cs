@@ -1,5 +1,4 @@
 using System.Text.Json;
-using MessagePack;
 using STranslate.Plugin.Tts.FishAudio.Configuration;
 using STranslate.Plugin.Tts.FishAudio.FishAudio;
 using STranslate.Plugin.Tts.FishAudio.Streaming;
@@ -70,18 +69,13 @@ internal static class TopPCompatibilitySuite
         {
             var settings = new Settings { SelectedModel = "s2-pro", ApiKey = AppliedKey, TopP = input, Temperature = 0 };
             var request = new SynthesisRequest(settings);
-            using var native = JsonDocument.Parse(MessagePackSerializer.ConvertToJson(FishAudioStreamingProtocol.Start(request)));
-            var nativeBody = native.RootElement.GetProperty("request");
-            AssertEqual(wire, nativeBody.GetProperty("top_p").GetDouble(), "The actual native start payload must guard bounds while preserving valid raw precision");
-            AssertEqual(0.0, nativeBody.GetProperty("temperature").GetDouble(), "Native temperature zero remains unchanged");
-            var (service, http) = TestHttpServiceProxy.Create();
-            await FishAudioApi.PostTtsAsync(CreateContext(httpService: service), settings, "Offline numeric fixture", CancellationToken.None);
-            using var rest = JsonDocument.Parse(JsonSerializer.Serialize(http.LastPostBody));
+            using var message = SynthesisHttp.CreateRequest(request, "Offline numeric fixture");
+            using var rest = JsonDocument.Parse(await message.Content!.ReadAsByteArrayAsync());
             AssertEqual(wire, rest.RootElement.GetProperty("top_p").GetDouble(), "The actual HTTP body must use the same defensive compatibility policy");
             AssertEqual(0.0, rest.RootElement.GetProperty("temperature").GetDouble(), "HTTP temperature zero remains unchanged");
             AssertEqual(input, settings.TopP, "Request guards must not mutate their caller's raw Settings");
             settings.TopP = 1;
-            AssertEqual(wire, request.TopP, "The native request must retain its guarded immutable snapshot");
+            AssertEqual(wire, request.TopP, "The synthesis request must retain its guarded immutable snapshot");
         }
     }
 

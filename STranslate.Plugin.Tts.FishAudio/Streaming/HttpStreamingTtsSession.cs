@@ -40,7 +40,8 @@ internal sealed class HttpStreamingTtsSession : IStreamingTtsSession
         _clock = timeProvider ?? TimeProvider.System;
     }
 
-    public bool PartialPlayback { get; private set; }
+    private volatile bool _partialPlayback;
+    public bool PartialPlayback => _partialPlayback;
 
     public async Task PlayAsync(SynthesisRequest request, string text, CancellationToken cancellationToken)
     {
@@ -133,7 +134,7 @@ internal sealed class HttpStreamingTtsSession : IStreamingTtsSession
             if (receive && format == "pcm" && (received & 1) == 0 && Volatile.Read(ref started)
                 && error is IOException or HttpRequestException or InvalidDataException)
             {
-                PartialPlayback = true;
+                _partialPlayback = true;
                 drainDeadline.Change(FailureDrainLimit, Timeout.InfiniteTimeSpan);
                 channel.Writer.TryComplete();
             }

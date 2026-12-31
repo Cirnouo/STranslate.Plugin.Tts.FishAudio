@@ -17,7 +17,7 @@ Use these terms consistently in code reviews, specifications, API references and
 | API Key | A credential used for synthesis, credit and configured account-aware metadata operations. | Keyless voice metadata uses dummy; public sample/cover resources receive no key. Local shape validation is not authentication or entitlement verification. |
 | Credit | The account balance returned by the provider's wallet API. | A delayed or unchanged balance does not prove a synthesis was free. |
 | Synthesis request | One provider operation that turns text into audio. | Transport retries and replacement requests can create additional operations and cost. |
-| Synthesis session | One logical streaming synthesis operation with its own protocol lifetime. | The current ordinary native WebSocket session is single-use; provider finish is separate from device drain. |
+| Synthesis session | One logical streaming synthesis operation with its own protocol lifetime. | One HTTP request produces one audio stream. HTTP EOF is separate from device drain. |
 | Readable prefix | Initial transmitted text containing readable content at a safe flush boundary. | It can require several bounded windows when a recognized markup span remains open. It does not establish an audible word. |
 | Text window | A bounded local visit of input used to select the next text segment. | Window size is measured in Unicode scalars, not graphemes, UTF-16 units or provider audio tokens. |
 | Text segment | A bounded portion of input text selected for transmission or synthesis. | It is not necessarily a sentence, provider text chunk, transport message or audio boundary. |

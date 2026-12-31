@@ -2,7 +2,6 @@ using System.Net;
 using STranslate.Plugin.Tts.FishAudio.Configuration;
 using STranslate.Plugin.Tts.FishAudio.FishAudio;
 using STranslate.Plugin.Tts.FishAudio.Streaming;
-using static StreamingSessionSuite;
 using static TestAssertions;
 
 internal static class HttpStreamingSuite

@@ -163,9 +163,9 @@ Voice browsing, previews and formal synthesis have separate connection requireme
 | Feature | Network settings used |
 |---|---|
 | Search, voice details, credits, preview samples | STranslate host HTTP networking. |
-| Speech synthesis | Windows system default networking/proxy; the connection must permit WebSocket. |
+| Speech synthesis | Windows system default networking/proxy; the connection must permit HTTPS. |
 
-There is no separate proxy switch or address field in the plugin. If Fish Audio is unreachable or search works while speech fails, check host networking and Windows system networking/proxy separately, make sure the proxy service is running and the firewall permits WebSocket, then check model/account permissions. Retry manually after fixing the cause. Do not delete settings or liked voices to repair a temporary connection failure.
+There is no separate proxy switch or address field in the plugin. If Fish Audio is unreachable or search works while speech fails, check host networking and Windows system networking/proxy separately, make sure the proxy service is running and the firewall permits HTTPS, then check model/account permissions. Retry manually after fixing the cause. Do not delete settings or liked voices to repair a temporary connection failure.
 
 ## 6. Troubleshoot and recover
 

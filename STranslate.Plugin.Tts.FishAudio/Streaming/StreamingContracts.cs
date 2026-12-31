@@ -24,10 +24,7 @@ internal enum StreamingBackpressure
 
 internal enum StreamingStage
 {
-    Request,
     ResponseHeaders,
-    Connected,
-    PrefixSent,
     FirstAudio,
     FirstPcm,
     PlaybackStarted,
@@ -35,5 +32,3 @@ internal enum StreamingStage
     LastRealSample,
     Drained,
 }
-
-internal readonly record struct StreamingObservation(StreamingStage Stage, TimeSpan Elapsed);

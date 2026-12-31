@@ -28,7 +28,7 @@ internal static class StreamingEntrySuite
         network.Set(true);
         await plugin.PlayAudioAsync("A prefix and its tail.");
 
-        AssertEqual(1, session.Calls, "The public TTS entry should create exactly one native streaming session");
+        AssertEqual(1, session.Calls, "The public TTS entry should create exactly one HTTP streaming session");
         AssertEqual(0, http.PostAsBytesCallCount, "Formal speech should not request the complete HTTP audio buffer");
         AssertEqual(0, hostAudio.PlayBytesCallCount, "Formal speech should not wait for host byte-array playback");
         AssertEqual(AppliedKey, session.Request!.ApiKey, "The session should receive the captured key");

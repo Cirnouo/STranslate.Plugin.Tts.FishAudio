@@ -12,55 +12,8 @@ internal static class FishAudioApi
 
     private const string ApiBase = "https://api.fish.audio";
     private const string CdnBase = "https://public-platform.r2.fish.audio/";
-    private static readonly TimeSpan TtsTimeout = TimeSpan.FromSeconds(60);
     private static readonly TimeSpan CreditTimeout = TimeSpan.FromSeconds(15);
     private static readonly TimeSpan ModelLookupTimeout = TimeSpan.FromSeconds(15);
-
-    public static async Task<byte[]> PostTtsAsync(
-        IPluginContext context, Settings settings, string text, CancellationToken ct)
-    {
-        var model = settings.SelectedModel;
-        if (!FishAudioModelPolicy.IsSupported(model))
-            throw new InvalidOperationException("The selected Fish Audio model is unavailable.");
-
-        var prosody = new Dictionary<string, object>
-        {
-            ["speed"] = settings.Speed,
-            ["volume"] = settings.Volume,
-        };
-
-        if (FishAudioModelPolicy.SupportsNormalizeLoudness(model))
-            prosody["normalize_loudness"] = settings.NormalizeLoudness;
-
-        var body = new Dictionary<string, object>
-        {
-            ["text"] = text,
-            ["format"] = "mp3",
-            ["mp3_bitrate"] = settings.Mp3Bitrate,
-            ["temperature"] = settings.Temperature,
-            ["top_p"] = SettingsNormalizer.NormalizeTopP(settings.TopP),
-            ["normalize"] = settings.Normalize,
-            ["latency"] = settings.Latency,
-            ["condition_on_previous_chunks"] = settings.ConditionOnPreviousChunks,
-            ["prosody"] = prosody,
-        };
-
-        if (!string.IsNullOrWhiteSpace(settings.VoiceId))
-            body["reference_id"] = settings.VoiceId;
-
-        var option = new Options
-        {
-            Timeout = TtsTimeout,
-            Headers = new Dictionary<string, string>
-            {
-                ["Authorization"] = $"Bearer {settings.ApiKey}",
-                ["Content-Type"] = "application/json",
-                ["model"] = model,
-            },
-        };
-
-        return await context.HttpService.PostAsBytesAsync($"{ApiBase}/v1/tts", body, option, ct);
-    }
 
     public static async Task<WalletCreditResponse> GetCreditAsync(
         IPluginContext context, string apiKey, CancellationToken ct)

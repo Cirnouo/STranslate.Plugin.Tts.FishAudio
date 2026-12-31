@@ -99,15 +99,13 @@ internal static class LanguageVoiceSuite
         var settings = CreateTtsSettings(FishAudioModelPolicy.S2ProModel);
         settings.LanguageVoices["en"] = new VoiceProfile { VoiceId = EnglishVoice };
         settings.LanguageVoices["zh"] = new VoiceProfile { VoiceId = ChineseVoice };
-        var socket = new FishAudioSocketDouble();
-        socket.OnSend = message =>
-        {
-            if (message.GetProperty("event").GetString() != "stop") return;
-            socket.QueueAudio([1, 2]);
-            socket.QueueFinish();
-        };
+        settings.AudioFormat = "pcm";
+        var http = new SynthesisHttpDouble();
+        using var client = http.CreateClient();
+        http.Body.Send([1, 2]);
+        http.Body.Finish();
         using var plugin = new Main(null, streamingSessionFactory: () =>
-            new NativeStreamingTtsSession(_ => socket, () => new StreamingSessionSuite.SessionPlayerDouble()));
+            new HttpStreamingTtsSession(client, () => new SessionPlayerDouble()));
         plugin.Init(CreateContext(settings: settings));
         await plugin.PendingStartupTask.WaitAsync(RegressionExecution.Timeout);
         network.Set(true);
@@ -115,12 +113,10 @@ internal static class LanguageVoiceSuite
         // The v1.5.0 detector scored this unpunctuated selection as Norwegian above 0.5.
         const string text = "请稍后再试";
         await plugin.PlayAudioAsync(text).WaitAsync(RegressionExecution.Timeout);
-        AssertEqual(1, socket.ConnectCount, "One selection must open one session");
-        var start = socket.Sent.Single(m => m.GetProperty("event").GetString() == "start");
-        AssertEqual(ChineseVoice, start.GetProperty("request").GetProperty("reference_id").GetString(),
+        AssertEqual(1, http.Calls, "One selection must send one request");
+        AssertEqual(ChineseVoice, http.Json.GetProperty("reference_id").GetString(),
             "The selected Chinese voice must reach the wire");
-        var spoken = socket.Sent.Where(m => m.GetProperty("event").GetString() == "text");
-        AssertEqual(text, string.Concat(spoken.Select(m => m.GetProperty("text").GetString())),
+        AssertEqual(text, http.Json.GetProperty("text").GetString(),
             "Classification must not add punctuation to the speech");
     }
 
@@ -159,10 +155,12 @@ internal static class LanguageVoiceSuite
         settings.LanguageVoices["zh"] = new VoiceProfile { VoiceId = ChineseVoice };
         settings.LanguageVoices["ja"] = new VoiceProfile();
         var snackbar = new TestSnackbar();
-        var sockets = new List<FishAudioSocketDouble>();
+        settings.AudioFormat = "pcm";
+        HttpClient client = null!;
         string? detected = null;
         var calls = 0;
-        using var plugin = new Main(null, streamingSessionFactory: CreateSession,
+        using var plugin = new Main(null, streamingSessionFactory: () =>
+            new HttpStreamingTtsSession(client, () => new SessionPlayerDouble()),
             detectLanguage: _ => { calls++; return detected; });
         plugin.Init(CreateContext(settings: settings, snackbar: snackbar));
         await plugin.PendingStartupTask.WaitAsync(RegressionExecution.Timeout);
@@ -177,35 +175,23 @@ internal static class LanguageVoiceSuite
         foreach (var (language, reference) in cases)
         {
             detected = language;
-            var before = sockets.Count;
+            var before = calls;
+            var http = new SynthesisHttpDouble();
+            using var current = http.CreateClient();
+            client = current;
+            http.Body.Send([1, 2]);
+            http.Body.Finish();
             await plugin.PlayAudioAsync(text).WaitAsync(RegressionExecution.Timeout);
             AssertEqual<string?>(null, snackbar.LastError, "Fake streaming should finish successfully");
-            AssertEqual(before + 1, sockets.Count, "One playback creates only one synthesis session");
-            AssertEqual(sockets.Count, calls, "Select a voice exactly once for each long input");
-            var sent = sockets[^1].Sent;
-            var body = sent.Single(message => Event(message) == "start").GetProperty("request");
+            AssertEqual(1, http.Calls, "One playback creates only one synthesis request");
+            AssertEqual(before + 1, calls, "Select a voice exactly once for each long input");
+            var body = http.Json;
             AssertEqual(reference is not null, body.TryGetProperty("reference_id", out var id),
                 "A random preset omits reference_id even with a fixed default");
             if (reference is not null) AssertEqual(reference, id.GetString(), "Start should contain only the chosen voice");
-            var segments = sent.Where(message => Event(message) == "text").ToArray();
-            AssertEqual(true, segments.Length > 1, "The input must exercise multiple text windows");
-            AssertEqual(text, string.Concat(segments.Select(m => m.GetProperty("text").GetString())),
+            AssertEqual(text, body.GetProperty("text").GetString(),
                 "Detection must preserve the complete text in order");
             AssertEqual(defaultId, settings.VoiceId, "Playback never changes the default assignment");
-        }
-
-        static string? Event(JsonElement message) => message.GetProperty("event").GetString();
-
-        IStreamingTtsSession CreateSession()
-        {
-            var socket = new FishAudioSocketDouble();
-            sockets.Add(socket);
-            socket.OnSend = message =>
-            {
-                if (Event(message) == "flush") socket.QueueAudio([1, 2]);
-                if (Event(message) == "stop") socket.QueueFinish();
-            };
-            return new NativeStreamingTtsSession(_ => socket, () => new StreamingSessionSuite.SessionPlayerDouble());
         }
     }
 
@@ -235,22 +221,20 @@ internal static class LanguageVoiceSuite
         settings.AutoSelectVoice = true;
         settings.VoiceId = "";
         var calls = 0;
-        var socket = new FishAudioSocketDouble();
-        socket.OnSend = m =>
-        {
-            if (m.GetProperty("event").GetString() != "stop") return;
-            socket.QueueAudio([1, 2]);
-            socket.QueueFinish();
-        };
+        settings.AudioFormat = "pcm";
+        var http = new SynthesisHttpDouble();
+        using var client = http.CreateClient();
+        http.Body.Send([1, 2]);
+        http.Body.Finish();
         using var plugin = new Main(null, streamingSessionFactory: () =>
-            new NativeStreamingTtsSession(_ => socket, () => new StreamingSessionSuite.SessionPlayerDouble()),
+            new HttpStreamingTtsSession(client, () => new SessionPlayerDouble()),
             detectLanguage: _ => { calls++; return "en"; });
         plugin.Init(CreateContext(settings: settings));
         await plugin.PendingStartupTask.WaitAsync(RegressionExecution.Timeout);
         network.Set(true);
         await plugin.PlayAudioAsync("An unconfigured service.").WaitAsync(RegressionExecution.Timeout);
         AssertEqual(0, calls, "Services without language presets skip detection");
-        AssertEqual(false, socket.Sent.First().GetProperty("request").TryGetProperty("reference_id", out _),
+        AssertEqual(false, http.Json.TryGetProperty("reference_id", out _),
             "A random default omits reference_id");
     }
 

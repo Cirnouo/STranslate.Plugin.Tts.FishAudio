@@ -16,6 +16,7 @@ internal sealed class StreamingLog(ILogger? logger)
 {
     private readonly string _id = Guid.NewGuid().ToString("N")[..10];
     private long _nextSample;
+    private int _reportedFailure;
 
     internal void Start(SynthesisRequest request)
     {
@@ -79,6 +80,21 @@ internal sealed class StreamingLog(ILogger? logger)
         catch { /* Logging is optional. */ }
     }
 
+    internal void Failed(Exception failure, StreamingProgress p = default)
+    {
+        if (Interlocked.Exchange(ref _reportedFailure, 1) != 0) return;
+        try
+        {
+            var status = failure as SynthesisHttpException;
+            var timeout = failure as SynthesisTimeoutException;
+            logger?.LogError("Fish Audio {RequestId} TTS request failed after {ElapsedMs} ms, category {Type}, HTTP {Status}, " +
+                "code {Code}, timeout stage {Stage}, budget {Seconds} s, received {ReceivedBytes}, consumed {ConsumedBytes}",
+                _id, p.Elapsed.TotalMilliseconds, failure.GetType().Name, (int?)status?.StatusCode, status?.Code,
+                timeout?.Stage, timeout?.Seconds, p.ReceivedBytes, p.Pcm.Consumed);
+        }
+        catch { /* Logging is optional. */ }
+    }
+
     internal void End(StreamingActivity activity, Exception? failure, bool canceled)
     {
         try
@@ -86,17 +102,13 @@ internal sealed class StreamingLog(ILogger? logger)
             Sample(activity, final: true);
             var p = activity.Progress;
             if (p.Pcm.Underruns != 0)
-                logger?.LogWarning("Fish Audio {RequestId} playback underruns {Underruns}, inserted {GapBytes} bytes within audio",
-                    _id, p.Pcm.Underruns, p.Pcm.UnderrunBytes);
+                logger?.LogWarning("Fish Audio {RequestId} playback underruns {Underruns}, inserted {GapBytes} bytes ({GapMs} ms) within audio",
+                    _id, p.Pcm.Underruns, p.Pcm.UnderrunBytes,
+                    p.Pcm.BytesPerSecond == 0 ? 0 : p.Pcm.UnderrunBytes * 1000.0 / p.Pcm.BytesPerSecond);
             if (canceled) return;
             if (failure is not null)
             {
-                var status = failure as SynthesisHttpException;
-                var timeout = failure as SynthesisTimeoutException;
-                logger?.LogError("Fish Audio {RequestId} synthesis failed after {ElapsedMs} ms, category {Type}, HTTP {Status}, " +
-                    "code {Code}, timeout stage {Stage}, budget {Seconds} s, received {ReceivedBytes}, consumed {ConsumedBytes}",
-                    _id, p.Elapsed.TotalMilliseconds, failure.GetType().Name, (int?)status?.StatusCode, status?.Code,
-                    timeout?.Stage, timeout?.Seconds, p.ReceivedBytes, p.Pcm.Consumed);
+                Failed(failure, p);
                 return;
             }
             var duration = p.Pcm.BytesPerSecond == 0 ? 0 : p.Pcm.Consumed * 1000.0 / p.Pcm.BytesPerSecond;

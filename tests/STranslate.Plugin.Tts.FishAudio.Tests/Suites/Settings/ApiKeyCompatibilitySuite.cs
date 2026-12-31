@@ -141,7 +141,7 @@ internal static class ApiKeyCompatibilitySuite
             if (path == RequestPath.Tts)
             {
                 AssertEqual(shouldRequest ? 1 : 0, session.Calls,
-                    "TTS should start a native streaming session only after preflight passes");
+                    "TTS should start a HTTP streaming session only after preflight passes");
                 AssertEqual(0, http.PostAsBytesCallCount, "TTS should not download whole-buffer HTTP audio");
                 AssertEqual(0, audio.PlayBytesCallCount, "TTS should not use host byte-array playback");
                 AssertEqual(0, http.GetCallCount, "TTS should not introduce a separate credit validation request");

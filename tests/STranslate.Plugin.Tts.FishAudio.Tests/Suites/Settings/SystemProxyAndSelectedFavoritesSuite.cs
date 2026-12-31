@@ -1,6 +1,6 @@
 using System.Net;
 using System.Net.Http;
-using System.Net.WebSockets;
+using STranslate.Plugin.Tts.FishAudio.FishAudio;
 using System.Reflection;
 using System.Text.Json;
 using STranslate.Plugin.Tts.FishAudio.Caching;
@@ -60,10 +60,9 @@ internal static class SystemProxyAndSelectedFavoritesSuite
                 AssertEqual(SettingsSchema.Current, loaded.SchemaVersion, "Proxy removal keeps the migrated schema");
                 AssertEqual(64, loaded.Mp3Bitrate, "Discarding proxy fields must preserve remembered bitrate");
                 AssertEqual(1.25, loaded.Speed, "Discarding proxy fields must preserve synthesis parameters");
-                using var socket = new FishAudioSocket(new SynthesisRequest(SettingsStore.CaptureSnapshot(loaded)));
-                var transport = (ClientWebSocket)typeof(FishAudioSocket).GetField("_socket", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(socket)!;
-                AssertEqual(true, ReferenceEquals(systemProxy, transport.Options.Proxy),
-                    "Legacy direct/custom fields must not override the actual WebSocket's system proxy");
+                using var handler = SynthesisHttp.CreateHandler();
+                AssertEqual(true, handler.UseProxy && ReferenceEquals(systemProxy, handler.Proxy),
+                    "Legacy direct/custom fields must not override the synthesis HTTP handler's system proxy");
             }
         }
         finally { HttpClient.DefaultProxy = previous; }

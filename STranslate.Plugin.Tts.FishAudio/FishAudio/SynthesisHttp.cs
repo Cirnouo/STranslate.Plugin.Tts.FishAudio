@@ -45,7 +45,7 @@ internal static class SynthesisHttp
             ["text"] = text,
             ["format"] = request.AudioFormat,
             ["sample_rate"] = 44100,
-            ["latency"] = FishAudioModelPolicy.EffectiveLatency(request.Model, request.Latency),
+            ["latency"] = request.Latency,
             ["normalize"] = request.Normalize,
             ["condition_on_previous_chunks"] = request.ConditionOnPreviousChunks,
             ["prosody"] = prosody,

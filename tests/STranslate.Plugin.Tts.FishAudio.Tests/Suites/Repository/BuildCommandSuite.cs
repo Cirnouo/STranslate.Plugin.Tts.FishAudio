@@ -61,9 +61,6 @@ internal static class BuildCommandSuite
 
     internal static void PackageMissingStreamingRuntimeDependencyFails()
     {
-        Missing("MessagePack.dll");
-        Missing("MessagePack.Annotations.dll");
-        Missing("Microsoft.NET.StringTools.dll");
         Missing("Panlingo.LanguageIdentification.CLD2.dll");
         Missing("Panlingo.LanguageIdentification.CLD2.Native.dll");
         Missing("runtimes/win-x64/native/libcld2.dll");
