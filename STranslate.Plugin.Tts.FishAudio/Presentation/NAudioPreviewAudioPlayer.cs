@@ -5,16 +5,27 @@ namespace STranslate.Plugin.Tts.FishAudio.Presentation;
 
 internal sealed class NAudioPreviewAudioPlayer : IPreviewAudioPlayer
 {
-    private WaveOutEvent? _output;
+    private readonly Func<(IWavePlayer Player, Func<long> Position)> _createOutput;
+    private IWavePlayer? _output;
+    private Func<long>? _getPosition;
     private WaveStream? _reader;
     private double _volume = 1;
+
+    internal NAudioPreviewAudioPlayer() : this(() =>
+    {
+        var player = new WaveOutEvent();
+        return (player, player.GetPosition);
+    }) { }
+
+    internal NAudioPreviewAudioPlayer(Func<(IWavePlayer Player, Func<long> Position)> createOutput) =>
+        _createOutput = createOutput;
 
     public event EventHandler? Opened;
     public event EventHandler? Ended;
     public event Action<Exception?>? Failed;
     public TimeSpan? Duration => _reader?.TotalTime;
     public TimeSpan Position => _output is { OutputWaveFormat.AverageBytesPerSecond: > 0 } output
-        ? TimeSpan.FromSeconds((double)output.GetPosition() / output.OutputWaveFormat.AverageBytesPerSecond)
+        ? TimeSpan.FromSeconds((double)_getPosition!() / output.OutputWaveFormat.AverageBytesPerSecond)
         : TimeSpan.Zero;
     public double Volume
     {
@@ -32,7 +43,7 @@ internal sealed class NAudioPreviewAudioPlayer : IPreviewAudioPlayer
         _reader = length == 12 && header[..4].SequenceEqual("RIFF"u8) && header[8..12].SequenceEqual("WAVE"u8)
             ? new WaveFileReader(source)
             : new Mp3FileReaderBase(source, format => new AcmMp3FrameDecompressor(format));
-        _output = new WaveOutEvent();
+        (_output, _getPosition) = _createOutput();
         _output.PlaybackStopped += OnPlaybackStopped;
         _output.Init(_reader);
         _output.Volume = (float)_volume;
@@ -52,6 +63,7 @@ internal sealed class NAudioPreviewAudioPlayer : IPreviewAudioPlayer
     {
         var output = _output;
         _output = null;
+        _getPosition = null;
         try
         {
             if (output is not null)
