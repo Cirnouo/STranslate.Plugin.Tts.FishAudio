@@ -155,7 +155,7 @@ internal static class VoicePermissionSuite
     private static void AssertNoModelFeedback(SettingsViewModel vm, TestSnackbar snackbar)
     {
         AssertEqual(true, vm.IsApiKeyVerified, "Missing model listing access does not invalidate speech");
-        AssertEqual(false, vm.HasValidationError || vm.HasMissingPermissions,
+        AssertEqual(false, vm.HasValidationError || vm.IsSpeechRestricted || vm.IsBillingRestricted,
             "Missing model listing access does not add an error or a missing permission to the comparison");
         AssertEqual(0, snackbar.ErrorCount, "Anonymous routing does not raise an error");
         AssertEqual(null, snackbar.LastWarning, "Anonymous routing does not raise a warning");

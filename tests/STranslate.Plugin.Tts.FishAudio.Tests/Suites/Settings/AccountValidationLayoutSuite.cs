@@ -237,19 +237,45 @@ internal static class AccountValidationLayoutSuite
             return (Bounds(card, view), Bounds(validate, view), voice.TranslatePoint(new Point(), view).Y);
         }
 
+        var permissions = (Border)view.FindName("PermissionSummary");
+        var speech = (Border)view.FindName("SpeechPermission");
+        var wallet = (Border)view.FindName("BalancePermission");
+        var speechStatus = (TextBlock)view.FindName("SpeechStatus");
+        var walletStatus = (TextBlock)view.FindName("BalanceStatus");
+        var granted = view.FindResource("STranslate_Plugin_Tts_FishAudio_Permission_Granted");
+        var missing = view.FindResource("STranslate_Plugin_Tts_FishAudio_Permission_Missing");
+        var unknown = view.FindResource("STranslate_Plugin_Tts_FishAudio_Permission_Unknown");
         var baseline = new[] { 600d, 320d, 475d, 476d }.ToDictionary(width => width, Measure);
+        AssertEqual(null, view.FindName("PermissionsToggle"), "No extra action is needed to view permission results");
+        AssertEqual(Visibility.Collapsed, permissions.Visibility, "No summary before manual validation");
         AssertEqual(Visibility.Hidden, feedback.Visibility, "Validation feedback starts hidden");
         AssertEqual(Visibility.Hidden, failure.Visibility, "No error before validation");
         AssertEqual(true, ReferenceEquals(vm.ValidateApiKeyCommand, validate.Command), "The button verifies only the key");
         await vm.ValidateApiKeyCommand.ExecuteAsync(null);
         AssertEqual(SelfUrl, http.GetUrls.Single(), "Validation never queries balance");
         AssertEqual("", vm.UserCredit, "Verification leaves the wallet untouched");
+        var checkedLayout = baseline.Keys.ToDictionary(width => width, Measure);
+        foreach (var (width, geometry) in baseline)
+        {
+            var current = checkedLayout[width];
+            AssertEqual(geometry.Card, current.Card, "Keep the validation header in place");
+            AssertEqual(geometry.Button, current.Button, "The permission row stays below the button");
+            AssertEqual(true, current.NextSection > geometry.NextSection, "Only the new permission row moves the next group");
+        }
         http.GetResponseJson = """{"credit":"0"}""";
         await vm.RefreshCreditCommand.ExecuteAsync(null);
         AssertEqual(WalletUrl, http.LastGetUrl, "The icon requests the balance");
-        foreach (var (width, geometry) in baseline)
+        foreach (var (width, geometry) in checkedLayout)
         {
-            AssertEqual(geometry, Measure(width), $"{locale}/{width}: success must keep the card, button and next group in place");
+            AssertEqual(geometry, Measure(width), $"{locale}/{width}: a short wallet result must not move the layout");
+            AssertEqual(Visibility.Visible, permissions.Visibility, "Permission details appear automatically");
+            var left = Bounds(speech, permissions);
+            var right = Bounds(wallet, permissions);
+            AssertEqual(true, left.Width > 0 && right.Width > 0 && left.Right <= right.Left
+                && right.Right <= permissions.ActualWidth + 1 && Math.Abs(left.Top - right.Top) <= 1,
+                $"{locale}/{width}: both statuses share one row inside the card");
+            AssertEqual(granted, speechStatus.Text, "Speech access is granted");
+            AssertEqual(granted, walletStatus.Text, "Billing access is granted");
             AssertEqual(true, DisplayText(amount).EndsWith("$0", StringComparison.Ordinal), "Show the balance for the checked key");
             AssertEqual(true, ((FrameworkElement)card.HeaderIcon).ActualWidth > 0, "Show the check circle");
             AssertEqual(Visibility.Visible, feedback.Visibility, "Successful validation shows the result");
@@ -265,18 +291,10 @@ internal static class AccountValidationLayoutSuite
             }
         }
         clock.Advance(TimeSpan.FromSeconds(4));
-        foreach (var (width, geometry) in baseline)
+        foreach (var (width, geometry) in checkedLayout)
             AssertEqual(geometry, Measure(width), $"{locale}/{width}: hiding success must not move the layout");
         AssertEqual(Visibility.Hidden, feedback.Visibility, "Success disappears after four seconds");
-        var permissions = (Border)view.FindName("PermissionSummary");
-        AssertEqual(Visibility.Collapsed, permissions.Visibility, "Manual verification does not open permission details");
-        AssertEqual(true, vm.HasPermissionDetails, "The permission toggle outlives transient feedback");
-        vm.ShowPermissions = true;
-        var details = Measure(320);
-        AssertEqual(Visibility.Visible, permissions.Visibility, "Opting in displays the groups");
-        AssertEqual(true, details.NextSection > baseline[320].NextSection, "Expansion reserves space before voices");
-        vm.ShowPermissions = false;
-        AssertEqual(baseline[320], Measure(320), "Collapse restores the original position");
+        AssertEqual(Visibility.Visible, permissions.Visibility, "The permission row outlives success feedback");
         AssertEqual(true, DisplayText(amount).EndsWith("$0", StringComparison.Ordinal), "Keep a real zero balance after hiding feedback");
         vm.UserCredit = "0.00";
         SettingsLayoutSuite.Layout(view, 320);
@@ -287,7 +305,11 @@ internal static class AccountValidationLayoutSuite
         http.GetResponseJson = "{}";
         await vm.ValidateApiKeyCommand.ExecuteAsync(null);
         AssertEqual(false, vm.HasPermissionDetails, "A failed check cannot show stale grants");
-        foreach (var (width, geometry) in baseline)
+        Measure(320);
+        AssertEqual(Visibility.Visible, permissions.Visibility, "Keep the row even if validation is inconclusive");
+        AssertEqual(unknown, speechStatus.Text, "Do not infer a speech denial from an invalid response");
+        AssertEqual(unknown, walletStatus.Text, "Do not infer a wallet denial from an invalid response");
+        foreach (var (width, geometry) in checkedLayout)
         {
             AssertEqual(geometry, Measure(width), $"{locale}/{width}: failure must not move the layout");
             AssertEqual(Visibility.Visible, unverified.Visibility, "A malformed response cannot prove rejection");
@@ -297,7 +319,7 @@ internal static class AccountValidationLayoutSuite
         }
         http.GetException = new System.Net.Http.HttpRequestException("rejected", null, System.Net.HttpStatusCode.Unauthorized);
         await vm.ValidateApiKeyCommand.ExecuteAsync(null);
-        foreach (var (width, geometry) in baseline)
+        foreach (var (width, geometry) in checkedLayout)
         {
             AssertEqual(geometry, Measure(width), $"{locale}/{width}: rejection must not move the layout");
             AssertEqual(Visibility.Visible, failure.Visibility, "A rejected key shows the error");
@@ -317,16 +339,17 @@ internal static class AccountValidationLayoutSuite
         AssertEqual(Visibility.Collapsed, help.Visibility, "The billing tutorial starts closed");
         AssertEqual(false, vm.RefreshCreditCommand.CanExecute(null), "Do not query a known missing grant");
         vm.ShowBillingHelp = true;
-        vm.ShowPermissions = true;
         Measure(320);
         AssertEqual(Visibility.Visible, help.Visibility, "The user can expand help for the same key");
-        AssertEqual(Visibility.Visible, permissions.Visibility, "Permission details expand independently");
+        AssertEqual(Visibility.Visible, permissions.Visibility, "Opening wallet help leaves permissions visible");
+        AssertEqual(granted, speechStatus.Text, "Speech remains available without billing");
+        AssertEqual(missing, walletStatus.Text, "Only billing is denied");
         var labels = AvatarPreviewSuite.Visuals(permissions).OfType<TextBlock>().Select(t => t.Text);
         AssertEqual(false, labels.Any(t => t.Contains("models:read", StringComparison.Ordinal) || t.Contains("Voice Models", StringComparison.Ordinal)),
             "Anonymous model lookup is not a permission row");
 
         vm.ApiKey = "";
-        AssertEqual(false, vm.ShowBillingHelp || vm.ShowPermissions || vm.HasPermissionDetails, "Key edits retire both disclosures");
+        AssertEqual(false, vm.ShowBillingHelp || vm.HasPermissionSummary || vm.HasPermissionDetails, "Key edits retire help and the report");
         foreach (var (width, geometry) in baseline)
             AssertEqual(geometry, Measure(width), $"{locale}/{width}: clearing the error must not move the layout");
         AssertEqual(Visibility.Hidden, failure.Visibility, "Editing the key clears the error");

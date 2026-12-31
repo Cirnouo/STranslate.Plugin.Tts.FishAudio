@@ -242,16 +242,15 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Timeout">잔액 요청 시간이 초과되었습니다(15초). 연결을 확인하고 새로 고치세요.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Failed">잔액을 가져오지 못했습니다. 나중에 새로 고치세요.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_TtsRequired">읽으려면 Text to Speech 권한이 필요합니다</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_How">설정 방법</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_EditKey">팀 소유자나 관리자가 API Keys에서 현재 키를 편집합니다</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_How">권한 부여 방법</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_EditKey">API Keys에서 현재 키를 편집하세요</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Customize">Customize를 열고 Billing &amp; Compliance를 찾습니다</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Enable">Billing / Wallet Read를 선택하고 저장합니다</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Show">권한 표시</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Granted">허용됨</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Missing">허용되지 않음</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Speech">음성 합성</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Balance">잔액 조회</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Required">필수</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Optional">선택</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Disabled">시작할 때와 읽은 후 잔액을 자동으로 갱신하지 않습니다</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Unknown">미확인</sys:String>
 </ResourceDictionary>

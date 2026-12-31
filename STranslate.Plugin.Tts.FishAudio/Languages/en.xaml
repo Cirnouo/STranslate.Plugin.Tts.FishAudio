@@ -242,16 +242,15 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Timeout">Balance request timed out after 15 seconds. Check your connection and refresh.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Failed">Could not load the balance. Refresh later.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_TtsRequired">Speech requires the Text to Speech permission.</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_How">How to enable</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_EditKey">Ask a team owner or admin to edit this key on the API Keys page.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_How">How to grant access</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_EditKey">Open API Keys and edit the current key.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Customize">Open Customize and find Billing &amp; Compliance.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Enable">Select Billing / Wallet Read and save.</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Show">Show permissions</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Granted">Granted</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Missing">Not granted</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Speech">Speech synthesis</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Balance">Balance checks</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Required">Required</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Optional">Optional</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Disabled">Balance will not refresh at startup or after playback.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Unknown">Unverified</sys:String>
 </ResourceDictionary>

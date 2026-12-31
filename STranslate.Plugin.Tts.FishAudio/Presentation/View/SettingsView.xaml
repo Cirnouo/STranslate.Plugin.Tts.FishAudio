@@ -764,18 +764,7 @@
                     <Border Style="{StaticResource NoticeCardSurface}" />
                     <ui:SettingsCard x:Name="ValidationCard" Initialized="SettingsCard_Initialized" Background="Transparent" BorderBrush="Transparent">
                         <ui:SettingsCard.Header>
-                            <WrapPanel>
-                                <TextBlock x:Name="ValidationTitle" Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Validate}" VerticalAlignment="Center" />
-                                <ui:ToggleSwitch x:Name="PermissionsToggle" Margin="10,0,0,0" VerticalAlignment="Center" MinWidth="0"
-                                                 Visibility="{Binding HasPermissionDetails, Converter={StaticResource ValidationVisibility}, FallbackValue=Hidden}"
-                                                 IsOn="{Binding ShowPermissions, Mode=TwoWay}"
-                                                 OnContent="{DynamicResource STranslate_Plugin_Tts_FishAudio_Permission_Show}" OffContent="{DynamicResource STranslate_Plugin_Tts_FishAudio_Permission_Show}"
-                                                 AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Permission_Show}">
-                                    <ui:ToggleSwitch.LayoutTransform>
-                                        <ScaleTransform ScaleX="0.82" ScaleY="0.82" />
-                                    </ui:ToggleSwitch.LayoutTransform>
-                                </ui:ToggleSwitch>
-                            </WrapPanel>
+                            <TextBlock x:Name="ValidationTitle" Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Validate}" VerticalAlignment="Center" />
                         </ui:SettingsCard.Header>
                         <ui:SettingsCard.HeaderIcon>
                             <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.CheckmarkCircle_24_Regular}" />
@@ -856,107 +845,120 @@
                             </Grid>
                         </DockPanel>
                     </ui:SettingsCard>
-                    <Border x:Name="PermissionSummary" Style="{StaticResource NoticeFooter}" Visibility="{Binding ShowPermissions, Converter={StaticResource BtvConverter}}">
-                        <ikw:SimpleStackPanel Spacing="12">
-                            <StackPanel Visibility="{Binding HasGrantedPermissions, Converter={StaticResource BtvConverter}}">
-                                <StackPanel Orientation="Horizontal">
-                                    <Path StrokeThickness="1.3" Data="M14,7.5 A6.5,6.5 0 1 1 1,7.5 A6.5,6.5 0 1 1 14,7.5 M4.5,7.5 L6.5,9.5 L10.5,5.5"
-                                          VerticalAlignment="Center" Stroke="{DynamicResource SystemFillColorSuccessBrush}"/>
-                                    <TextBlock Margin="6,0,0,0" FontSize="12" Foreground="{DynamicResource SystemFillColorSuccessBrush}"
-                                               Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Permission_Granted}" />
-                                </StackPanel>
-                                <WrapPanel>
-                                    <Border Margin="0,5,6,0" CornerRadius="14" Padding="10,4" Background="{DynamicResource ControlFillColorSecondaryBrush}"
-                                            ToolTip="Text to Speech">
-                                        <Border.Style>
-                                            <Style TargetType="Border">
+                    <Border x:Name="PermissionSummary" Style="{StaticResource NoticeFooter}"
+                            Visibility="{Binding HasPermissionSummary, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}">
+                        <Border.Resources>
+                            <Geometry x:Key="PermissionGrantedIcon">M14,7.5 A6.5,6.5 0 1 1 1,7.5 A6.5,6.5 0 1 1 14,7.5 M4.5,7.5 L6.5,9.5 L10.5,5.5</Geometry>
+                            <Geometry x:Key="PermissionUnknownIcon">M14,7.5 A6.5,6.5 0 1 1 1,7.5 A6.5,6.5 0 1 1 14,7.5 M5.5,5.5 C5.5,2.5 10.5,3.5 9,6 Q8.8,6.5 7.5,7.5 V8.5 M7.5,10 V11.3</Geometry>
+                        </Border.Resources>
+                        <UniformGrid Rows="1" Columns="2" HorizontalAlignment="Left">
+                            <Border x:Name="SpeechPermission" Margin="0,0,8,0" CornerRadius="14" Padding="9,4"
+                                    Background="{DynamicResource ControlFillColorSecondaryBrush}"
+                                    Tag="{DynamicResource STranslate_Plugin_Tts_FishAudio_Permission_Required}"
+                                    ToolTip="{Binding Path=(AutomationProperties.Name), RelativeSource={RelativeSource Self}}">
+                                <AutomationProperties.Name>
+                                    <MultiBinding StringFormat="{}{0} · {1} · {2}">
+                                        <Binding ElementName="SpeechLabel" Path="Text" />
+                                        <Binding RelativeSource="{RelativeSource Self}" Path="Tag" />
+                                        <Binding ElementName="SpeechStatus" Path="Text" />
+                                    </MultiBinding>
+                                </AutomationProperties.Name>
+                                <DockPanel>
+                                    <Path StrokeThickness="1.3" VerticalAlignment="Center" Margin="0,0,6,0">
+                                        <Path.Style>
+                                            <Style TargetType="Path">
+                                                <Setter Property="Data" Value="{StaticResource PermissionGrantedIcon}" />
+                                                <Setter Property="Stroke" Value="{DynamicResource SystemFillColorSuccessBrush}" />
                                                 <Style.Triggers>
                                                     <DataTrigger Binding="{Binding IsSpeechRestricted}" Value="True">
-                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                        <Setter Property="Data" Value="M14,7.5 A6.5,6.5 0 1 1 1,7.5 A6.5,6.5 0 1 1 14,7.5 M5,5 L10,10 M10,5 L5,10" />
+                                                        <Setter Property="Stroke" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding HasPermissionDetails}" Value="False">
+                                                        <Setter Property="Data" Value="{StaticResource PermissionUnknownIcon}" />
+                                                        <Setter Property="Stroke" Value="{DynamicResource TextFillColorSecondaryBrush}" />
                                                     </DataTrigger>
                                                 </Style.Triggers>
                                             </Style>
-                                        </Border.Style>
-                                        <StackPanel Orientation="Horizontal">
-                                            <Path Data="M1,6 V10 M4,3 V13 M7,1 V15 M10,4 V12 M13,6 V10"
-                                                  Stroke="{DynamicResource TextFillColorPrimaryBrush}" StrokeThickness="1.3" VerticalAlignment="Center" />
-                                            <TextBlock Margin="6,0,6,0" FontSize="12" Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Permission_Speech}" VerticalAlignment="Center" />
-                                            <TextBlock FontSize="11" Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Permission_Required}" VerticalAlignment="Center"
-                                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                                        </StackPanel>
-                                    </Border>
-                                    <Border Margin="0,5,6,0" CornerRadius="14" Padding="10,4" Background="{DynamicResource ControlFillColorSecondaryBrush}"
-                                            ToolTip="Billing / Wallet Read">
-                                        <Border.Style>
-                                            <Style TargetType="Border">
+                                        </Path.Style>
+                                    </Path>
+                                    <TextBlock x:Name="SpeechStatus" DockPanel.Dock="Right" Margin="6,0,0,0"
+                                               FontSize="11" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Permission_Granted}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsSpeechRestricted}" Value="True">
+                                                        <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Permission_Missing}" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding ActualWidth, ElementName=ValidationCard, Converter={StaticResource WideSettingsCardConverter}}" Value="False">
+                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding HasPermissionDetails}" Value="False">
+                                                        <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Permission_Unknown}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                    <TextBlock x:Name="SpeechLabel" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                               Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Permission_Speech}" />
+                                </DockPanel>
+                            </Border>
+                            <Border x:Name="BalancePermission" Margin="0,0,8,0" CornerRadius="14" Padding="9,4"
+                                    Background="{DynamicResource ControlFillColorSecondaryBrush}"
+                                    Tag="{DynamicResource STranslate_Plugin_Tts_FishAudio_Permission_Optional}"
+                                    ToolTip="{Binding Path=(AutomationProperties.Name), RelativeSource={RelativeSource Self}}">
+                                <AutomationProperties.Name>
+                                    <MultiBinding StringFormat="{}{0} · {1} · {2}">
+                                        <Binding ElementName="BalanceLabel" Path="Text" />
+                                        <Binding RelativeSource="{RelativeSource Self}" Path="Tag" />
+                                        <Binding ElementName="BalanceStatus" Path="Text" />
+                                    </MultiBinding>
+                                </AutomationProperties.Name>
+                                <DockPanel>
+                                    <Path StrokeThickness="1.3" VerticalAlignment="Center" Margin="0,0,6,0">
+                                        <Path.Style>
+                                            <Style TargetType="Path">
+                                                <Setter Property="Data" Value="{StaticResource PermissionGrantedIcon}" />
+                                                <Setter Property="Stroke" Value="{DynamicResource SystemFillColorSuccessBrush}" />
                                                 <Style.Triggers>
                                                     <DataTrigger Binding="{Binding IsBillingRestricted}" Value="True">
-                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                        <Setter Property="Data" Value="M14,7.5 A6.5,6.5 0 1 1 1,7.5 A6.5,6.5 0 1 1 14,7.5 M4.5,7.5 H10.5" />
+                                                        <Setter Property="Stroke" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding HasPermissionDetails}" Value="False">
+                                                        <Setter Property="Data" Value="{StaticResource PermissionUnknownIcon}" />
+                                                        <Setter Property="Stroke" Value="{DynamicResource TextFillColorSecondaryBrush}" />
                                                     </DataTrigger>
                                                 </Style.Triggers>
                                             </Style>
-                                        </Border.Style>
-                                        <StackPanel Orientation="Horizontal">
-                                            <Path Data="M13,5 H3 A1.5,1.5 0 1 1 3,2 H12 V5 M1.5,3.5 V14 H14 V5 H13 M14,8 H10 A1.5,1.5 0 1 0 10,11 H14"
-                                                  Stroke="{DynamicResource TextFillColorPrimaryBrush}" StrokeThickness="1.3" VerticalAlignment="Center" />
-                                            <TextBlock Margin="6,0,6,0" FontSize="12" Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Permission_Balance}" VerticalAlignment="Center" />
-                                            <TextBlock FontSize="11" Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Permission_Optional}" VerticalAlignment="Center"
-                                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                                        </StackPanel>
-                                    </Border>
-                                </WrapPanel>
-                            </StackPanel>
-                            <StackPanel Visibility="{Binding HasMissingPermissions, Converter={StaticResource BtvConverter}}">
-                                <StackPanel Orientation="Horizontal">
-                                    <Path StrokeThickness="1.3" Data="M14,7.5 A6.5,6.5 0 1 1 1,7.5 A6.5,6.5 0 1 1 14,7.5 M4.5,7.5 H10.5"
-                                          VerticalAlignment="Center" Stroke="{DynamicResource TextFillColorSecondaryBrush}"/>
-                                    <TextBlock Margin="6,0,0,0" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                               Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Permission_Missing}" />
-                                </StackPanel>
-                                <WrapPanel>
-                                    <Border Margin="0,5,6,0" CornerRadius="14" Padding="10,4" Background="{DynamicResource ControlFillColorSecondaryBrush}"
-                                            ToolTip="Text to Speech">
-                                        <Border.Style>
-                                            <Style TargetType="Border">
+                                        </Path.Style>
+                                    </Path>
+                                    <TextBlock x:Name="BalanceStatus" DockPanel.Dock="Right" Margin="6,0,0,0"
+                                               FontSize="11" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Permission_Granted}" />
                                                 <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding IsSpeechRestricted}" Value="False">
+                                                    <DataTrigger Binding="{Binding IsBillingRestricted}" Value="True">
+                                                        <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Permission_Missing}" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding ActualWidth, ElementName=ValidationCard, Converter={StaticResource WideSettingsCardConverter}}" Value="False">
                                                         <Setter Property="Visibility" Value="Collapsed" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding HasPermissionDetails}" Value="False">
+                                                        <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Permission_Unknown}" />
                                                     </DataTrigger>
                                                 </Style.Triggers>
                                             </Style>
-                                        </Border.Style>
-                                        <StackPanel Orientation="Horizontal">
-                                            <Path Data="M1,6 V10 M4,3 V13 M7,1 V15 M10,4 V12 M13,6 V10"
-                                                  Stroke="{DynamicResource SystemFillColorCriticalBrush}" StrokeThickness="1.3" VerticalAlignment="Center" />
-                                            <TextBlock Margin="6,0,6,0" FontSize="12" Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Permission_Speech}" VerticalAlignment="Center" />
-                                            <TextBlock FontSize="11" Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Permission_Required}" VerticalAlignment="Center"
-                                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                                        </StackPanel>
-                                    </Border>
-                                    <Border Margin="0,5,6,0" CornerRadius="14" Padding="10,4" Background="{DynamicResource ControlFillColorSecondaryBrush}"
-                                            ToolTip="Billing / Wallet Read">
-                                        <Border.Style>
-                                            <Style TargetType="Border">
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding IsBillingRestricted}" Value="False">
-                                                        <Setter Property="Visibility" Value="Collapsed" />
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </Border.Style>
-                                        <StackPanel Orientation="Horizontal">
-                                            <Path Data="M13,5 H3 A1.5,1.5 0 1 1 3,2 H12 V5 M1.5,3.5 V14 H14 V5 H13 M14,8 H10 A1.5,1.5 0 1 0 10,11 H14"
-                                                  Stroke="{DynamicResource TextFillColorPrimaryBrush}" StrokeThickness="1.3" VerticalAlignment="Center" />
-                                            <TextBlock Margin="6,0,6,0" FontSize="12" Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Permission_Balance}" VerticalAlignment="Center" />
-                                            <TextBlock FontSize="11" Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Permission_Optional}" VerticalAlignment="Center"
-                                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                                        </StackPanel>
-                                    </Border>
-                                </WrapPanel>
-                                <TextBlock Margin="0,6,0,0" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                           Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit_Disabled}" Visibility="{Binding IsBillingRestricted, Converter={StaticResource BtvConverter}}" />
-                            </StackPanel>
-                        </ikw:SimpleStackPanel>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                    <TextBlock x:Name="BalanceLabel" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                               Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Permission_Balance}" />
+                                </DockPanel>
+                            </Border>
+                        </UniformGrid>
                     </Border>
                 </Grid>
             </ikw:SimpleStackPanel>

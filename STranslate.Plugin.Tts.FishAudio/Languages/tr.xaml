@@ -242,16 +242,15 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Timeout">Bakiye isteği zaman aşımına uğradı (15 sn). Bağlantıyı kontrol edip yenileyin.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Failed">Bakiye alınamadı. Daha sonra yenileyin.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_TtsRequired">Seslendirme için Text to Speech izni gerekli</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_How">Nasıl açılır</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_EditKey">Ekip sahibi veya yöneticisi API Keys sayfasında mevcut anahtarı düzenler.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_How">İzin verme</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_EditKey">API Keys sayfasında mevcut anahtarı düzenleyin.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Customize">Customize altında Billing &amp; Compliance bölümünü bulun.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Enable">Billing / Wallet Read seçeneğini işaretleyip kaydedin.</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Show">İzinleri göster</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Granted">İzin verildi</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Missing">İzin verilmedi</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Speech">Ses sentezi</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Balance">Bakiye sorgusu</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Required">Zorunlu</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Optional">İsteğe bağlı</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Disabled">Başlangıçta ve seslendirme sonrasında bakiye otomatik yenilenmez</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Unknown">Doğrulanmadı</sys:String>
 </ResourceDictionary>

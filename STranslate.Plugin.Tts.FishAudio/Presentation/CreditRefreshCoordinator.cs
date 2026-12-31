@@ -177,7 +177,7 @@ internal sealed class CreditRefreshCoordinator : IDisposable
                 ClearFeedback();
                 if (!IsCurrent()) return;
                 _setVerified(false);
-                // Keep the last known restrictions during a retry, but hide the old report.
+                // Keep enforcement active while the new check replaces the displayed grants.
                 if (IsCurrent()) ReportPermissions(credential.Permissions, false);
             }
 

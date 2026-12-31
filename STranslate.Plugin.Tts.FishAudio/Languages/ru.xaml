@@ -242,16 +242,15 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Timeout">Время запроса баланса истекло (15 с). Проверьте сеть и обновите баланс.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Failed">Не удалось получить баланс. Повторите позже.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_TtsRequired">Для озвучивания нужно право Text to Speech</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_How">Как включить</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_EditKey">Владелец или администратор команды открывает текущий ключ на странице API Keys для изменения.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_How">Как дать доступ</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_EditKey">Откройте API Keys и измените текущий ключ.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Customize">Откройте Customize и найдите Billing &amp; Compliance.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Enable">Отметьте Billing / Wallet Read и сохраните изменения.</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Show">Показать права</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Granted">Разрешено</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Missing">Нет доступа</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Speech">Синтез речи</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Balance">Просмотр баланса</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Required">Обязательно</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Optional">Необязательно</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Disabled">Баланс не будет обновляться при запуске и после озвучивания</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Unknown">Не проверено</sys:String>
 </ResourceDictionary>

@@ -215,10 +215,10 @@ internal static class CreditRefreshSuite
         }
         AssertEnumerableEqual(Enumerable.Repeat(SelfUrl, cases.Length), http.GetUrls,
             "Rejected keys and missing billing access suppress both automatic and manual wallet reads");
-        vm.ShowPermissions = true;
         http.GetException = new TimeoutException("offline timeout");
         await vm.ValidateApiKeyCommand.ExecuteAsync(null);
-        AssertEqual(false, vm.HasPermissionDetails || vm.ShowPermissions, "An inconclusive retry hides the previous comparison");
+        AssertEqual(false, vm.HasPermissionDetails, "An inconclusive retry hides the previous grants");
+        AssertEqual(true, vm.HasPermissionSummary, "The same key keeps a row with unknown permissions");
         AssertEqual(true, vm.IsValidationUnverified && vm.IsSpeechRestricted && vm.IsBillingRestricted,
             "An inconclusive retry cannot erase confirmed restrictions");
         AssertEqual("", settings.VoiceApiKey, "A failed retry cannot reauthorize authenticated model requests");
