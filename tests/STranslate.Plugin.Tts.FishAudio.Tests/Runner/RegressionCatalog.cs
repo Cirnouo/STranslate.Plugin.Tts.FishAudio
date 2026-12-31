@@ -113,6 +113,11 @@ internal static class RegressionCatalog
         Add("playback.output/late-read-failure", "core", () => SoftwareOutputSuite.LateInputFailureAsync(true));
         Add("playback.output/late-disposal-failure", "core", () => SoftwareOutputSuite.LateInputFailureAsync(false));
         AddSync("streaming.text/markup-and-scalar-boundaries", "core", StreamingTextSuite.MarkupAndScalarBoundaries);
+        AddSync("voice.favorites/full-list-rollback", "core", FavoritePageFlowSuite.FullListRollback);
+        Add("voice.favorites/interrupted-page-missing-detail", "core", FavoritePageFlowSuite.InterruptedPageAndMissingDetailAsync);
+        AddSync("voice.favorites/reentrant-navigation", "core", FavoritePageFlowSuite.ReentrantNavigation);
+        Add("voice.favorites/leave-during-publication", "core", FavoritePageFlowSuite.LeaveDuringDetailPublicationAsync);
+        AddSync("voice.favorites/leased-visibility-revocation", "core", FavoritePageFlowSuite.LeasedVisibilityRevocation);
         AddSync("settings.storage/diagnostic-redaction", "core", DiagnosticSuite.RedactedStatusAndLevels);
         AddSync("settings.storage/diagnose-clipboard-failures", "core", DiagnosticSuite.ClipboardFailures);
         AddSync("settings.storage/ambiguous-routes", "core", SettingsStorageSuite.MissingOrAmbiguousRoutesStayUnselected);
