@@ -288,6 +288,11 @@ internal static class RegressionCatalog
         Add("voice.discovery/search-replacement-rejects-late-pagination", "core", () => VoiceDiscoverySuite.SearchReplacementRejectsLatePaginationAsync());
         Add("voice.discovery/search-publishes-pagination-before-resolving-covers", "core", () => VoiceDiscoverySuite.SearchPublishesPaginationBeforeResolvingCoversAsync());
         Add("voice.discovery/dispose-restores-discovery-busy-state-before-cancel-callbacks", "core", () => VoiceDiscoverySuite.DisposeRestoresDiscoveryBusyStateBeforeCancelCallbacksAsync());
+        Add("streaming.http/original-text-and-frozen-options", "core", HttpStreamingSuite.OriginalTextAndFrozenOptionsAsync);
+        Add("streaming.http/status-and-media-guards", "core", HttpStreamingSuite.StatusAndMediaGuardsAsync);
+        Add("streaming.http/local-rejection", "core", HttpStreamingSuite.LocalRejectionAsync);
+        Add("streaming.http/independent-deadlines", "core", HttpStreamingSuite.IndependentDeadlinesAsync);
+        Add("streaming.http/pressure-and-idle", "core", HttpStreamingSuite.PressureAndIdleAsync);
         Add("streaming.http/post-tts-rejects-unavailable-models-before-http", "core", () => FishAudioApiSuite.PostTtsRejectsUnavailableModelsBeforeHttpAsync());
         Add("streaming.http/post-tts-uses-the-selected-s3-model-and-supported-latency", "core", () => FishAudioApiSuite.PostTtsUsesTheSelectedS3ModelAndSupportedLatencyAsync());
         Add("streaming.http/post-tts-request-honors-model-specific-prosody-and-timeout", "core", () => FishAudioApiSuite.PostTtsRequestHonorsModelSpecificProsodyAndTimeoutAsync());

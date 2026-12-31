@@ -25,6 +25,7 @@ internal enum StreamingBackpressure
 internal enum StreamingStage
 {
     Request,
+    ResponseHeaders,
     Connected,
     PrefixSent,
     FirstAudio,
