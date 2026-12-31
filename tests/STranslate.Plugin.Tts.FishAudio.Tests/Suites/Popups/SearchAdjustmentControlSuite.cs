@@ -840,11 +840,91 @@ internal static class SearchAdjustmentControlSuite
         return string.Join(" ", parts);
     }
 
+    private static void CheckCompactSummary(SettingsView view, SettingsViewModel vm)
+    {
+        var summary = Part<Grid>(view, "SearchSummary");
+        var actions = Part<DockPanel>(view, "SearchResultActions");
+        var chips = Part<SearchFilterChips>(view, "SearchChips");
+        var more = Part<ToggleButton>(chips, "MoreFilters");
+        var clear = Part<Button>(view, "SearchResultsClearButton");
+        var count = Part<TextBlock>(view, "SearchCount");
+        var info = Part<ToggleButton>(view, "SearchCountInfo");
+        var hint = Part<Border>(view, "SearchCountHint");
+        var body = Part<FrameworkElement>(view, "VoiceSearchResultsBody");
+        var cards = vm.SearchResults;
+        Button[] Visible() => Visuals(chips).OfType<Button>().Where(button => button.IsVisible).ToArray();
+        static void Activate(ToggleButton button)
+        {
+            var peer = UIElementAutomationPeer.CreatePeerForElement(button)!;
+            ((IToggleProvider)peer.GetPattern(PatternInterface.Toggle)!).Toggle();
+            Drain();
+        }
+
+        AssertEqual(11d, clear.FontSize, "Clear uses the count size and retains its full target");
+        AssertEqual(true, info.IsVisible && !hint.IsVisible && count.TranslatePoint(default, summary).X
+            < info.TranslatePoint(default, summary).X && info.TranslatePoint(default, summary).X < clear.TranslatePoint(default, summary).X,
+            "Only a small information action separates an uncertain total and Clear");
+        var before = body.TranslatePoint(default, view).Y;
+        Activate(info);
+        AssertEqual(true, hint.IsVisible && body.TranslatePoint(default, view).Y > before,
+            "The estimate explanation occupies space only on demand");
+        AssertEqual(AutomationProperties.GetHelpText(info), ((TextBlock)hint.Child).Text, "The same explanation is accessible without sight");
+        Activate(info);
+        AssertEqual(true, !hint.IsVisible && Math.Abs(body.TranslatePoint(default, view).Y - before) <= 1,
+            "Closing the explanation reclaims its layout slot");
+
+        SetLocale(view, "zh-cn");
+        vm.EditSearchOptions(["zh", "ko", "ru", "pt", "hi", "id", "tr"], "score");
+        var previousVisible = 4;
+        foreach (var width in new[] { 670, 440, 320 })
+        {
+            view.Width = width;
+            SettingsLayoutSuite.Layout(view, width);
+            Drain();
+            var visible = Visible();
+            AssertEqual(true, visible.Length < previousVisible && visible.Length <= 3, $"A narrower settings page admits fewer chips at {width}");
+            if (width == 670) AssertEqual(3, visible.Length, "The widest view still reserves the rest behind +N");
+            previousVisible = visible.Length;
+            AssertEqual(true, more.IsVisible && (string)more.Content == $"+{7 - visible.Length}",
+                "Only complete chips count toward the visible prefix");
+            AssertEqual(true, AutomationProperties.GetName(more).Contains((7 - visible.Length).ToString(), StringComparison.Ordinal),
+                "The localized overflow name includes the remaining count");
+            AssertEqual(true, Math.Abs(actions.TranslatePoint(default, summary).Y - chips.TranslatePoint(default, summary).Y) <= 3
+                && more.TranslatePoint(new Point(more.ActualWidth, 0), summary).X <= actions.TranslatePoint(default, summary).X,
+                "The single row leaves count and actions unobstructed");
+            AssertEqual("1002 个结果", ResultCaption(count), "The number stays beside its localized suffix while resizing");
+        }
+
+        Activate(more);
+        AssertEqual(7, Visible().Length, "Expanding in place exposes every removal action");
+        AssertEqual("收起", more.Content as string, "The expanded control identifies how to collapse the filters");
+        AssertEqual(true, actions.TranslatePoint(default, summary).Y >= chips.ActualHeight,
+            "Expanded filters use the available narrow width above the actions");
+        var last = Visible()[^1];
+        ((IInvokeProvider)UIElementAutomationPeer.CreatePeerForElement(last)!.GetPattern(PatternInterface.Invoke)!).Invoke();
+        Drain();
+        AssertEqual(false, vm.SearchLanguages.Contains("tr"), "An overflow action removes only its own draft language");
+        AssertEqual(6, Visible().Length, "Removing a chip leaves its expanded neighbors available");
+        Activate(more);
+        AssertEqual(true, Visible().Length <= 3 && more.IsVisible, "Collapse restores a compact draft");
+        ToggleOptions(Control(view));
+        AssertEqual(true, !chips.IsVisible && actions.IsVisible && count.IsVisible, "The full editor replaces only the chips");
+        ToggleOptions(Control(view));
+        AssertEqual(true, chips.IsVisible && !chips.IsExpanded && ReferenceEquals(cards, vm.SearchResults),
+            "Closing the editor restores the compact draft and the same published cards");
+
+        vm.EditSearchOptions(["de"], "score");
+        SetLocale(view, "en");
+        view.Width = double.NaN;
+        SettingsLayoutSuite.Layout(view, 670);
+        Activate(info);
+    }
+
     private static async Task ClearRestoresFocusAsync()
     {
         var settings = new Settings();
         var (service, http) = TestHttpServiceProxy.Create();
-        http.GetResponseJson = """{"total":24,"total_is_exact":false,"max_offset":24,"has_more":true,"items":[{"_id":"11111111111111111111111111111111","title":"Voice"}]}""";
+        http.GetResponseJson = """{"total":1002,"total_is_exact":false,"max_offset":1000,"has_more":true,"items":[{"_id":"11111111111111111111111111111111","title":"Voice"}]}""";
         using var vm = new SettingsViewModel(CreateContext(settings: settings, httpService: service), settings) { SearchQuery = "kept" };
         var view = SettingsLayoutSuite.CreateThemedView(vm);
         // This STA has no host Application to supply the focused TextBox palette.
@@ -853,7 +933,7 @@ internal static class SearchAdjustmentControlSuite
         view.Resources["TextControlBorderBrushFocused"] = Brushes.DodgerBlue;
         view.Resources["TextControlSelectionHighlightColor"] = Colors.DodgerBlue;
         view.Resources["AccentFillColorDefaultBrush"] = Brushes.DodgerBlue;
-        using var source = Attach(view, 640);
+        using var source = Attach(view, 670);
         var control = Control(view);
         var clear = Part<Button>(view, "SearchResultsClearButton");
         var page = Part<TextBox>(view, "PageInputBox");
@@ -863,21 +943,15 @@ internal static class SearchAdjustmentControlSuite
         var summary = Part<Grid>(view, "SearchSummary");
         await vm.SearchVoicesCommand.ExecuteAsync(null);
         Drain();
-        AssertEqual(true, ResultCaption(count) == "24 results" && vm.SearchHasUncertainExtent,
+        AssertEqual(true, ResultCaption(count) == "1002 results" && vm.SearchHasUncertainExtent,
             "The visible count stays numeric while the separate hint explains provider limits");
         ToggleOptions(control);
         Toggle(control, "de");
         ToggleOptions(control);
         AssertEqual(true, count.TranslatePoint(default, summary).X < clear.TranslatePoint(default, summary).X
             && clear.TranslatePoint(default, summary).X < fold.TranslatePoint(default, summary).X, "Count, clear and fold retain their order");
-        var chips = Part<SearchFilterChips>(view, "SearchChips");
-        var actions = Part<DockPanel>(view, "SearchResultActions");
-        var rule = Part<Border>(view, "SearchResultRule");
-        AssertEqual(11d, clear.FontSize, "Clear uses the count size and retains its full target");
-        AssertEqual(true, actions.TranslatePoint(default, summary).Y >= chips.TranslatePoint(default, summary).Y + chips.ActualHeight + 5,
-            "Wide layouts keep the full chip width and leave space before the results");
-        AssertEqual(true, rule.IsVisible && rule.ActualWidth > 0 && rule.TranslatePoint(new Point(rule.ActualWidth, 0), summary).X
-            < count.TranslatePoint(default, summary).X, "The rule ends before the right-aligned count");
+        CheckCompactSummary(view, vm);
+        AssertEqual(1, http.GetCallCount, "Resizing, help, filter disclosure and removal never submit a search");
         page.Focus();
         page.SetCurrentValue(TextBox.TextProperty, "3");
         page.GetBindingExpression(TextBox.TextProperty)!.UpdateSource();
@@ -905,7 +979,8 @@ internal static class SearchAdjustmentControlSuite
         await vm.SearchVoicesCommand.ExecuteAsync(null);
         Drain();
         AssertEqual(true, ResultCaption(count) == "0 results" && clear.IsVisible, "Zero results can be cleared");
-        AssertEqual(false, rule.IsVisible, "No divider without chips");
+        AssertEqual(false, Part<ToggleButton>(view, "SearchCountInfo").IsVisible || Part<Border>(view, "SearchCountHint").IsVisible,
+            "The exact count needs no help and cannot restore a previous estimate notice");
         fold.IsChecked = false;
         ((IInvokeProvider)UIElementAutomationPeer.CreatePeerForElement(clear)!.GetPattern(PatternInterface.Invoke)!).Invoke();
         Drain();

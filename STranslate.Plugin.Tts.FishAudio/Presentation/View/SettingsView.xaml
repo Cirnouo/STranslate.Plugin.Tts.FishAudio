@@ -1223,75 +1223,87 @@
                                     </Style.Triggers>
                                 </Style>
                             </Grid.Style>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="Auto"/>
-                            </Grid.RowDefinitions>
-                            <view:SearchFilterChips x:Name="SearchChips" VerticalAlignment="Center"
-                                Languages="{Binding SearchLanguages}" Sort="{Binding SearchSort}">
-                                <view:SearchFilterChips.Style>
-                                    <Style TargetType="view:SearchFilterChips">
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding HasSearchAdjustments}" Value="False">
-                                                <Setter Property="Visibility" Value="Collapsed"/>
-                                            </DataTrigger>
-                                            <DataTrigger Binding="{Binding Visibility, ElementName=SearchAdjustments}" Value="Visible">
-                                                <Setter Property="Visibility" Value="Collapsed"/>
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </view:SearchFilterChips.Style>
-                            </view:SearchFilterChips>
-                            <DockPanel x:Name="SearchResultActions" Grid.Row="1"
-                                       Visibility="{Binding HasSearched, Converter={StaticResource BtvConverter}}">
-                                <DockPanel.Style>
-                                    <Style TargetType="DockPanel">
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding Visibility, ElementName=SearchChips}" Value="Visible">
-                                                <Setter Property="Margin" Value="0,6,0,0"/>
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </DockPanel.Style>
-                                <ToggleButton x:Name="VoiceSearchResultsToggle" DockPanel.Dock="Right" IsChecked="True" IsThreeState="False">
-                                    <ToggleButton.Style>
-                                        <Style TargetType="ToggleButton" BasedOn="{StaticResource ResultToggleStyle}">
-                                            <Setter Property="ToolTip" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_ExpandSearchResults}" />
-                                            <Setter Property="AutomationProperties.Name" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_ExpandSearchResults}" />
+                            <view:SearchSummaryPanel>
+                                <view:SearchFilterChips x:Name="SearchChips" VerticalAlignment="Center"
+                                    Languages="{Binding SearchLanguages}" Sort="{Binding SearchSort}">
+                                    <view:SearchFilterChips.Style>
+                                        <Style TargetType="view:SearchFilterChips">
                                             <Style.Triggers>
-                                                <Trigger Property="IsChecked" Value="True">
-                                                    <Setter Property="ToolTip" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_CollapseSearchResults}" />
-                                                    <Setter Property="AutomationProperties.Name" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_CollapseSearchResults}" />
-                                                </Trigger>
+                                                <DataTrigger Binding="{Binding HasSearchAdjustments}" Value="False">
+                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding Visibility, ElementName=SearchAdjustments}" Value="Visible">
+                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                </DataTrigger>
                                             </Style.Triggers>
                                         </Style>
-                                    </ToggleButton.Style>
-                                    <Path Style="{StaticResource ResultToggleChevronStyle}" />
-                                </ToggleButton>
-                                <Button x:Name="SearchResultsClearButton" DockPanel.Dock="Right"
-                                        Command="{Binding ClearSearchResultsCommand}" Click="SearchResultsClearButton_Click"
-                                        Content="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_ClearResults}"
-                                        ToolTip="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_ClearResultsHint}"
-                                        AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_ClearResultsHint}"
-                                        Background="Transparent" BorderThickness="0" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"
-                                        Padding="6,0" MinWidth="0" MinHeight="28" FontSize="11" Margin="0,0,6,0"/>
-                                <TextBlock x:Name="SearchCount" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="0,0,6,0" FontSize="11"
-                                           Foreground="{DynamicResource TextFillColorTertiaryBrush}"
-                                           FontFamily="{Binding FontFamily, RelativeSource={RelativeSource AncestorType=view:SettingsView}}">
-                                    <Run Text="{Binding DisplayedSearchCount, Mode=OneWay}" />
-                                    <Run Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_ResultCount}" />
-                                </TextBlock>
-                                <Border x:Name="SearchResultRule" Height="1" Margin="0,0,12,0" VerticalAlignment="Center"
-                                        Background="{DynamicResource ControlStrokeColorDefaultBrush}"
-                                        Visibility="{Binding Visibility, ElementName=SearchChips}"/>
-                            </DockPanel>
+                                    </view:SearchFilterChips.Style>
+                                </view:SearchFilterChips>
+                                <DockPanel x:Name="SearchResultActions" LastChildFill="False"
+                                           Visibility="{Binding HasSearched, Converter={StaticResource BtvConverter}}">
+                                    <ToggleButton x:Name="VoiceSearchResultsToggle" DockPanel.Dock="Right" IsChecked="True" IsThreeState="False"
+                                                  Width="24" Padding="5" Foreground="{DynamicResource TextFillColorSecondaryBrush}">
+                                        <ToggleButton.Style>
+                                            <Style TargetType="ToggleButton" BasedOn="{StaticResource ResultToggleStyle}">
+                                                <Setter Property="ToolTip" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_ExpandSearchResults}" />
+                                                <Setter Property="AutomationProperties.Name" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_ExpandSearchResults}" />
+                                                <Style.Triggers>
+                                                    <Trigger Property="IsChecked" Value="True">
+                                                        <Setter Property="ToolTip" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_CollapseSearchResults}" />
+                                                        <Setter Property="AutomationProperties.Name" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_CollapseSearchResults}" />
+                                                    </Trigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </ToggleButton.Style>
+                                        <Path Style="{StaticResource ResultToggleChevronStyle}" />
+                                    </ToggleButton>
+                                    <Button x:Name="SearchResultsClearButton" DockPanel.Dock="Right"
+                                            Command="{Binding ClearSearchResultsCommand}" Click="SearchResultsClearButton_Click"
+                                            Content="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_ClearResults}"
+                                            ToolTip="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_ClearResultsHint}"
+                                            AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_ClearResultsHint}"
+                                            Background="Transparent" BorderThickness="0" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"
+                                            Padding="5,0" MinWidth="0" MinHeight="28" FontSize="11" Margin="2,0,2,0"/>
+                                    <ToggleButton x:Name="SearchCountInfo" DockPanel.Dock="Right" Width="19" Padding="1"
+                                                  Visibility="{Binding SearchHasUncertainExtent, Converter={StaticResource BtvConverter}}"
+                                                  ToolTip="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_CountInfo}"
+                                                  AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_CountInfo}"
+                                                  AutomationProperties.HelpText="{DynamicResource STranslate_Plugin_Tts_FishAudio_SearchWindowHint}"
+                                                  IsVisibleChanged="SearchCountInfo_IsVisibleChanged">
+                                        <ToggleButton.Style>
+                                            <Style TargetType="ToggleButton" BasedOn="{StaticResource ResultToggleStyle}">
+                                                <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
+                                                <Style.Triggers>
+                                                    <Trigger Property="IsChecked" Value="True">
+                                                        <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}"/>
+                                                        <Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}"/>
+                                                    </Trigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </ToggleButton.Style>
+                                        <Grid Width="12" Height="12">
+                                            <Ellipse Stroke="{Binding Foreground, ElementName=SearchCountInfo}" StrokeThickness="1"/>
+                                            <Path Data="M6,5.5 V9 M6,3 V3.5" Stroke="{Binding Foreground, ElementName=SearchCountInfo}"
+                                                  StrokeThickness="1.1" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                        </Grid>
+                                    </ToggleButton>
+                                    <TextBlock x:Name="SearchCount" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="0,0,1,0" FontSize="11"
+                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                               FontFamily="{Binding FontFamily, RelativeSource={RelativeSource AncestorType=view:SettingsView}}">
+                                        <Run Text="{Binding DisplayedSearchCount, Mode=OneWay}"/><Run Text=" "/><Run Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_ResultCount}"/>
+                                    </TextBlock>
+                                </DockPanel>
+                            </view:SearchSummaryPanel>
                         </Grid>
+                        <Border x:Name="SearchCountHint" CornerRadius="5" Padding="11,8"
+                                Background="{DynamicResource SubtleFillColorSecondaryBrush}"
+                                Visibility="{Binding IsChecked, ElementName=SearchCountInfo, Converter={StaticResource BtvConverter}}">
+                            <TextBlock FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                       Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_SearchWindowHint}"/>
+                        </Border>
                         <ikw:SimpleStackPanel Visibility="{Binding HasSearched, Converter={StaticResource BtvConverter}}">
                             <ikw:SimpleStackPanel x:Name="VoiceSearchResultsBody" Spacing="8"
                                                   Visibility="{Binding IsChecked, ElementName=VoiceSearchResultsToggle, Converter={StaticResource BtvConverter}}">
-                        <TextBlock FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorTertiaryBrush}"
-                                   Visibility="{Binding SearchHasUncertainExtent, Converter={StaticResource BtvConverter}}"
-                                   Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_SearchWindowHint}" />
                         <TextBlock FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                    Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_NoResults}">
                             <TextBlock.Style>

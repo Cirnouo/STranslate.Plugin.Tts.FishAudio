@@ -35,6 +35,20 @@ public partial class SearchFilterChips : UserControl
         InitializeComponent();
         SetResourceReference(LocaleProperty, "STranslate_Plugin_Tts_FishAudio_Languages_UiLocale");
         Loaded += (_, _) => Refresh();
+        IsVisibleChanged += (_, _) =>
+        {
+            if (!IsVisible) MoreFilters.IsChecked = false;
+        };
+    }
+
+    internal bool IsExpanded => MoreFilters.IsChecked == true;
+
+    internal void SetInlineWidth(double width, bool compact) => Chips.SetInlineWidth(width, compact);
+
+    private void OverflowChanged(object sender, RoutedEventArgs e)
+    {
+        Chips.InvalidateMeasure();
+        if (Parent is SearchSummaryPanel summary) summary.InvalidateMeasure();
     }
 
     private static void Refresh(DependencyObject owner, DependencyPropertyChangedEventArgs args) =>
@@ -43,7 +57,7 @@ public partial class SearchFilterChips : UserControl
     private void Refresh()
     {
         if (Chips is null) return;
-        Chips.Children.Clear();
+        Chips.Children.RemoveRange(0, Chips.Children.Count - 1);
         foreach (var code in Languages ?? [])
         {
             var label = VoiceLanguagePresentation.Describe(code, (string)GetValue(LocaleProperty));
@@ -62,7 +76,7 @@ public partial class SearchFilterChips : UserControl
         var button = new Button { Style = (Style)FindResource("FilterChip"), Content = option, ToolTip = action };
         AutomationProperties.SetName(button, action);
         button.Click += Remove;
-        Chips.Children.Add(button);
+        Chips.Children.Insert(Chips.Children.Count - 1, button);
     }
 
     private void Remove(object sender, RoutedEventArgs e)
@@ -80,8 +94,9 @@ public partial class SearchFilterChips : UserControl
         Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() =>
         {
             if (!ReferenceEquals(DataContext, vm) || !vm.IsSearchMode) return;
-            if (IsVisible && Chips.Children.Count > 0)
-                Chips.Children[Math.Min(index, Chips.Children.Count - 1)].Focus();
+            var remaining = Chips.Children.Cast<UIElement>().Where(child => child.IsVisible).ToArray();
+            if (remaining.Length > 0)
+                remaining[Math.Min(index, remaining.Length - 1)].Focus();
             else if (AdjustmentButton is { IsVisible: true } trigger)
                 trigger.Focus();
         }));

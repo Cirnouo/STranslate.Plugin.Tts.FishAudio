@@ -6,24 +6,23 @@
     <UserControl.Resources>
         <Style x:Key="FilterChip" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
             <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
-            <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="BorderBrush" Value="{DynamicResource ControlStrokeColorDefaultBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}"/>
             <Setter Property="MinHeight" Value="24"/>
             <Setter Property="MinWidth" Value="0"/>
             <Setter Property="Padding" Value="7,2"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Surface" CornerRadius="12" Padding="{TemplateBinding Padding}"
-                                BorderThickness="1" BorderBrush="{TemplateBinding BorderBrush}" Background="{TemplateBinding Background}">
+                        <Border x:Name="Surface" CornerRadius="4" Padding="{TemplateBinding Padding}"
+                                Background="{TemplateBinding Background}">
                             <ContentPresenter VerticalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Surface" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}"/>
+                                <Setter TargetName="Surface" Property="Background" Value="{DynamicResource SubtleFillColorTertiaryBrush}"/>
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Surface" Property="Background" Value="{DynamicResource SubtleFillColorTertiaryBrush}"/>
+                                <Setter TargetName="Surface" Property="Background" Value="{DynamicResource ControlStrokeColorDefaultBrush}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -33,7 +32,7 @@
                 <Setter.Value>
                     <DataTemplate>
                         <DockPanel>
-                            <view:LanguageFlagImage Width="14" Height="10.5" Source="{Binding Flag}" Stretch="Fill" Margin="0,0,5,0">
+                            <view:LanguageFlagImage Width="16" Height="12" Source="{Binding Flag}" Stretch="Fill" Margin="0,0,5,0">
                                 <view:LanguageFlagImage.Style>
                                     <Style TargetType="view:LanguageFlagImage">
                                         <Style.Triggers>
@@ -54,5 +53,32 @@
             </Setter>
         </Style>
     </UserControl.Resources>
-    <view:LanguageWrapPanel x:Name="Chips"/>
+    <view:SearchChipPanel x:Name="Chips">
+        <ToggleButton x:Name="MoreFilters" Focusable="True" Visibility="Hidden"
+                      MinWidth="0" Height="24" MinHeight="0" Padding="2,0" BorderThickness="0"
+                      Background="Transparent" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"
+                      FontSize="12" FontWeight="Normal"
+                      AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}"
+                      Checked="OverflowChanged" Unchecked="OverflowChanged">
+            <ToggleButton.Template>
+                <ControlTemplate TargetType="ToggleButton">
+                    <Border x:Name="Surface" CornerRadius="4" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <ContentPresenter VerticalAlignment="Center"/>
+                            <Path x:Name="Chevron" Width="7" Height="4" Margin="4,0,0,0" Stretch="Fill"
+                                  Stroke="{TemplateBinding Foreground}" StrokeThickness="1" Data="M 0,0 L 3,3 L 6,0"/>
+                        </StackPanel>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Surface" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}"/>
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Chevron" Property="Data" Value="M 0,3 L 3,0 L 6,3"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </ToggleButton.Template>
+        </ToggleButton>
+    </view:SearchChipPanel>
 </UserControl>

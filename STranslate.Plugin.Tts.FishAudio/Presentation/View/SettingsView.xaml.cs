@@ -113,6 +113,12 @@ public partial class SettingsView : UserControl
     private static string ReplaceSelection(TextBox input, string replacement) =>
         input.Text.Remove(input.SelectionStart, input.SelectionLength).Insert(input.SelectionStart, replacement);
 
+    private void SearchCountInfo_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
+    {
+        if (sender is ToggleButton { IsVisible: false } info)
+            info.IsChecked = false;
+    }
+
     private void SearchResultsClearButton_Click(object sender, RoutedEventArgs e)
     {
         // Click precedes command execution. Wait for the removed controls to release focus.
@@ -128,8 +134,9 @@ public partial class SettingsView : UserControl
 
     private void PageInputBox_PreviewLostKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
     {
-        // An explicit discard or new search wins over the pager's ordinary blur commit.
-        if ((ReferenceEquals(e.NewFocus, SearchResultsClearButton) || ReferenceEquals(e.NewFocus, SearchSubmitButton))
+        // Local filter and summary actions must not submit a pending page draft.
+        if ((ReferenceEquals(e.NewFocus, SearchSubmitButton) || ReferenceEquals(e.NewFocus, AdjustmentButton)
+                || e.NewFocus is Visual target && (SearchSummary.IsAncestorOf(target) || SearchAdjustments.IsAncestorOf(target)))
             && DataContext is ViewModel.SettingsViewModel vm)
             vm.PageInput = vm.SearchPage.ToString();
     }
