@@ -11,10 +11,16 @@
     <a href="https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio/actions/workflows/codeql.yml"><img alt="CodeQL" src="https://img.shields.io/github/actions/workflow/status/Cirnouo/STranslate.Plugin.Tts.FishAudio/codeql.yml?branch=main&amp;label=CodeQL&amp;logo=github&amp;logoColor=white" /></a>
     <a href="../LICENSE"><img alt="License" src="https://img.shields.io/github/license/Cirnouo/STranslate.Plugin.Tts.FishAudio?label=License" /></a>
   </p>
-  <a href="../docs/assets/en/voices.png">
+  <a href="../docs/assets/en/voices.png#gh-light-mode-only">
     <picture>
       <source media="(max-width: 640px)" srcset="../docs/assets/en/discover-narrow.png" />
       <img src="../docs/assets/en/discover.png" width="100%" alt="Selected voice, search results, language tags and sample playback in light and dark themes." />
+    </picture>
+  </a>
+  <a href="../docs/assets/en/voices-dark.png#gh-dark-mode-only">
+    <picture>
+      <source media="(max-width: 640px)" srcset="../docs/assets/en/discover-narrow-dark.png" />
+      <img src="../docs/assets/en/discover-dark.png" width="100%" alt="Selected voice, search results, language tags and sample playback in light and dark themes." />
     </picture>
   </a>
   <p><a href="#installation">Install</a> · <a href="#how-to-use">How to use</a> · <a href="../docs/user-guide/README.en.md">User guide</a> · <a href="https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio/releases">Releases</a></p>
@@ -22,7 +28,8 @@
 
 ## Features
 
-<img align="right" width="41%" src="../docs/assets/en/voices.svg" alt="Community voices" />
+<a href="../docs/assets/en/voices.svg#gh-light-mode-only"><img align="right" width="41%" src="../docs/assets/en/voices.svg" alt="Community voices" /></a>
+<a href="../docs/assets/en/voices-dark.svg#gh-dark-mode-only"><img align="right" width="41%" src="../docs/assets/en/voices-dark.svg" alt="Community voices" /></a>
 
 - **Voice discovery**  Search the Fish Audio community library by name and filter by language. Browse pages of samples, from narration to character voices. Use an ID to select the right voice when names match, and save favorites on this device.
 - **Automatic voice selection**  The plugin detects the language from the opening words and uses the matching preset for the entire reading. If there’s no match, it uses the default voice.
@@ -61,9 +68,9 @@ Download `STranslate.Plugin.Tts.FishAudio.spkg` from [Releases](https://github.c
       <td valign="top">Click the heart to save a voice. Click the check mark to apply it and update the top card.</td>
     </tr>
     <tr>
-      <td><a href="../docs/assets/en/voices.png"><img src="../docs/assets/en/by-name.png" alt="Search and filter" width="100%" /></a></td>
-      <td><a href="../docs/assets/en/voices-dark.png"><img src="../docs/assets/en/sample.png" alt="Preview a sample · Furina" width="100%" /></a></td>
-      <td><a href="../docs/assets/en/voices.png"><img src="../docs/assets/en/actions.png" alt="Like and apply" width="100%" /></a></td>
+      <td><a href="../docs/assets/en/voices.png#gh-light-mode-only"><img src="../docs/assets/en/by-name.png" alt="Search and filter" width="100%" /></a><a href="../docs/assets/en/voices-dark.png#gh-dark-mode-only"><img src="../docs/assets/en/by-name-dark.png" alt="Search and filter" width="100%" /></a></td>
+      <td><a href="../docs/assets/en/voices.png#gh-light-mode-only"><img src="../docs/assets/en/sample.png" alt="Preview a sample · Furina" width="100%" /></a><a href="../docs/assets/en/voices-dark.png#gh-dark-mode-only"><img src="../docs/assets/en/sample-dark.png" alt="Preview a sample · Furina" width="100%" /></a></td>
+      <td><a href="../docs/assets/en/voices.png#gh-light-mode-only"><img src="../docs/assets/en/actions.png" alt="Like and apply" width="100%" /></a><a href="../docs/assets/en/voices-dark.png#gh-dark-mode-only"><img src="../docs/assets/en/actions-dark.png" alt="Like and apply" width="100%" /></a></td>
     </tr>
   </tbody>
 </table>
@@ -73,7 +80,7 @@ Download `STranslate.Plugin.Tts.FishAudio.spkg` from [Releases](https://github.c
     <tr><th width="100%">Language presets</th></tr>
   </thead>
   <tbody>
-    <tr><td align="center">At the top right of “Voice”, select “Default voice”, then “Add language”. Choose a voice for each language.<br><br><img src="../docs/assets/en/language-presets.png" alt="Open voice menu with the default voice, Furina for English, a random voice for French and Add language." width="100%" /></td></tr>
+    <tr><td align="center">At the top right of “Voice”, select “Default voice”, then “Add language”. Choose a voice for each language.<br><br><a href="../docs/assets/en/language-presets.png#gh-light-mode-only"><img src="../docs/assets/en/language-presets.png" alt="Open voice menu with the default voice, Furina for English, a random voice for French and Add language." width="100%" /></a><a href="../docs/assets/en/language-presets-dark.png#gh-dark-mode-only"><img src="../docs/assets/en/language-presets-dark.png" alt="Open voice menu with the default voice, Furina for English, a random voice for French and Add language." width="100%" /></a></td></tr>
   </tbody>
 </table>
 
@@ -83,11 +90,11 @@ Download `STranslate.Plugin.Tts.FishAudio.spkg` from [Releases](https://github.c
   </thead>
   <tbody>
     <tr>
-      <td valign="top">Paste a voice ID and press Enter. Check the name and author, then click the check mark.<br><br><img src="../docs/assets/en/by-id.png" alt="Look up an ID · 神尾观铃" width="100%" /></td>
-      <td valign="top" rowspan="3">With <code>s2.1-pro</code> selected, adjust expressiveness, diversity and latency mode. Turn text normalization and context conditioning on or off as needed.<br><br><img src="../docs/assets/en/generation.png" alt="Generation" width="100%" /></td>
+      <td valign="top">Paste a voice ID and press Enter. Check the name and author, then click the check mark.<br><br><a href="../docs/assets/en/by-id.png#gh-light-mode-only"><img src="../docs/assets/en/by-id.png" alt="Look up an ID · 神尾观铃" width="100%" /></a><a href="../docs/assets/en/by-id-dark.png#gh-dark-mode-only"><img src="../docs/assets/en/by-id-dark.png" alt="Look up an ID · 神尾观铃" width="100%" /></a></td>
+      <td valign="top" rowspan="3">With <code>s2.1-pro</code> selected, adjust expressiveness, diversity and latency mode. Turn text normalization and context conditioning on or off as needed.<br><br><a href="../docs/assets/en/generation.png#gh-light-mode-only"><img src="../docs/assets/en/generation.png" alt="Generation" width="100%" /></a><a href="../docs/assets/en/generation-dark.png#gh-dark-mode-only"><img src="../docs/assets/en/generation-dark.png" alt="Generation" width="100%" /></a></td>
     </tr>
     <tr><th>Speed and volume</th></tr>
-    <tr><td valign="top">Drag a slider or focus it and use the arrow keys. Set volume to 0 dB to keep the original level.<br><br><img src="../docs/assets/en/pace.png" alt="Speed and volume" width="100%" /></td></tr>
+    <tr><td valign="top">Drag a slider or focus it and use the arrow keys. Set volume to 0 dB to keep the original level.<br><br><a href="../docs/assets/en/pace.png#gh-light-mode-only"><img src="../docs/assets/en/pace.png" alt="Speed and volume" width="100%" /></a><a href="../docs/assets/en/pace-dark.png#gh-dark-mode-only"><img src="../docs/assets/en/pace-dark.png" alt="Speed and volume" width="100%" /></a></td></tr>
   </tbody>
 </table>
 

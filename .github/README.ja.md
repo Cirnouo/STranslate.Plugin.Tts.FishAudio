@@ -11,10 +11,16 @@
     <a href="https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio/actions/workflows/codeql.yml"><img alt="CodeQL" src="https://img.shields.io/github/actions/workflow/status/Cirnouo/STranslate.Plugin.Tts.FishAudio/codeql.yml?branch=main&amp;label=CodeQL&amp;logo=github&amp;logoColor=white" /></a>
     <a href="../LICENSE"><img alt="License" src="https://img.shields.io/github/license/Cirnouo/STranslate.Plugin.Tts.FishAudio?label=License" /></a>
   </p>
-  <a href="../docs/assets/ja/voices.png">
+  <a href="../docs/assets/ja/voices.png#gh-light-mode-only">
     <picture>
       <source media="(max-width: 640px)" srcset="../docs/assets/ja/discover-narrow.png" />
       <img src="../docs/assets/ja/discover.png" width="100%" alt="ライトとダークの両テーマで見る選択中の音声、検索結果、言語タグ、試聴の進み具合" />
+    </picture>
+  </a>
+  <a href="../docs/assets/ja/voices-dark.png#gh-dark-mode-only">
+    <picture>
+      <source media="(max-width: 640px)" srcset="../docs/assets/ja/discover-narrow-dark.png" />
+      <img src="../docs/assets/ja/discover-dark.png" width="100%" alt="ライトとダークの両テーマで見る選択中の音声、検索結果、言語タグ、試聴の進み具合" />
     </picture>
   </a>
   <p><a href="#インストール">インストール</a> · <a href="#使い方">使い方</a> · <a href="../docs/user-guide/README.ja.md">ユーザーガイド</a> · <a href="https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio/releases">リリース</a></p>
@@ -22,7 +28,8 @@
 
 ## 機能概要
 
-<img align="right" width="41%" src="../docs/assets/ja/voices.svg" alt="コミュニティの声" />
+<a href="../docs/assets/ja/voices.svg#gh-light-mode-only"><img align="right" width="41%" src="../docs/assets/ja/voices.svg" alt="コミュニティの声" /></a>
+<a href="../docs/assets/ja/voices-dark.svg#gh-dark-mode-only"><img align="right" width="41%" src="../docs/assets/ja/voices-dark.svg" alt="コミュニティの声" /></a>
 
 - **声を探す**　Fish Audio のコミュニティで名前を検索し、言語で絞り込めます。ページをめくりながら、ナレーションやキャラクターの声を試聴できます。同名の声は ID で指定し、お気に入りは端末の「いいね」に保存できます。
 - **言語で音声を自動選択**　テキストの冒頭から言語を判定し、対応するプリセットのボイスで全文を読み上げます。一致するプリセットがない場合は既定の音声を使います。
@@ -61,9 +68,9 @@ Windows 版 STranslate の **設定 → プラグイン → マーケット** �
       <td valign="top">ハートで「いいね」に保存します。チェックを押すと適用され、上部のカードが更新されます。</td>
     </tr>
     <tr>
-      <td><a href="../docs/assets/ja/voices.png"><img src="../docs/assets/ja/by-name.png" alt="検索と絞り込み" width="100%" /></a></td>
-      <td><a href="../docs/assets/ja/voices-dark.png"><img src="../docs/assets/ja/sample.png" alt="サンプルの試聴 · Furina" width="100%" /></a></td>
-      <td><a href="../docs/assets/ja/voices.png"><img src="../docs/assets/ja/actions.png" alt="いいねと適用" width="100%" /></a></td>
+      <td><a href="../docs/assets/ja/voices.png#gh-light-mode-only"><img src="../docs/assets/ja/by-name.png" alt="検索と絞り込み" width="100%" /></a><a href="../docs/assets/ja/voices-dark.png#gh-dark-mode-only"><img src="../docs/assets/ja/by-name-dark.png" alt="検索と絞り込み" width="100%" /></a></td>
+      <td><a href="../docs/assets/ja/voices.png#gh-light-mode-only"><img src="../docs/assets/ja/sample.png" alt="サンプルの試聴 · Furina" width="100%" /></a><a href="../docs/assets/ja/voices-dark.png#gh-dark-mode-only"><img src="../docs/assets/ja/sample-dark.png" alt="サンプルの試聴 · Furina" width="100%" /></a></td>
+      <td><a href="../docs/assets/ja/voices.png#gh-light-mode-only"><img src="../docs/assets/ja/actions.png" alt="いいねと適用" width="100%" /></a><a href="../docs/assets/ja/voices-dark.png#gh-dark-mode-only"><img src="../docs/assets/ja/actions-dark.png" alt="いいねと適用" width="100%" /></a></td>
     </tr>
   </tbody>
 </table>
@@ -73,7 +80,7 @@ Windows 版 STranslate の **設定 → プラグイン → マーケット** �
     <tr><th width="100%">言語別プリセット</th></tr>
   </thead>
   <tbody>
-    <tr><td align="center">「ボイス」欄の右上にある「既定の音声」を開き、「言語を追加」で言語ごとにボイスを設定します。<br><br><img src="../docs/assets/ja/language-presets.png" alt="既定の音声、日本語の Furina、フランス語のランダムボイス、「言語を追加」が並ぶボイスメニュー。" width="100%" /></td></tr>
+    <tr><td align="center">「ボイス」欄の右上にある「既定の音声」を開き、「言語を追加」で言語ごとにボイスを設定します。<br><br><a href="../docs/assets/ja/language-presets.png#gh-light-mode-only"><img src="../docs/assets/ja/language-presets.png" alt="既定の音声、日本語の Furina、フランス語のランダムボイス、「言語を追加」が並ぶボイスメニュー。" width="100%" /></a><a href="../docs/assets/ja/language-presets-dark.png#gh-dark-mode-only"><img src="../docs/assets/ja/language-presets-dark.png" alt="既定の音声、日本語の Furina、フランス語のランダムボイス、「言語を追加」が並ぶボイスメニュー。" width="100%" /></a></td></tr>
   </tbody>
 </table>
 
@@ -83,11 +90,11 @@ Windows 版 STranslate の **設定 → プラグイン → マーケット** �
   </thead>
   <tbody>
     <tr>
-      <td valign="top">音声 ID を貼り付けて Enter キーを押し、名前と作者を確認してチェックを押します。<br><br><img src="../docs/assets/ja/by-id.png" alt="ID で指定 · 神尾观铃" width="100%" /></td>
-      <td valign="top" rowspan="3">図は <code>s2.1-pro</code> の例です。表現力、多様性、レイテンシモードを調整し、必要に応じてテキスト正規化とコンテキスト連携を切り替えます。<br><br><img src="../docs/assets/ja/generation.png" alt="生成パラメータ" width="100%" /></td>
+      <td valign="top">音声 ID を貼り付けて Enter キーを押し、名前と作者を確認してチェックを押します。<br><br><a href="../docs/assets/ja/by-id.png#gh-light-mode-only"><img src="../docs/assets/ja/by-id.png" alt="ID で指定 · 神尾观铃" width="100%" /></a><a href="../docs/assets/ja/by-id-dark.png#gh-dark-mode-only"><img src="../docs/assets/ja/by-id-dark.png" alt="ID で指定 · 神尾观铃" width="100%" /></a></td>
+      <td valign="top" rowspan="3">図は <code>s2.1-pro</code> の例です。表現力、多様性、レイテンシモードを調整し、必要に応じてテキスト正規化とコンテキスト連携を切り替えます。<br><br><a href="../docs/assets/ja/generation.png#gh-light-mode-only"><img src="../docs/assets/ja/generation.png" alt="生成パラメータ" width="100%" /></a><a href="../docs/assets/ja/generation-dark.png#gh-dark-mode-only"><img src="../docs/assets/ja/generation-dark.png" alt="生成パラメータ" width="100%" /></a></td>
     </tr>
     <tr><th>速度と音量</th></tr>
-    <tr><td valign="top">スライダーをドラッグするか、選択して矢印キーで微調整します。0 dB で元の音量を維持します。<br><br><img src="../docs/assets/ja/pace.png" alt="速度と音量" width="100%" /></td></tr>
+    <tr><td valign="top">スライダーをドラッグするか、選択して矢印キーで微調整します。0 dB で元の音量を維持します。<br><br><a href="../docs/assets/ja/pace.png#gh-light-mode-only"><img src="../docs/assets/ja/pace.png" alt="速度と音量" width="100%" /></a><a href="../docs/assets/ja/pace-dark.png#gh-dark-mode-only"><img src="../docs/assets/ja/pace-dark.png" alt="速度と音量" width="100%" /></a></td></tr>
   </tbody>
 </table>
 

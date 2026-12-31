@@ -11,10 +11,16 @@
     <a href="https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio/actions/workflows/codeql.yml"><img alt="CodeQL" src="https://img.shields.io/github/actions/workflow/status/Cirnouo/STranslate.Plugin.Tts.FishAudio/codeql.yml?branch=main&amp;label=CodeQL&amp;logo=github&amp;logoColor=white" /></a>
     <a href="../LICENSE"><img alt="License" src="https://img.shields.io/github/license/Cirnouo/STranslate.Plugin.Tts.FishAudio?label=License" /></a>
   </p>
-  <a href="../docs/assets/ru/voices.png">
+  <a href="../docs/assets/ru/voices.png#gh-light-mode-only">
     <picture>
       <source media="(max-width: 640px)" srcset="../docs/assets/ru/discover-narrow.png" />
       <img src="../docs/assets/ru/discover.png" width="100%" alt="Выбранный голос, результаты поиска, языковые метки и ход прослушивания в светлой и тёмной темах." />
+    </picture>
+  </a>
+  <a href="../docs/assets/ru/voices-dark.png#gh-dark-mode-only">
+    <picture>
+      <source media="(max-width: 640px)" srcset="../docs/assets/ru/discover-narrow-dark.png" />
+      <img src="../docs/assets/ru/discover-dark.png" width="100%" alt="Выбранный голос, результаты поиска, языковые метки и ход прослушивания в светлой и тёмной темах." />
     </picture>
   </a>
   <p><a href="#установка">Установка</a> · <a href="#как-пользоваться">Как пользоваться</a> · <a href="../docs/user-guide/README.en.md">Руководство (EN)</a> · <a href="https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio/releases">Релизы</a></p>
@@ -22,7 +28,8 @@
 
 ## Возможности
 
-<img align="right" width="41%" src="../docs/assets/ru/voices.svg" alt="Голоса сообщества" />
+<a href="../docs/assets/ru/voices.svg#gh-light-mode-only"><img align="right" width="41%" src="../docs/assets/ru/voices.svg" alt="Голоса сообщества" /></a>
+<a href="../docs/assets/ru/voices-dark.svg#gh-dark-mode-only"><img align="right" width="41%" src="../docs/assets/ru/voices-dark.svg" alt="Голоса сообщества" /></a>
 
 - **Поиск голосов**  Ищите голоса в каталоге сообщества Fish Audio по имени и языку. Листайте страницы и слушайте примеры озвучки дикторов и персонажей. Если имена совпадают, выберите голос по ID. Избранное хранится на устройстве.
 - **Автоматический выбор голоса**  Плагин определяет язык по началу текста и читает весь текст голосом, выбранным для этого языка. Если совпадения нет, используется голос по умолчанию.
@@ -61,9 +68,9 @@
       <td valign="top">Сердечко сохраняет голос в списке «Нравится». Галочка применяет его и обновляет верхнюю карточку.</td>
     </tr>
     <tr>
-      <td><a href="../docs/assets/ru/voices.png"><img src="../docs/assets/ru/by-name.png" alt="Поиск и фильтры" width="100%" /></a></td>
-      <td><a href="../docs/assets/ru/voices-dark.png"><img src="../docs/assets/ru/sample.png" alt="Прослушивание · Furina" width="100%" /></a></td>
-      <td><a href="../docs/assets/ru/voices.png"><img src="../docs/assets/ru/actions.png" alt="Выбор голоса" width="100%" /></a></td>
+      <td><a href="../docs/assets/ru/voices.png#gh-light-mode-only"><img src="../docs/assets/ru/by-name.png" alt="Поиск и фильтры" width="100%" /></a><a href="../docs/assets/ru/voices-dark.png#gh-dark-mode-only"><img src="../docs/assets/ru/by-name-dark.png" alt="Поиск и фильтры" width="100%" /></a></td>
+      <td><a href="../docs/assets/ru/voices.png#gh-light-mode-only"><img src="../docs/assets/ru/sample.png" alt="Прослушивание · Furina" width="100%" /></a><a href="../docs/assets/ru/voices-dark.png#gh-dark-mode-only"><img src="../docs/assets/ru/sample-dark.png" alt="Прослушивание · Furina" width="100%" /></a></td>
+      <td><a href="../docs/assets/ru/voices.png#gh-light-mode-only"><img src="../docs/assets/ru/actions.png" alt="Выбор голоса" width="100%" /></a><a href="../docs/assets/ru/voices-dark.png#gh-dark-mode-only"><img src="../docs/assets/ru/actions-dark.png" alt="Выбор голоса" width="100%" /></a></td>
     </tr>
   </tbody>
 </table>
@@ -73,7 +80,7 @@
     <tr><th width="100%">Голоса для языков</th></tr>
   </thead>
   <tbody>
-    <tr><td align="center">В правом верхнем углу раздела «Голос» откройте «Голос по умолчанию». Нажмите «Добавить язык» и выберите голос для каждого языка.<br><br><img src="../docs/assets/ru/language-presets.png" alt="Меню с голосом по умолчанию, голосом Furina для английского, случайным голосом для французского и кнопкой «Добавить язык»." width="100%" /></td></tr>
+    <tr><td align="center">В правом верхнем углу раздела «Голос» откройте «Голос по умолчанию». Нажмите «Добавить язык» и выберите голос для каждого языка.<br><br><a href="../docs/assets/ru/language-presets.png#gh-light-mode-only"><img src="../docs/assets/ru/language-presets.png" alt="Меню с голосом по умолчанию, голосом Furina для английского, случайным голосом для французского и кнопкой «Добавить язык»." width="100%" /></a><a href="../docs/assets/ru/language-presets-dark.png#gh-dark-mode-only"><img src="../docs/assets/ru/language-presets-dark.png" alt="Меню с голосом по умолчанию, голосом Furina для английского, случайным голосом для французского и кнопкой «Добавить язык»." width="100%" /></a></td></tr>
   </tbody>
 </table>
 
@@ -83,11 +90,11 @@
   </thead>
   <tbody>
     <tr>
-      <td valign="top">Вставьте ID и нажмите Enter. Проверьте имя и автора, затем нажмите на галочку.<br><br><img src="../docs/assets/ru/by-id.png" alt="Поиск по ID · 神尾观铃" width="100%" /></td>
-      <td valign="top" rowspan="3">На примере <code>s2.1-pro</code> показаны выразительность, разнообразие и режим задержки. Также можно включить нормализацию текста и учёт контекста.<br><br><img src="../docs/assets/ru/generation.png" alt="Генерация" width="100%" /></td>
+      <td valign="top">Вставьте ID и нажмите Enter. Проверьте имя и автора, затем нажмите на галочку.<br><br><a href="../docs/assets/ru/by-id.png#gh-light-mode-only"><img src="../docs/assets/ru/by-id.png" alt="Поиск по ID · 神尾观铃" width="100%" /></a><a href="../docs/assets/ru/by-id-dark.png#gh-dark-mode-only"><img src="../docs/assets/ru/by-id-dark.png" alt="Поиск по ID · 神尾观铃" width="100%" /></a></td>
+      <td valign="top" rowspan="3">На примере <code>s2.1-pro</code> показаны выразительность, разнообразие и режим задержки. Также можно включить нормализацию текста и учёт контекста.<br><br><a href="../docs/assets/ru/generation.png#gh-light-mode-only"><img src="../docs/assets/ru/generation.png" alt="Генерация" width="100%" /></a><a href="../docs/assets/ru/generation-dark.png#gh-dark-mode-only"><img src="../docs/assets/ru/generation-dark.png" alt="Генерация" width="100%" /></a></td>
     </tr>
     <tr><th>Скорость и громкость</th></tr>
-    <tr><td valign="top">Перетащите ползунок или выберите его и нажимайте стрелки. Значение 0 дБ сохраняет исходную громкость.<br><br><img src="../docs/assets/ru/pace.png" alt="Скорость и громкость" width="100%" /></td></tr>
+    <tr><td valign="top">Перетащите ползунок или выберите его и нажимайте стрелки. Значение 0 дБ сохраняет исходную громкость.<br><br><a href="../docs/assets/ru/pace.png#gh-light-mode-only"><img src="../docs/assets/ru/pace.png" alt="Скорость и громкость" width="100%" /></a><a href="../docs/assets/ru/pace-dark.png#gh-dark-mode-only"><img src="../docs/assets/ru/pace-dark.png" alt="Скорость и громкость" width="100%" /></a></td></tr>
   </tbody>
 </table>
 
