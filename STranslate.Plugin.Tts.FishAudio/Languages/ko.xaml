@@ -142,6 +142,8 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Sort">정렬</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Remove">{0} 조건 삭제</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Submit">검색을 누르거나 Enter를 눌러 현재 조건 적용</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_ClearResults">결과 지우기</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_ClearResultsHint">검색 결과 지우기</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Relevance">관련성 우선</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Popularity">많이 사용한 순</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_CreationTime">최신순</sys:String>

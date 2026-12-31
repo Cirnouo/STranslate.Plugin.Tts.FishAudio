@@ -45,6 +45,9 @@ internal static class SearchPreviewRetentionSuite
         Tick(vm, scenario.Player, 2);
         AssertEqual(.2, origin.PreviewProgress, "Actual output progress projects to the originating card");
 
+        vm.ClearSearchResultsCommand.Execute(null);
+        AssertEqual(false, origin.IsPreviewActive, "Clearing results retires the presentation origin");
+        AssertRetained(scenario, buffer);
         scenario.Http.GetResponseJson = Results(OtherId);
         vm.SearchQuery = "replacement";
         await vm.SearchVoicesCommand.ExecuteAsync(null);

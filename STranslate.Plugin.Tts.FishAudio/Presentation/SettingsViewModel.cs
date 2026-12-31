@@ -247,7 +247,10 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasUnsubmittedSearch))]
+    [NotifyPropertyChangedFor(nameof(DisplayedSearchCount))]
     public partial List<VoiceSearchItem> SearchResults { get; set; }
+
+    public int DisplayedSearchCount => _voiceDiscoveryCoordinator.DisplayedSearchCount ?? SearchResultCount;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowPrevPage))]
@@ -260,6 +263,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     public partial int SearchTotalPages { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(DisplayedSearchCount))]
     public partial int SearchResultCount { get; set; }
 
     [ObservableProperty]
@@ -634,6 +638,9 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
 
     [RelayCommand(CanExecute = nameof(CanSearchVoices), AllowConcurrentExecutions = true)]
     private Task SearchVoicesAsync() => _voiceDiscoveryCoordinator.SearchVoicesAsync();
+
+    [RelayCommand]
+    private void ClearSearchResults() => _voiceDiscoveryCoordinator.ClearSearchResults();
 
     [RelayCommand]
     private Task NextPageAsync() => _voiceDiscoveryCoordinator.NextPageAsync();

@@ -120,6 +120,38 @@ internal sealed class VoiceDiscoveryCoordinator : IDisposable
         : !string.IsNullOrWhiteSpace(_getSearchQuery()) || _draftOptions.Languages.Count != 0
             || _draftOptions.Sort != VoiceSearchSort.Score;
 
+    internal int? DisplayedSearchCount => _committedPage is { } page
+        ? page.Pagination.ReportedTotal ?? page.Results.Count : null;
+
+    internal void ClearSearchResults()
+    {
+        if (_isDisposed || _isFacadeDisposed()) return;
+
+        // Detach both the page and the pending owner before hiding the pager can raise LostFocus.
+        var operationId = Interlocked.Increment(ref _searchOperationId);
+        var cancellation = _searchCancellationTokenSource;
+        _searchCancellationTokenSource = null;
+        var previous = _committedPage;
+        _committedPage = null;
+        try
+        {
+            _setHasSearched(false);
+            if (!IsCurrentSearchOperation(operationId)) return;
+            _setSearchResults([]);
+            if (!IsCurrentSearchOperation(operationId)) return;
+            _setSearchPagination(VoiceSearchPagination.Initial);
+            if (!IsCurrentSearchOperation(operationId)) return;
+            _setPageInput("1");
+            if (!IsCurrentSearchOperation(operationId)) return;
+            _setSearching(false);
+            TraceSearch(operationId, "cleared", previous?.Pagination.Page ?? 0, previous?.Results.Count ?? 0);
+        }
+        finally
+        {
+            CancelSearch(cancellation, operationId);
+        }
+    }
+
     internal int PageInputMaximum => _committedPage is { } page
         ? page.Pagination.InputMaximum(page.HighestVisitedPage) : 1;
 
@@ -479,8 +511,15 @@ internal sealed class VoiceDiscoveryCoordinator : IDisposable
         cts = new CancellationTokenSource();
         var operationId = Interlocked.Increment(ref _searchOperationId);
         _searchCancellationTokenSource = cts;
-        previous?.Cancel();
+        CancelSearch(previous, operationId);
         return operationId;
+    }
+
+    private void CancelSearch(CancellationTokenSource? source, long operationId)
+    {
+        try { source?.Cancel(); }
+        catch (AggregateException) { TraceSearch(operationId, "cancellation callback failed", 0); }
+        catch (ObjectDisposedException) { /* The previous request already completed. */ }
     }
 
     private bool IsCurrentSearchOperation(long operationId) =>
@@ -527,7 +566,7 @@ internal sealed class VoiceDiscoveryCoordinator : IDisposable
         // requests capture the accepted key and use its separate metadata-cache scope.
         _setSearching(false);
         _setSubmittingVoiceId(false);
-        searchCancellation?.Cancel();
+        CancelSearch(searchCancellation, Volatile.Read(ref _searchOperationId));
         voiceIdCancellation?.Cancel();
     }
 
@@ -557,7 +596,7 @@ internal sealed class VoiceDiscoveryCoordinator : IDisposable
         var voiceIdCancellation = _voiceIdCancellationTokenSource;
         _searchCancellationTokenSource = null;
         _voiceIdCancellationTokenSource = null;
-        searchCancellation?.Cancel();
+        CancelSearch(searchCancellation, Volatile.Read(ref _searchOperationId));
         voiceIdCancellation?.Cancel();
     }
 }

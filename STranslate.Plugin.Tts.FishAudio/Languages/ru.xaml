@@ -142,6 +142,8 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Sort">Сортировка</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Remove">Убрать фильтр «{0}»</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Submit">Нажмите «Найти» или Enter, чтобы применить условия</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_ClearResults">Очистить</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_ClearResultsHint">Очистить результаты поиска</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Relevance">Сначала релевантные</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Popularity">Чаще используемые</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_CreationTime">Сначала новые</sys:String>

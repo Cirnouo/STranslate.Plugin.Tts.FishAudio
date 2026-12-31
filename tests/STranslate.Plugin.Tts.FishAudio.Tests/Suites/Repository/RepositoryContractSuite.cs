@@ -24,7 +24,7 @@ internal static class RepositoryContractSuite
         {
             var root = System.Xml.Linq.XDocument.Load(FindRepoFile($"STranslate.Plugin.Tts.FishAudio/Languages/{locale}.xaml")).Root!;
             var entries = root.Elements().ToArray();
-            AssertEqual(205, entries.Length, $"{locale} must define the full resource set without fallback");
+            AssertEqual(209, entries.Length, $"{locale} must define the full resource set without fallback");
             AssertEqual(true, entries.All(entry => entry.Name.LocalName == "String"
                 && ((string?)entry.Attribute(keyName))?.StartsWith(prefix, StringComparison.Ordinal) == true
                 && !string.IsNullOrWhiteSpace(entry.Value)), $"{locale} must have nonempty keyed string resources");
@@ -37,11 +37,14 @@ internal static class RepositoryContractSuite
         AssertEqual("Default voice", english[prefix + "Profile_Default"], "The fallback has a distinct menu label");
         AssertEqual("Add language", english[prefix + "Profile_Add"], "The menu can create an unassigned language");
         AssertEqual("Languages", english[prefix + "Search_Language"], "Search has a standalone language heading");
+        AssertEqual("All", english[prefix + "Search_AllLanguages"], "The first tile omits the repeated group heading");
         AssertEqual("Select multiple", english[prefix + "Search_Multiple"], "The multi-select hint has an independent resource");
         string[] protectedTokens = ["S3 Pro", "S2", "Fish Audio", "API", "ID", "MP3", "kbps", "dB", "80+", "300"];
         foreach (var locale in UiLocales.All)
         {
             var resources = Load(locale);
+            var removal = string.Format(resources[prefix + "Search_Remove"], "FilterLabel");
+            AssertEqual(1, Regex.Matches(removal, "FilterLabel").Count, $"{locale} identifies the filter to remove once");
             AssertEqual(false, resources[prefix + "Streaming_Incomplete"] == resources[prefix + "Streaming_Failed"],
                 $"{locale} distinguishes incomplete speech from a generic synthesis failure");
             var example = string.Format(resources[prefix + "Model_Sampling"], "ModelName", "SettingTitle");

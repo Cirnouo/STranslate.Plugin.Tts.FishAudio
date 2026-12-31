@@ -142,6 +142,8 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Sort">並べ替え</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Remove">「{0}」の条件を解除</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Submit">検索をクリックするか Enter を押して現在の条件を適用</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_ClearResults">結果をクリア</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_ClearResultsHint">検索結果をクリア</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Relevance">関連度優先</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Popularity">利用回数優先</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_CreationTime">新着順</sys:String>

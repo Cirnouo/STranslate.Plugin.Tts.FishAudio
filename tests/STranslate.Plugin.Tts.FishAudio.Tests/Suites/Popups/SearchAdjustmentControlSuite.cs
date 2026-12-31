@@ -92,6 +92,7 @@ internal static class SearchAdjustmentControlSuite
         cases.AddRange(new (string Id, Func<Task> Run)[]
         {
             ("popup.search-adjustment/native/drafts-apply-tile-input", () => RunOnStaThreadAsync(LanguageChangesStayLocalAsync)),
+            ("popup.search-adjustment/native/clear-and-focus", () => RunOnStaThreadAsync(ClearRestoresFocusAsync)),
             ("popup.search-adjustment/native/removable-chips", () => RunOnStaThreadAsync(ChipsAndResultsAreIndependentAsync)),
             ("popup.search-adjustment/native/held-apply-reopens-intent", () => RunOnStaThreadAsync(PendingRefreshKeepsLatestSelectionAsync)),
             ("popup.search-adjustment/native/overlay-ownership", () => RunOnStaThreadAsync(InlineLifetime)),
@@ -828,6 +829,64 @@ internal static class SearchAdjustmentControlSuite
             "Dismissal keeps the captured language set");
         await vm.SearchVoicesCommand.ExecuteAsync(null);
         AssertEqual(requests + 1, http.GetCallCount, "The public Search command remains usable with applied options");
+    }
+
+    private static async Task ClearRestoresFocusAsync()
+    {
+        var settings = new Settings();
+        var (service, http) = TestHttpServiceProxy.Create();
+        http.GetResponseJson = """{"total":24,"total_is_exact":false,"max_offset":24,"has_more":true,"items":[{"_id":"11111111111111111111111111111111","title":"Voice"}]}""";
+        using var vm = new SettingsViewModel(CreateContext(settings: settings, httpService: service), settings) { SearchQuery = "kept" };
+        var view = SettingsLayoutSuite.CreateThemedView(vm);
+        using var source = Attach(view, 640);
+        var control = Control(view);
+        var clear = Part<Button>(view, "SearchResultsClearButton");
+        var page = Part<TextBox>(view, "PageInputBox");
+        var count = Part<TextBlock>(view, "SearchCount");
+        var fold = Part<ToggleButton>(view, "VoiceSearchResultsToggle");
+        var input = Part<TextBox>(view, "VoiceSearchInput");
+        var summary = Part<Grid>(view, "SearchSummary");
+        await vm.SearchVoicesCommand.ExecuteAsync(null);
+        Drain();
+        AssertEqual(true, count.Text.TrimStart().StartsWith("24", StringComparison.Ordinal) && vm.SearchHasUncertainExtent,
+            "The visible count stays numeric while the separate hint explains provider limits");
+        ToggleOptions(control);
+        Toggle(control, "de");
+        ToggleOptions(control);
+        AssertEqual(true, count.TranslatePoint(default, summary).X < clear.TranslatePoint(default, summary).X
+            && clear.TranslatePoint(default, summary).X < fold.TranslatePoint(default, summary).X, "Count, clear and fold retain their order");
+        page.Focus();
+        page.SetCurrentValue(TextBox.TextProperty, "3");
+        page.GetBindingExpression(TextBox.TextProperty)!.UpdateSource();
+        AssertEqual("3", vm.PageInput, "A different page draft exists before focus transfer");
+        page.RaiseEvent(new KeyboardFocusChangedEventArgs(Keyboard.PrimaryDevice, Environment.TickCount, page, clear)
+            { RoutedEvent = Keyboard.PreviewLostKeyboardFocusEvent });
+        page.RaiseEvent(new RoutedEventArgs(UIElement.LostFocusEvent));
+        ((IInvokeProvider)UIElementAutomationPeer.CreatePeerForElement(clear)!.GetPattern(PatternInterface.Invoke)!).Invoke();
+        Drain();
+        AssertEqual(1, http.GetCallCount, "Clearing a page draft does not submit it on blur");
+        AssertEqual(true, input.IsKeyboardFocused && input.Text == "kept", "Clear restores the surviving input without editing it");
+        AssertEqual(false, count.IsVisible || fold.IsVisible || clear.IsVisible || page.IsVisible,
+            "Clear removes all four result controls");
+        AssertEqual(true, summary.IsVisible && Part<SearchFilterChips>(view, "SearchChips").IsVisible,
+            "Draft chips retain their own header space");
+        vm.SwitchToByIdCommand.Execute(null);
+        vm.SwitchToSearchCommand.Execute(null);
+        Drain();
+        AssertEqual(false, clear.IsVisible || count.IsVisible || page.IsVisible, "Switching tabs cannot revive results");
+        vm.EditSearchOptions(null, "score");
+        Drain();
+        AssertEqual(0d, summary.DesiredSize.Height, "An empty row takes no space");
+
+        http.GetResponseJson = """{"total":0,"items":[]}""";
+        await vm.SearchVoicesCommand.ExecuteAsync(null);
+        Drain();
+        AssertEqual(true, count.Text.TrimStart().StartsWith("0", StringComparison.Ordinal) && clear.IsVisible, "Zero results can be cleared");
+        fold.IsChecked = false;
+        ((IInvokeProvider)UIElementAutomationPeer.CreatePeerForElement(clear)!.GetPattern(PatternInterface.Invoke)!).Invoke();
+        Drain();
+        AssertEqual(true, !summary.IsVisible && fold.IsChecked == true, "Clearing a folded empty result resets the next list");
+        AssertEqual(2, http.GetCallCount, "No synthetic navigation accompanies the second clear");
     }
 
     private static async Task ChipsAndResultsAreIndependentAsync()

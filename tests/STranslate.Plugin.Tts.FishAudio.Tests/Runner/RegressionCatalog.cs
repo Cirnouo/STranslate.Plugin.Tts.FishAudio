@@ -370,6 +370,8 @@ internal static class RegressionCatalog
         Add("input.page-entry/run-all", "native-input", () => PageEntrySuite.RunAllAsync());
         Add("voice.search-adjustment/run-requests", "core", () => SearchAdjustmentSuite.RunRequestsAsync());
         Add("voice.search-adjustment/manual-draft", "core", SearchAdjustmentSuite.DraftEditsDuringSearchAsync);
+        Add("voice.search-adjustment/clear-retirement", "core", SearchAdjustmentSuite.ClearRetiresRequestsAsync);
+        Add("voice.search-adjustment/clear-queued", "core", SearchAdjustmentSuite.ClearRejectsQueuedPublicationAsync);
         Add("voice.search-adjustment/zero-results-and-retry", "core", SearchAdjustmentSuite.ZeroResultsAndRetryAsync);
         Add("popup.search-adjustment/matrix-diagnostics-preserve-failures-without-retry", "core", () => SearchAdjustmentControlSuite.MatrixDiagnosticsPreserveFailuresWithoutRetryAsync());
         Add("popup.search-adjustment/viewport-diagnostics-preserve-async-completion-and-failures", "core", () => SearchAdjustmentControlSuite.ViewportDiagnosticsPreserveAsyncCompletionAndFailuresAsync());

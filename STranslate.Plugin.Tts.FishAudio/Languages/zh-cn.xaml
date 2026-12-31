@@ -153,6 +153,8 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Sort">排序</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Remove">移除{0}条件</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Submit">按 Enter 或点击搜索以应用当前条件</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_ClearResults">清除结果</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_ClearResultsHint">清除搜索结果</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Relevance">相关优先</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Popularity">热门优先</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_CreationTime">最新优先</sys:String>

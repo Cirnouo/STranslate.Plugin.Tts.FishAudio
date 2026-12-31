@@ -142,6 +142,8 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Sort">Sort</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Remove">Remove {0} filter</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Submit">Click Search or press Enter to apply the current filters</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_ClearResults">Clear results</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_ClearResultsHint">Clear search results</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Relevance">Relevance first</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Popularity">Most used first</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_CreationTime">Newest first</sys:String>

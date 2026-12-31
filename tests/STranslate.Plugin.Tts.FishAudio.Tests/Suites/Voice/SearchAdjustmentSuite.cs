@@ -112,6 +112,94 @@ internal static class SearchAdjustmentSuite
         AssertEqual(4, http.GetCallCount, "Only explicit retries issue a request");
     }
 
+    internal static async Task ClearRetiresRequestsAsync()
+    {
+        foreach (var paging in new[] { false, true })
+        foreach (var fail in new[] { false, true })
+        {
+            var settings = new Settings { VoiceId = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" };
+            var (service, http) = TestHttpServiceProxy.Create();
+            var logger = new TestLogger();
+            var snackbar = new TestSnackbar();
+            var context = CreateContext(settings: settings, httpService: service, snackbar: snackbar, logger: logger);
+            using var vm = new SettingsViewModel(context, settings) { SearchQuery = "first" };
+            http.GetResponseJson = Response;
+            await vm.SearchVoicesCommand.ExecuteAsync(null);
+            await vm.NextPageCommand.ExecuteAsync(null);
+            var removed = vm.SearchResults.Single();
+            var held = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+            CancellationToken token = default;
+            http.GetAsyncHandler = (_, _, ct) => { token = ct; return held.Task; };
+            var pending = paging ? vm.NextPageCommand.ExecuteAsync(null) : vm.SearchVoicesCommand.ExecuteAsync(null);
+            try
+            {
+                vm.SearchQuery = "kept";
+                vm.EditSearchOptions(["ja"], "task_count");
+                vm.PageInput = "3";
+                vm.ClearSearchResultsCommand.Execute(null);
+                AssertEqual(true, token.IsCancellationRequested, "Clear retires the pending operation");
+                AssertEqual(false, vm.HasSearched || vm.IsSearching || vm.ShowPagination, "Clear removes the results and pager immediately");
+                AssertEqual((0, 1, "1", 1), (vm.SearchResults.Count, vm.SearchPage, vm.PageInput, vm.SearchPageInputMaximum),
+                    "Clear discards the entire navigable window");
+                vm.PageInput = "2";
+                await vm.CommitPageInputCommand.ExecuteAsync(null);
+                await vm.PrevPageCommand.ExecuteAsync(null);
+                vm.SwitchToByIdCommand.Execute(null);
+                vm.SwitchToSearchCommand.Execute(null);
+                vm.SelectVoiceCommand.Execute(removed);
+                AssertEqual("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", vm.VoiceId, "A removed card cannot replace the selection");
+                AssertEqual("kept", vm.SearchQuery, "Clear retains the query draft");
+                AssertEqual(("ja", "task_count"), (vm.SearchLanguages.Single(), vm.SearchSort), "Clear retains all options");
+                AssertEqual(3, http.GetCallCount, "Stale page commits and tab changes cannot fetch the discarded list");
+                if (fail) held.SetException(new InvalidOperationException("private-search-failure"));
+                else held.SetResult(Response);
+                await pending.WaitAsync(RegressionExecution.Timeout);
+                AssertEqual(false, vm.HasSearched || vm.SearchResults.Count != 0, "No stale completion may restore results");
+                AssertEqual<string?>(null, snackbar.LastError, "Neither late failure nor cancellation is actionable");
+                AssertEqual(true, logger.Contains("search 3 canceled") && logger.Contains("search 4 cleared"), "Clear and retirement are correlated");
+                AssertEqual(false, logger.Contains("private-search-failure"), "Cancellation does not log a late error");
+                AssertEqual(0, ((ContextProxy)(object)context).SaveCount, "Clear never edits settings");
+
+                vm.EditSearchOptions(["en"], "created_at");
+                AssertEqual(3, http.GetCallCount, "Draft edits after clear keep the page empty");
+                http.GetAsyncHandler = null;
+                await vm.SearchVoicesCommand.ExecuteAsync(null);
+                AssertEqual(4, http.GetCallCount, "The next submission issues one request");
+                AssertEqual("https://api.fish.audio/model?page_size=6&page_number=1&sort_by=created_at&title=kept&language=en",
+                    http.LastGetUrl, "The next submission restores page one using the current draft");
+            }
+            finally { held.TrySetResult(Response); }
+        }
+    }
+
+    internal static async Task ClearRejectsQueuedPublicationAsync()
+    {
+        foreach (var fail in new[] { false, true })
+        {
+            var settings = new Settings();
+            var (service, http) = TestHttpServiceProxy.Create();
+            var snackbar = new TestSnackbar();
+            using var vm = new SettingsViewModel(CreateContext(settings: settings, httpService: service, snackbar: snackbar), settings);
+            http.GetResponseJson = Response;
+            await vm.SearchVoicesCommand.ExecuteAsync(null);
+            var queued = new List<Action>();
+            var previous = SettingsViewModel.UiThreadInvokerOverride;
+            try
+            {
+                SettingsViewModel.UiThreadInvokerOverride = queued.Add;
+                if (fail) http.GetException = new TimeoutException();
+                await vm.NextPageCommand.ExecuteAsync(null);
+            }
+            finally { SettingsViewModel.UiThreadInvokerOverride = previous; }
+            AssertEqual(true, queued.Count > 0, "Publication is queued before clear");
+            vm.ClearSearchResultsCommand.Execute(null);
+            foreach (var action in queued) action();
+            AssertEqual((false, 0, 1), (vm.HasSearched, vm.SearchResults.Count, vm.SearchPage),
+                "An already queued WPF callback cannot reclaim the cleared page");
+            AssertEqual<string?>(null, snackbar.LastError, "An already queued failure cannot notify after clear");
+        }
+    }
+
     private static async Task PendingIntentIsIndependentOfSuccessfulCriteriaAsync()
     {
         var settings = new Settings();

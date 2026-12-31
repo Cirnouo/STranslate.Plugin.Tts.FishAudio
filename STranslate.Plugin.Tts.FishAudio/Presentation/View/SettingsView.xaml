@@ -1274,9 +1274,16 @@
                                     </ToggleButton.Style>
                                     <Path Style="{StaticResource ResultToggleChevronStyle}" />
                                 </ToggleButton>
+                                <Button x:Name="SearchResultsClearButton" DockPanel.Dock="Right"
+                                        Command="{Binding ClearSearchResultsCommand}" Click="SearchResultsClearButton_Click"
+                                        Content="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_ClearResults}"
+                                        ToolTip="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_ClearResultsHint}"
+                                        AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_ClearResultsHint}"
+                                        Background="Transparent" BorderThickness="0" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"
+                                        Padding="8,0" MinWidth="0" MinHeight="28" FontSize="12" Margin="0,0,6,0"/>
                                 <TextBlock x:Name="SearchCount" VerticalAlignment="Center" Margin="0,0,6,0" FontSize="11"
                                            Foreground="{DynamicResource TextFillColorTertiaryBrush}" FontFamily="Consolas">
-                                    <Run Text="{Binding SearchResultCountText, Mode=OneWay}" />
+                                    <Run Text="{Binding DisplayedSearchCount, Mode=OneWay}" />
                                     <Run Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_ResultCount}" />
                                 </TextBlock>
                             </DockPanel>
@@ -1287,6 +1294,24 @@
                         <TextBlock FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorTertiaryBrush}"
                                    Visibility="{Binding SearchHasUncertainExtent, Converter={StaticResource BtvConverter}}"
                                    Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_SearchWindowHint}" />
+                        <TextBlock FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                   Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_NoResults}">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                    <Style.Triggers>
+                                        <MultiDataTrigger>
+                                            <MultiDataTrigger.Conditions>
+                                                <Condition Binding="{Binding DisplayedSearchCount}" Value="0"/>
+                                                <Condition Binding="{Binding SearchResults.Count}" Value="0"/>
+                                                <Condition Binding="{Binding ShowPagination}" Value="False"/>
+                                            </MultiDataTrigger.Conditions>
+                                            <Setter Property="Visibility" Value="Visible"/>
+                                        </MultiDataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
                         <ItemsControl ItemsSource="{Binding SearchResults}" ItemTemplate="{StaticResource VoiceCardTemplate}" />
                         <Grid Visibility="{Binding ShowPagination, Converter={StaticResource BtvConverter}}">
                             <Grid.ColumnDefinitions>
@@ -1304,6 +1329,7 @@
                                          FontSize="12" Padding="4,2" VerticalContentAlignment="Center"
                                          view:PageInputBehavior.Maximum="{Binding SearchPageInputMaximum}"
                                          Text="{Binding PageInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                         PreviewLostKeyboardFocus="PageInputBox_PreviewLostKeyboardFocus"
                                          LostFocus="PageInputBox_LostFocus">
                                     <TextBox.InputBindings>
                                         <KeyBinding Key="Enter" Command="{Binding CommitPageInputCommand}" />
