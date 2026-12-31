@@ -37,11 +37,9 @@ Create a **Scoped** key with **Text to Speech**. For balance checks, have a team
 
 To update an existing **Scoped** key, edit it in [API Keys](https://fish.audio/app/developers/api-keys/). Open **Customize → Billing & Compliance**, select **Billing / Wallet Read** and save.
 
-After validation, turn on **Show permissions** to see speech and balance access grouped by status. Speech access is required. If balance access is missing, expand the instructions on the account card.
+After you validate a key, speech and balance permissions stay visible side by side. An inconclusive check shows **Unverified**. Speech access is required. For missing balance access, select **How to grant access** under **Account info**.
 
 **Validate** checks the current key and its permissions. Success appears for four seconds. Use the refresh icon beside the balance to query it separately. Automatic balance checks at startup and after successful speech require a confirmed `billing:read` grant. Verify the key again after changing permissions.
-
-After validation, turn on **Show permissions** to see speech and balance access. If the key lacks billing access, select **How to enable** under **Account info** for instructions.
 
 The amount starts with `$` for US dollars (USD) and keeps the decimal places returned by Fish Audio, even for zero. The **Validate** button sits on the right in wide panels and below the description in narrow panels.
 
