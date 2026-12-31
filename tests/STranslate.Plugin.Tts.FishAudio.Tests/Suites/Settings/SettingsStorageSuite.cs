@@ -325,7 +325,7 @@ internal static class SettingsStorageSuite
     {
         foreach (var version in Enumerable.Range(0, SettingsSchema.Current + 1))
         {
-            var document = $"""
+            var document = $$"""
                 {"SchemaVersion":{{version}}, "ReferenceId":"11111111111111111111111111111111",
                  "SelectedModel":"unlisted", "AudioFormat":"bad", "Latency":"invalid", "Mp3Bitrate":999,
                  "Normalize":42, "NormalizeLoudness":false, "Speed":1.25, "Volume":-2.5, "Temperature":0.51}
