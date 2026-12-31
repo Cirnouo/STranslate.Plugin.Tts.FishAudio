@@ -848,18 +848,8 @@
                         <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.CheckmarkCircle_24_Regular}" />
                     </ui:SettingsCard.HeaderIcon>
                     <ui:SettingsCard.Description>
-                        <TextBlock TextWrapping="Wrap">
-                            <TextBlock.Style>
-                                <Style TargetType="TextBlock">
-                                    <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Validation_Description}" />
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding IsSpeechRestricted}" Value="True">
-                                            <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Validation_TtsRequired}" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </TextBlock.Style>
-                        </TextBlock>
+                        <TextBlock TextWrapping="Wrap"
+                                   Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Validation_Description}" />
                     </ui:SettingsCard.Description>
                     <DockPanel HorizontalAlignment="Left" VerticalAlignment="Center">
                         <Grid>

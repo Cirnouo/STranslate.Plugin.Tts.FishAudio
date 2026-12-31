@@ -375,8 +375,8 @@ internal static class AccountValidationLayoutSuite
         toggle.IsChecked = false;
         Idle();
         AssertEqual(null, account.Description, "Missing speech access does not add an account description");
-        AssertEqual(view.FindResource("STranslate_Plugin_Tts_FishAudio_Validation_TtsRequired"),
-            ((TextBlock)card.Description).Text, "Only validation describes the missing speech permission");
+        AssertEqual(view.FindResource("STranslate_Plugin_Tts_FishAudio_Validation_Description"),
+            ((TextBlock)card.Description).Text, "The validation card does not repeat the missing permission notice");
 
         http.GetResponseJson = """{"key_type":"scoped","effective_scopes":[]}""";
         await vm.ValidateApiKeyCommand.ExecuteAsync(null);
