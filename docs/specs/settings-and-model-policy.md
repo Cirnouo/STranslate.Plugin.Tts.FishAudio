@@ -62,7 +62,7 @@ The compiled clear-action Space pair runs inside the shared calling-STA native k
 | top_p | 0.70, plugin range 0.05–1.00. The lower bound is a client compatibility rule. |
 | Latency | `balanced`; supported values `normal`, `balanced`, `low`. |
 | Normalize text | true. |
-| Audio format | PCM, MP3 and Opus in that order. New services use MP3. |
+| Audio format | PCM, MP3 and Opus in that order. New services use MP3. The card explains how compression, compatibility and data use compare at similar speech quality. |
 | MP3 bitrate | 192, 128 (default) and 64 kbps in descending order. Visible and sent only for MP3. |
 | Opus bitrate | Automatic (−1000, default) first, then 64, 48, 32 and 24 kbps. Visible and sent only for Opus. |
 | Condition on previous chunks | true; describes chunks within the same synthesis request. |

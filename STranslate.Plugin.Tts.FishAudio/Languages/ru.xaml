@@ -112,7 +112,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_SearchResults">Результаты поиска</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_ExpandSearchResults">Развернуть результаты поиска</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_CollapseSearchResults">Свернуть результаты поиска</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Format_Description">MP3 и Opus расходуют меньше трафика, чем PCM.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Format_Description">PCM без сжатия расходует больше всего трафика. MP3 широко поддерживается. При сходном качестве речи Opus обычно экономнее MP3.</sys:String>
 
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Incomplete">Чтение прервано. Выделите непрочитанную часть и запустите чтение снова.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Failed">Ошибка чтения. Проверьте подключение и доступность модели.</sys:String>

@@ -112,7 +112,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_SearchResults">Arama sonuçları</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_ExpandSearchResults">Arama sonuçlarını genişlet</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_CollapseSearchResults">Arama sonuçlarını daralt</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Format_Description">MP3 ve Opus, PCM’den daha az veri kullanır.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Format_Description">Sıkıştırmasız PCM en çok veri tüketir. MP3 yaygın olarak desteklenir. Benzer konuşma kalitesinde Opus genelde MP3’ten daha az veri tüketir.</sys:String>
 
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Incomplete">Okuma kesildi. Okunmayan bölümü seçip yeniden başlatın.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Failed">Okuma başarısız oldu. Sistem bağlantısını ve modeli kontrol edin.</sys:String>

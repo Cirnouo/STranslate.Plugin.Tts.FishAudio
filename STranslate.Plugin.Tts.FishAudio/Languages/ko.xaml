@@ -112,7 +112,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_SearchResults">검색 결과</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_ExpandSearchResults">검색 결과 펼치기</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_CollapseSearchResults">검색 결과 접기</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Format_Description">MP3와 Opus는 PCM보다 데이터를 적게 사용합니다.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Format_Description">PCM은 무압축이라 데이터를 가장 많이 씁니다. MP3는 호환성이 좋습니다. 음성 품질이 비슷하면 보통 Opus가 MP3보다 데이터를 덜 씁니다.</sys:String>
 
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Incomplete">재생이 중단되었습니다. 읽지 않은 부분을 선택해 다시 읽으세요.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Failed">읽기에 실패했습니다. 시스템 연결 및 모델 상태를 확인하세요.</sys:String>

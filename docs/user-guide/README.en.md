@@ -151,9 +151,9 @@ Long text can start playing before the full synthesis finishes. Emotion, pronunc
 
 | Format | When to choose it |
 |---|---|
-| PCM | Uncompressed audio requires more bandwidth. |
-| MP3 | The default is 128 kbps. Choose 192, 128 or 64 kbps. Higher rates use more data. |
-| Opus | Choose Auto or set the bitrate to 64, 48, 32 or 24 kbps. Auto lets Fish Audio choose the bitrate. |
+| PCM | Uncompressed audio avoids compression artifacts and uses the most data. |
+| MP3 | Widely supported. Choose 192, 128 or 64 kbps. The default is 128 kbps. Higher rates usually preserve more detail and use more data. |
+| Opus | Usually uses less data than MP3 for similar speech quality. Auto lets Fish Audio choose the bitrate by default. You can also choose 64, 48, 32 or 24 kbps. |
 
 Upgrading keeps your supported format and valid MP3 bitrate. The plugin remembers MP3 and Opus bitrates separately. PCM hides both controls.
 
