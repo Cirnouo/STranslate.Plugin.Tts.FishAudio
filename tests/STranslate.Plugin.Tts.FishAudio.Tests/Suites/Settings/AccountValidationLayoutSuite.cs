@@ -276,9 +276,10 @@ internal static class AccountValidationLayoutSuite
         foreach (var (width, geometry) in baseline)
         {
             var current = checkedLayout[width];
-            AssertEqual(geometry.Card, current.Card, "Keep the validation header in place");
-            AssertEqual(geometry.Button, current.Button, "The permission row stays below the button");
-            AssertEqual(true, current.NextSection > geometry.NextSection, "Only the new permission row moves the next group");
+            var shift = current.NextSection - geometry.NextSection;
+            AssertEqual(true, shift > 0, "The key card grows once to show the permissions");
+            AssertEqual(Rect.Offset(geometry.Card, 0, shift), current.Card, "The validation card moves with the following section");
+            AssertEqual(Rect.Offset(geometry.Button, 0, shift), current.Button, "The button stays fixed within the validation card");
         }
         http.GetResponseJson = """{"credit":"0"}""";
         await vm.RefreshCreditCommand.ExecuteAsync(null);
@@ -287,6 +288,11 @@ internal static class AccountValidationLayoutSuite
         {
             AssertEqual(geometry, Measure(width), $"{locale}/{width}: a short wallet result must not move the layout");
             AssertEqual(Visibility.Visible, permissions.Visibility, "Permission details appear automatically");
+            AssertEqual(true, permissions.IsVisible, "The key footer is visible after validation");
+            var footer = Bounds(permissions, view);
+            AssertEqual(true, ReferenceEquals(key.Parent, permissions.Parent) && !ReferenceEquals(card.Parent, permissions.Parent)
+                && footer.Top >= Bounds(key, view).Bottom - 1 && footer.Bottom <= geometry.Card.Top,
+                $"{locale}/{width}: permissions sit below the input inside the key card, before validation");
             var left = Bounds(speech, permissions);
             var right = Bounds(wallet, permissions);
             AssertEqual(true, left.Width > 0 && right.Width > 0 && left.Right <= right.Left
@@ -440,6 +446,7 @@ internal static class AccountValidationLayoutSuite
         Idle();
         AssertEqual(false, popup.IsOpen, "Editing the key retires the open authorization instructions");
         AssertEqual(false, vm.HasPermissionSummary || vm.HasPermissionDetails, "Key edits retire the report");
+        AssertEqual(Visibility.Collapsed, permissions.Visibility, "A cleared key has no permission footer");
         foreach (var (width, geometry) in baseline)
             AssertEqual(geometry, Measure(width), $"{locale}/{width}: clearing the error must not move the layout");
         AssertEqual(Visibility.Collapsed, toggle.Visibility, "A different key cannot inherit authorization steps");

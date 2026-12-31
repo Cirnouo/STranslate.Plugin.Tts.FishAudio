@@ -772,127 +772,44 @@
                     </Popup>
                 </Grid>
 
-                <view:ApiKeySettingsCard x:Name="ApiKeyCard" Initialized="SettingsCard_Initialized" Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_ApiKey}">
-                    <view:ApiKeySettingsCard.Description>
-                        <ui:HyperlinkButton
-                            Content="{DynamicResource STranslate_Plugin_Tts_FishAudio_GetApiKey}"
-                            NavigateUri="https://fish.audio/app/developers/api-keys/" />
-                    </view:ApiKeySettingsCard.Description>
-                    <view:ApiKeySettingsCard.HeaderIcon>
-                        <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Key_24_Regular}" />
-                    </view:ApiKeySettingsCard.HeaderIcon>
-                    <Grid>
-                        <PasswordBox x:Name="ApiKeyInput" helpers:TextBoxHelper.IsDeleteButtonVisible="False" helpers:PasswordBoxHelper.PasswordRevealMode="Hidden"
-                            IsEnabled="{Binding IsApiKeyInputEnabled}"
-                            MinWidth="230" Padding="10,4,40,4"
-                            plugin:PasswordBoxAssistant.Attach="True"
-                            plugin:PasswordBoxAssistant.Password="{Binding ApiKey, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                            ui:ControlHelper.PlaceholderText="{DynamicResource STranslate_Plugin_Tts_FishAudio_ApiKey_Placeholder}" />
-                        <Button x:Name="ApiKeyClearButton" Margin="0,0,4,0" Style="{StaticResource InputClearButtonStyle}"
-                                Visibility="{Binding ApiKey, Converter={StaticResource StringToVisibilityConverter}}"
-                                Command="{Binding ClearApiKeyCommand}" Click="InputClearButton_Click" Tag="{Binding ElementName=ApiKeyInput}">
-                            <TextBlock Text="&#xE711;" FontFamily="Segoe MDL2 Assets" FontSize="14" />
-                        </Button>
-                        <Button x:Name="ApiKeyPasteButton" HorizontalAlignment="Right" VerticalAlignment="Center" Width="28" Height="28" Margin="0,0,4,0" Padding="6"
-                                Background="Transparent" BorderThickness="0"
-                                Visibility="{Binding ApiKey, Converter={StaticResource EmptyInputVisibility}}"
-                                Command="{Binding PasteApiKeyCommand}"
-                                ToolTip="{DynamicResource STranslate_Plugin_Tts_FishAudio_Paste}"
-                                AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Paste}">
-                            <TextBlock Text="&#xE77F;" FontFamily="Segoe MDL2 Assets" FontSize="14" />
-                        </Button>
-                    </Grid>
-                </view:ApiKeySettingsCard>
-
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
                     <Border Style="{StaticResource NoticeCardSurface}" />
-                    <ui:SettingsCard x:Name="ValidationCard" Initialized="SettingsCard_Initialized" Background="Transparent" BorderBrush="Transparent">
-                        <ui:SettingsCard.Header>
-                            <TextBlock x:Name="ValidationTitle" Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Validate}" VerticalAlignment="Center" />
-                        </ui:SettingsCard.Header>
-                        <ui:SettingsCard.HeaderIcon>
-                            <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.CheckmarkCircle_24_Regular}" />
-                        </ui:SettingsCard.HeaderIcon>
-                        <ui:SettingsCard.Description>
-                            <TextBlock TextWrapping="Wrap">
-                                <TextBlock.Style>
-                                    <Style TargetType="TextBlock">
-                                        <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Validation_Description}" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding IsSpeechRestricted}" Value="True">
-                                                <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Validation_TtsRequired}" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </TextBlock.Style>
-                            </TextBlock>
-                        </ui:SettingsCard.Description>
-                        <DockPanel HorizontalAlignment="Left" VerticalAlignment="Center">
-                            <Grid>
-                                <Grid.Style>
-                                    <Style TargetType="Grid">
-                                        <Setter Property="DockPanel.Dock" Value="Left" />
-                                        <Setter Property="Margin" Value="0,0,8,0" />
-                                        <Style.Triggers>
-                                            <!-- Keep the hidden feedback space after the button until the card is wide. -->
-                                            <DataTrigger Binding="{Binding ActualWidth, ElementName=ValidationCard, Converter={StaticResource WideSettingsCardConverter}}" Value="True">
-                                                <Setter Property="DockPanel.Dock" Value="Right" />
-                                                <Setter Property="Margin" Value="8,0,0,0" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Grid.Style>
-                                <Button x:Name="ValidateButton" Style="{DynamicResource AccentButtonStyle}"
-                                        Command="{Binding ValidateApiKeyCommand}" MinWidth="74" MinHeight="32" Padding="8,4"
-                                        AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Validate}">
-                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                        <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Play_16_Regular}" FontSize="16" />
-                                        <TextBlock Margin="6,0,0,0" FontSize="14" Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Validate}" />
-                                    </StackPanel>
-                                </Button>
-                            </Grid>
-                            <!-- Measure all localized results in one slot, even while hidden. -->
-                            <Grid>
-                                <Border x:Name="ValidationSuccess" Padding="6,4" CornerRadius="4"
-                                        Background="{DynamicResource ControlFillColorSecondaryBrush}"
-                                        Visibility="{Binding ShowValidationSuccess, Converter={StaticResource ValidationVisibility}, FallbackValue=Hidden}">
-                                    <DockPanel>
-                                        <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.CheckmarkCircle_16_Regular}" FontSize="14"
-                                                     Foreground="{DynamicResource SystemFillColorSuccessBrush}" Margin="0,0,4,0" />
-                                        <TextBlock VerticalAlignment="Center" FontSize="12" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
-                                                   Foreground="{DynamicResource SystemFillColorSuccessBrush}"
-                                                   Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Validation_Success}" />
-                                    </DockPanel>
-                                </Border>
-                                <Border x:Name="ValidationFailure" Padding="6,4" CornerRadius="4"
-                                        Background="{DynamicResource ControlFillColorSecondaryBrush}"
-                                        Visibility="{Binding IsValidationRejected, Converter={StaticResource ValidationVisibility}, FallbackValue=Hidden}">
-                                    <DockPanel>
-                                        <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.DismissCircle_16_Regular}" FontSize="14"
-                                                     Foreground="{DynamicResource SystemFillColorCriticalBrush}" Margin="0,0,4,0" />
-                                        <TextBlock VerticalAlignment="Center" FontSize="12" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
-                                                   Foreground="{DynamicResource SystemFillColorCriticalBrush}"
-                                                   Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Validation_Error}" />
-                                    </DockPanel>
-                                </Border>
-                                <Border x:Name="ValidationUnverified" Padding="6,4" CornerRadius="4"
-                                        Background="{DynamicResource ControlFillColorSecondaryBrush}"
-                                        Visibility="{Binding IsValidationUnverified, Converter={StaticResource ValidationVisibility}, FallbackValue=Hidden}">
-                                    <DockPanel>
-                                        <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Warning_16_Regular}" FontSize="14"
-                                                     Foreground="{DynamicResource SystemFillColorCautionBrush}" Margin="0,0,4,0" />
-                                        <TextBlock VerticalAlignment="Center" FontSize="12" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
-                                                   Foreground="{DynamicResource SystemFillColorCautionBrush}"
-                                                   Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Validation_Unverified}" />
-                                    </DockPanel>
-                                </Border>
-                            </Grid>
-                        </DockPanel>
-                    </ui:SettingsCard>
+                    <view:ApiKeySettingsCard x:Name="ApiKeyCard" Initialized="SettingsCard_Initialized"
+                                             Background="Transparent" BorderBrush="Transparent" Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_ApiKey}">
+                        <view:ApiKeySettingsCard.Description>
+                            <ui:HyperlinkButton
+                                Content="{DynamicResource STranslate_Plugin_Tts_FishAudio_GetApiKey}"
+                                NavigateUri="https://fish.audio/app/developers/api-keys/" />
+                        </view:ApiKeySettingsCard.Description>
+                        <view:ApiKeySettingsCard.HeaderIcon>
+                            <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Key_24_Regular}" />
+                        </view:ApiKeySettingsCard.HeaderIcon>
+                        <Grid>
+                            <PasswordBox x:Name="ApiKeyInput" helpers:TextBoxHelper.IsDeleteButtonVisible="False" helpers:PasswordBoxHelper.PasswordRevealMode="Hidden"
+                                IsEnabled="{Binding IsApiKeyInputEnabled}"
+                                MinWidth="230" Padding="10,4,40,4"
+                                plugin:PasswordBoxAssistant.Attach="True"
+                                plugin:PasswordBoxAssistant.Password="{Binding ApiKey, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                ui:ControlHelper.PlaceholderText="{DynamicResource STranslate_Plugin_Tts_FishAudio_ApiKey_Placeholder}" />
+                            <Button x:Name="ApiKeyClearButton" Margin="0,0,4,0" Style="{StaticResource InputClearButtonStyle}"
+                                    Visibility="{Binding ApiKey, Converter={StaticResource StringToVisibilityConverter}}"
+                                    Command="{Binding ClearApiKeyCommand}" Click="InputClearButton_Click" Tag="{Binding ElementName=ApiKeyInput}">
+                                <TextBlock Text="&#xE711;" FontFamily="Segoe MDL2 Assets" FontSize="14" />
+                            </Button>
+                            <Button x:Name="ApiKeyPasteButton" HorizontalAlignment="Right" VerticalAlignment="Center" Width="28" Height="28" Margin="0,0,4,0" Padding="6"
+                                    Background="Transparent" BorderThickness="0"
+                                    Visibility="{Binding ApiKey, Converter={StaticResource EmptyInputVisibility}}"
+                                    Command="{Binding PasteApiKeyCommand}"
+                                    ToolTip="{DynamicResource STranslate_Plugin_Tts_FishAudio_Paste}"
+                                    AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Paste}">
+                                <TextBlock Text="&#xE77F;" FontFamily="Segoe MDL2 Assets" FontSize="14" />
+                            </Button>
+                        </Grid>
+                    </view:ApiKeySettingsCard>
                     <Border x:Name="PermissionSummary" Style="{StaticResource NoticeFooter}"
                             Visibility="{Binding HasPermissionSummary, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}">
                         <Border.Resources>
@@ -981,6 +898,90 @@
                         </UniformGrid>
                     </Border>
                 </Grid>
+
+                <ui:SettingsCard x:Name="ValidationCard" Initialized="SettingsCard_Initialized">
+                    <ui:SettingsCard.Header>
+                        <TextBlock x:Name="ValidationTitle" Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Validate}" VerticalAlignment="Center" />
+                    </ui:SettingsCard.Header>
+                    <ui:SettingsCard.HeaderIcon>
+                        <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.CheckmarkCircle_24_Regular}" />
+                    </ui:SettingsCard.HeaderIcon>
+                    <ui:SettingsCard.Description>
+                        <TextBlock TextWrapping="Wrap">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Validation_Description}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsSpeechRestricted}" Value="True">
+                                            <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Validation_TtsRequired}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </ui:SettingsCard.Description>
+                    <DockPanel HorizontalAlignment="Left" VerticalAlignment="Center">
+                        <Grid>
+                            <Grid.Style>
+                                <Style TargetType="Grid">
+                                    <Setter Property="DockPanel.Dock" Value="Left" />
+                                    <Setter Property="Margin" Value="0,0,8,0" />
+                                    <Style.Triggers>
+                                        <!-- Keep the hidden feedback space after the button until the card is wide. -->
+                                        <DataTrigger Binding="{Binding ActualWidth, ElementName=ValidationCard, Converter={StaticResource WideSettingsCardConverter}}" Value="True">
+                                            <Setter Property="DockPanel.Dock" Value="Right" />
+                                            <Setter Property="Margin" Value="8,0,0,0" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Grid.Style>
+                            <Button x:Name="ValidateButton" Style="{DynamicResource AccentButtonStyle}"
+                                    Command="{Binding ValidateApiKeyCommand}" MinWidth="74" MinHeight="32" Padding="8,4"
+                                    AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Validate}">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Play_16_Regular}" FontSize="16" />
+                                    <TextBlock Margin="6,0,0,0" FontSize="14" Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Validate}" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+                        <!-- Measure all localized results in one slot, even while hidden. -->
+                        <Grid>
+                            <Border x:Name="ValidationSuccess" Padding="6,4" CornerRadius="4"
+                                    Background="{DynamicResource ControlFillColorSecondaryBrush}"
+                                    Visibility="{Binding ShowValidationSuccess, Converter={StaticResource ValidationVisibility}, FallbackValue=Hidden}">
+                                <DockPanel>
+                                    <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.CheckmarkCircle_16_Regular}" FontSize="14"
+                                                 Foreground="{DynamicResource SystemFillColorSuccessBrush}" Margin="0,0,4,0" />
+                                    <TextBlock VerticalAlignment="Center" FontSize="12" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
+                                               Foreground="{DynamicResource SystemFillColorSuccessBrush}"
+                                               Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Validation_Success}" />
+                                </DockPanel>
+                            </Border>
+                            <Border x:Name="ValidationFailure" Padding="6,4" CornerRadius="4"
+                                    Background="{DynamicResource ControlFillColorSecondaryBrush}"
+                                    Visibility="{Binding IsValidationRejected, Converter={StaticResource ValidationVisibility}, FallbackValue=Hidden}">
+                                <DockPanel>
+                                    <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.DismissCircle_16_Regular}" FontSize="14"
+                                                 Foreground="{DynamicResource SystemFillColorCriticalBrush}" Margin="0,0,4,0" />
+                                    <TextBlock VerticalAlignment="Center" FontSize="12" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
+                                               Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                                               Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Validation_Error}" />
+                                </DockPanel>
+                            </Border>
+                            <Border x:Name="ValidationUnverified" Padding="6,4" CornerRadius="4"
+                                    Background="{DynamicResource ControlFillColorSecondaryBrush}"
+                                    Visibility="{Binding IsValidationUnverified, Converter={StaticResource ValidationVisibility}, FallbackValue=Hidden}">
+                                <DockPanel>
+                                    <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Warning_16_Regular}" FontSize="14"
+                                                 Foreground="{DynamicResource SystemFillColorCautionBrush}" Margin="0,0,4,0" />
+                                    <TextBlock VerticalAlignment="Center" FontSize="12" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
+                                               Foreground="{DynamicResource SystemFillColorCautionBrush}"
+                                               Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Validation_Unverified}" />
+                                </DockPanel>
+                            </Border>
+                        </Grid>
+                    </DockPanel>
+                </ui:SettingsCard>
             </ikw:SimpleStackPanel>
 
             <!-- ════════ 声音 ════════ -->
