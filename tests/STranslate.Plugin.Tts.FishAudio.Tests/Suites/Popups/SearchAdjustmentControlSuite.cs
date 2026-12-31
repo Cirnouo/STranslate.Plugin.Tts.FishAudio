@@ -831,6 +831,15 @@ internal static class SearchAdjustmentControlSuite
         AssertEqual(requests + 1, http.GetCallCount, "The public Search command remains usable with applied options");
     }
 
+    private static string ResultCaption(TextBlock count)
+    {
+        // Read the displayed Run values, including the localized suffix, after binding updates.
+        var parts = count.Inlines.OfType<System.Windows.Documents.Run>().Select(run => run.Text.Trim())
+            .Where(text => text.Length > 0).ToArray();
+        AssertEqual(2, parts.Length, "Only the result number and its localized suffix are visible");
+        return string.Join(" ", parts);
+    }
+
     private static async Task ClearRestoresFocusAsync()
     {
         var settings = new Settings();
@@ -848,7 +857,7 @@ internal static class SearchAdjustmentControlSuite
         var summary = Part<Grid>(view, "SearchSummary");
         await vm.SearchVoicesCommand.ExecuteAsync(null);
         Drain();
-        AssertEqual(true, count.Text.TrimStart().StartsWith("24", StringComparison.Ordinal) && vm.SearchHasUncertainExtent,
+        AssertEqual(true, ResultCaption(count) == "24 results" && vm.SearchHasUncertainExtent,
             "The visible count stays numeric while the separate hint explains provider limits");
         ToggleOptions(control);
         Toggle(control, "de");
@@ -881,7 +890,7 @@ internal static class SearchAdjustmentControlSuite
         http.GetResponseJson = """{"total":0,"items":[]}""";
         await vm.SearchVoicesCommand.ExecuteAsync(null);
         Drain();
-        AssertEqual(true, count.Text.TrimStart().StartsWith("0", StringComparison.Ordinal) && clear.IsVisible, "Zero results can be cleared");
+        AssertEqual(true, ResultCaption(count) == "0 results" && clear.IsVisible, "Zero results can be cleared");
         fold.IsChecked = false;
         ((IInvokeProvider)UIElementAutomationPeer.CreatePeerForElement(clear)!.GetPattern(PatternInterface.Invoke)!).Invoke();
         Drain();
@@ -939,14 +948,14 @@ internal static class SearchAdjustmentControlSuite
         enter.Command!.Execute(null);
         Drain();
         AssertEqual(1, http.GetCallCount, "Enter dispatches once");
-        AssertEqual(true, count.IsVisible && count.Text.TrimStart().StartsWith("24", StringComparison.Ordinal), "Published count is visible");
+        AssertEqual(true, count.IsVisible && ResultCaption(count) == "24 results", "Published count is visible");
         view.FontFamily = new System.Windows.Media.FontFamily("Microsoft YaHei UI");
         Drain();
         AssertEqual(view.FontFamily.Source, count.FontFamily.Source, "The count follows the host settings typeface");
         AssertEqual(true, count.Inlines.OfType<System.Windows.Documents.Run>().All(run => run.FontFamily.Source == view.FontFamily.Source),
             "Digits and the localized suffix share one proportional typeface");
         AssertEqual(11d, count.FontSize, "Keep the existing compact count size");
-        var original = (count.Text, count.Foreground);
+        var original = (ResultCaption(count), count.Foreground);
         var cards = vm.SearchResults;
         var fold = Part<ToggleButton>(view, "VoiceSearchResultsToggle");
         fold.IsChecked = false;
@@ -955,12 +964,12 @@ internal static class SearchAdjustmentControlSuite
         ToggleOptions(control);
         AssertEqual(true, ReferenceEquals(cards, vm.SearchResults) && !Part<FrameworkElement>(view, "VoiceSearchResultsBody").IsVisible,
             "Changing a folded search retains its exact objects and expansion");
-        AssertEqual(original, (count.Text, count.Foreground), "Criteria do not change the text or brush of a folded result count");
+        AssertEqual(original, (ResultCaption(count), count.Foreground), "Criteria do not change the text or brush of a folded result count");
         AssertEqual(1, http.GetCallCount, "Editing a folded search stays local");
         http.GetException = new TimeoutException();
         await vm.SearchVoicesCommand.ExecuteAsync(null);
         Drain();
-        AssertEqual(original, (count.Text, count.Foreground), "Failed submissions leave the original count untouched");
+        AssertEqual(original, (ResultCaption(count), count.Foreground), "Failed submissions leave the original count untouched");
         RemoveAt(0);
         AssertEqual(true, count.IsVisible && !panel.IsVisible, "The result header survives the last chip");
         AssertEqual(2, http.GetCallCount, "Editing after failure does not retry it");
