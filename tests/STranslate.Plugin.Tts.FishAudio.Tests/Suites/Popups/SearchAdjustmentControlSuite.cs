@@ -847,6 +847,12 @@ internal static class SearchAdjustmentControlSuite
         http.GetResponseJson = """{"total":24,"total_is_exact":false,"max_offset":24,"has_more":true,"items":[{"_id":"11111111111111111111111111111111","title":"Voice"}]}""";
         using var vm = new SettingsViewModel(CreateContext(settings: settings, httpService: service), settings) { SearchQuery = "kept" };
         var view = SettingsLayoutSuite.CreateThemedView(vm);
+        // This STA has no host Application to supply the focused TextBox palette.
+        foreach (var suffix in new[] { "", "Dark1", "Dark2", "Dark3", "Light1", "Light2", "Light3" })
+            view.Resources["SystemAccentColor" + suffix] = Color.FromRgb(0x00, 0x78, 0xD4);
+        view.Resources["TextControlBorderBrushFocused"] = Brushes.DodgerBlue;
+        view.Resources["TextControlSelectionHighlightColor"] = Colors.DodgerBlue;
+        view.Resources["AccentFillColorDefaultBrush"] = Brushes.DodgerBlue;
         using var source = Attach(view, 640);
         var control = Control(view);
         var clear = Part<Button>(view, "SearchResultsClearButton");
