@@ -213,6 +213,15 @@ internal static class AccountValidationLayoutSuite
             Source = new Uri(FindRepoFile($"STranslate.Plugin.Tts.FishAudio/Languages/{locale}.xaml"), UriKind.Absolute),
         });
         CheckBalance(view, vm);
+        // Compare the original and cleared geometry under the same native DPI,
+        // font metrics and Loaded lifetime as the interactive permission popover.
+        using var source = new HwndSource(new HwndSourceParameters("Billing instructions")
+        {
+            Width = 840, Height = 1500, PositionX = 32, PositionY = 32, WindowStyle = unchecked((int)0x80000000),
+        });
+        source.RootVisual = view;
+        void Idle() => view.Dispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);
+        Idle();
         var account = (SettingsCard)view.FindName("AccountInfoCard");
         var key = (SettingsCard)view.FindName("ApiKeyCard");
         var amount = (TextBlock)view.FindName("CreditValue");
@@ -233,6 +242,7 @@ internal static class AccountValidationLayoutSuite
 
         (Rect Card, Rect Button, double NextSection) Measure(double width)
         {
+            view.Width = width;
             SettingsLayoutSuite.Layout(view, width);
             account.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));
             key.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));
@@ -356,13 +366,6 @@ internal static class AccountValidationLayoutSuite
         var instruction = string.Format((string)view.FindResource("STranslate_Plugin_Tts_FishAudio_Credit_EditKey"), page);
         var hintClock = new ManualStreamingTimeProvider();
         view.BillingPopover.Clock = hintClock;
-        using var source = new HwndSource(new HwndSourceParameters("Billing instructions")
-        {
-            Width = 840, Height = 1500, PositionX = 32, PositionY = 32, WindowStyle = unchecked((int)0x80000000),
-        });
-        source.RootVisual = view;
-        void Idle() => view.Dispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);
-        Idle();
         var heading = (TextBlock)view.FindName("BillingHelpTitle");
         AssertEqual(view.FindResource("STranslate_Plugin_Tts_FishAudio_Credit_How"), heading.Text,
             "The localized authorization title heads the instructions");
@@ -432,16 +435,25 @@ internal static class AccountValidationLayoutSuite
         AssertEqual(true, toggle.Visibility == Visibility.Visible && !popup.IsOpen, "Revocation restores the icon without opening help");
         toggle.IsChecked = true;
         Idle();
-        source.RootVisual = null;
-        Idle();
-        AssertEqual(false, popup.IsOpen, "Unloading the card retires its popover");
-
+        AssertEqual(true, popup.IsOpen, "The authorization steps are open for the current key");
         vm.ApiKey = "";
+        Idle();
+        AssertEqual(false, popup.IsOpen, "Editing the key retires the open authorization instructions");
         AssertEqual(false, vm.HasPermissionSummary || vm.HasPermissionDetails, "Key edits retire the report");
         foreach (var (width, geometry) in baseline)
             AssertEqual(geometry, Measure(width), $"{locale}/{width}: clearing the error must not move the layout");
         AssertEqual(Visibility.Collapsed, toggle.Visibility, "A different key cannot inherit authorization steps");
         AssertEqual(Visibility.Hidden, failure.Visibility, "Editing the key clears the error");
         AssertEqual(Visibility.Visible, ((TextBlock)view.FindName("CreditPlaceholder")).Visibility, "A different key needs a fresh balance");
+
+        vm.ApiKey = AppliedKey;
+        await vm.ValidateApiKeyCommand.ExecuteAsync(null);
+        Measure(320);
+        toggle.IsChecked = true;
+        Idle();
+        AssertEqual(true, popup.IsOpen, "The help also opens after a fresh validation");
+        source.RootVisual = null;
+        Idle();
+        AssertEqual(false, popup.IsOpen, "Unloading the card retires its popover");
     }
 }
