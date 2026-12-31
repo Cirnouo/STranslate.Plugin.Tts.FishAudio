@@ -33,7 +33,7 @@
 
 - **Voice discovery**  Search the Fish Audio community library by name and filter by language and voice tag. Browse pages of samples, from narration to character voices. Use an ID to select the right voice when names match, and save favorites on this device.
 - **Automatic voice selection**  The plugin detects the language from the opening words and uses the matching preset for the entire reading. If there’s no match, it uses the default voice.
-- **Streaming speech**  The plugin sends text in chunks and plays audio as it arrives. You can listen before the entire text is ready. Context conditioning uses earlier chunks from the current reading.
+- **Streaming speech**  The plugin submits the entire text in one request and plays audio as it arrives. You can listen before the entire text is ready. Context conditioning uses earlier chunks from the current reading.
 - **Synthesis controls**  Choose a model and adjust speed, volume and latency. Some models also support loudness normalization, expressiveness and diversity.
 - **Interface languages**  Follows STranslate and supports 简体中文, 繁體中文, English, 日本語, 한국어, Русский and Türkçe.
 

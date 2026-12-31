@@ -33,7 +33,7 @@
 
 - **Ses keşfi**  Fish Audio topluluğunun ses kataloğunda ada göre arayın ve dile ve ses etiketine göre filtreleyin. Sayfalar arasında gezinerek farklı anlatıcı ve karakter seslerini dinleyin. Aynı adlı sesleri ID ile ayırt edebilir, beğendiklerinizi cihazınıza kaydedebilirsiniz.
 - **Otomatik ses seçimi**  Eklenti metnin başından dili algılar ve tüm metni o dil için seçtiğiniz sesle okur. Eşleşen bir ön ayar yoksa varsayılan sesi kullanır.
-- **Akışla seslendirme**  Eklenti metni parçalar hâlinde gönderir ve gelen sesi oynatır. Tüm metnin hazır olmasını beklemeden dinlemeye başlayabilirsiniz. Bağlam kullanımı açıkken aynı okumanın önceki parçaları dikkate alınır.
+- **Akışla seslendirme**  Eklenti tüm metni tek bir istekte gönderir ve gelen sesi oynatır. Tüm metnin hazır olmasını beklemeden dinlemeye başlayabilirsiniz. Bağlam kullanımı açıkken aynı okumanın önceki parçaları dikkate alınır.
 - **Sentez ayarları**  Modeli seçin, hızı, ses düzeyini ve gecikme modunu ayarlayın. Bazı modellerde ses yüksekliğini normalleştirebilir, ifade gücünü ve çeşitliliği değiştirebilirsiniz.
 - **Arayüz dili**  STranslate dilini izler. Desteklenen diller 简体中文, 繁體中文, English, 日本語, 한국어, Русский ve Türkçe.
 
