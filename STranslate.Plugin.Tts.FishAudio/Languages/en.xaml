@@ -19,7 +19,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validate">Validate</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Description">Checks your API Key and updates your balance if the key is valid</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Success">Verified</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Failed">Validation failed. Check the API Key and connection.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Failed">Could not verify the API Key. No valid balance was returned. Try again later.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Error">Failed</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_ApiKey">API Key</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_ApiKey_Placeholder">Enter Fish Audio API Key</sys:String>
@@ -199,4 +199,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Voice_LookupFailed">Could not load voice details. Try looking up the voice again.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_ClearCache_Failed">Could not clear the cache. Check folder permissions and files in use.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Voice_LookupTimeout">Voice lookup timed out after 15 seconds. Check your connection and try again.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Unverified">Not verified</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Timeout">API Key verification timed out after 15 seconds. Check your connection and try again.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Forbidden">Balance access denied (HTTP 403). Check API Key permissions.</sys:String>
 </ResourceDictionary>

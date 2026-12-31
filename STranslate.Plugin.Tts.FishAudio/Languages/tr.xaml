@@ -19,7 +19,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validate">Doğrula</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Description">API anahtarını kontrol eder ve geçerliyse hesap bakiyesini günceller</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Success">Doğrulandı</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Failed">Doğrulama başarısız. API Key ve bağlantıyı kontrol edin.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Failed">Bakiye alınamadığından API Key doğrulanamadı. Daha sonra tekrar deneyin.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Error">Hata</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_ApiKey">API anahtarı</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_ApiKey_Placeholder">Fish Audio API anahtarını girin</sys:String>
@@ -199,4 +199,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Voice_LookupFailed">Ses ayrıntıları alınamadı. Yeniden arayın.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_ClearCache_Failed">Önbellek temizlenemedi. Klasör izinlerini ve kullanılan dosyaları kontrol edin.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Voice_LookupTimeout">Ses sorgusu 15 saniye içinde yanıtlanmadı. Bağlantıyı kontrol edip tekrar deneyin.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Unverified">Doğrulanamadı</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Timeout">API Key doğrulaması 15 saniyede zaman aşımına uğradı. Bağlantıyı kontrol edip tekrar deneyin.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Forbidden">Bakiye erişimi reddedildi (HTTP 403). API Key izinlerini kontrol edin.</sys:String>
 </ResourceDictionary>

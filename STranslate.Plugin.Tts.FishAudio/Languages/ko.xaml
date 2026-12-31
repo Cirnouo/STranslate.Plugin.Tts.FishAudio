@@ -19,7 +19,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validate">확인</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Description">API Key가 유효한지 확인하고 유효하면 계정 잔액을 갱신합니다</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Success">확인 성공</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Failed">확인하지 못했습니다. API Key와 연결을 확인하세요.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Failed">잔액을 받지 못해 API Key를 확인할 수 없습니다. 나중에 다시 시도하세요.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Error">확인 실패</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_ApiKey">API Key</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_ApiKey_Placeholder">Fish Audio API Key 입력</sys:String>
@@ -199,4 +199,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Voice_LookupFailed">음성 세부 정보를 가져오지 못했습니다. 다시 조회하세요.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_ClearCache_Failed">캐시를 지우지 못했습니다. 폴더 권한 및 파일 사용 여부를 확인하세요.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Voice_LookupTimeout">15초 안에 음성 정보를 받지 못했습니다. 네트워크를 확인하고 다시 시도하세요.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Unverified">확인 불가</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Timeout">API Key 확인 시간이 15초를 초과했습니다. 연결을 확인하고 다시 시도하세요.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Forbidden">잔액 조회 거부(HTTP 403). API Key 권한을 확인하세요.</sys:String>
 </ResourceDictionary>

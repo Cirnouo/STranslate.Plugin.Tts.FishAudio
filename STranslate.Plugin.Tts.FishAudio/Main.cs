@@ -166,7 +166,9 @@ public class Main : ITtsPlugin
                 : FishAudioRequestPolicy.IsTimeout(ex)
                     ? FishAudioRequestPolicy.RequestTimeoutKey
                     : "STranslate_Plugin_Tts_FishAudio_Streaming_Failed";
-            operation.Context.Snackbar.ShowError(operation.Context.GetTranslation(messageKey));
+            operation.Context.Snackbar.ShowError(partialPlayback
+                ? operation.Context.GetTranslation(messageKey)
+                : FishAudioRequestPolicy.GetUserFacingError(operation.Context, ex, messageKey));
         }
         finally
         {

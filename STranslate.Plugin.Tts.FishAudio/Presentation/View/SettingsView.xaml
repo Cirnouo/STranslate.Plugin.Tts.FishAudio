@@ -672,21 +672,40 @@
                                 </StackPanel>
                             </Button>
                         </Grid>
-                        <!-- Measure both localized results in one slot, even while hidden. -->
+                        <!-- Measure all localized results in one slot, even while hidden. -->
                         <Grid>
                             <Border x:Name="ValidationSuccess" Padding="6,4" CornerRadius="4"
                                     Background="{DynamicResource ControlFillColorSecondaryBrush}"
                                     Visibility="{Binding ShowValidationSuccess, Converter={StaticResource ValidationVisibility}, FallbackValue=Hidden}">
-                                <TextBlock VerticalAlignment="Center" FontSize="12" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
-                                           Foreground="{DynamicResource SystemFillColorSuccessBrush}"
-                                           Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Validation_Success}" />
+                                <DockPanel>
+                                    <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.CheckmarkCircle_16_Regular}" FontSize="14"
+                                                 Foreground="{DynamicResource SystemFillColorSuccessBrush}" Margin="0,0,4,0" />
+                                    <TextBlock VerticalAlignment="Center" FontSize="12" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
+                                               Foreground="{DynamicResource SystemFillColorSuccessBrush}"
+                                               Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Validation_Success}" />
+                                </DockPanel>
                             </Border>
                             <Border x:Name="ValidationFailure" Padding="6,4" CornerRadius="4"
                                     Background="{DynamicResource ControlFillColorSecondaryBrush}"
-                                    Visibility="{Binding HasValidationError, Converter={StaticResource ValidationVisibility}, FallbackValue=Hidden}">
-                                <TextBlock VerticalAlignment="Center" FontSize="12" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
-                                           Foreground="{DynamicResource SystemFillColorCriticalBrush}"
-                                           Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Validation_Error}" />
+                                    Visibility="{Binding IsValidationRejected, Converter={StaticResource ValidationVisibility}, FallbackValue=Hidden}">
+                                <DockPanel>
+                                    <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.DismissCircle_16_Regular}" FontSize="14"
+                                                 Foreground="{DynamicResource SystemFillColorCriticalBrush}" Margin="0,0,4,0" />
+                                    <TextBlock VerticalAlignment="Center" FontSize="12" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
+                                               Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                                               Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Validation_Error}" />
+                                </DockPanel>
+                            </Border>
+                            <Border x:Name="ValidationUnverified" Padding="6,4" CornerRadius="4"
+                                    Background="{DynamicResource ControlFillColorSecondaryBrush}"
+                                    Visibility="{Binding IsValidationUnverified, Converter={StaticResource ValidationVisibility}, FallbackValue=Hidden}">
+                                <DockPanel>
+                                    <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Warning_16_Regular}" FontSize="14"
+                                                 Foreground="{DynamicResource SystemFillColorCautionBrush}" Margin="0,0,4,0" />
+                                    <TextBlock VerticalAlignment="Center" FontSize="12" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
+                                               Foreground="{DynamicResource SystemFillColorCautionBrush}"
+                                               Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Validation_Unverified}" />
+                                </DockPanel>
                             </Border>
                         </Grid>
                     </DockPanel>

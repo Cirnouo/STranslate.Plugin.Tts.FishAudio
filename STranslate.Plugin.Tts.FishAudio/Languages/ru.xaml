@@ -19,7 +19,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validate">Проверить</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Description">Проверяет ключ API и обновляет баланс, если ключ действителен</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Success">Успешно</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Failed">Ошибка проверки. Проверьте API Key и подключение.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Failed">Не удалось проверить API Key. Сервис не вернул баланс. Повторите попытку позже.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Error">Ошибка</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_ApiKey">Ключ API</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_ApiKey_Placeholder">Введите ключ API Fish Audio</sys:String>
@@ -199,4 +199,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Voice_LookupFailed">Не удалось получить сведения о голосе. Повторите поиск.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_ClearCache_Failed">Не удалось очистить кеш. Проверьте доступ к папке и занятые файлы.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Voice_LookupTimeout">Нет ответа на запрос голоса за 15 секунд. Проверьте сеть и повторите поиск.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Unverified">Не проверено</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Timeout">Проверка API Key не завершилась за 15 секунд. Проверьте сеть и повторите попытку.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Forbidden">Запрос баланса запрещён (HTTP 403). Проверьте права API Key.</sys:String>
 </ResourceDictionary>

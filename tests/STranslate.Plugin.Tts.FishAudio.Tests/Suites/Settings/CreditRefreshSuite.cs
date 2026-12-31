@@ -88,12 +88,12 @@ internal static class CreditRefreshSuite
         await viewModel.RefreshCreditCommand.ExecuteAsync(null);
 
         AssertEqual(
-            "STranslate_Plugin_Tts_FishAudio_Request_Timeout",
+            "STranslate_Plugin_Tts_FishAudio_Validation_Timeout",
             snackbar.LastError,
             "Manual credit refresh timeout should show a localized timeout error");
         AssertEqual(false, viewModel.ShowValidationSuccess, "Manual credit refresh timeout should clear success feedback");
         AssertEqual(false, viewModel.IsApiKeyInputLocked, "Manual credit refresh timeout should unlock API Key input");
-        AssertEqual(true, logger.Contains(LogLevel.Error, "Credit refresh failed"), "Manual credit refresh timeout should be logged");
+        AssertEqual(true, logger.Contains(LogLevel.Error, "Validation failed"), "Manual credit refresh timeout should be logged");
     }
 
     internal static async Task SilentCreditRefreshPreflightAndTimeoutOnlyLogAsync()
@@ -118,7 +118,7 @@ internal static class CreditRefreshSuite
         await viewModel.RefreshCreditSilentlyAsync();
 
         AssertEqual(null, snackbar.LastError, "Silent credit refresh timeout should not show a snackbar");
-        AssertEqual(true, logger.Contains(LogLevel.Error, "Credit refresh failed"), "Silent credit refresh timeout should be logged");
+        AssertEqual(true, logger.Contains(LogLevel.Error, "Credit failed"), "Silent credit refresh timeout should be logged");
     }
 
     internal static async Task ValidationFeedbackTracksCurrentRequestAsync()
@@ -164,6 +164,33 @@ internal static class CreditRefreshSuite
             AssertEqual(false, vm.ShowValidationSuccess, "A failed retry must remove the earlier feedback");
             AssertEqual("STranslate_Plugin_Tts_FishAudio_Validation_Failed", snackbar.LastError, "Use a safe localized error");
         }
+    }
+
+    internal static async Task RejectionAndUnverifiedRemainDistinctAsync()
+    {
+        using var network = OverrideNetworkAvailability(true);
+        var settings = new Settings { ApiKey = AppliedKey };
+        var snackbar = new TestSnackbar();
+        var logger = new TestLogger();
+        var (service, http) = TestHttpServiceProxy.Create();
+        using var vm = new SettingsViewModel(CreateContext(snackbar, settings, service, logger: logger), settings);
+        http.GetResponseJson = "{\"credit\":\"4.50\"}";
+        await vm.RefreshCreditCommand.ExecuteAsync(null);
+        foreach (var (code, expected) in new[] { (401, "ApiKey_Rejected"), (403, "Validation_Forbidden"), (429, "Request_Limited") })
+        {
+            snackbar.Clear();
+            http.GetException = new System.Net.Http.HttpRequestException(AppliedKey, null, (HttpStatusCode)code);
+            await vm.RefreshCreditCommand.ExecuteAsync(null);
+            AssertEqual(code == 401, vm.IsValidationRejected, "Only credential rejection gets the red status");
+            AssertEqual(code != 401, vm.IsValidationUnverified, "Permission or service failures remain inconclusive");
+            AssertEqual(1, snackbar.ErrorCount, "One event, one diagnosis");
+            AssertEqual("STranslate_Plugin_Tts_FishAudio_" + expected, snackbar.LastError, "Give a status-specific remedy");
+            AssertEqual("4.50", vm.UserCredit, "A failed check preserves the last known balance for this credential");
+            AssertEqual(false, logger.Contains(AppliedKey), "No key in the host log or exception channel");
+        }
+        vm.ApiKey = "";
+        AssertEqual(false, vm.HasValidationError, "Editing the key clears both persistent outcomes");
+        AssertEqual("", vm.UserCredit, "A new credential cannot inherit the last balance");
     }
 
     internal static async Task ChangedCredentialRejectsLateValidationAsync()

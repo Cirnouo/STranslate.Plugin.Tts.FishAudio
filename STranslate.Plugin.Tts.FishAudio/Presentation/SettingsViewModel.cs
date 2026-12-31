@@ -63,7 +63,12 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     public partial bool IsApiKeyVerified { get; private set; }
 
     [ObservableProperty]
-    public partial bool HasValidationError { get; private set; }
+    public partial bool IsValidationRejected { get; private set; }
+
+    [ObservableProperty]
+    public partial bool IsValidationUnverified { get; private set; }
+
+    public bool HasValidationError => IsValidationRejected || IsValidationUnverified;
 
     [ObservableProperty]
     public partial bool ShowValidationSuccess { get; private set; }
@@ -369,7 +374,12 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
             RunOnUiThread,
             () => _isDisposed,
             value => IsApiKeyVerified = value,
-            value => HasValidationError = value,
+            issue =>
+            {
+                IsValidationRejected = issue == ValidationIssue.Rejected;
+                IsValidationUnverified = issue == ValidationIssue.Unverified;
+                OnPropertyChanged(nameof(HasValidationError));
+            },
             creditTimeProvider);
         _previewPlayback = new PreviewPlaybackController(
             context.Logger,

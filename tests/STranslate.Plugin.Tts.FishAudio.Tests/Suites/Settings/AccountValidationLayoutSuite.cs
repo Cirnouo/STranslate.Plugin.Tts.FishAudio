@@ -213,7 +213,9 @@ internal static class AccountValidationLayoutSuite
         var feedback = (Border)view.FindName("ValidationSuccess");
         var failure = (Border)view.FindName("ValidationFailure");
         var voice = (FrameworkElement)view.FindName("VoiceSection");
-        var success = (TextBlock)feedback.Child;
+        var unverified = (Border)view.FindName("ValidationUnverified");
+        static TextBlock StatusText(Border border) => ((DockPanel)border.Child).Children.OfType<TextBlock>().Single();
+        var success = StatusText(feedback);
         AssertEqual(null, view.FindName("ValidationLatency"), "No request timing is displayed");
 
         (Rect Card, Rect Button, double NextSection) Measure(double width)
@@ -264,9 +266,20 @@ internal static class AccountValidationLayoutSuite
         foreach (var (width, geometry) in baseline)
         {
             AssertEqual(geometry, Measure(width), $"{locale}/{width}: failure must not move the layout");
-            AssertEqual(Visibility.Visible, failure.Visibility, "An invalid response shows the error");
+            AssertEqual(Visibility.Visible, unverified.Visibility, "A malformed response cannot prove rejection");
+            AssertEqual(view.FindResource("STranslate_Plugin_Tts_FishAudio_Validation_Unverified"), StatusText(unverified).Text,
+                "Explain an inconclusive result");
+            CheckPlacement(card, validate, unverified, locale, width);
+        }
+        http.GetException = new System.Net.Http.HttpRequestException("rejected", null, System.Net.HttpStatusCode.Unauthorized);
+        await vm.RefreshCreditCommand.ExecuteAsync(null);
+        foreach (var (width, geometry) in baseline)
+        {
+            AssertEqual(geometry, Measure(width), $"{locale}/{width}: rejection must not move the layout");
+            AssertEqual(Visibility.Visible, failure.Visibility, "A rejected key shows the error");
+            AssertEqual(Visibility.Hidden, unverified.Visibility, "The previous warning is hidden");
             AssertEqual(Visibility.Hidden, feedback.Visibility, "Never overlap the two messages");
-            AssertEqual(view.FindResource("STranslate_Plugin_Tts_FishAudio_Validation_Error"), ((TextBlock)failure.Child).Text,
+            AssertEqual(view.FindResource("STranslate_Plugin_Tts_FishAudio_Validation_Error"), StatusText(failure).Text,
                 "Use the localized error text");
             CheckPlacement(card, validate, failure, locale, width);
         }

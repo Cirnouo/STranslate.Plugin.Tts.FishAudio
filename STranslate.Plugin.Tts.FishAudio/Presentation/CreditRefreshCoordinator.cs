@@ -5,6 +5,8 @@ using Microsoft.Extensions.Logging;
 
 namespace STranslate.Plugin.Tts.FishAudio.Presentation;
 
+internal enum ValidationIssue { None, Rejected, Unverified }
+
 internal sealed class CreditRefreshCoordinator : IDisposable
 {
     private readonly IPluginContext _context;
@@ -18,7 +20,7 @@ internal sealed class CreditRefreshCoordinator : IDisposable
     private readonly OperationActivityCounter _creditOperationState;
     private StartupCreditRefreshCycle? _startupCreditRefreshCycle;
     private readonly Action<bool> _setVerified;
-    private readonly Action<bool> _setFailure;
+    private readonly Action<ValidationIssue> _setFailure;
     private readonly TimeProvider _clock;
     private CancellationTokenSource? _credentialLifetime = new();
     private ITimer? _hideTimer;
@@ -36,7 +38,7 @@ internal sealed class CreditRefreshCoordinator : IDisposable
         Action<Action> runOnUiThread,
         Func<bool> isDisposed,
         Action<bool> setVerified,
-        Action<bool> setFailure,
+        Action<ValidationIssue> setFailure,
         TimeProvider? clock)
     {
         _context = context;
@@ -132,6 +134,8 @@ internal sealed class CreditRefreshCoordinator : IDisposable
             return;
         }
         BeginApiKeyOperation();
+        var log = new OperationLog(_context, manual ? AudioOperation.Validation : AudioOperation.Credit);
+        log.Started();
         var key = _settings.ApiKey;
         bool IsCurrent() => !_isDisposed() && !token.IsCancellationRequested
             && string.Equals(key, _settings.ApiKey, StringComparison.Ordinal);
@@ -147,12 +151,16 @@ internal sealed class CreditRefreshCoordinator : IDisposable
             if (!IsCurrent()) return;
             if (!FishAudioRequestPolicy.TryPreflightApiKey(_context, key, "Credit refresh", manual, out var apiKey))
             {
-                if (manual && IsCurrent()) _setFailure(true);
+                if (manual && IsCurrent())
+                    _setFailure(FishAudioRequestPolicy.IsNetworkAvailable() && !SettingsValidation.IsValidApiKeyFormat(key)
+                        ? ValidationIssue.Rejected : ValidationIssue.Unverified);
                 return;
             }
 
             var sequence = Interlocked.Increment(ref _requestSequence);
             var result = await FishAudioApi.GetCreditAsync(_context, apiKey, token);
+            if (!IsCurrent()) { log.Cancelled(); return; }
+            log.Completed();
             _runOnUiThread(() =>
             {
                 if (!IsCurrent()) return;
@@ -164,18 +172,24 @@ internal sealed class CreditRefreshCoordinator : IDisposable
         }
         catch (Exception ex)
         {
-            if (!IsCurrent()) return;
-            _context.Logger?.LogError("Credit refresh failed: {ExceptionType}", ex.GetType().Name);
+            if (!IsCurrent()) { log.Cancelled(); return; }
+            log.Failed(ex);
             if (manual)
             {
                 _runOnUiThread(() =>
                 {
                     if (!IsCurrent()) return;
-                    _setFailure(true);
-                    var error = FishAudioRequestPolicy.IsTimeout(ex)
-                        ? FishAudioRequestPolicy.RequestTimeoutKey
-                        : "STranslate_Plugin_Tts_FishAudio_Validation_Failed";
-                    _context.Snackbar.ShowError(_context.GetTranslation(error));
+                    var status = FishAudioRequestPolicy.Status(ex);
+                    _setFailure(status == System.Net.HttpStatusCode.Unauthorized
+                        ? ValidationIssue.Rejected : ValidationIssue.Unverified);
+                    if (!IsCurrent()) return;
+                    var message = status switch
+                    {
+                        System.Net.HttpStatusCode.Forbidden => _context.GetTranslation("STranslate_Plugin_Tts_FishAudio_Validation_Forbidden"),
+                        null when FishAudioRequestPolicy.IsTimeout(ex) => _context.GetTranslation("STranslate_Plugin_Tts_FishAudio_Validation_Timeout"),
+                        _ => FishAudioRequestPolicy.GetUserFacingError(_context, ex, "STranslate_Plugin_Tts_FishAudio_Validation_Failed"),
+                    };
+                    _context.Snackbar.ShowError(message);
                 });
             }
         }
@@ -209,7 +223,7 @@ internal sealed class CreditRefreshCoordinator : IDisposable
     {
         Interlocked.Increment(ref _feedbackVersion);
         Interlocked.Exchange(ref _hideTimer, null)?.Dispose();
-        _setFailure(false);
+        _setFailure(ValidationIssue.None);
         _setSuccess(false);
     }
 

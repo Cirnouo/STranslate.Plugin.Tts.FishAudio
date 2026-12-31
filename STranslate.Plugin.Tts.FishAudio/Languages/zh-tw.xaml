@@ -19,7 +19,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validate">驗證</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Description">測試 API Key 是否有效，成功後更新帳戶餘額</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Success">驗證成功</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Failed">驗證失敗，請檢查 API Key 和網路連線。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Failed">無法確認 API Key 是否有效，服務未傳回可用餘額，請稍後重新驗證</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Error">驗證失敗</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_ApiKey">API Key</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_ApiKey_Placeholder">輸入 Fish Audio API Key</sys:String>
@@ -199,4 +199,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Voice_LookupFailed">未能取得聲音詳細資訊，請稍後重新查詢</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_ClearCache_Failed">清理快取失敗，請檢查快取目錄權限和檔案是否使用中</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Voice_LookupTimeout">查詢聲音逾時（15 秒），尚未收到聲音詳細資訊，請檢查網路後重新查詢</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Unverified">未能驗證</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Timeout">API Key 驗證逾時，等待 15 秒仍未收到伺服器回應，請檢查網路後重試</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Forbidden">無權查詢餘額（HTTP 403），請檢查 API Key 的查詢權限</sys:String>
 </ResourceDictionary>

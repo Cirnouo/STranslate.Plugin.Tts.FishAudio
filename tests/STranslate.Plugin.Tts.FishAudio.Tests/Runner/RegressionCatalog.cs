@@ -211,6 +211,7 @@ internal static class RegressionCatalog
         Add("settings.credit/overlapping-responses", "core", () => CreditRefreshSuite.OverlappingChecksPreserveLatestSuccessfulBalanceAsync());
         Add("settings.credit/validation-feedback", "core", () => CreditRefreshSuite.ValidationFeedbackTracksCurrentRequestAsync());
         Add("settings.credit/credential-replacement", "core", () => CreditRefreshSuite.ChangedCredentialRejectsLateValidationAsync());
+        Add("settings.credit/rejected-or-unverified", "core", CreditRefreshSuite.RejectionAndUnverifiedRemainDistinctAsync);
         Add("settings.credit/manual-credit-refresh-uses-preflight-and-locks-api-key-input", "core", () => CreditRefreshSuite.ManualCreditRefreshUsesPreflightAndLocksApiKeyInputAsync());
         Add("settings.credit/manual-credit-refresh-shows-balance-and-success", "core", () => CreditRefreshSuite.ManualCreditRefreshSuccessShowsBalanceAndSuccessAsync());
         Add("settings.credit/manual-credit-refresh-timeout-shows-localized-error-and-logs", "core", () => CreditRefreshSuite.ManualCreditRefreshTimeoutShowsLocalizedErrorAndLogsAsync());
