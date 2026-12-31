@@ -40,7 +40,7 @@
 <br clear="both" />
 
 > [!IMPORTANT]
-> 새 서비스는 기본적으로 S3 Pro를 사용합니다. 합성 요금이 부과될 수 있습니다. 무료 모델을 사용했다면 모델을 다시 선택하세요. [요금 및 한도](https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits)
+> 새 서비스의 기본 모델은 S3 Pro입니다. 저장된 모델 설정이 없거나 유효하지 않으면 시작할 때 S3 Pro로 재설정됩니다. 합성 요금이 부과될 수 있습니다. [요금 및 한도](https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits)
 
 ## 설치
 

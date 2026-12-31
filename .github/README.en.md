@@ -40,7 +40,7 @@
 <br clear="both" />
 
 > [!IMPORTANT]
-> New services use S3 Pro. Synthesis may incur charges. If you used a free model, choose a new model. [Pricing and limits](https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits)
+> New services use S3 Pro. At startup, the plugin also restores this default if the saved model is missing or invalid. Synthesis may incur charges. [Pricing and limits](https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits)
 
 ## Installation
 

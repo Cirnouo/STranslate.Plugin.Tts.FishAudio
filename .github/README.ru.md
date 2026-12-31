@@ -40,7 +40,7 @@
 <br clear="both" />
 
 > [!IMPORTANT]
-> Новые службы используют S3 Pro. Синтез может быть платным. Если вы использовали бесплатную модель, выберите другую. [Тарифы и лимиты](https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits)
+> Новые службы используют S3 Pro. Если модель не указана или значение недопустимо, при запуске плагин восстанавливает S3 Pro. За синтез может взиматься плата. [Тарифы и лимиты](https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits)
 
 ## Установка
 

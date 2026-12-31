@@ -13,7 +13,7 @@ See the [glossary](../glossary.md), [current behavior specs](../specs/README.md)
 - DD-030 replaces the confirm/applied API Key lifecycle in DD-001/003/012/013/020/022; DD-039 restores non-blocking startup credit without restoring validation state.
 - DD-038 replaces DD-007's Settings shim migration.
 - DD-040 replaces DD-037's unconditional selected-preview detail refresh and stale-URL fallback.
-- DD-045 replaced DD-036's cutoff date. DD-069 supersedes DD-045, ends the promotion-dependent model policy and amends DD-031/039/041/050/053. DD-070 adds S3 support and amends the saved free-model transition. Settings and startup ownership remain governed by their current ADRs.
+- DD-045 replaced DD-036's cutoff date. DD-069 supersedes DD-045, ends the promotion-dependent model policy and amends DD-031/039/041/050/053. DD-070 adds S3 support. Its [startup migration and validation amendment](current/DD-070.md#startup-migration-and-validation-amendment) replaces the model-specific transitions and amends DD-038. Settings and startup ownership remain governed by their current ADRs.
 - DD-046 replaces DD-002's shared/legacy-only API Key format assumption. DD-016 retains Voice ID validation with a separate regex.
 - DD-043's one-time v1.1.0 Unreleased staging instruction is historical; its output isolation remains current. DD-072 updates the command conventions of DD-023, DD-042 and DD-043.
 - DD-049 amends DD-047's pending state presentation and same-voice cancellation across preview entry points; its bounded download and actual playback rules remain current.

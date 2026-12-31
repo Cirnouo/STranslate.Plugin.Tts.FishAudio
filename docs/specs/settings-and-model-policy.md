@@ -8,7 +8,11 @@ Schema 6 protects the selected format and an independent Opus bitrate against ol
 
 See the [versioning policy](../policies/csharp.md#settings-schema-versioning) for when to advance the schema and how to verify migrations.
 
-Canonical JSON writes `SchemaVersion` first. Missing or invalid version markers are interpreted as legacy version 0. Supported schema 0/1 settings migrate to 6 with MP3 as the missing/malformed/duplicate/unsupported audio-format fallback, preserving valid bitrate. Explicit supported PCM/MP3 choices survive. Invalid or missing formats in schemas 2 through 4 default to PCM. Schema 6 protects the independent Opus bitrate. Schema 5 introduces MP3 at 128 kbps, balanced latency and enabled text normalization for new services. Absent fields in older versions retain 192 kbps, normal latency and disabled text normalization. Valid current VoiceId/CachedVoice values take precedence over ReferenceId/CachedModel independent of property order; wrong-type current fields may recover valid legacy fields. Ordinary malformed/duplicate properties fall back independently. Supported schemas are canonically saved after migration/normalization or unknown/deleted-field cleanup. A duplicate SchemaVersion, a future schema or an unreadable or duplicated service favorite list or voice assignment puts the service in read-only mode. Compatible fields remain usable in memory, and the host file stays intact.
+Canonical JSON writes `SchemaVersion` first. A missing or invalid version marker means schema 0. Omitted audio formats default to MP3 in schemas 0–1, PCM in schemas 2–4 and MP3 from schema 5 onward. For omitted MP3 bitrate, latency and text normalization, schemas 0–4 retain 192 kbps, normal latency and disabled normalization. Later schemas use 128 kbps, balanced latency and enabled normalization.
+
+At startup, [SettingsMigrator](../../STranslate.Plugin.Tts.FishAudio/Configuration/SettingsMigrator.cs) applies the migrations in version order, retaining the input version for readback. [SettingsStore](../../STranslate.Plugin.Tts.FishAudio/Configuration/SettingsStore.cs) then validates the resulting settings before publication. The plugin resets each explicitly invalid, malformed or duplicated synthesis option to its current default. For example, an invalid audio format becomes MP3 even when an omitted format would have meant PCM. Valid settings survive. The [synthesis model](#synthesis-model) uses the current default even when omitted. Validation runs locally and makes no API request.
+
+Valid `VoiceId` and `CachedVoice` values take precedence over `ReferenceId` and `CachedModel` regardless of order. If a current field has the wrong type, the migrator can recover a valid legacy value. Writable profiles receive a canonical save after migration, normalization or removal of obsolete fields. A duplicate `SchemaVersion`, a future schema or an unreadable or duplicated service favorite list or voice assignment makes the service read-only. Compatible fields remain usable in memory and the host file stays intact.
 
 ### Default voice and language presets
 
@@ -54,7 +58,7 @@ The compiled clear-action Space pair runs inside the shared calling-STA native k
 | Setting | Current default / normalization |
 |---|---|
 | API Key / Voice ID | Empty; text is not silently discarded by numeric normalization. API Key accepts the legacy or prefixed shape; Voice ID keeps the existing 32-lowercase-hex validator. |
-| TTS model | New services select `s3-pro`. Upgrades retain supported choices. Only S1 is automatically migrated. |
+| TTS model | `s3-pro` for new services and [startup validation](#synthesis-model). Supported choices are preserved. |
 | Speed | 1.00, range 0.50–2.00. |
 | Volume | 0.00 dB, range −10.00 to +10.00 dB. Zero leaves the gain unchanged. |
 | Normalize loudness | true; sent only for supported TTS models. |
@@ -85,15 +89,17 @@ Applying a cached favorite with a known sample and no URL carries the optional `
 
 Audio-format settings use the same native SettingsCard header icon, header, description and content slots as existing settings. [Compiled layout tests](../../tests/STranslate.Plugin.Tts.FishAudio.Tests/Suites/Settings/SettingsLayoutSuite.cs) exercise native card geometry at normal width, narrow Opus selection and bitrate visibility for every format; [installed-host acceptance](../evidences/favorites-host-2026-10-20.md) and [final input/navigation acceptance](../evidences/favorites-controls-host-2026-10-22.md) distinguish superseded proxy controls from the final interface.
 
-[FishAudioModelPolicy](../../STranslate.Plugin.Tts.FishAudio/Configuration/FishAudioModelPolicy.cs) lists `drama-3`, `s3-pro`, `s2.1-pro` and `s2-pro` in that order. New services select `s3-pro` by ID, independently of its position in the list. An exact writable S1 setting is migrated through the active write lease. The notice follows successful readback and publication. Both former free models, missing, duplicate and malformed selections require a new explicit choice. Read-only profiles remain untouched. See [DD-070](../adr/current/DD-070.md).
+## Synthesis model
+
+[FishAudioModelPolicy](../../STranslate.Plugin.Tts.FishAudio/Configuration/FishAudioModelPolicy.cs) lists `drama-3`, `s3-pro`, `s2.1-pro` and `s2-pro` in that order. New services select `s3-pro` independently of display order. Startup keeps an exact supported ID. A missing, empty, malformed, duplicated or unsupported selection in writable settings silently returns to `s3-pro`. The same check covers every retired model.
+
+The repaired model becomes available only after a successful save and readback under the active write lease. Read-only settings, a failed save or a failed readback cannot enable a replacement. [Formal TTS](tts-and-credit.md#entry-and-operation-ownership) never repairs a selection or substitutes another model after a failure. See [DD-070](../adr/current/DD-070.md#startup-migration-and-validation-amendment).
 
 `normalize_loudness` is available for `s3-pro`, `s2.1-pro` and `s2-pro`. The complete card is hidden and the field omitted for all other models. Stored values survive switching. For S3 Pro the provider manages sampling, so the settings disable Temperature and Top P while retaining the values. Every model offers all three latency modes.
 
-The [model card](../../STranslate.Plugin.Tts.FishAudio/Presentation/View/SettingsView.xaml) keeps the pricing notice, retired-model warning, pricing link and selector in the native responsive card. S3 Pro places a separate explanation at the bottom of each affected sampling card. Each names the accepted model and its own setting, explains server control and confirms that the saved value is retained. Only the slider and value are disabled. The original descriptions stay visible.
+The [model card](../../STranslate.Plugin.Tts.FishAudio/Presentation/View/SettingsView.xaml) shows the pricing notice, pricing link and selector without a migration warning. S3 Pro places a separate explanation at the bottom of each affected sampling card. Each names the accepted model and its own setting, explains server control and confirms that the saved value is retained. Only the slider and value are disabled. The original descriptions stay visible.
 
 Each footer spans its own card below the control and description, even when the input wraps. The text uses the same theme font size as the pricing notice. The divider, information icon and text collapse together when the restriction no longer applies. The bindings read the accepted model, sampling capability and latency preference from [SettingsViewModel](../../STranslate.Plugin.Tts.FishAudio/Presentation/SettingsViewModel.cs). A rejected model change keeps the previous notices. Displaying a notice triggers no save or request. See [DD-070](../adr/current/DD-070.md) and the [compiled settings suite](../../tests/STranslate.Plugin.Tts.FishAudio.Tests/Suites/Settings/SettingsLayoutSuite.cs).
-
-[Official migration guide](https://docs.fish.audio/developer-guide/models-pricing/migrate-from-s1)
 
 These are current application rules, not independent evidence of provider billing eligibility. Apply the [zero-cost testing policy](../policies/api-evidence.md) before any real synthesis.
 

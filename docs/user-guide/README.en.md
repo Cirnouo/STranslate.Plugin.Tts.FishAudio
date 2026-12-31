@@ -120,7 +120,7 @@ New services use `s3-pro`. You can also select `drama-3`, `s2.1-pro` or `s2-pro`
 
 Paid models use credits at official rates. Deductions can lag, and the plugin has no hard spending limit. Voice previews play existing samples without running synthesis.
 
-S1 migrates to S3 Pro. For a retired free model or an invalid choice, check pricing and choose a model. [Official migration guide](https://docs.fish.audio/developer-guide/models-pricing/migrate-from-s1)
+At startup, the plugin applies upgrades in version order, then checks each setting. It keeps valid choices and restores defaults for invalid ones. A missing or unsupported model returns to `s3-pro` after the change is saved. Check the model and price before reading aloud.
 
 ### Stop, replace and check credits
 
@@ -201,7 +201,7 @@ Check a rejected key. If verification is inconclusive, check the connection and 
 | Key editing is temporarily locked | Wait for the current speech or credit request to finish. |
 | Balance unavailable | Check Billing / Wallet Read and network access, then select the refresh icon beside the balance. |
 | Search works, speech fails | Check [both connections](#network-and-proxy), then model availability and account permissions. |
-| The model dropdown is empty after an upgrade | Choose an available synthesis model in the plugin settings, then start reading. |
+| A setting returns to its default at startup | The plugin resets each invalid setting independently and keeps your valid choices. If changes do not save, check whether the service settings are read-only. |
 | Long wait before audio | Check system networking and the output device, and compare PCM and MP3. Model generation and server queues can also affect startup. |
 | Speech synthesis interrupted | If the stream fails after PCM playback starts, the plugin tries to finish the audio already received. The ending may be missing. You can stop at any time. There is no automatic retry. |
 | Silent or interrupted audio | Check Windows output selection, system/app volume and device connection. Fix the cause, then decide whether to retry manually. Volume 0 dB is not mute. |

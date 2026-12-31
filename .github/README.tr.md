@@ -40,7 +40,7 @@
 <br clear="both" />
 
 > [!IMPORTANT]
-> Yeni hizmetler S3 Pro kullanır. Seslendirme ücretli olabilir. Ücretsiz model kullandıysanız yeni bir model seçin. [Fiyatlar ve sınırlar](https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits)
+> Yeni hizmetlerde varsayılan model S3 Pro’dur. Kayıtlı model ayarı eksik veya geçersizse eklenti başlangıçta S3 Pro’ya döner. Seslendirme ücretli olabilir. [Fiyatlar ve sınırlar](https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits)
 
 ## Kurulum
 
