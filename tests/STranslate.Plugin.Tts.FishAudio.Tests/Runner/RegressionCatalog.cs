@@ -264,6 +264,9 @@ internal static class RegressionCatalog
         Add("voice.favorite-cache/favorite-misses-load-only-visible-page-and-reject-removed-card-results", "core", () => FavoriteStorageCacheSuite.FavoriteMissesLoadOnlyVisiblePageAndRejectRemovedCardResultsAsync());
         Add("voice.favorite-cache/plugin-cache-is-shared-across-search-by-id-and-reinitialization", "core", () => FavoriteStorageCacheSuite.PluginCacheIsSharedAcrossSearchByIdAndReinitializationAsync());
         Add("voice.favorite-cache/search-and-favorites-reuse-existing-cover-cache-and-clear-keeps-ids", "core", () => FavoriteStorageCacheSuite.SearchAndFavoritesReuseExistingCoverCacheAndClearKeepsIdsAsync());
+        Add("voice.credentials/permission-search-and-lookup", "core", VoicePermissionSuite.ManualCheckChangesSearchAndLookupRouteAsync);
+        Add("voice.credentials/permission-favorites-and-preview", "core", VoicePermissionSuite.AnonymousFavoritesAndPreviewRecoveryAsync);
+        Add("voice.credentials/permission-startup-selected", "core", VoicePermissionSuite.StartupResolvesSelectedVoiceBeforeWalletAsync);
         AddSync("voice.credentials/cache-writes-and-queued-events-keep-captured-credential-scope", "core", () => VoiceCredentialScopeSuite.CacheWritesAndQueuedEventsKeepCapturedCredentialScope());
         Add("voice.credentials/rejected-credential-saves-retain-accepted-key", "core", () => VoiceCredentialScopeSuite.RejectedCredentialSavesRetainAcceptedKeyAsync());
         AddSync("voice.credentials/queued-startup-apply-rechecks-credential-inside-dispatcher", "core", () => VoiceCredentialScopeSuite.QueuedStartupApplyRechecksCredentialInsideDispatcher());

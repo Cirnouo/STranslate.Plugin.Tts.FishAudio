@@ -100,7 +100,7 @@ public partial class SettingsViewModel
             var saved = SettingsStore.TryUpdateAndSave(_context, _settings, lease, candidate =>
             {
                 if (_isDisposed || candidate.IsReadOnly || lease.PendingSave is not null
-                    || !ReferenceEquals(candidate.CredentialIdentity, credential.Identity) || candidate.ApiKey != credential.ApiKey
+                    || !ReferenceEquals(candidate.CredentialIdentity, credential.Identity) || candidate.VoiceApiKey != credential.ApiKey
                     || FindVoiceProfile(candidate, language) is not { CachedVoice: { } cached } profile
                     || profile.VoiceId != metadata.VoiceId || !ReferenceEquals(cached.MetadataIdentity, target)
                     || !_voiceMetadataCache.TryGet(metadata.VoiceId, out var latest, credential.Scope)
