@@ -960,6 +960,11 @@ internal static class SearchAdjustmentControlSuite
         AssertEqual("3", vm.PageInput, "A valid page draft exists before opening the hidden conditions");
         provider.Expand();
         Drain();
+        AssertEqual(true, view.MenuPointer.IsVisible && !view.MenuPointer.IsHitTestVisible,
+            "The overflow pointer is visible without intercepting clicks");
+        var tip = view.MenuPointer.TranslatePoint(new Point(6, 0), view);
+        var center = more.TranslatePoint(new Point(more.ActualWidth / 2, 0), view);
+        AssertEqual(true, Math.Abs(tip.X - center.X) < 2, "The pointer follows the overflow trigger");
         AssertEqual(vm.SearchPage.ToString(), vm.PageInput, "Entering the popup discards the page draft without a request");
         AssertEqual(true, popup.IsOpen && more.IsExpanded && provider.ExpandCollapseState == ExpandCollapseState.Expanded,
             "The overflow has the same native expand/collapse behavior as voice languages");
@@ -985,7 +990,7 @@ internal static class SearchAdjustmentControlSuite
         AssertEqual(false, vm.SearchLanguages.Contains("tr"), "An overflow action removes only its own draft language");
         AssertEqual((6 - inline).ToString(), remaining.Text, "An open popup updates its hidden count");
         AssertEqual(6 - inline, Overflow().Length, "The remaining choices stay available in place");
-        AssertEqual(true, PopupEscape(surface).Handled && more.IsKeyboardFocused && !popup.IsOpen,
+        AssertEqual(true, PopupEscape(surface).Handled && more.IsKeyboardFocused && !popup.IsOpen && !view.MenuPointer.IsVisible,
             "Escape returns focus to the collapsed +N button");
         Invoke(more);
         AssertEqual(true, popup.IsOpen, "The same trigger reopens the list");

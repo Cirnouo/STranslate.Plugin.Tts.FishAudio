@@ -32,6 +32,14 @@ internal static class PopupDirectionSuite
 
     private static void NaturalSides(bool language, string? directory, Action<string> stage)
     {
+        var menu = new Rect(20, 100, 180, 90);
+        var down = PopupViewport.MenuPointerTransform(new Rect(10, 70, 20, 22), menu);
+        var up = PopupViewport.MenuPointerTransform(new Rect(190, 198, 20, 22), menu);
+        AssertEqual(new Point(39, 93), down?.Transform(new Point(6, 0)), "Clamp the tip inside the left corner");
+        AssertEqual(new Point(181, 197), up?.Transform(new Point(6, 0)), "Mirror and clamp the tip at the right corner");
+        AssertEqual(null, PopupViewport.MenuPointerTransform(new Rect(50, 112, 20, 22), menu),
+            "Omit the tip when the only useful placement crosses the trigger");
+
         stage("compiled source construction");
         using var fixture = new Fixture(language);
         fixture.Position(12);
@@ -236,6 +244,15 @@ internal static class PopupDirectionSuite
             $"{name}: choose the declared side with the native screen-transform gap");
         AssertEqual(true, top.X >= bounds.Left - 1 && top.Y >= bounds.Top - 1 && bottom.X <= bounds.Right + 1 && bottom.Y <= bounds.Bottom + 1,
             $"{name}: retain both-axis owner/work-area containment");
+        var triggerBounds = new Rect(fixture.Root.PointFromScreen(fixture.Anchor.PointToScreen(default)),
+            fixture.Root.PointFromScreen(fixture.Anchor.PointToScreen(new Point(fixture.Anchor.ActualWidth, fixture.Anchor.ActualHeight))));
+        var shell = new Rect(fixture.Root.PointFromScreen(top), fixture.Root.PointFromScreen(bottom));
+        var pointer = PopupViewport.MenuPointerTransform(triggerBounds, shell);
+        AssertEqual(true, pointer.HasValue, $"{name}: a clear edge gets a pointer");
+        var edge = pointer.GetValueOrDefault().Transform(new Point(6, 7));
+        AssertEqual(true, Math.Abs(edge.Y - (above ? shell.Bottom : shell.Top)) < .01
+            && edge.X >= shell.Left + 18.99 && edge.X <= shell.Right - 18.99,
+            $"{name}: the base stays attached and clear of rounded corners");
         if (fixture.AlignRight)
             AssertNear(fixture.Anchor.PointToScreen(new Point(fixture.Anchor.ActualWidth, 0)).X, bottom.X,
                 $"{name}: the profile popup aligns with the trigger's right edge");

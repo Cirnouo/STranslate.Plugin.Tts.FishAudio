@@ -128,7 +128,40 @@ internal static class PopupViewport
         IEnumerable<ScrollViewer> ancestors, Size popupSize, Size targetSize, bool alignRight)
     {
         var bounds = VisibleBounds(anchor, owner, ancestors);
-        return PlaceWithinBounds(anchor, popupSize, targetSize, alignRight, bounds);
+        var placements = PlaceWithinBounds(anchor, popupSize, targetSize, alignRight, bounds);
+        if (owner is SettingsView view)
+        {
+            var pointer = view.MenuPointer;
+            var layer = view.MenuPointerLayer;
+            if (placements.Length != 0 && PresentationSource.FromVisual(layer) is not null)
+            {
+                // Placement is in screen pixels, while the shared pointer is drawn in host DIPs.
+                var origin = anchor.PointToScreen(default);
+                var topLeft = origin + (Vector)placements[0].Point;
+                Rect LocalBounds(Point start, Size extent) => new(layer.PointFromScreen(start),
+                    layer.PointFromScreen(start + new Vector(extent.Width, extent.Height)));
+                var matrix = MenuPointerTransform(LocalBounds(origin, targetSize), LocalBounds(topLeft, popupSize));
+                if (matrix is { } transform)
+                {
+                    if (pointer.RenderTransform.Value != transform) pointer.RenderTransform = new MatrixTransform(transform);
+                    pointer.Visibility = Visibility.Visible;
+                    return placements;
+                }
+            }
+            pointer.Visibility = Visibility.Hidden;
+        }
+        return placements;
+    }
+
+    internal static Matrix? MenuPointerTransform(Rect trigger, Rect menu)
+    {
+        // The compact fallback can span the trigger. There is no exposed edge to point from then.
+        const double inset = 19, height = 7, halfWidth = 6;
+        if (menu.Width < 2 * inset || menu.IsEmpty || trigger.IsEmpty) return null;
+        var above = menu.Bottom <= trigger.Top - height;
+        if (!above && menu.Top < trigger.Bottom + height) return null;
+        var center = Math.Clamp(trigger.Left + trigger.Width / 2, menu.Left + inset, menu.Right - inset);
+        return new Matrix(1, 0, 0, above ? -1 : 1, center - halfWidth, above ? menu.Bottom + height : menu.Top - height);
     }
 
     internal static CustomPopupPlacement[] PlaceWithinBounds(FrameworkElement anchor, Size popupSize,
