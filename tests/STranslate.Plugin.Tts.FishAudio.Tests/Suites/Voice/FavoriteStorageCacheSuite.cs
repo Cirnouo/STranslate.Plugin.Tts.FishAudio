@@ -334,7 +334,10 @@ internal static class FavoriteStorageCacheSuite
         var settings = new Settings();
         var clock = new MetadataTestClock();
         var (sourceService, sourceHttp) = TestHttpServiceProxy.Create();
-        sourceHttp.GetResponseJson = FavoriteSearchResponse(FavoriteModel(Id(1), "Public at observation", "public"));
+        sourceHttp.GetResponseJson = FavoriteSearchResponse(new
+        {
+            _id = Id(1), title = "Public at observation", visibility = "public", tags = new[] { "female", "other" },
+        });
         using (var source = new SettingsViewModel(paths.Context(settings, sourceService),
                    settings, null, null, voiceMetadataCache: new VoiceMetadataCache(clock)))
         {
@@ -353,11 +356,13 @@ internal static class FavoriteStorageCacheSuite
         {
             restarted.SwitchToFavoritesCommand.Execute(null);
             var initialTitle = restarted.FavoriteResults.Single().Title;
+            AssertEqual("female", restarted.FavoriteResults.Single().VoiceTag, "The public snapshot carries the marker across restart");
             heldDetail.SetResult(JsonSerializer.Serialize(FavoriteModel(Id(1), "Public after refresh", "public")));
             await restarted.PendingFavoriteMetadataTask.WaitAsync(RegressionExecution.Timeout);
             AssertEqual("Public at observation", initialTitle, "An expired public snapshot remains visible while its refresh is in flight");
             AssertEnumerableEqual(new[] { Id(1) }, restartedHttp.GetUrls.Select(RequestedVoiceId),
                 "A Like made five minutes after observation must still refresh once at exactly fifteen minutes from observation");
+            AssertEqual<string?>(null, restarted.FavoriteResults.Single().VoiceTag, "Refreshing a public snapshot drops a stale tag");
             AssertEqual("Public after refresh", restarted.FavoriteResults.Single().Title, "Accepted refresh must update its same favorite slot");
         }
 
@@ -365,6 +370,7 @@ internal static class FavoriteStorageCacheSuite
             reloaded, null, null, voiceMetadataCache: new VoiceMetadataCache(clock));
         refreshed.SwitchToFavoritesCommand.Execute(null);
         await refreshed.PendingFavoriteMetadataTask.WaitAsync(RegressionExecution.Timeout);
+        AssertEqual<string?>(null, refreshed.FavoriteResults.Single().VoiceTag, "A later restart cannot revive the stale marker");
         AssertEqual("Public after refresh", refreshed.FavoriteResults.Single().Title, "The accepted refresh must replace the durable display snapshot");
         AssertEqual(1, restartedHttp.GetCallCount, "Reopening the newly refreshed snapshot needs no second detail GET");
     }

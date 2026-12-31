@@ -364,6 +364,7 @@ internal static class RegressionCatalog
         Add("input.settings/native-tool-tip-diagnostics-preserve-failures-without-retry", "core", () => SettingsInputInteractionSuite.NativeToolTipDiagnosticsPreserveFailuresWithoutRetryAsync());
         AddCases(SettingsInputInteractionSuite.CreateCases(), "native-input");
         Add("repository.link/run-all", "native-input", () => ProjectRepositoryLinkSuite.RunAllAsync());
+        Add("voice.tags/provider-and-profiles", "core", VoiceTagSuite.ProviderTagsFollowProfilesAsync);
         Add("voice.language/run-all", "core", () => VoiceLanguageSuite.RunAllAsync());
         Add("cards.creation-date/run-all", "core", () => VoiceCreationDateSuite.RunAllAsync());
         AddCases(VoiceLanguageTagsSuite.CreateCases(), "native-popups");

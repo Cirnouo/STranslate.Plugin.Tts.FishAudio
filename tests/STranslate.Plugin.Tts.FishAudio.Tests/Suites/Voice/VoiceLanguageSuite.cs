@@ -45,12 +45,13 @@ internal static class VoiceLanguageSuite
         var cache = new VoiceMetadataCache();
         var directory = CreateTempDirectory();
         var (service, http) = TestHttpServiceProxy.Create();
-        http.GetResponseJson = """{"_id":"22222222222222222222222222222222","title":"By ID","created_at":"2026-09-18T01:02:03.1234567+08:00","languages":["FR","de","tr","ru"]}""";
+        http.GetResponseJson = """{"_id":"22222222222222222222222222222222","title":"By ID","tags":["male"],"created_at":"2026-09-18T01:02:03.1234567+08:00","languages":["FR","de","tr","ru"]}""";
         using var view = new SettingsViewModel(CreateContext(settings: settings, httpService: service,
             pluginSettingsDirectoryPath: directory), settings, null, null, voiceMetadataCache: cache);
         view.VoiceIdInput = "22222222222222222222222222222222";
         await view.SubmitVoiceIdCommand.ExecuteAsync(null);
         var card = view.ByIdResults.Single();
+        AssertEqual("male", card.VoiceTag, "Independent detail responses supply the marker");
         AssertEqual(VoiceCreationDateSuite.Date.ToUniversalTime(), card.CreatedAt, "By-ID maps creation date");
         AssertEnumerableEqual(new[] { "fr", "de", "tr", "ru" }, card.Languages, "Independent By-ID HTTP result retains every normalized language");
         view.SelectVoiceCommand.Execute(card);
@@ -58,11 +59,16 @@ internal static class VoiceLanguageSuite
         view.ToggleFavoriteCommand.Execute(card);
         view.SwitchToFavoritesCommand.Execute(null);
         AssertEnumerableEqual(new[] { "fr", "de", "tr", "ru" }, view.FavoriteResults.Single().Languages, "Favorite cache hit retains languages");
+        AssertEqual("male", view.FavoriteResults.Single().VoiceTag, "Likes project the cache marker");
         AssertEqual(card.CreatedAt, view.FavoriteResults.Single().CreatedAt, "Favorite cache hit preserves creation date");
-        cache.Put(VoiceMetadata.FromCachedVoice(card.Id, new() { Title = "Refresh", Languages = new[] { "JA" }, CreatedAt = VoiceCreationDateSuite.Date.AddDays(1) }));
+        cache.Put(VoiceMetadata.FromCachedVoice(card.Id, new() { Title = "Refresh", VoiceTag = "female", Languages = new[] { "JA" }, CreatedAt = VoiceCreationDateSuite.Date.AddDays(1) }));
         AssertEqual(VoiceCreationDateSuite.Date.AddDays(1).ToUniversalTime(), view.FavoriteResults.Single().CreatedAt, "Cache refresh replaces favorite creation date");
         AssertEnumerableEqual(new[] { "ja" }, view.FavoriteResults.Single().Languages, "Cache update replaces favorite languages");
+        AssertEqual("female", card.VoiceTag, "A newer cache observation replaces a By-ID marker");
+        AssertEqual("female", view.FavoriteResults.Single().VoiceTag, "A new marker replaces its predecessor in Likes");
         cache.Put(VoiceMetadata.FromCachedVoice(card.Id, new() { Title = "No languages" }));
+        AssertEqual<string?>(null, card.VoiceTag, "An absent authoritative tag clears By-ID");
+        AssertEqual<string?>(null, view.FavoriteResults.Single().VoiceTag, "An absent authoritative tag clears Likes");
         AssertEqual(0, card.Languages.Count, "Authoritative empty metadata clears a By-ID card's former languages");
         AssertEqual(0, view.FavoriteResults.Single().Languages.Count, "Authoritative empty metadata clears favorite languages");
         AssertEqual<DateTimeOffset?>(null, card.CreatedAt, "Absent authoritative date clears By-ID date");
@@ -135,11 +141,12 @@ internal static class VoiceLanguageSuite
         var settings = new Settings { VoiceId = "33333333333333333333333333333333",
             CachedVoice = new() { Title = "Old", Languages = new[] { "en" } } };
         var (service, http) = TestHttpServiceProxy.Create();
-        http.GetResponseJson = """{"title":"Startup","created_at":"2026-09-18T01:02:03.1234567+08:00","languages":["ZH_cn","JA"]}""";
+        http.GetResponseJson = """{"title":"Startup","tags":["female"],"created_at":"2026-09-18T01:02:03.1234567+08:00","languages":["ZH_cn","JA"]}""";
         using (var plugin = new Main())
         {
             plugin.Init(CreateContext(settings: settings, httpService: service));
             await plugin.PendingStartupTask.WaitAsync(RegressionExecution.Timeout);
+            AssertEqual("female", settings.CachedVoice!.VoiceTag, "Startup saves the provider marker");
             AssertEqual(VoiceCreationDateSuite.Date.ToUniversalTime(), settings.CachedVoice!.CreatedAt, "Startup conditional persistence includes creation date");
             AssertEqual(settings.CachedVoice.CreatedAt, plugin.GetOrCreateSettingsViewModel().CachedVoiceCreatedAt, "Startup selected facade carries creation date");
             AssertEnumerableEqual(new[] { "zh-cn", "ja" }, settings.CachedVoice!.Languages, "Startup refresh persists normalized languages");
@@ -150,15 +157,18 @@ internal static class VoiceLanguageSuite
         {
             plugin.Init(CreateContext(settings: settings, httpService: service));
             await plugin.PendingStartupTask.WaitAsync(RegressionExecution.Timeout);
+            AssertEqual<string?>(null, settings.CachedVoice!.VoiceTag, "An authoritative refresh clears an obsolete marker");
             AssertEqual<DateTimeOffset?>(null, settings.CachedVoice!.CreatedAt, "Startup absent authoritative date clears stored date");
             AssertEqual<DateTimeOffset?>(null, plugin.GetOrCreateSettingsViewModel().CachedVoiceCreatedAt, "Startup absent date clears selected facade date");
         }
         settings = new Settings { VoiceId = "33333333333333333333333333333333",
-            CachedVoice = new() { Title = "Old", Languages = new[] { "en" }, CreatedAt = VoiceCreationDateSuite.Date, SampleAudioUrl = ExpiredUrl } };
+            CachedVoice = new() { Title = "Old", VoiceTag = "male", Languages = new[] { "en" }, CreatedAt = VoiceCreationDateSuite.Date, SampleAudioUrl = ExpiredUrl } };
         http.GetResponseJson = """{"title":"Preview","created_at":null,"languages":[],"samples":[{"audio":"https://platform.r2.fish.audio/new.mp3"}]}""";
         using var view = new SettingsViewModel(CreateContext(settings: settings, httpService: service), settings, null, null,
             previewAudioPlayerFactory: () => new TestPreviewAudioPlayer());
         await view.ToggleDisplayPreviewCommand.ExecuteAsync(null);
+        AssertEqual<string?>(null, settings.CachedVoice!.VoiceTag, "Selected preview clears an old stored marker");
+        AssertEqual<string?>(null, view.CachedVoiceTag, "Selected preview clears the displayed marker");
         AssertEqual<DateTimeOffset?>(null, settings.CachedVoice!.CreatedAt, "Selected preview null date clears stored date");
         AssertEqual<DateTimeOffset?>(null, view.CachedVoiceCreatedAt, "Selected preview null date clears visible date");
         AssertEqual(0, settings.CachedVoice!.Languages.Count, "Selected preview authoritative empty languages clear the saved snapshot");
@@ -170,7 +180,7 @@ internal static class VoiceLanguageSuite
         using var network = OverrideNetworkAvailability(true);
         var card = new VoiceSearchItem { Id = "44444444444444444444444444444444", Title = "Old", Languages = new[] { "en" }, CreatedAt = VoiceCreationDateSuite.Date.AddDays(-1), SampleAudioUrl = ExpiredUrl };
         var (service, http) = TestHttpServiceProxy.Create();
-        http.GetResponseJson = """{"title":"Refresh","created_at":"2026-09-18T01:02:03.1234567+08:00","languages":["KO","ja"],"samples":[{"audio":"https://platform.r2.fish.audio/new.mp3"}]}""";
+        http.GetResponseJson = """{"title":"Refresh","tags":["male"],"created_at":"2026-09-18T01:02:03.1234567+08:00","languages":["KO","ja"],"samples":[{"audio":"https://platform.r2.fish.audio/new.mp3"}]}""";
         var dateChanged = false;
         card.PropertyChanged += (_, args) => dateChanged |= args.PropertyName == nameof(card.CreatedAt);
         var changed = false;
@@ -182,6 +192,7 @@ internal static class VoiceLanguageSuite
         await coordinator.ToggleSearchItemPreviewAsync(card);
         AssertEnumerableEqual(new[] { "ko", "ja" }, card.Languages, "Direct search preview refresh replaces language metadata without cache event assistance");
         AssertEqual(VoiceCreationDateSuite.Date.ToUniversalTime(), card.CreatedAt, "Preview coordinator direct update includes creation date without subscribers");
+        AssertEqual("male", card.VoiceTag, "Preview detail supplies the marker without subscribers");
         AssertEqual(true, dateChanged, "Direct creation date refresh notifies bindings");
         AssertEqual(true, changed, "Replacing card languages notifies bindings");
         card.SampleAudioUrl = ExpiredUrl;
@@ -189,6 +200,7 @@ internal static class VoiceLanguageSuite
         coordinator.OnVoiceCardsChanged();
         await coordinator.ToggleSearchItemPreviewAsync(card); // Stops the previous playback owner.
         await coordinator.ToggleSearchItemPreviewAsync(card);
+        AssertEqual<string?>(null, card.VoiceTag, "Direct preview refresh also clears an obsolete marker");
         AssertEqual<DateTimeOffset?>(null, card.CreatedAt, "Direct preview absent date clears former date");
         AssertEqual(0, card.Languages.Count, "Direct preview null language metadata clears former tags");
     }

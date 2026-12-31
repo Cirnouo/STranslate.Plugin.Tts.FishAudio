@@ -15,6 +15,13 @@ public sealed class CachedVoiceInfo
     // Language metadata is normalized into an immutable list on assignment.
     internal CachedVoiceInfo Copy() => (CachedVoiceInfo)MemberwiseClone();
 
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? VoiceTag
+    {
+        get;
+        set => field = VoiceTagMetadata.Normalize(value);
+    }
+
     private DateTimeOffset? _createdAt;
 
     public DateTimeOffset? CreatedAt

@@ -60,6 +60,8 @@ public class ModelEntity
     [JsonPropertyName("tags")]
     public List<string> Tags { get; set; } = [];
 
+    internal string? VoiceTag => VoiceTagMetadata.Resolve(Tags);
+
     [JsonPropertyName("samples")]
     public List<SampleEntity> Samples { get; set; } = [];
 

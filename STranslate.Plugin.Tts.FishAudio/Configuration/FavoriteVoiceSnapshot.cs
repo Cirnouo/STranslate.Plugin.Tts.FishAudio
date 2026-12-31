@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace STranslate.Plugin.Tts.FishAudio.Configuration;
 
 internal sealed record FavoriteVoiceSnapshot
@@ -9,6 +11,8 @@ internal sealed record FavoriteVoiceSnapshot
     public string CoverImage { get; init; } = "";
     public int TaskCount { get; init; }
     public IReadOnlyList<string> Languages { get; init; } = [];
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? VoiceTag { get; init; }
     public DateTimeOffset? CreatedAt { get; init; }
     public bool HasPreviewSample { get; init; }
     public DateTimeOffset ObservedAtUtc { get; init; }
@@ -20,6 +24,7 @@ internal sealed record FavoriteVoiceSnapshot
         AuthorName = Bound(AuthorName, 256),
         TaskCount = Math.Max(0, TaskCount),
         Languages = VoiceLanguageMetadata.Normalize(Languages).Where(code => code.Length <= 35).Take(64).ToArray(),
+        VoiceTag = VoiceTagMetadata.Normalize(VoiceTag),
         CreatedAt = CreatedAt?.ToUniversalTime(),
         CoverImage = SafeCoverSource(CoverImage),
         ObservedAtUtc = ObservedAtUtc.ToUniversalTime(),

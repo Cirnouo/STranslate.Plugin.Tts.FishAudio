@@ -287,7 +287,7 @@ public partial class SettingsViewModel
             if (state.Snapshots.TryGetValue(id, out var snapshot))
             {
                 ApplyMetadata(card, new VoiceMetadata(id, snapshot.Title, snapshot.Description, snapshot.CoverImage,
-                    snapshot.AuthorName, snapshot.TaskCount, null, snapshot.Languages, snapshot.CreatedAt),
+                    snapshot.AuthorName, snapshot.TaskCount, null, snapshot.Languages, snapshot.CreatedAt, VoiceTag: snapshot.VoiceTag),
                     previewNeedsVoiceLookup: snapshot.HasPreviewSample, resolveCover: isVisible);
                 var age = now - snapshot.ObservedAtUtc;
                 freshSnapshot = age >= TimeSpan.Zero && age < VoiceMetadataCache.Lifetime;
@@ -429,6 +429,7 @@ public partial class SettingsViewModel
             AuthorName = metadata.AuthorName,
             TaskCount = metadata.TaskCount,
             Languages = metadata.Languages,
+            VoiceTag = metadata.VoiceTag,
             CreatedAt = metadata.CreatedAt,
             CoverImage = metadata.CoverImage,
             HasPreviewSample = PreviewAudioUrlPolicy.TryCreateAllowedUri(metadata.SampleAudioUrl, out _),
@@ -506,6 +507,7 @@ public partial class SettingsViewModel
         card.AuthorName = "";
         card.TaskCount = 0;
         card.Languages = [];
+        card.VoiceTag = null;
         card.CreatedAt = null;
         card.SampleAudioUrl = null;
         card.PreviewNeedsVoiceLookup = false;
@@ -550,6 +552,7 @@ public partial class SettingsViewModel
         card.AuthorName = metadata.AuthorName;
         card.TaskCount = metadata.TaskCount;
         card.Languages = metadata.Languages;
+        card.VoiceTag = metadata.VoiceTag;
         card.CreatedAt = metadata.CreatedAt;
         card.SampleAudioUrl = metadata.SampleAudioUrl;
         card.PreviewNeedsVoiceLookup = previewNeedsVoiceLookup;

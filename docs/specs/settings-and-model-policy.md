@@ -116,6 +116,8 @@ The native Support card links to [this repository](https://github.com/Cirnouo/ST
 
 Navigation opens only that fixed HTTPS repository URI through the default browser. A shell launch failure produces localized transient feedback with default-browser recovery guidance and no raw exception text. The [Octicons mark](https://github.com/primer/octicons/blob/ad7dcd0ec8659f89fc1972dc6c65c571f99c950e/icons/mark-github-16.svg) retains its complete MIT notice in `Assets/Licenses/Octicons.LICENSE.txt` in the plugin package; Git attributes preserve the copied notice bytes. Compiled-control tests use a fake launcher; those checks do not establish actual browser launch on an installed host.
 
+The optional `CachedVoice.VoiceTag` is a replaceable provider observation on the default or a language profile. The nested reader normalizes recognized tokens and discards malformed, duplicate and unknown values independently. Absent markers are omitted from writes. Existing settings and public snapshot versions remain valid because older writers can drop the observation without changing an assignment or a preference. See [voice tag mapping](voice-browsing-and-preview.md#voice-tags) and [DD-054](../adr/current/DD-054.md#voice-tag-metadata).
+
 Selected CachedVoice additionally carries nullable UTC `CreatedAt`. Its manual nested-field migrator independently clears malformed/wrong-type/duplicate dates and requests canonical cleanup, while old absent/null values remain compatible. Snapshots, leased saves, conditional updates and rollback copy the date with the existing metadata. Future or duplicate schema markers remain read-only. See the [creation-date browsing contract](voice-browsing-and-preview.md#creation-dates-and-card-rows).
 
 ## Settings card lifetime

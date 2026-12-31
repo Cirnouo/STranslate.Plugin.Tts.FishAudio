@@ -132,6 +132,9 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     public partial IReadOnlyList<string> CachedVoiceLanguages { get; set; } = Array.Empty<string>();
 
     [ObservableProperty]
+    public partial string? CachedVoiceTag { get; set; }
+
+    [ObservableProperty]
     public partial DateTimeOffset? CachedVoiceCreatedAt { get; set; }
 
     // ── 韵律 ──
@@ -761,6 +764,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
             CachedVoicePreviewNeedsVoiceLookup = false;
             CachedVoiceTaskCount = 0;
             CachedVoiceLanguages = [];
+            CachedVoiceTag = null;
             CachedVoiceCreatedAt = null;
             UpdatePreviewState();
             VoiceProfilesChanged?.Invoke();
@@ -781,6 +785,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         CachedVoicePreviewNeedsVoiceLookup = cached.PreviewNeedsVoiceLookup;
         CachedVoiceTaskCount = cached.TaskCount;
         CachedVoiceLanguages = VoiceLanguageMetadata.Normalize(cached.Languages);
+        CachedVoiceTag = cached.VoiceTag;
         CachedVoiceCreatedAt = cached.CreatedAt;
 
         UpdatePreviewState();

@@ -4,8 +4,10 @@ using STranslate.Plugin.Tts.FishAudio.Model;
 namespace STranslate.Plugin.Tts.FishAudio.Caching;
 
 internal sealed record VoiceMetadata(string VoiceId, string Title, string Description, string CoverImage,
-    string AuthorName, int TaskCount, string? SampleAudioUrl, IReadOnlyList<string> Languages, DateTimeOffset? CreatedAt = null, string? Visibility = null)
+    string AuthorName, int TaskCount, string? SampleAudioUrl, IReadOnlyList<string> Languages, DateTimeOffset? CreatedAt = null,
+    string? Visibility = null, string? VoiceTag = null)
 {
+    public string? VoiceTag { get; } = VoiceTagMetadata.Normalize(VoiceTag);
     public DateTimeOffset? CreatedAt { get; } = CreatedAt?.ToUniversalTime();
     public IReadOnlyList<string> Languages { get; } = VoiceLanguageMetadata.Normalize(Languages);
 
@@ -15,17 +17,19 @@ internal sealed record VoiceMetadata(string VoiceId, string Title, string Descri
     internal static VoiceMetadata FromModel(ModelEntity model, string? voiceId = null) => FromCachedVoice(
         voiceId ?? model.Id,
         new CachedVoiceInfo { Title = model.Title, Description = model.Description, CoverImage = model.CoverImage,
-            AuthorName = model.Author?.Nickname ?? "", TaskCount = model.TaskCount, Languages = model.Languages, CreatedAt = model.CreatedAt, SampleAudioUrl = model.Samples.FirstOrDefault()?.Audio })
+            AuthorName = model.Author?.Nickname ?? "", TaskCount = model.TaskCount, Languages = model.Languages,
+            VoiceTag = model.VoiceTag, CreatedAt = model.CreatedAt, SampleAudioUrl = model.Samples.FirstOrDefault()?.Audio })
         with { Visibility = voiceId is null || string.Equals(model.Id, voiceId, StringComparison.Ordinal)
             ? model.Visibility : null };
 
     internal static VoiceMetadata FromCachedVoice(string id, CachedVoiceInfo voice) => new(id,
         Bound(voice.Title, 512), Bound(voice.Description, 8192), Bound(voice.CoverImage, 4096),
         Bound(voice.AuthorName, 256), Math.Max(0, voice.TaskCount), voice.SampleAudioUrl is null ? null : Bound(voice.SampleAudioUrl, 8192),
-        voice.Languages, voice.CreatedAt);
+        voice.Languages, voice.CreatedAt, VoiceTag: voice.VoiceTag);
 
     internal CachedVoiceInfo ToCachedVoice() => new() { Title = Title, Description = Description,
-        CoverImage = CoverImage, AuthorName = AuthorName, TaskCount = TaskCount, SampleAudioUrl = SampleAudioUrl, Languages = Languages, CreatedAt = CreatedAt };
+        CoverImage = CoverImage, AuthorName = AuthorName, TaskCount = TaskCount, SampleAudioUrl = SampleAudioUrl,
+        Languages = Languages, VoiceTag = VoiceTag, CreatedAt = CreatedAt };
 
     private static string Bound(string? value, int maximum) =>
         string.IsNullOrEmpty(value) ? "" : value.Length <= maximum ? value : value[..maximum];

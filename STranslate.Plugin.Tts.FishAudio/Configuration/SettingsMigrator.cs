@@ -43,6 +43,7 @@ internal static class SettingsMigrator
         "SampleAudioUrl",
         "PreviewNeedsVoiceLookup",
         "Languages",
+        "VoiceTag",
         "CreatedAt",
     ];
 
@@ -393,6 +394,11 @@ internal static class SettingsMigrator
         ReadInt32(properties, "TaskCount", value => cached.TaskCount = value, settings);
         ReadNullableString(properties, "SampleAudioUrl", value => cached.SampleAudioUrl = value, settings);
         ReadBoolean(properties, "PreviewNeedsVoiceLookup", value => cached.PreviewNeedsVoiceLookup = value, settings);
+        ReadNullableString(properties, "VoiceTag", value =>
+        {
+            cached.VoiceTag = value;
+            settings.NeedsCanonicalSave |= cached.VoiceTag != value;
+        }, settings);
         if (ReadCandidate(properties, "Languages", TryReadLanguages, out IReadOnlyList<string> languages, settings) == CandidateState.Valid)
         {
             cached.Languages = languages;

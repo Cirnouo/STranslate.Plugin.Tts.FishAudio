@@ -300,6 +300,7 @@ internal sealed class PreviewRefreshCoordinator : IDisposable
         item.AuthorName = model.Author?.Nickname ?? "";
         item.TaskCount = model.TaskCount;
         item.Languages = model.Languages;
+        item.VoiceTag = model.VoiceTag;
         item.CreatedAt = model.CreatedAt;
         item.SampleAudioUrl = model.Samples.FirstOrDefault()?.Audio;
         item.PreviewNeedsVoiceLookup = false;

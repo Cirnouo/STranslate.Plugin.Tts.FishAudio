@@ -174,6 +174,7 @@ internal sealed class SharedSettingsBackingStore
                 CoverImage = settings.CachedVoice.CoverImage,
                 AuthorName = settings.CachedVoice.AuthorName,
                 TaskCount = settings.CachedVoice.TaskCount,
+                VoiceTag = settings.CachedVoice.VoiceTag,
                 SampleAudioUrl = settings.CachedVoice.SampleAudioUrl,
             },
     };

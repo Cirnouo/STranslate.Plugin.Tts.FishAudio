@@ -13,6 +13,9 @@ public partial class VoiceSearchItem : ObservableObject
         set => SetProperty(ref _languages, VoiceLanguageMetadata.Normalize(value));
     }
 
+    [ObservableProperty]
+    public partial string? VoiceTag { get; set; }
+
     private DateTimeOffset? _createdAt;
 
     public DateTimeOffset? CreatedAt

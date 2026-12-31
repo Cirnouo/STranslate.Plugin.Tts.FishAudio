@@ -192,6 +192,7 @@ internal sealed class VoiceDiscoveryCoordinator : IDisposable
             AuthorName = item.AuthorName,
             TaskCount = item.TaskCount,
             Languages = item.Languages,
+            VoiceTag = item.VoiceTag,
             CreatedAt = item.CreatedAt,
             SampleAudioUrl = item.SampleAudioUrl,
             PreviewNeedsVoiceLookup = item.PreviewNeedsVoiceLookup,
@@ -353,16 +354,17 @@ internal sealed class VoiceDiscoveryCoordinator : IDisposable
         AuthorName = model.Author?.Nickname ?? "",
         TaskCount = model.TaskCount,
         Languages = model.Languages,
+        VoiceTag = model.VoiceTag,
         CreatedAt = model.CreatedAt,
         SampleAudioUrl = model.Samples.FirstOrDefault()?.Audio,
     };
 
-    private void TraceSearch(long operationId, string stage, int page, int count = 0)
+    private void TraceSearch(long operationId, string stage, int page, int count = 0, int tagged = 0)
     {
         try
         {
-            _context.Logger?.LogDebug("Fish Audio Search {Stage} [op:{Id}] page={Page} items={Count}",
-                stage, operationId, page, count);
+            _context.Logger?.LogDebug("Fish Audio Search {Stage} [op:{Id}] page={Page} items={Count} tagged={Tagged}",
+                stage, operationId, page, count, tagged);
         }
         catch (Exception)
         {
@@ -412,7 +414,8 @@ internal sealed class VoiceDiscoveryCoordinator : IDisposable
                 if (!IsCurrentSearchOperation(operationId)) return;
                 _setSearchResults(page.Results);
                 _syncPreviewStateToResults();
-                TraceSearch(searchLog.Id, "published", requestedPage, page.Results.Count);
+                TraceSearch(searchLog.Id, "published", requestedPage, page.Results.Count,
+                    page.Results.Count(item => item.VoiceTag is not null));
                 searchLog.Completed();
 
                 // Covers/cache notifications are enrichment, after the complete
@@ -497,6 +500,7 @@ internal sealed class VoiceDiscoveryCoordinator : IDisposable
         AuthorName = metadata.AuthorName,
         TaskCount = metadata.TaskCount,
         Languages = metadata.Languages,
+        VoiceTag = metadata.VoiceTag,
         CreatedAt = metadata.CreatedAt,
         SampleAudioUrl = metadata.SampleAudioUrl,
         CoverImage = metadata.CoverImage,
