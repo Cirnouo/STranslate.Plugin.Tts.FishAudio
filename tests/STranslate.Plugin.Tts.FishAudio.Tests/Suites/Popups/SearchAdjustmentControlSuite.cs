@@ -1076,8 +1076,20 @@ internal static class SearchAdjustmentControlSuite
         var initialCenter = CenterBelowInput();
         AssertEqual(true, indicator.IsVisible && initialCenter > 0, "The draft appears below the input before searching");
         vm.EditSearchOptions(null, "score");
-        await vm.SearchVoicesCommand.ExecuteAsync(null);
+        var progress = Part<Border>(view, "SearchProgress");
+        var info = Part<ToggleButton>(view, "SearchCountInfo");
+        var empty = Part<TextBlock>(view, "SearchEmptyMessage");
+        var first = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        http.GetAsyncHandler = (_, _, _) => first.Task;
+        var search = vm.SearchVoicesCommand.ExecuteAsync(null);
         Drain();
+        AssertEqual(true, summary.IsVisible && progress.IsVisible && !empty.IsVisible && !count.IsVisible
+            && !info.IsVisible && !clear.IsVisible && !fold.IsVisible, "The first search shows progress without a false empty result or actions");
+        first.SetResult(http.GetResponseJson);
+        await search.WaitAsync(RegressionExecution.Timeout);
+        http.GetAsyncHandler = null;
+        Drain();
+        AssertEqual(true, !progress.IsVisible && count.IsVisible && info.IsVisible, "Completion replaces progress with the total and help");
         AssertEqual(true, ResultCaption(count) == "1002 results" && vm.SearchHasUncertainExtent,
             "The visible count stays numeric while the separate hint explains provider limits");
         ToggleOptions(control);
@@ -1121,11 +1133,45 @@ internal static class SearchAdjustmentControlSuite
         AssertEqual(true, ResultCaption(count) == "0 results" && clear.IsVisible, "Zero results can be cleared");
         AssertEqual(false, Part<ToggleButton>(view, "SearchCountInfo").IsVisible || Part<Border>(view, "SearchCountHint").IsVisible,
             "The exact count needs no help and cannot restore a previous estimate notice");
+        var retry = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        http.GetAsyncHandler = (_, _, _) => retry.Task;
+        var repeatedSearch = vm.SearchVoicesCommand.ExecuteAsync(null);
+        Drain();
+        AssertEqual(true, progress.IsVisible && !empty.IsVisible && !count.IsVisible && clear.IsVisible,
+            "A repeat search replaces an old zero without reporting an empty page too early");
+        retry.SetResult(http.GetResponseJson);
+        await repeatedSearch.WaitAsync(RegressionExecution.Timeout);
+        http.GetAsyncHandler = null;
+        Drain();
+        AssertEqual(true, empty.IsVisible && count.IsVisible && !progress.IsVisible, "Only a completed empty search shows no matches");
         fold.IsChecked = false;
         ((IInvokeProvider)UIElementAutomationPeer.CreatePeerForElement(clear)!.GetPattern(PatternInterface.Invoke)!).Invoke();
         Drain();
         AssertEqual(true, !summary.IsVisible && fold.IsChecked == true, "Clearing a folded empty result resets the next list");
-        AssertEqual(2, http.GetCallCount, "No synthetic navigation accompanies the second clear");
+        AssertEqual(3, http.GetCallCount, "Two searches and the retry issue no synthetic navigation on clear");
+
+        http.GetResponseJson = """{"total":12,"has_more":true,"items":[{"_id":"11111111111111111111111111111111","title":"Kept"}]}""";
+        await vm.SearchVoicesCommand.ExecuteAsync(null);
+        vm.EditSearchOptions(["de"], "score");
+        Drain();
+        var previous = vm.SearchResults.Single();
+        var body = Part<FrameworkElement>(view, "VoiceSearchResultsBody");
+        var rowTop = body.TranslatePoint(default, view).Y;
+        var next = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        http.GetAsyncHandler = (_, _, _) => next.Task;
+        var pageRequest = vm.NextPageCommand.ExecuteAsync(null);
+        Drain();
+        AssertEqual(true, progress.IsVisible && !count.IsVisible && !info.IsVisible && clear.IsVisible && fold.IsVisible
+            && indicator.IsVisible && ReferenceEquals(previous, vm.SearchResults.Single()),
+            "Paging replaces the count while retaining the old card, filters and actions");
+        AssertEqual(true, Math.Abs(rowTop - body.TranslatePoint(default, view).Y) < .5, "Progress keeps the first card in place");
+        vm.ClearSearchResultsCommand.Execute(null);
+        Drain();
+        AssertEqual(false, progress.IsVisible || count.IsVisible || clear.IsVisible, "Clear retires the pending page immediately");
+        next.SetResult(http.GetResponseJson);
+        await pageRequest.WaitAsync(RegressionExecution.Timeout);
+        Drain();
+        AssertEqual(false, progress.IsVisible || vm.HasSearched || count.IsVisible, "The retired page cannot restore its row");
     }
 
     private static async Task TagChipsAreIndependentAsync()

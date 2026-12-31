@@ -264,6 +264,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(SearchVoicesCommand))]
+    [NotifyPropertyChangedFor(nameof(ShowSearchStatus))]
     public partial bool IsSearching { get; set; }
 
     [ObservableProperty]
@@ -313,7 +314,10 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowPagination))]
+    [NotifyPropertyChangedFor(nameof(ShowSearchStatus))]
     public partial bool HasSearched { get; set; }
+
+    public bool ShowSearchStatus => IsSearching || HasSearched;
 
     public bool ShowPrevPage => SearchPage > 1;
     public bool ShowNextPage => SearchHasNextPage;

@@ -147,6 +147,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Sort">並べ替え</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Remove">「{0}」の条件を解除</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Submit">検索をクリックするか Enter を押して現在の条件を適用</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_InProgress">検索中</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_CountInfo">検索結果の件数について</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_ShowMoreFilters">残りのフィルター {0} 件を表示</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_SelectedFilters">選択中の条件</sys:String>
