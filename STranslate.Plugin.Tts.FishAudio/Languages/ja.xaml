@@ -241,7 +241,9 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Failed">残高を取得できませんでした。後でもう一度更新してください。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_TtsRequired">読み上げには Text to Speech 権限が必要です</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_How">権限の付与方法</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_EditKey">API Keys で現在のキーを編集します</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_EditKey">{0} で現在のキーを編集します</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_KeysPage">API Keys</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_OpenKeysFailed">API Keys を開けません。既定のブラウザーを確認してください。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Customize">Customize を開き、Billing &amp; Compliance に進みます</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Enable">Billing / Wallet Read を選択して保存します</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Granted">許可済み</sys:String>

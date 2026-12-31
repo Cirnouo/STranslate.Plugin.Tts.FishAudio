@@ -577,6 +577,52 @@
                 </DataTrigger>
             </DataTemplate.Triggers>
         </DataTemplate>
+        <conv:LinkTextPartConverter x:Key="LinkTextPart"/>
+        <Style x:Key="InfoToggle" TargetType="ToggleButton" BasedOn="{StaticResource ResultToggleStyle}">
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
+            <Setter Property="Width" Value="19"/>
+            <Setter Property="Padding" Value="1"/>
+            <Setter Property="ContentTemplate">
+                <Setter.Value>
+                    <DataTemplate>
+                        <Grid Width="12" Height="12">
+                            <Ellipse Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}" StrokeThickness="1"/>
+                            <Path Data="M6,5.5 V9 M6,3 V3.5" StrokeThickness="1.1" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}"/>
+                        </Grid>
+                    </DataTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsChecked" Value="True">
+                    <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}"/>
+                    <Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="InfoSurface" TargetType="Border">
+            <Setter Property="Margin" Value="7"/>
+            <Setter Property="Padding" Value="12,9"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Background" Value="{DynamicResource FlyoutPresenterBackground}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource FlyoutBorderThemeBrush}"/>
+            <Setter Property="TextElement.Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
+        </Style>
+        <Style x:Key="InfoShadow" TargetType="Border" BasedOn="{StaticResource InfoSurface}">
+            <Setter Property="IsHitTestVisible" Value="False"/>
+            <Setter Property="Effect">
+                <Setter.Value>
+                    <DropShadowEffect BlurRadius="9" ShadowDepth="2" Direction="270" Opacity="0.25"/>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="InfoPointer" TargetType="Path">
+            <Setter Property="Data" Value="M0,7 L6,0 L12,7"/>
+            <Setter Property="Fill" Value="{DynamicResource FlyoutPresenterBackground}"/>
+            <Setter Property="Stroke" Value="{DynamicResource FlyoutBorderThemeBrush}"/>
+            <Setter Property="StrokeLineJoin" Value="Round"/>
+        </Style>
     </UserControl.Resources>
 
     <Grid>
@@ -602,18 +648,24 @@
                             <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Person_24_Regular}" />
                         </ui:SettingsCard.HeaderIcon>
                         <ui:SettingsCard.Description>
-                            <TextBlock x:Name="BalanceDescription" TextWrapping="Wrap">
-                                <TextBlock.Style>
-                                    <Style TargetType="TextBlock">
-                                        <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit_Access}" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding IsBillingRestricted}" Value="True">
-                                                <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit_Restricted}" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </TextBlock.Style>
-                            </TextBlock>
+                            <DockPanel HorizontalAlignment="Left">
+                                <ToggleButton x:Name="BillingHelpToggle" DockPanel.Dock="Right" Style="{StaticResource InfoToggle}"
+                                              Content="i" Height="19" Margin="2,0,0,0" VerticalAlignment="Center"
+                                              Visibility="{Binding IsBillingRestricted, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}"
+                                              AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit_How}"/>
+                                <TextBlock x:Name="BalanceDescription" VerticalAlignment="Center" TextWrapping="Wrap">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit_Access}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsBillingRestricted}" Value="True">
+                                                    <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit_Restricted}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </DockPanel>
                         </ui:SettingsCard.Description>
                         <Grid x:Name="BalanceLine" MinHeight="32" HorizontalAlignment="{Binding HorizontalAlignment, RelativeSource={RelativeSource AncestorType=ContentPresenter}}">
                             <Grid.Style>
@@ -681,26 +733,43 @@
                             </Button>
                         </Grid>
                     </ui:SettingsCard>
-                    <Border x:Name="BillingHelp" Style="{StaticResource NoticeFooter}"
-                            Visibility="{Binding IsBillingRestricted, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}">
-                        <ikw:SimpleStackPanel Spacing="6">
-                            <TextBlock x:Name="BillingHelpTitle" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap"
-                                       AutomationProperties.HeadingLevel="Level3"
-                                       Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit_How}" />
-                            <DockPanel>
-                                <TextBlock Text="1" Width="22" FontSize="12" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
-                                <TextBlock FontSize="12" TextWrapping="Wrap" Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit_EditKey}" />
-                            </DockPanel>
-                            <DockPanel>
-                                <TextBlock Text="2" Width="22" FontSize="12" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
-                                <TextBlock FontSize="12" TextWrapping="Wrap" Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit_Customize}" />
-                            </DockPanel>
-                            <DockPanel>
-                                <TextBlock Text="3" Width="22" FontSize="12" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
-                                <TextBlock FontSize="12" TextWrapping="Wrap" Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit_Enable}" />
-                            </DockPanel>
-                        </ikw:SimpleStackPanel>
-                    </Border>
+                    <Popup x:Name="BillingPopup" Placement="Custom" PlacementTarget="{Binding ElementName=BillingHelpToggle}"
+                           AllowsTransparency="True" StaysOpen="True" Focusable="False">
+                        <Grid view:ActionCursor.IsScope="True">
+                            <Border Style="{StaticResource InfoShadow}"/>
+                            <Border x:Name="BillingHelp" Style="{StaticResource InfoSurface}">
+                                <ikw:SimpleStackPanel Spacing="6">
+                                    <TextBlock x:Name="BillingHelpTitle" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap"
+                                               AutomationProperties.HeadingLevel="Level3"
+                                               Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit_How}" />
+                                    <DockPanel>
+                                        <TextBlock Text="1" Width="22" FontSize="12" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                                        <TextBlock x:Name="BillingEditStep" FontSize="12" TextWrapping="Wrap"
+                                                   DataContext="{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit_EditKey}">
+                                            <Run Text="{Binding Mode=OneWay, Converter={StaticResource LinkTextPart}}"/><Hyperlink
+                                                x:Name="BillingKeysLink" NavigateUri="https://fish.audio/app/developers/api-keys/"
+                                                Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" TextDecorations="{x:Null}"
+                                                RequestNavigate="BillingKeysLink_RequestNavigate"
+                                                AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit_KeysPage}"><Run
+                                                Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit_KeysPage}"/></Hyperlink><Run
+                                                Text="{Binding Mode=OneWay, Converter={StaticResource LinkTextPart}, ConverterParameter=After}"/>
+                                        </TextBlock>
+                                    </DockPanel>
+                                    <DockPanel>
+                                        <TextBlock Text="2" Width="22" FontSize="12" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                                        <TextBlock FontSize="12" TextWrapping="Wrap" Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit_Customize}" />
+                                    </DockPanel>
+                                    <DockPanel>
+                                        <TextBlock Text="3" Width="22" FontSize="12" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                                        <TextBlock FontSize="12" TextWrapping="Wrap" Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit_Enable}" />
+                                    </DockPanel>
+                                </ikw:SimpleStackPanel>
+                            </Border>
+                            <Canvas IsHitTestVisible="False">
+                                <Path x:Name="BillingPointer" Style="{StaticResource InfoPointer}"/>
+                            </Canvas>
+                        </Grid>
+                    </Popup>
                 </Grid>
 
                 <view:ApiKeySettingsCard x:Name="ApiKeyCard" Initialized="SettingsCard_Initialized" Header="{DynamicResource STranslate_Plugin_Tts_FishAudio_ApiKey}">
@@ -1492,27 +1561,10 @@
                                                 </Style.Triggers>
                                             </Style>
                                         </DockPanel.Style>
-                                        <ToggleButton x:Name="SearchCountInfo" DockPanel.Dock="Right" Width="19" Padding="1"
+                                        <ToggleButton x:Name="SearchCountInfo" DockPanel.Dock="Right" Style="{StaticResource InfoToggle}" Content="i"
                                                       Visibility="{Binding SearchHasUncertainExtent, Converter={StaticResource BtvConverter}}"
                                                       AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_CountInfo}"
-                                                      AutomationProperties.HelpText="{DynamicResource STranslate_Plugin_Tts_FishAudio_SearchWindowHint}">
-                                            <ToggleButton.Style>
-                                                <Style TargetType="ToggleButton" BasedOn="{StaticResource ResultToggleStyle}">
-                                                    <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
-                                                    <Style.Triggers>
-                                                        <Trigger Property="IsChecked" Value="True">
-                                                            <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}"/>
-                                                            <Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}"/>
-                                                        </Trigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </ToggleButton.Style>
-                                            <Grid Width="12" Height="12">
-                                                <Ellipse Stroke="{Binding Foreground, ElementName=SearchCountInfo}" StrokeThickness="1"/>
-                                                <Path Data="M6,5.5 V9 M6,3 V3.5" Stroke="{Binding Foreground, ElementName=SearchCountInfo}"
-                                                      StrokeThickness="1.1" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
-                                            </Grid>
-                                        </ToggleButton>
+                                                      AutomationProperties.HelpText="{DynamicResource STranslate_Plugin_Tts_FishAudio_SearchWindowHint}"/>
                                         <TextBlock x:Name="SearchCount" TextTrimming="CharacterEllipsis" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="0,0,1,0" FontSize="11"
                                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                                    FontFamily="{Binding FontFamily, RelativeSource={RelativeSource AncestorType=view:SettingsView}}">
@@ -1524,22 +1576,14 @@
                             <Popup x:Name="SearchCountPopup" Placement="Custom" PlacementTarget="{Binding ElementName=SearchCountInfo}"
                                    AllowsTransparency="True" StaysOpen="True" Focusable="False">
                                 <Grid>
-                                    <Border Margin="7" CornerRadius="8" Background="{DynamicResource FlyoutPresenterBackground}">
-                                        <Border.Effect>
-                                            <DropShadowEffect BlurRadius="9" ShadowDepth="2" Direction="270" Opacity="0.25"/>
-                                        </Border.Effect>
-                                    </Border>
-                                    <Border x:Name="SearchCountHint" CornerRadius="8" Margin="7" Padding="12,9"
-                                            Background="{DynamicResource FlyoutPresenterBackground}"
-                                            BorderThickness="1" BorderBrush="{DynamicResource FlyoutBorderThemeBrush}">
+                                    <Border Style="{StaticResource InfoShadow}"/>
+                                    <Border x:Name="SearchCountHint" Style="{StaticResource InfoSurface}">
                                         <TextBlock FontSize="12" TextWrapping="Wrap" LineHeight="18"
                                                    Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                                                    Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_SearchWindowHint}"/>
                                     </Border>
                                     <Canvas IsHitTestVisible="False">
-                                        <Path x:Name="SearchCountPointer" Data="M0,7 L6,0 L12,7"
-                                              Fill="{DynamicResource FlyoutPresenterBackground}"
-                                              Stroke="{DynamicResource FlyoutBorderThemeBrush}" StrokeLineJoin="Round"/>
+                                        <Path x:Name="SearchCountPointer" Style="{StaticResource InfoPointer}"/>
                                     </Canvas>
                                 </Grid>
                             </Popup>

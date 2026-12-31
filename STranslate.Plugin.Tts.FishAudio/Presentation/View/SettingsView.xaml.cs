@@ -14,15 +14,18 @@ namespace STranslate.Plugin.Tts.FishAudio.View;
 public partial class SettingsView : UserControl
 {
     private static readonly Uri ProjectRepositoryUri = new("https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio");
-    internal Action<ProcessStartInfo> RepositoryLinkLauncher { get; set; } = startInfo => Process.Start(startInfo)?.Dispose();
+    private static readonly Uri ApiKeysUri = new("https://fish.audio/app/developers/api-keys/");
+    internal Action<ProcessStartInfo> ExternalLinkLauncher { get; set; } = startInfo => Process.Start(startInfo)?.Dispose();
 
-    internal SearchCountPopover CountPopover { get; }
+    internal InfoPopover CountPopover { get; }
+    internal InfoPopover BillingPopover { get; }
 
     public SettingsView()
     {
         InitializeComponent();
         SearchChips.AdjustmentButton = AdjustmentButton;
-        CountPopover = new SearchCountPopover(this);
+        CountPopover = new InfoPopover(this, SearchCountInfo, SearchCountPopup, SearchCountPointer);
+        BillingPopover = new InfoPopover(this, BillingHelpToggle, BillingPopup, BillingPointer, BillingKeysLink);
         PreviewMouseDown += OnPreviewMouseDown;
         InitializeGuideLayer();
     }
@@ -57,17 +60,23 @@ public partial class SettingsView : UserControl
         return false;
     }
 
-    private void ProjectRepositoryLink_RequestNavigate(object sender, RequestNavigateEventArgs args)
+    private void ProjectRepositoryLink_RequestNavigate(object sender, RequestNavigateEventArgs args) =>
+        Navigate(args, ProjectRepositoryUri, "STranslate_Plugin_Tts_FishAudio_RepositoryLink_Failed");
+
+    private void BillingKeysLink_RequestNavigate(object sender, RequestNavigateEventArgs args) =>
+        Navigate(args, ApiKeysUri, "STranslate_Plugin_Tts_FishAudio_Credit_OpenKeysFailed");
+
+    private void Navigate(RequestNavigateEventArgs args, Uri expected, string failureKey)
     {
         args.Handled = true;
-        if (args.Uri != ProjectRepositoryUri) return;
+        if (args.Uri != expected) return;
         try
         {
-            RepositoryLinkLauncher(new ProcessStartInfo(ProjectRepositoryUri.AbsoluteUri) { UseShellExecute = true });
+            ExternalLinkLauncher(new ProcessStartInfo(expected.AbsoluteUri) { UseShellExecute = true });
         }
         catch (Exception)
         {
-            if (DataContext is ViewModel.SettingsViewModel vm) vm.ReportRepositoryLinkFailure();
+            if (DataContext is ViewModel.SettingsViewModel vm) vm.ReportLinkFailure(failureKey);
         }
     }
 

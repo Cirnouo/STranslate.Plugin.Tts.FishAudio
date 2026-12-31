@@ -1,16 +1,19 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
 
 namespace STranslate.Plugin.Tts.FishAudio.View;
 
-internal sealed class SearchCountPopover
+internal sealed class InfoPopover
 {
     private readonly SettingsView _view;
     private readonly ToggleButton _trigger;
     private readonly Popup _popup;
+    private readonly UIElement _pointer;
+    private readonly Hyperlink? _link;
     private Window? _window;
     private Point _anchor;
     private ITimer? _deadline;
@@ -18,11 +21,28 @@ internal sealed class SearchCountPopover
 
     internal TimeProvider Clock { get; set; } = TimeProvider.System;
 
-    internal SearchCountPopover(SettingsView view)
+    internal InfoPopover(SettingsView view, ToggleButton trigger, Popup popup, UIElement pointer, Hyperlink? link = null)
     {
         _view = view;
-        _trigger = view.SearchCountInfo;
-        _popup = view.SearchCountPopup;
+        _trigger = trigger;
+        _popup = popup;
+        _pointer = pointer;
+        _link = link;
+        if (link is not null)
+        {
+            popup.Child.MouseEnter += (_, _) => Pause();
+            popup.Child.MouseLeave += (_, _) => Resume();
+            popup.Child.IsKeyboardFocusWithinChanged += (_, _) => Resume();
+            trigger.PreviewKeyDown += (_, args) =>
+            {
+                if (popup.IsOpen && args.Key == Key.Tab && Keyboard.Modifiers == ModifierKeys.None)
+                    args.Handled = link.Focus();
+            };
+            link.PreviewKeyDown += (_, args) =>
+            {
+                if (args.Key == Key.Tab) args.Handled = trigger.Focus();
+            };
+        }
         _popup.CustomPopupPlacementCallback = Place;
         _popup.Closed += (_, _) => Close();
         _trigger.Checked += (_, _) => Open();
@@ -62,17 +82,31 @@ internal sealed class SearchCountPopover
             _popup.IsOpen = true;
             if (_opening != opening) return;
 
-            // A queued timeout from a previous click cannot dismiss a new bubble.
-            _deadline = Clock.CreateTimer(_ => _trigger.Dispatcher.InvokeAsync(() =>
-            {
-                if (_opening == opening) Close();
-            }), null, TimeSpan.FromSeconds(6), Timeout.InfiniteTimeSpan);
+            Resume();
         }
         catch
         {
             try { Close(); } catch { }
             throw;
         }
+    }
+
+    private void Pause()
+    {
+        _deadline?.Dispose();
+        _deadline = null;
+    }
+
+    private void Resume()
+    {
+        Pause();
+        if (_opening is null || _link is not null && (_popup.Child.IsMouseOver || _popup.Child.IsKeyboardFocusWithin)) return;
+        // Ignore timeouts already queued before a hover, focus change or reopening.
+        ITimer? timer = null;
+        _deadline = timer = Clock.CreateTimer(_ => _trigger.Dispatcher.InvokeAsync(() =>
+        {
+            if (_deadline == timer) Close();
+        }), null, TimeSpan.FromSeconds(6), Timeout.InfiniteTimeSpan);
     }
 
     private void Dismiss(object? sender, EventArgs args) => Close();
@@ -96,8 +130,7 @@ internal sealed class SearchCountPopover
             _window = null;
         }
         SettingsOverlayOwnership.Release(_view, opening);
-        _deadline?.Dispose();
-        _deadline = null;
+        Pause();
         _trigger.IsChecked = false;
         _popup.IsOpen = false;
     }
@@ -107,13 +140,16 @@ internal sealed class SearchCountPopover
         if (args.StagingItem.Input is KeyEventArgs { Key: Key.Escape } key
             && (key.RoutedEvent == Keyboard.PreviewKeyDownEvent || key.RoutedEvent == Keyboard.KeyDownEvent))
         {
+            var returnFocus = _popup.Child.IsKeyboardFocusWithin;
             Close();
+            if (returnFocus && _trigger.IsVisible) _trigger.Focus();
             key.Handled = true;
         }
         else if (args.StagingItem.Input is MouseButtonEventArgs mouse
             && (mouse.RoutedEvent == Mouse.PreviewMouseDownEvent || mouse.RoutedEvent == Mouse.MouseDownEvent)
             && (mouse.OriginalSource ?? Mouse.DirectlyOver) is DependencyObject source
-            && !SettingsOverlayOwnership.IsWithin(source, _trigger)) Close();
+            && !SettingsOverlayOwnership.IsWithin(source, _trigger)
+            && (_link is null || !_popup.Child.IsMouseOver && !SettingsOverlayOwnership.IsWithin(source, _popup.Child))) Close();
     }
 
     private CustomPopupPlacement[] Place(Size size, Size target, Point offset)
@@ -126,7 +162,7 @@ internal sealed class SearchCountPopover
         var width = size.Width / dpi.DpiScaleX;
         var center = Math.Clamp((target.Width / 2 - point.X) / dpi.DpiScaleX, 19, Math.Max(19, width - 19));
         var above = point.Y < 0;
-        _view.SearchCountPointer.RenderTransform = new MatrixTransform(1, 0, 0, above ? -1 : 1,
+        _pointer.RenderTransform = new MatrixTransform(1, 0, 0, above ? -1 : 1,
             center - 6, above ? size.Height / dpi.DpiScaleY - 1 : 1);
         return placements;
     }

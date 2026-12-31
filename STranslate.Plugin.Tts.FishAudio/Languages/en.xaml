@@ -241,7 +241,9 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Failed">Could not load the balance. Refresh later.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_TtsRequired">Speech requires the Text to Speech permission.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_How">How to grant access</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_EditKey">Open API Keys and edit the current key.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_EditKey">Open {0} and edit the current key.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_KeysPage">API Keys</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_OpenKeysFailed">Could not open API Keys. Check your default browser.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Customize">Open Customize and find Billing &amp; Compliance.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Enable">Select Billing / Wallet Read and save.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Granted">Granted</sys:String>

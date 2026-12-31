@@ -88,7 +88,7 @@ internal static class ProjectRepositoryLinkSuite
         var interactive = typeof(SettingsView).GetMethod("HasInteractiveAncestor", BindingFlags.Static | BindingFlags.NonPublic)!;
         AssertEqual(true, (bool)interactive.Invoke(null, [run])!, "Text inside a native Hyperlink must preserve interactive focus handling");
         ProcessStartInfo? opened = null;
-        view.RepositoryLinkLauncher = info => opened = info;
+        view.ExternalLinkLauncher = info => opened = info;
         var request = new RequestNavigateEventArgs(link.NavigateUri, "") { RoutedEvent = Hyperlink.RequestNavigateEvent };
         link.RaiseEvent(request);
         AssertEqual(true, request.Handled, "The compiled hyperlink must own its navigation route");
@@ -98,7 +98,20 @@ internal static class ProjectRepositoryLinkSuite
         opened = null;
         link.RaiseEvent(new RequestNavigateEventArgs(new Uri("https://example.invalid/untrusted"), "") { RoutedEvent = Hyperlink.RequestNavigateEvent });
         AssertEqual<ProcessStartInfo?>(null, opened, "An unexpected routed URI must never reach the shell boundary");
-        view.RepositoryLinkLauncher = _ => throw new InvalidOperationException("Synthetic private shell details");
+        var keys = (Hyperlink)view.FindName("BillingKeysLink");
+        var caption = (string)view.FindResource("STranslate_Plugin_Tts_FishAudio_Credit_KeysPage");
+        AssertEqual(true, keys.Focusable && keys.NavigateUri == providerLink.NavigateUri, "The help link points to the same key manager");
+        AssertEqual(caption, keys.Inlines.OfType<Run>().Single().Text, "Only the localized API Keys label is a hyperlink");
+        keys.RaiseEvent(new RequestNavigateEventArgs(keys.NavigateUri, "") { RoutedEvent = Hyperlink.RequestNavigateEvent });
+        AssertEqual(true, opened is { UseShellExecute: true } && opened.FileName == "https://fish.audio/app/developers/api-keys/",
+            "Open the fixed key manager without credential data");
+        opened = null;
+        keys.RaiseEvent(new RequestNavigateEventArgs(link.NavigateUri, "") { RoutedEvent = Hyperlink.RequestNavigateEvent });
+        AssertEqual<ProcessStartInfo?>(null, opened, "The repository URI is not valid for wallet instructions");
+        view.ExternalLinkLauncher = _ => throw new InvalidOperationException("Synthetic private shell details");
+        keys.RaiseEvent(new RequestNavigateEventArgs(keys.NavigateUri, "") { RoutedEvent = Hyperlink.RequestNavigateEvent });
+        AssertEqual("STranslate_Plugin_Tts_FishAudio_Credit_OpenKeysFailed", snackbar.LastError, "Explain a failed browser launch");
+        snackbar.Clear();
         link.RaiseEvent(new RequestNavigateEventArgs(link.NavigateUri, "") { RoutedEvent = Hyperlink.RequestNavigateEvent });
         AssertEqual("STranslate_Plugin_Tts_FishAudio_RepositoryLink_Failed", snackbar.LastError, "Shell failure must produce a localized transient error");
         AssertEqual(false, logger.Contains("Synthetic private shell details"), "Shell exception details must not be logged");

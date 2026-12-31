@@ -252,7 +252,9 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Failed">未能获取余额，请稍后刷新</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_TtsRequired">缺少 Text to Speech 权限，无法朗读</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_How">如何授权</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_EditKey">打开 API Keys 页面，编辑当前密钥</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_EditKey">打开 {0}，编辑当前密钥</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_KeysPage">API Keys 页面</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_OpenKeysFailed">无法打开 API Keys 页面，请检查默认浏览器设置</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Customize">展开 Customize，找到 Billing &amp; Compliance</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Enable">勾选 Billing / Wallet Read 并保存</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Granted">已授权</sys:String>
