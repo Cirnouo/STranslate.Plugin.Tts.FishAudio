@@ -132,7 +132,13 @@ public partial class VoiceProfileControl : UserControl
         RefreshProfiles();
         PopupScroll.ScrollToTop();
         if (!ProfilePopup.IsOpen) return;
-        if (adding) LanguageSearch.Focus();
+        if (adding)
+        {
+            // Resolve the new page's native scrollbar inset before the first frame.
+            // The profile page already does this while locating its focus target.
+            PopupSurface.UpdateLayout();
+            LanguageSearch.Focus();
+        }
         else FocusCurrentProfile();
     }
 

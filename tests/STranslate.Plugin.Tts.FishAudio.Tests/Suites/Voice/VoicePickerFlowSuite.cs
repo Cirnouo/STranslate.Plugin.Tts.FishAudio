@@ -83,6 +83,43 @@ internal static class VoicePickerFlowSuite
         AssertEqual(0, http.GetCallCount, "Profile editing remains entirely local");
     });
 
+    internal static Task AddLanguageFirstLayoutAsync() => RunOnStaThreadAsync(() =>
+    {
+        var settings = new Settings();
+        foreach (var code in new[] { "en", "zh", "ja", "ru", "pt", "ko" })
+            settings.LanguageVoices[code] = new VoiceProfile();
+        var context = CreateContext(settings: settings);
+        using var vm = new SettingsViewModel(context, settings);
+        using var surface = new PickerSurface(vm);
+        var picker = surface.Picker;
+        var before = ((ContextProxy)(object)context).SaveCount;
+        Click(picker.ProfileTrigger);
+        AssertEqual(true, picker.PopupScroll.ScrollableHeight > 0, "The preset list already has a scrollbar");
+
+        // Sample before pumping the dispatcher. Checking only after Drain misses a
+        // full-width first frame followed by the scrollbar moving the codes left.
+        picker.AddLanguageButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        var first = Geometry();
+        Drain();
+        var settled = Geometry();
+        AssertEqual(true, first.Right > 0 && first.Padding > 0 && Math.Abs(first.Right - settled.Right) < .5
+            && Math.Abs(first.Padding - settled.Padding) < .5,
+            $"The first language layout must reserve the final scrollbar space. Initial {first}, settled {settled}");
+        AssertEqual(11, picker.AvailableRows.Items.Count, "All unassigned languages are present");
+        AssertEqual(true, picker.PopupScroll.ScrollableHeight > 0, "The language choices overflow too");
+        Click(picker.BackButton);
+        AssertEqual(true, picker.AddFooter.IsVisible && picker.ProfilePopup.IsOpen, "Back returns to the same preset menu");
+        AssertEqual(before, ((ContextProxy)(object)context).SaveCount, "Page changes leave the presets untouched");
+
+        (double Right, double Padding) Geometry()
+        {
+            var row = surface.Row("CreateProfileButton", "de");
+            var code = Descendants(row).OfType<TextBlock>().Single(text => text.Text == "de");
+            var right = code.TranslatePoint(new Point(code.ActualWidth, 0), picker.PopupSurface).X;
+            return (right, picker.PopupScroll.Padding.Right);
+        }
+    });
+
     internal static Task FullMenuNavigationAsync() => RunOnStaThreadAsync(() =>
     {
         var settings = new Settings();
