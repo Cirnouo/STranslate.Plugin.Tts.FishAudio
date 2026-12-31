@@ -48,6 +48,7 @@ public partial class SearchFilterChips : UserControl
     }
 
     internal bool IsExpanded => _overflow.IsPopupOpen;
+    internal double OverflowOnlyWidth { get; private set; }
     internal bool OwnsPopupFocus(Visual target) => IsExpanded && PopupSurface.IsAncestorOf(target);
 
     private static void Refresh(DependencyObject owner, DependencyPropertyChangedEventArgs args) =>
@@ -112,7 +113,7 @@ public partial class SearchFilterChips : UserControl
     {
         if (Chips is not null)
         {
-            FilterIndicator.Measure(constraint);
+            FilterIndicator.Measure(new Size(double.PositiveInfinity, constraint.Height));
             FitInlinePrefix(Math.Max(0, constraint.Width - FilterIndicator.DesiredSize.Width));
         }
         return base.MeasureOverride(constraint);
@@ -141,7 +142,11 @@ public partial class SearchFilterChips : UserControl
         {
             var more = _overflow.MeasureOverflow(_options.Count - count);
             var gaps = more > 0 ? count : count - 1;
-            if (count == 0 || width + 4 * gaps + more <= available + .0000001) break;
+            if (count == 0 || width + 4 * gaps + more <= available + .0000001)
+            {
+                OverflowOnlyWidth = count == 0 ? FilterIndicator.DesiredSize.Width + more : 0;
+                break;
+            }
             width -= _naturalWidths[count - 1];
         }
         var remaining = _options.Count - count;

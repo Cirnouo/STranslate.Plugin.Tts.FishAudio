@@ -913,6 +913,15 @@ internal static class SearchAdjustmentControlSuite
             AssertEqual("1002 个结果", ResultCaption(count), "The number stays beside its localized suffix while resizing");
         }
 
+        // Leave less than the width of the trigger after the natural action row.
+        summary.Width = actions.DesiredSize.Width + 25;
+        Drain();
+        AssertEqual(true, InlineFilters(chips).Length == 0 && more.IsVisible && more.ActualWidth >= more.MinWidth
+            && more.TranslatePoint(new Point(more.ActualWidth, 0), chips).X <= chips.ActualWidth + .01
+            && more.TranslatePoint(new Point(more.ActualWidth, 0), summary).X <= actions.TranslatePoint(default, summary).X,
+            "Even a long result caption leaves the indicator and entire overflow action accessible");
+        summary.ClearValue(FrameworkElement.WidthProperty);
+        Drain();
         AssertEqual("已选条件", AutomationProperties.GetName(indicator), "The filter icon identifies the draft");
         AssertEqual("已选条件", indicator.ToolTip as string, "The icon has a matching localized tooltip");
         var rowHeight = summary.ActualHeight;

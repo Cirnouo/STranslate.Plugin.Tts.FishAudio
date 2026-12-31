@@ -1287,7 +1287,7 @@
                                                   StrokeThickness="1.1" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
                                         </Grid>
                                     </ToggleButton>
-                                    <TextBlock x:Name="SearchCount" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="0,0,1,0" FontSize="11"
+                                    <TextBlock x:Name="SearchCount" TextTrimming="CharacterEllipsis" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="0,0,1,0" FontSize="11"
                                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                                FontFamily="{Binding FontFamily, RelativeSource={RelativeSource AncestorType=view:SettingsView}}">
                                         <Run Text="{Binding DisplayedSearchCount, Mode=OneWay}"/><Run Text=" "/><Run Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_ResultCount}"/>
