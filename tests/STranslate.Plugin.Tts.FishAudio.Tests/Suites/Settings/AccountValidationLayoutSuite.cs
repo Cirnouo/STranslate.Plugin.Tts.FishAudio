@@ -268,9 +268,14 @@ internal static class AccountValidationLayoutSuite
             AssertEqual(showBalance, wallet.IsVisible, "Only show balance when denied");
             AssertEqual(showSpeech || showBalance, toggle.IsVisible, "Both missing permissions share one help button");
             AssertEqual(showSpeech || showBalance ? Visibility.Visible : Visibility.Collapsed, permissions.Visibility,
-                "The footer and separator disappear together when nothing is missing");
+                "No permission row remains when nothing is missing");
             if (!permissions.IsVisible) return;
             var footer = Bounds(permissions, view);
+            var firstPill = Bounds(showSpeech ? speech : wallet, view);
+            var description = Bounds((FrameworkElement)key.Description, view);
+            AssertEqual(new Thickness(0), permissions.BorderThickness, "Permission feedback does not add a divider");
+            AssertEqual(true, Math.Abs(firstPill.Left - description.Left) <= 1,
+                $"{locale}/{view.Width}: first permission starts at {firstPill.Left}, API Key link at {description.Left}");
             AssertEqual(true, ReferenceEquals(key.Parent, permissions.Parent) && !ReferenceEquals(card.Parent, permissions.Parent)
                 && footer.Top >= Bounds(key, view).Bottom - 1 && footer.Bottom <= Bounds(card, view).Top + 1,
                 $"{locale}: missing permissions sit below the key input and before validation");
@@ -302,6 +307,9 @@ internal static class AccountValidationLayoutSuite
                         $"{locale}/{view.Width}: {label.Name} fits in the permissions area");
                 }
                 AssertEqual(2, captions.Length, "Only the permission and its status appear beside help");
+                if (locale == "zh-cn" && view.Width >= 320)
+                    AssertEqual(true, Math.Abs(Bounds(captions[0], view).Top - Bounds(captions[1], view).Top) <= 2,
+                        $"{view.Width}: the Chinese status stays beside its permission");
                 AssertEqual(true, Bounds(row, view).Right <= Bounds(toggle, view).Left, "The pill cannot cover the help icon");
             }
         }

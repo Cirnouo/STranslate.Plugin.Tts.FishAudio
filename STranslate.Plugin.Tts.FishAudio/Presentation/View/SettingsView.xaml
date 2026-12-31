@@ -761,11 +761,39 @@
                             </Button>
                         </Grid>
                     </view:ApiKeySettingsCard>
-                    <Border x:Name="PermissionSummary" Style="{StaticResource NoticeFooter}"
+                    <Border x:Name="PermissionSummary" Grid.Row="1" Padding="0,0,0,12"
                             Visibility="{Binding HasMissingPermissions, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="Margin" Value="17,0,17,0" />
+                                <Style.Triggers>
+                                    <!-- The native settings card reserves 40 DIP for its visible header icon. -->
+                                    <DataTrigger Binding="{Binding HeaderIcon.IsVisible, ElementName=ApiKeyCard}" Value="True">
+                                        <Setter Property="Margin" Value="57,0,17,0" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
                         <Border.Resources>
+                            <Style x:Key="PermissionPill" TargetType="Border">
+                                <Setter Property="CornerRadius" Value="13" />
+                                <Setter Property="Padding" Value="8,4" />
+                                <Setter Property="Margin" Value="0,0,6,0" />
+                                <Setter Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}" />
+                                <Style.Triggers>
+                                    <MultiDataTrigger>
+                                        <MultiDataTrigger.Conditions>
+                                            <Condition Binding="{Binding IsSpeechRestricted}" Value="True" />
+                                            <Condition Binding="{Binding NeedsBillingPermission}" Value="True" />
+                                            <Condition Binding="{Binding ActualWidth, ElementName=ApiKeyCard, Converter={StaticResource WideSettingsCardConverter}}" Value="False" />
+                                        </MultiDataTrigger.Conditions>
+                                        <Setter Property="Padding" Value="3,4" />
+                                        <Setter Property="Margin" Value="0,0,4,0" />
+                                    </MultiDataTrigger>
+                                </Style.Triggers>
+                            </Style>
                             <Style x:Key="PermissionMark" TargetType="Path">
-                                <Setter Property="Margin" Value="0,0,5,0" />
+                                <Setter Property="Margin" Value="0,0,3,0" />
                                 <Setter Property="VerticalAlignment" Value="Center" />
                                 <Setter Property="StrokeThickness" Value="1.3" />
                                 <Setter Property="Stroke" Value="{DynamicResource TextFillColorSecondaryBrush}" />
@@ -776,8 +804,7 @@
                                           VerticalAlignment="Center" Content="i"
                                           AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit_How}" />
                             <UniformGrid Rows="1" HorizontalAlignment="Left">
-                                <Border x:Name="SpeechPermission" CornerRadius="13" Padding="8,4" Margin="0,0,6,0"
-                                        Background="{DynamicResource ControlFillColorSecondaryBrush}"
+                                <Border x:Name="SpeechPermission" Style="{StaticResource PermissionPill}"
                                         Visibility="{Binding IsSpeechRestricted, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}">
                                     <DockPanel VerticalAlignment="Center">
                                         <Path Style="{StaticResource PermissionMark}" Stroke="{DynamicResource SystemFillColorCriticalBrush}"
@@ -785,22 +812,21 @@
                                         <WrapPanel VerticalAlignment="Center">
                                             <TextBlock x:Name="SpeechLabel" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center"
                                                        Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Permission_Speech}" />
-                                            <TextBlock x:Name="SpeechStatus" Margin="6,0,0,0" FontSize="11" TextWrapping="Wrap"
+                                            <TextBlock x:Name="SpeechStatus" Margin="3,0,0,0" FontSize="11" TextWrapping="Wrap"
                                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}" VerticalAlignment="Center"
                                                        AutomationProperties.LiveSetting="Polite"
                                                        Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Permission_Missing}" />
                                         </WrapPanel>
                                     </DockPanel>
                                 </Border>
-                                <Border x:Name="BalancePermission" CornerRadius="13" Padding="8,4" Margin="0,0,6,0"
-                                        Background="{DynamicResource ControlFillColorSecondaryBrush}"
+                                <Border x:Name="BalancePermission" Style="{StaticResource PermissionPill}"
                                         Visibility="{Binding NeedsBillingPermission, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}">
                                     <DockPanel VerticalAlignment="Center">
                                         <Path Style="{StaticResource PermissionMark}" Data="M14,7.5 A6.5,6.5 0 1 1 1,7.5 A6.5,6.5 0 1 1 14,7.5 M4.5,7.5 H10.5" />
                                         <WrapPanel VerticalAlignment="Center">
                                             <TextBlock x:Name="BalanceLabel" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center"
                                                        Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Permission_Balance}" />
-                                            <TextBlock x:Name="BalanceStatus" Margin="6,0,0,0" FontSize="11" TextWrapping="Wrap"
+                                            <TextBlock x:Name="BalanceStatus" Margin="3,0,0,0" FontSize="11" TextWrapping="Wrap"
                                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}" VerticalAlignment="Center"
                                                        AutomationProperties.LiveSetting="Polite"
                                                        Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Permission_Missing}" />
