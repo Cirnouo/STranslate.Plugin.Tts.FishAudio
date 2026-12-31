@@ -861,17 +861,19 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
                     if (!UpdateSettingsAndSave(settings => settings.ApiKey = ApiKey))
                     {
                         RestoreApiKeyDraft(_settings.ApiKey);
+                        ShowSaveFailure();
                         return;
                     }
                 }
-                catch
+                catch (Exception error)
                 {
                     if (_settingsWriteLease is null)
                     {
                         _settings.ApiKey = previousKey;
                     }
                     RestoreApiKeyDraft(_settings.ApiKey);
-                    throw;
+                    ShowSaveFailure(error);
+                    return;
                 }
                 if (_settingsWriteLease is null && !string.Equals(previousKey, _settings.ApiKey, StringComparison.Ordinal))
                 {
@@ -910,8 +912,43 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
             default: return;
         }
 
-        if (!_suppressSettingsSave)
-            UpdateSettingsAndSave(updateSettings);
+        if (_suppressSettingsSave || _isDisposed) return;
+        var previous = _settingsWriteLease is null ? SettingsStore.CaptureSnapshot(_settings) : _settings;
+        Exception? failure = null;
+        try
+        {
+            if (!_settings.IsReadOnly && UpdateSettingsAndSave(updateSettings)) return;
+        }
+        catch (Exception error) { failure = error; }
+
+        // Only the edited property rolls back. Other settings may have been updated reentrantly.
+        _suppressSettingsSave = true;
+        try
+        {
+            switch (e.PropertyName)
+            {
+                case nameof(Speed): Speed = previous.Speed; break;
+                case nameof(Volume): Volume = previous.Volume; break;
+                case nameof(NormalizeLoudness): NormalizeLoudness = previous.NormalizeLoudness; break;
+                case nameof(Temperature): Temperature = previous.Temperature; break;
+                case nameof(TopP): TopP = previous.TopP; break;
+                case nameof(SelectedLatency): SelectedLatency = previous.Latency; break;
+                case nameof(Normalize): Normalize = previous.Normalize; break;
+                case nameof(AudioFormat): AudioFormat = previous.AudioFormat; break;
+                case nameof(Mp3Bitrate): Mp3Bitrate = previous.Mp3Bitrate; break;
+                case nameof(ConditionOnPreviousChunks): ConditionOnPreviousChunks = previous.ConditionOnPreviousChunks; break;
+            }
+            if (_settingsWriteLease is null) updateSettings(_settings);
+        }
+        finally { _suppressSettingsSave = false; }
+        ShowSaveFailure(failure);
+    }
+
+    private void ShowSaveFailure(Exception? error = null)
+    {
+        if (_isDisposed) return;
+        if (error is not null) new OperationLog(_context, AudioOperation.Save).Failed(error);
+        _context.Snackbar.ShowError(_context.GetTranslation("STranslate_Plugin_Tts_FishAudio_Settings_SaveFailed"));
     }
 
     private void SelectSynthesisModel(string model)

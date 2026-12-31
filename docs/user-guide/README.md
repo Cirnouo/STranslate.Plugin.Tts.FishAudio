@@ -169,6 +169,8 @@ S3 Pro 由服务端管理采样。表现力和多样性滑块会停用，原有�
 
 ## 6. 排查问题并恢复操作
 
+认证被拒时请检查密钥。显示「未能验证」时，先检查网络或余额查询权限。排查问题可在 STranslate 的「设置 → 关于」调高日志级别，按 `STranslate.Plugin.Tts.FishAudio` 筛选，分享前请移除敏感信息
+
 <a id="troubleshooting"></a>
 ### Key、连接与播放
 

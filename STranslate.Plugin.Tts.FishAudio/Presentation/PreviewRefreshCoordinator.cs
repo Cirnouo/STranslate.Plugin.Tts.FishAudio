@@ -118,6 +118,8 @@ internal sealed class PreviewRefreshCoordinator : IDisposable
         }
         _stopPreview();
         PublishPreparingState();
+        var log = new OperationLog(_context, AudioOperation.Preview);
+        log.Started();
         MemoryStream? audio = null;
         try
         {
@@ -125,7 +127,7 @@ internal sealed class PreviewRefreshCoordinator : IDisposable
             var needsVoiceLookup = previewNeedsVoiceLookup && string.IsNullOrEmpty(audioUrl);
             if (!needsVoiceLookup && !PreviewAudioUrlPolicy.TryCreateAllowedUri(audioUrl, out _))
             {
-                _context.Logger?.LogWarning("Rejected preview audio URL for voice {VoiceId}: host or scheme is not allowed", target.VoiceId);
+                _context.Logger?.LogWarning("Rejected preview audio URL: host or scheme is not allowed");
                 return;
             }
             var refreshed = needsVoiceLookup || PreviewAudioUrlPolicy.RequiresRefresh(audioUrl, FishAudioClock.LocalUtcNow());
@@ -153,6 +155,7 @@ internal sealed class PreviewRefreshCoordinator : IDisposable
             }
             if (!IsCurrentDisplayPreviewOperation(operationId, target) || !CanStartPreview(TargetName(target))) return;
             _togglePreview(target.VoiceId, audio);
+            log.Completed();
             audio = null; // The controller owns the buffer even if local playback fails.
             if (!IsCurrentDisplayPreviewOperation(operationId, target))
             {
@@ -168,13 +171,18 @@ internal sealed class PreviewRefreshCoordinator : IDisposable
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
             // Explicit cancellation invalidates the identity; a still-current timeout is a failure.
-            if (IsCurrentIdentity(operationId, target)) ShowError(PreviewPlaybackFailedKey);
+            if (IsCurrentIdentity(operationId, target))
+            {
+                log.Failed(new TimeoutException(), recoverable: true);
+                ShowError("STranslate_Plugin_Tts_FishAudio_Preview_Timeout");
+            }
+            else log.Cancelled();
         }
         catch (Exception exception)
         {
             if (!IsCurrentDisplayPreviewOperation(operationId, target)) return;
-            _context.Logger?.LogWarning("Preview download failed for voice {VoiceId} ({ErrorType})", target.VoiceId, exception.GetType().Name);
-            ShowError(PreviewPlaybackFailedKey);
+            log.Failed(exception, recoverable: true);
+            ShowError(FishAudioRequestPolicy.IsTimeout(exception) ? "STranslate_Plugin_Tts_FishAudio_Preview_Timeout" : PreviewPlaybackFailedKey);
         }
         finally { audio?.Dispose(); CompleteDisplayPreviewOperation(cts); }
     }
@@ -191,7 +199,7 @@ internal sealed class PreviewRefreshCoordinator : IDisposable
             if (model is null || (requireExactVoiceId && (!string.Equals(model.Id, target.VoiceId, StringComparison.Ordinal)
                 || !VoiceDiscoveryCoordinator.IsSelectableVoice(model))))
             {
-                _context.Logger?.LogWarning("{Operation} refresh returned no voice for {VoiceId}", TargetName(target), target.VoiceId);
+                _context.Logger?.LogWarning("{Operation} refresh returned no voice", TargetName(target));
                 ShowError(PreviewRefreshFailedKey);
                 return null;
             }
@@ -228,7 +236,7 @@ internal sealed class PreviewRefreshCoordinator : IDisposable
         catch (Exception exception)
         {
             if (!IsCurrentDisplayPreviewOperation(operationId, target)) return null;
-            _context.Logger?.LogWarning("{Operation} refresh failed for voice {VoiceId} ({ErrorType})", TargetName(target), target.VoiceId, exception.GetType().Name);
+            _context.Logger?.LogWarning("{Operation} refresh failed ({ErrorType})", TargetName(target), exception.GetType().Name);
             ShowError(PreviewRefreshFailedKey);
             return null;
         }

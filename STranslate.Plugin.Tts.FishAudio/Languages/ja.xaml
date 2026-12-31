@@ -124,7 +124,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Favorites_SaveFailed">いいねしたボイスを保存できませんでした。再試行してください。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Voice_LoadingMetadata">音声情報を読み込み中…</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Favorites_ReadOnly">このサービスの設定は読み取り専用です。いいねを変更するには設定ファイルを確認してください。</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Favorites_LoadFailed">いいねをインポートできませんでした。元の一覧ファイルを読み取れることを確認し、STranslate を再起動してください。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Favorites_LoadFailed">お気に入りを取得できません。元のファイルを読み取れるか確認し、再読み込みしてください。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_CopyVoiceId">音声 ID をコピー</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_CopyVoiceId_Success">音声 ID をコピーしました</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_CopyVoiceId_Failed">音声 ID をコピーできませんでした。もう一度お試しください。</sys:String>
@@ -202,4 +202,11 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Unverified">未確認</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Timeout">API Key の確認が 15 秒でタイムアウトしました。接続を確認し再試行してください。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Forbidden">残高照会が拒否されました（HTTP 403）。API Key の権限を確認してください。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Timeout">音声検索が 15 秒でタイムアウトしました。接続を確認し再検索してください。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Failed">音声一覧を読み込めません。時間をおいて再検索してください。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Retained">前回の結果とページを保持しています。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Preview_Timeout">試聴音声の取得が 15 秒でタイムアウトしました。接続を確認してください。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Favorites_Unavailable">お気に入りを読み込めません</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Favorites_Retry">再読み込み</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Settings_SaveFailed">設定を保存できず元の値に戻しました。フォルダーの権限を確認してください。</sys:String>
 </ResourceDictionary>

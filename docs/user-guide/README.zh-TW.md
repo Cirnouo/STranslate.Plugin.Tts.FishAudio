@@ -169,6 +169,8 @@ S3 Pro 由伺服器管理取樣。表現力和多樣性滑桿會停用，原有�
 
 ## 6. 排查問題並恢復操作
 
+驗證遭拒時請檢查金鑰。顯示「未能驗證」時，請先檢查網路或餘額查詢權限。可在 STranslate 的「設定 → 關於」調高日誌層級，依 `STranslate.Plugin.Tts.FishAudio` 篩選，分享前請移除敏感資訊
+
 <a id="troubleshooting"></a>
 ### Key、連線與播放
 

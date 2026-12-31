@@ -67,6 +67,20 @@ public static class SettingsStore
         }
     }
 
+    internal static void RetryFavoriteImport(IPluginContext context, Settings settings, SettingsWriteLease lease)
+    {
+        lock (Gate)
+        {
+            if (!lease.IsValid || settings.ActiveWriteLease != lease.Value || settings.IsReadOnly
+                || !settings.FavoriteVoiceImportPending || lease.PendingSave is not null) return;
+            var candidate = Clone(settings);
+            ImportLegacyFavorites(context, candidate);
+            if (candidate.FavoriteVoiceImportPending || settings.ActiveWriteLease != lease.Value) return;
+            if (Persist(context, settings, lease, candidate))
+                Copy(candidate, settings);
+        }
+    }
+
     public static void Save(IPluginContext context, Settings settings)
     {
         lock (Gate)

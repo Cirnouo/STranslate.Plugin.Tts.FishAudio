@@ -167,6 +167,8 @@ There is no separate proxy switch or address field in the plugin. If Fish Audio 
 
 ## 6. Troubleshoot and recover
 
+Check a rejected key. If verification is inconclusive, check the connection and balance permissions. For troubleshooting, increase the log level in STranslate Settings → About and filter for `STranslate.Plugin.Tts.FishAudio`. Remove sensitive data before sharing.
+
 <a id="troubleshooting"></a>
 ### Keys, connection and playback
 

@@ -59,6 +59,13 @@ internal static class FavoriteStorageCacheSuite
             view.ToggleFavoriteCommand.Execute(new VoiceSearchItem { Id = Id(1), Title = "New" });
             AssertEnumerableEqual(before, File.ReadAllBytes(FilePath(paths.SettingsDirectory)), "A failed read must never overwrite a damaged or oversized ID file");
             AssertEqual(0, view.FavoriteCount, "Damaged persistence cannot report memory-only success");
+            view.SwitchToFavoritesCommand.Execute(null);
+            AssertEqual(true, view.CanRetryFavorites, "A failed read offers a retry");
+            File.WriteAllText(FilePath(paths.SettingsDirectory), "[]");
+            view.RetryFavoritesCommand.Execute(null);
+            AssertEqual(false, runtime.FavoriteVoiceImportPending, "After repair the active lease completes the import");
+            AssertEqual(false, view.CanRetryFavorites, "Retry retires the failure state");
+            AssertEqual(null, view.FavoritesError, "An empty recovered list is distinct from a failed read");
         }
     }
 

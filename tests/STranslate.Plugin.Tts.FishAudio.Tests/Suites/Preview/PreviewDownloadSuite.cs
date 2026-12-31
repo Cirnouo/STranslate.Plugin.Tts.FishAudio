@@ -176,7 +176,7 @@ internal static partial class PreviewSuite
         AssertEqual(true, body.Disposed, "Timed-out body must close");
         AssertEqual(0, plays, "A timed-out preparation must not start a player");
         AssertEqual(null, preparingVoiceId, "The operation deadline must clear preparation after failure");
-        AssertEqual(SettingsViewModel.PreviewPlaybackFailedKey, snackbar.LastError, "A still-current timeout should report failure");
+        AssertEqual("STranslate_Plugin_Tts_FishAudio_Preview_Timeout", snackbar.LastError, "A still-current timeout should report failure");
     }
 
     private static void PreviewLocalPlayerStateAndFailures()

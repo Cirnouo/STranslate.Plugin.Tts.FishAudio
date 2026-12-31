@@ -124,7 +124,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Favorites_SaveFailed">Could not save liked voices. Please try again.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Voice_LoadingMetadata">Loading voice details…</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Favorites_ReadOnly">This service has read-only settings. Check its configuration before editing likes.</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Favorites_LoadFailed">Could not import your likes. Restore access to the original list and restart STranslate to try again.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Favorites_LoadFailed">Could not read liked voices. Check that the original list is readable and reload.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_CopyVoiceId">Copy voice ID</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_CopyVoiceId_Success">Voice ID copied</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_CopyVoiceId_Failed">Could not copy the voice ID. Please try again.</sys:String>
@@ -202,4 +202,11 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Unverified">Not verified</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Timeout">API Key verification timed out after 15 seconds. Check your connection and try again.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Forbidden">Balance access denied (HTTP 403). Check API Key permissions.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Timeout">Voice search timed out after 15 seconds. Check your connection and try again.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Failed">Could not load the voice list. Try searching again later.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Retained">Previous results and page retained.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Preview_Timeout">Preview download timed out after 15 seconds. Check your connection and try again.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Favorites_Unavailable">Could not load liked voices</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Favorites_Retry">Reload</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Settings_SaveFailed">Could not save settings. The old value was restored. Check folder permissions and try again.</sys:String>
 </ResourceDictionary>

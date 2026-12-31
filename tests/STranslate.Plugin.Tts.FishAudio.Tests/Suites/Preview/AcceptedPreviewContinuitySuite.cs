@@ -351,7 +351,8 @@ internal static class AcceptedPreviewContinuitySuite
                 scenario.Context.OnSave = () => throw new IOException("Synthetic favorite save failure");
                 scenario.View.ToggleFavoriteCommand.Execute(scenario.View.FavoriteResults.Single(item => item.Id == Id));
                 AssertEqual(1, scenario.View.FavoriteCount, "Failed bookmark persistence preserves displayed membership");
-                AssertEqual(true, scenario.View.FavoritesError is not null, "A failed bookmark save is reported");
+                AssertEqual("STranslate_Plugin_Tts_FishAudio_Favorites_SaveFailed", ((TestSnackbar)scenario.Context.Snackbar).LastError, "A failed bookmark save is reported once");
+                AssertEqual(null, scenario.View.FavoritesError, "Save failure never becomes a persistent read failure");
             }
             AssertEqual("accepted", scenario.Settings.ApiKey, "Rejected saves preserve accepted credentials");
             AssertEqual(true, ReferenceEquals(identity, scenario.Settings.CredentialIdentity), "Rejected saves preserve authorization identity");

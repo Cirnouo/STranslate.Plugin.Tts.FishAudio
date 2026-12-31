@@ -124,7 +124,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Favorites_SaveFailed">儲存喜歡的聲音失敗，請重試。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Voice_LoadingMetadata">正在載入聲音資訊…</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Favorites_ReadOnly">此服務的設定為唯讀。請檢查設定檔後再修改喜歡清單。</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Favorites_LoadFailed">無法匯入喜歡的聲音。請確認原清單檔案可讀取，然後重新啟動 STranslate 再試一次。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Favorites_LoadFailed">讀取喜歡清單失敗，請檢查原清單檔案是否可讀，然後重新載入</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_CopyVoiceId">複製聲音 ID</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_CopyVoiceId_Success">聲音 ID 已複製</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_CopyVoiceId_Failed">無法複製聲音 ID，請重試。</sys:String>
@@ -202,4 +202,11 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Unverified">未能驗證</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Timeout">API Key 驗證逾時，等待 15 秒仍未收到伺服器回應，請檢查網路後重試</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Forbidden">無權查詢餘額（HTTP 403），請檢查 API Key 的查詢權限</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Timeout">搜尋聲音逾時（15 秒），請檢查網路連線後重新搜尋</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Failed">無法取得聲音清單，請稍後重新搜尋</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Retained">已保留原本的搜尋結果和頁碼</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Preview_Timeout">試聽音訊下載逾時（15 秒），請檢查網路後重新試聽</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Favorites_Unavailable">未能載入喜歡清單</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Favorites_Retry">重新載入</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Settings_SaveFailed">未能儲存設定，已恢復原值，請檢查設定目錄權限後重試</sys:String>
 </ResourceDictionary>

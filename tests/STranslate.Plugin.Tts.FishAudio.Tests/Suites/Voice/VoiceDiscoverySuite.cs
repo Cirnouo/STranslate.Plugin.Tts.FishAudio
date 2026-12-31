@@ -795,7 +795,8 @@ internal static class VoiceDiscoverySuite
         var settings = new Settings();
         var (httpService, http) = TestHttpServiceProxy.Create();
         http.GetResponseJson = "{\"total\":12,\"items\":[{\"_id\":\"11111111111111111111111111111111\",\"title\":\"Page 1\",\"description\":\"\",\"cover_image\":\"\",\"samples\":[],\"task_count\":1}]}";
-        var viewModel = new SettingsViewModel(CreateContext(settings: settings, httpService: httpService), settings);
+        var snackbar = new TestSnackbar();
+        using var viewModel = new SettingsViewModel(CreateContext(snackbar, settings, httpService), settings);
 
         await viewModel.SearchVoicesCommand.ExecuteAsync(null);
 
@@ -806,6 +807,8 @@ internal static class VoiceDiscoverySuite
         http.GetException = new TimeoutException("page 2 timed out");
         await viewModel.NextPageCommand.ExecuteAsync(null);
 
+        AssertEqual(1, snackbar.ErrorCount, "Pagination failure gives a single diagnosis");
+        AssertEqual(true, snackbar.LastError?.EndsWith("Search_Retained", StringComparison.Ordinal) == true, "Explain retained results");
         AssertEqual(1, viewModel.SearchPage, "Failed next page load should keep previous visible page");
         AssertEqual("1", viewModel.PageInput, "Failed next page load should keep previous page input");
         AssertEqual(2, viewModel.SearchTotalPages, "Failed next page load should keep previous total pages");

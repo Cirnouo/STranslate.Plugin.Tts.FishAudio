@@ -35,6 +35,9 @@ public partial class SettingsViewModel
     public partial string? FavoritesError { get; set; }
 
     [ObservableProperty]
+    public partial bool CanRetryFavorites { get; private set; }
+
+    [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowFavoritePrevPage))]
     [NotifyPropertyChangedFor(nameof(ShowFavoriteNextPage))]
     public partial int FavoritePage { get; set; } = 1;
@@ -172,11 +175,23 @@ public partial class SettingsViewModel
         {
             ShowFavoriteError("Favorites_Limit");
         }
-        catch
+        catch (Exception error)
         {
-            FavoritesError = _context.GetTranslation("STranslate_Plugin_Tts_FishAudio_Favorites_SaveFailed");
+            new OperationLog(_context, AudioOperation.Favorites).Failed(error);
             ShowFavoriteError("Favorites_SaveFailed");
         }
+    }
+
+    [RelayCommand]
+    private void RetryFavorites()
+    {
+        if (_isDisposed || !CanRetryFavorites || !IsFavoritesMode) return;
+        if (_settings.FavoriteVoiceImportPending && _settingsWriteLease is { } lease)
+        {
+            try { SettingsStore.RetryFavoriteImport(_context, _settings, lease); }
+            catch (Exception error) { new OperationLog(_context, AudioOperation.Favorites).Failed(error); }
+        }
+        ReloadFavorites();
     }
 
     private void ReloadFavorites()
@@ -186,14 +201,21 @@ public partial class SettingsViewModel
         try
         {
             _favoriteState = _favoriteStore.ReadState(includeMetadata: IsFavoritesMode && ShowVoiceBrowser);
+            CanRetryFavorites = false;
             FavoritesError = _settings.IsReadOnly
                 ? _context.GetTranslation("STranslate_Plugin_Tts_FishAudio_Favorites_ReadOnly")
                 : null;
         }
-        catch
+        catch (Exception error)
         {
             // Keep any already-displayed IDs on a failed reload. Never replace a broken file.
-            FavoritesError = _context.GetTranslation("STranslate_Plugin_Tts_FishAudio_Favorites_LoadFailed");
+            CanRetryFavorites = true;
+            FavoritesError = _context.GetTranslation("STranslate_Plugin_Tts_FishAudio_Favorites_Unavailable");
+            if (IsFavoritesMode)
+            {
+                new OperationLog(_context, AudioOperation.Favorites).Failed(error);
+                ShowFavoriteError("Favorites_LoadFailed");
+            }
         }
         RefreshFavoriteCards();
         SyncFavoriteState();

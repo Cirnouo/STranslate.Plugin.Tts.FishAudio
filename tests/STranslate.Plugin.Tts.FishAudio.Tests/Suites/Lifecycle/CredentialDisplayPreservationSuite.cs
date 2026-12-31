@@ -235,8 +235,9 @@ internal static class CredentialDisplayPreservationSuite
             {
                 cache.Put(VoiceMetadata.FromCachedVoice(Id, new() { Title = "Accepted queued metadata" }), VoiceMetadataCache.CredentialScope(settings.ApiKey));
                 ((ContextProxy)(object)context).SaveSettings = _ => throw new IOException("Synthetic key save failure");
-                try { view.ApiKey = "rejected-key"; throw new Exception("Expected key save failure"); }
-                catch (IOException) { }
+                view.ApiKey = "rejected-key";
+                AssertEqual("STranslate_Plugin_Tts_FishAudio_Settings_SaveFailed",
+                    ((TestSnackbar)context.Snackbar).LastError, "A failed key save reports a safe diagnostic");
                 AssertEqual("accepted-a", settings.ApiKey, "Failed saves restore the accepted key");
                 AssertEqual("accepted-a", view.ApiKey, "Failed saves restore the visible key draft");
                 AssertEqual(true, ReferenceEquals(credentialIdentity, settings.CredentialIdentity), "Failed saves cannot rotate credential publication identity");

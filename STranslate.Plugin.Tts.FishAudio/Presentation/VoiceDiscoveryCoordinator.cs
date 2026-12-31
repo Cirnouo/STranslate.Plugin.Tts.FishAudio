@@ -330,6 +330,8 @@ internal sealed class VoiceDiscoveryCoordinator : IDisposable
         var apiKey = _getApiKey();
         var credentialScope = VoiceMetadataCache.CredentialScope(apiKey);
         var operationId = BeginSearchOperation(out var cts);
+        var searchLog = new OperationLog(_context, AudioOperation.Search);
+        searchLog.Started();
         try
         {
             if (!IsCurrentSearchOperation(operationId)) return;
@@ -357,6 +359,7 @@ internal sealed class VoiceDiscoveryCoordinator : IDisposable
             _runOnUiThread(() =>
             {
                 if (!IsCurrentSearchOperation(operationId)) return;
+                searchLog.Completed();
                 _pagination = pagination;
                 _committedSearchCriteria = criteria;
                 _highestVisitedPage = resetOnEmptyResponse ? requestedPage : Math.Max(_highestVisitedPage, requestedPage);
@@ -387,13 +390,18 @@ internal sealed class VoiceDiscoveryCoordinator : IDisposable
         }
         catch (OperationCanceledException) when (cts.IsCancellationRequested)
         {
+            searchLog.Cancelled();
         }
         catch (Exception ex)
         {
             _runOnUiThread(() =>
             {
-                if (IsCurrentSearchOperation(operationId))
-                    _context.Snackbar.ShowError(FishAudioRequestPolicy.GetUserFacingError(_context, ex));
+                if (!IsCurrentSearchOperation(operationId)) return;
+                searchLog.Failed(ex);
+                var retained = !ReferenceEquals(_pagination, VoiceSearchPagination.Initial);
+                _setPageInput(_pagination.Page.ToString());
+                if (!IsCurrentSearchOperation(operationId)) return;
+                ReportSearchFailure(ex, retained);
             });
         }
         finally
@@ -405,6 +413,16 @@ internal sealed class VoiceDiscoveryCoordinator : IDisposable
             CompleteSearchOperation(cts);
             cts.Dispose();
         }
+    }
+
+    private void ReportSearchFailure(Exception error, bool retained)
+    {
+        const string prefix = "STranslate_Plugin_Tts_FishAudio_Search_";
+        var message = FishAudioRequestPolicy.IsTimeout(error)
+            ? _context.GetTranslation(prefix + "Timeout")
+            : FishAudioRequestPolicy.GetUserFacingError(_context, error, prefix + "Failed");
+        if (retained) message += " " + _context.GetTranslation(prefix + "Retained");
+        _context.Snackbar.ShowError(message);
     }
 
     internal static bool IsSelectableVoice(ModelEntity model) =>

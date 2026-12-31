@@ -1337,6 +1337,9 @@
                             <TextBlock Text="{Binding FavoritesError}" FontSize="12" TextWrapping="Wrap"
                                        Foreground="{DynamicResource SystemFillColorCriticalBrush}"
                                        Visibility="{Binding FavoritesError, Converter={StaticResource StringToVisibilityConverter}}" />
+                            <Button HorizontalAlignment="Left" Command="{Binding RetryFavoritesCommand}"
+                                    Content="{DynamicResource STranslate_Plugin_Tts_FishAudio_Favorites_Retry}"
+                                    Visibility="{Binding CanRetryFavorites, Converter={StaticResource BtvConverter}}" />
                             <TextBlock Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Favorites_Empty}" FontSize="12"
                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}">
                                 <TextBlock.Style>
