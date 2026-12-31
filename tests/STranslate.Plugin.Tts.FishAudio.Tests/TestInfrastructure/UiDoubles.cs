@@ -60,6 +60,7 @@ public sealed class TestSnackbar : ISnackbar
 
 public sealed class TestLogger : ILogger
 {
+    public bool ThrowOnWrite { get; set; }
     public LogLevel MinimumLevel { get; set; } = LogLevel.Trace;
     private readonly System.Collections.Concurrent.ConcurrentQueue<(LogLevel Level, string Message)> _entries = new();
     public IReadOnlyList<string> Messages => _entries.Select(e => e.Message).ToArray();
@@ -76,6 +77,7 @@ public sealed class TestLogger : ILogger
         Func<TState, Exception?, string> formatter)
     {
         if (!IsEnabled(logLevel)) return;
+        if (ThrowOnWrite) throw new InvalidOperationException("Test host logger failed.");
         var fields = state is IEnumerable<KeyValuePair<string, object?>> items
             ? string.Join(" ", items.Where(pair => pair.Key != "{OriginalFormat}").Select(pair => pair.Value)) : "";
         _entries.Enqueue((logLevel, $"{formatter(state, exception)} {fields} {exception}"));

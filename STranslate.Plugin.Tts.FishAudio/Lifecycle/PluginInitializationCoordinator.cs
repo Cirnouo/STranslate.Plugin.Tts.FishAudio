@@ -273,8 +273,14 @@ internal sealed class PluginInitializationCoordinator : IDisposable
                 catch { /* The change is already committed. */ }
             }
         }
-        catch
+        catch (Exception failure)
         {
+            bool unavailable;
+            lock (_stateGate)
+                unavailable = _initializationState is null && generation == _initializationGeneration;
+            HostLog.Write(context, log => log.Log(unavailable ? LogLevel.Critical : LogLevel.Error,
+                "Fish Audio initialization generation {Generation} failed, active service unavailable={Unavailable} ({ErrorType})",
+                generation, unavailable, failure.GetType().Name));
             if (!published)
             {
                 RetireInitializationState(preparedState);
@@ -359,7 +365,7 @@ internal sealed class PluginInitializationCoordinator : IDisposable
         }
         catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
         {
-            context.Logger?.LogWarning("Fish Audio startup refresh failed ({ErrorType})", ex.GetType().Name);
+            HostLog.Write(context, log => log.LogWarning("Fish Audio startup refresh failed ({ErrorType})", ex.GetType().Name));
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -382,7 +388,7 @@ internal sealed class PluginInitializationCoordinator : IDisposable
 
         if (!FishAudioRequestPolicy.IsNetworkAvailable())
         {
-            context.Logger?.LogWarning("Startup voice refresh skipped: Network unavailable");
+            HostLog.Write(context, log => log.LogWarning("Startup voice refresh skipped: Network unavailable"));
             return;
         }
 
@@ -459,7 +465,7 @@ internal sealed class PluginInitializationCoordinator : IDisposable
         }
         catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
         {
-            context.Logger?.LogWarning("Startup voice refresh failed ({ErrorType})", ex.GetType().Name);
+            HostLog.Write(context, log => log.LogWarning("Startup voice refresh failed ({ErrorType})", ex.GetType().Name));
         }
     }
 

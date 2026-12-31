@@ -482,7 +482,7 @@ public partial class SettingsViewModel
         catch (AggregateException ex)
         {
             // The generation has already retired this page. Finish publishing the new view.
-            _context.Logger?.LogWarning("Favorite page cancellation failed: {Type}", ex.GetType().Name);
+            HostLog.Write(_context, log => log.LogWarning("Favorite page cancellation failed: {Type}", ex.GetType().Name));
         }
         return generation;
     }

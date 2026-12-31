@@ -156,7 +156,7 @@ public partial class SettingsViewModel
         }
         catch (Exception ex)
         {
-            _context.Logger?.LogError("Saving guide progress failed: {Type}", ex.GetType().Name);
+            HostLog.Write(_context, log => log.LogError("Saving guide progress failed: {Type}", ex.GetType().Name));
         }
         if (_isDisposed) return false;
         if (!saved)

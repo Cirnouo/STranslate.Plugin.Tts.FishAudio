@@ -383,7 +383,7 @@ internal sealed class VoiceDiscoveryCoordinator : IDisposable
                     {
                         // Enrichment cannot turn a valid metadata response into a
                         // partially failed Apply. Never log remote URLs or text.
-                        _context.Logger.LogWarning("Voice search display enrichment failed.");
+                        HostLog.Write(_context, log => log.LogWarning("Voice search display enrichment failed."));
                     }
                 }
             });

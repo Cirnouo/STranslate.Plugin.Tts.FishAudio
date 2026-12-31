@@ -108,7 +108,7 @@ public partial class SettingsViewModel
         }
         catch (Exception error)
         {
-            _context.Logger?.LogWarning("Fish Audio could not save a voice profile ({ErrorType})", error.GetType().Name);
+            HostLog.Write(_context, log => log.LogWarning("Fish Audio could not save a voice profile ({ErrorType})", error.GetType().Name));
         }
         if (before is not null)
         {

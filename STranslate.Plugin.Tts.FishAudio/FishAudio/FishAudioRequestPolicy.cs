@@ -84,7 +84,7 @@ internal static class FishAudioRequestPolicy
 
     private static void LogPreflightWarning(IPluginContext context, string operation, string reason)
     {
-        context.Logger?.LogWarning("{Operation} preflight failed: {Reason}", operation, reason);
+        HostLog.Write(context, log => log.LogWarning("{Operation} preflight failed: {Reason}", operation, reason));
     }
 
     private static void ShowTranslatedError(IPluginContext context, bool showError, string key)

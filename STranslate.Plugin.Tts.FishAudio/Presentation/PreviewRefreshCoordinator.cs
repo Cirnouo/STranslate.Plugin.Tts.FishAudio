@@ -127,7 +127,7 @@ internal sealed class PreviewRefreshCoordinator : IDisposable
             var needsVoiceLookup = previewNeedsVoiceLookup && string.IsNullOrEmpty(audioUrl);
             if (!needsVoiceLookup && !PreviewAudioUrlPolicy.TryCreateAllowedUri(audioUrl, out _))
             {
-                _context.Logger?.LogWarning("Rejected preview audio URL: host or scheme is not allowed");
+                HostLog.Write(_context, log => log.LogWarning("Rejected preview audio URL: host or scheme is not allowed"));
                 return;
             }
             var refreshed = needsVoiceLookup || PreviewAudioUrlPolicy.RequiresRefresh(audioUrl, FishAudioClock.LocalUtcNow());
@@ -199,7 +199,7 @@ internal sealed class PreviewRefreshCoordinator : IDisposable
             if (model is null || (requireExactVoiceId && (!string.Equals(model.Id, target.VoiceId, StringComparison.Ordinal)
                 || !VoiceDiscoveryCoordinator.IsSelectableVoice(model))))
             {
-                _context.Logger?.LogWarning("{Operation} refresh returned no voice", TargetName(target));
+                HostLog.Write(_context, log => log.LogWarning("{Operation} refresh returned no voice", TargetName(target)));
                 ShowError(PreviewRefreshFailedKey);
                 return null;
             }
@@ -236,7 +236,7 @@ internal sealed class PreviewRefreshCoordinator : IDisposable
         catch (Exception exception)
         {
             if (!IsCurrentDisplayPreviewOperation(operationId, target)) return null;
-            _context.Logger?.LogWarning("{Operation} refresh failed ({ErrorType})", TargetName(target), exception.GetType().Name);
+            HostLog.Write(_context, log => log.LogWarning("{Operation} refresh failed ({ErrorType})", TargetName(target), exception.GetType().Name));
             ShowError(PreviewRefreshFailedKey);
             return null;
         }
@@ -246,7 +246,7 @@ internal sealed class PreviewRefreshCoordinator : IDisposable
     private bool CanStartPreview(string operation)
     {
         if (FishAudioRequestPolicy.IsNetworkAvailable()) return true;
-        _context.Logger?.LogWarning("{Operation} preflight failed: Network unavailable", operation);
+        HostLog.Write(_context, log => log.LogWarning("{Operation} preflight failed: Network unavailable", operation));
         ShowError(FishAudioRequestPolicy.NetworkUnavailableKey);
         return false;
     }
@@ -421,7 +421,7 @@ internal sealed class PreviewRefreshCoordinator : IDisposable
         try { cancellation.Cancel(); }
         catch (AggregateException ex)
         {
-            _context.Logger?.LogWarning("Preview cancellation failed: {Type}", ex.GetType().Name);
+            HostLog.Write(_context, log => log.LogWarning("Preview cancellation failed: {Type}", ex.GetType().Name));
         }
         finally { cancellation.Dispose(); }
     }

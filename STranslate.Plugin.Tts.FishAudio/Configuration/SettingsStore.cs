@@ -63,7 +63,7 @@ public static class SettingsStore
             or JsonException or ArgumentException or NotSupportedException or System.Security.SecurityException)
         {
             // Keep the marker on unrelated saves. The next initialization can retry the original file.
-            context.Logger?.LogWarning("Fish Audio favorite voice import is pending ({ErrorType})", error.GetType().Name);
+            HostLog.Write(context, log => log.LogWarning("Fish Audio favorite voice import is pending ({ErrorType})", error.GetType().Name));
         }
     }
 
@@ -87,8 +87,8 @@ public static class SettingsStore
         {
             if (settings.ActiveWriteLease != 0)
             {
-                context.Logger?.LogDebug(
-                    "Fish Audio settings save skipped because a write lease is required");
+                HostLog.Write(context, log => log.LogDebug(
+                    "Fish Audio settings save skipped because a write lease is required"));
                 return;
             }
 
@@ -105,8 +105,8 @@ public static class SettingsStore
         {
             if (!writeLease.IsValid || settings.ActiveWriteLease != writeLease.Value)
             {
-                context.Logger?.LogDebug(
-                    "Fish Audio settings save skipped because its write lease is no longer active");
+                HostLog.Write(context, log => log.LogDebug(
+                    "Fish Audio settings save skipped because its write lease is no longer active"));
                 return false;
             }
 
@@ -133,8 +133,7 @@ public static class SettingsStore
                 }
                 catch (Exception error)
                 {
-                    try { context.Logger?.LogError("Fish Audio migration failed at storage commit ({ErrorType})", error.GetType().Name); }
-                    catch { /* Keep the storage failure. */ }
+                    HostLog.Write(context, log => log.LogError("Fish Audio migration failed at storage commit ({ErrorType})", error.GetType().Name));
                     throw;
                 }
             }
@@ -170,8 +169,8 @@ public static class SettingsStore
         {
             if (!writeLease.IsValid || settings.ActiveWriteLease != writeLease.Value)
             {
-                context.Logger?.LogDebug(
-                    "Fish Audio settings update skipped because its write lease is no longer active");
+                HostLog.Write(context, log => log.LogDebug(
+                    "Fish Audio settings update skipped because its write lease is no longer active"));
                 return false;
             }
 
@@ -334,9 +333,9 @@ public static class SettingsStore
     {
         if (settings.IsReadOnly)
         {
-            context.Logger?.LogWarning(
+            HostLog.Write(context, log => log.LogWarning(
                 "Fish Audio settings are read-only; preserving host settings file because {Reason}",
-                settings.ReadOnlyReason);
+                settings.ReadOnlyReason));
             return;
         }
 

@@ -56,9 +56,9 @@ internal sealed class StartupCreditRefreshCycle
         }
         catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
         {
-            context.Logger?.LogError(
+            HostLog.Write(context, log => log.LogError(
                 "Startup credit refresh failed: {ExceptionType}",
-                ex.GetType().Name);
+                ex.GetType().Name));
             return null;
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)

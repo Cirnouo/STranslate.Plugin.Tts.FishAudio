@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http;
 using Microsoft.Extensions.Logging;
+using STranslate.Plugin.Tts.FishAudio;
 using STranslate.Plugin.Tts.FishAudio.FishAudio;
 using static TestAssertions;
 
@@ -38,5 +39,11 @@ internal static class DiagnosticSuite
         var ids = logger.Messages.TakeLast(4).Select(message => message.Split("[op:")[1].Split(']')[0]).ToArray();
         AssertEqual(true, ids[0] != ids[1] && ids[0] == ids[2] && ids[1] == ids[3],
             "Overlapping operations keep distinct identifiers through cancellation and completion");
+        AssertEqual(1, logger.Count(LogLevel.Information), "A successful manual query has a summary");
+        logger.ThrowOnWrite = true;
+        first.Failed(new System.IO.IOException(secret));
+        using var offline = RuntimeOverrideScopes.OverrideNetworkAvailability(false);
+        AssertEqual(false, FishAudioRequestPolicy.TryPreflightApiKey(context, secret, "Validation", false, out _),
+            "A throwing host sink cannot mask the offline result");
     }
 }

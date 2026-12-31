@@ -382,7 +382,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
             },
             creditTimeProvider);
         _previewPlayback = new PreviewPlaybackController(
-            context.Logger,
+            HostLog.Get(context),
             ApplyPreviewPlaybackState,
             HandlePreviewPlaybackFailed,
             previewAudioPlayerFactory,
@@ -966,7 +966,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         {
             if (_settingsWriteLease is null)
                 _settings.SelectedModel = previous;
-            _context.Logger?.LogWarning("Fish Audio could not save the synthesis model ({ErrorType})", exception.GetType().Name);
+            HostLog.Write(_context, log => log.LogWarning("Fish Audio could not save the synthesis model ({ErrorType})", exception.GetType().Name));
         }
 
         if (_isDisposed)

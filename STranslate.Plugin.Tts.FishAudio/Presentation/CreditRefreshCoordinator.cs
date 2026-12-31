@@ -84,7 +84,7 @@ internal sealed class CreditRefreshCoordinator : IDisposable
         }
 
         try { previous.Cancel(); }
-        catch (AggregateException ex) { _context.Logger?.LogWarning("Credit cancellation failed: {Type}", ex.GetType().Name); }
+        catch (AggregateException ex) { HostLog.Write(_context, log => log.LogWarning("Credit cancellation failed: {Type}", ex.GetType().Name)); }
         finally { previous.Dispose(); }
     }
 

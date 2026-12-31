@@ -119,7 +119,7 @@ internal sealed class PreviewPlaybackController : IDisposable
     }
 
     private void LogFailure(string operation, Exception? exception) =>
-        _logger?.LogWarning("Preview audio {Operation} failed ({ErrorType})", operation, exception?.GetType().Name ?? "Unknown");
+        HostLog.Write(_logger, log => log.LogWarning("Preview audio {Operation} failed ({ErrorType})", operation, exception?.GetType().Name ?? "Unknown"));
 
     private void OnPreviewTick(object? sender, EventArgs args)
     {
