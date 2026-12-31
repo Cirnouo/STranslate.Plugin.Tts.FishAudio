@@ -114,13 +114,13 @@ internal static class PresentationContractSuite
     {
         var expectedDescriptions = new Dictionary<string, string>
         {
-            ["zh-cn"] = "使用同一次合成音频的前序片段保持声音一致性，不会使用之前生成的其他音频",
-            ["zh-tw"] = "使用同一次合成音訊的前序片段保持聲音一致性，不會使用先前產生的其他音訊",
-            ["en"] = "Uses earlier chunks from the same synthesis to maintain voice consistency; it does not reference previously generated audio",
-            ["ja"] = "同じ合成音声内の前のチャンクを使って声の一貫性を保ち、以前に生成した別の音声は参照しません",
-            ["ko"] = "같은 합성 오디오 안의 앞선 조각을 사용해 보이스 일관성을 유지하며, 이전에 생성한 다른 오디오는 참조하지 않습니다",
-            ["ru"] = "Использует предыдущие фрагменты этого же синтеза для согласованности голоса; аудио, созданное ранее в других запросах, не используется",
-            ["tr"] = "Ses tutarlılığı için aynı sentezin önceki parçalarını kullanır; önceki isteklerde üretilen başka sesleri kullanmaz",
+            ["zh-cn"] = "使用同一次合成音频的前序片段保持声音一致性",
+            ["zh-tw"] = "使用同一次合成音訊的前序片段保持聲音一致性",
+            ["en"] = "Uses earlier chunks from the same synthesis to maintain voice consistency",
+            ["ja"] = "同じ合成音声内の前のチャンクを使って声の一貫性を保ちます",
+            ["ko"] = "같은 합성 오디오 안의 앞선 조각을 사용해 보이스 일관성을 유지합니다",
+            ["ru"] = "Использует предыдущие фрагменты этого же синтеза для согласованности голоса",
+            ["tr"] = "Ses tutarlılığı için aynı sentezin önceki parçalarını kullanır",
         };
 
         foreach (var (locale, expectedDescription) in expectedDescriptions)
@@ -132,7 +132,7 @@ internal static class PresentationContractSuite
 
             AssertEqual(
                 true,
-                xaml.Contains(expectedDescription, StringComparison.Ordinal),
+                xaml.Contains($"_ConditionOnPreviousChunks_Description\">{expectedDescription}</sys:String>", StringComparison.Ordinal),
                 $"{locale} should describe context conditioning as same-synthesis voice consistency");
         }
     }

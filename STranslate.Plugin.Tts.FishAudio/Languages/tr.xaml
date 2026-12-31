@@ -88,7 +88,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Support_Description">Proje kaynak kodu, sorun bildirimleri ve katkılar</sys:String>
 
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_ConditionOnPreviousChunks">Bağlam kullanımı</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_ConditionOnPreviousChunks_Description">Ses tutarlılığı için aynı sentezin önceki parçalarını kullanır; önceki isteklerde üretilen başka sesleri kullanmaz</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_ConditionOnPreviousChunks_Description">Ses tutarlılığı için aynı sentezin önceki parçalarını kullanır</sys:String>
 
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Paste">Yapıştır</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Clipboard_ReadFailed">Pano okunamadı. Tekrar deneyin veya değeri elle girin.</sys:String>

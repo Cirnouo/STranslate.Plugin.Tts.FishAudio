@@ -155,7 +155,7 @@ Click the slider track or drag the thumb to adjust a value. For finer control, f
 | Normalize Loudness | On. Shown only for `s3-pro`, `s2.1-pro` and `s2-pro`. Other models hide it while keeping the value; returning restores it. |
 | Latency Mode | Balanced by default. Quality First and Low Latency are also available. |
 | Text Normalization | On by default to make numbers and units easier to read aloud. |
-| Context Conditioning | On; uses earlier content within this synthesis for consistency, not audio from previous readings. |
+| Context Conditioning | On by default. Earlier passages in the same request help keep the voice consistent. |
 
 Long text can start playing before the full synthesis finishes. Emotion, pronunciation and speaker markup depend on model support; complex or unclosed markup can delay the start. See the [official documentation](https://docs.fish.audio) for syntax. The plugin is not a complete markup editor.
 
