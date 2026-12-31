@@ -920,8 +920,15 @@ internal static class SearchAdjustmentControlSuite
         var inline = InlineFilters(chips).Length;
         var peer = UIElementAutomationPeer.CreatePeerForElement(more)!;
         var provider = (IExpandCollapseProvider)peer.GetPattern(PatternInterface.ExpandCollapse)!;
+        // Automation can move focus directly into the separate popup HWND.
+        var page = Part<TextBox>(view, "PageInputBox");
+        page.Focus();
+        page.SetCurrentValue(TextBox.TextProperty, "3");
+        page.GetBindingExpression(TextBox.TextProperty)!.UpdateSource();
+        AssertEqual("3", vm.PageInput, "A valid page draft exists before opening the hidden conditions");
         provider.Expand();
         Drain();
+        AssertEqual(vm.SearchPage.ToString(), vm.PageInput, "Entering the popup discards the page draft without a request");
         AssertEqual(true, popup.IsOpen && more.IsExpanded && provider.ExpandCollapseState == ExpandCollapseState.Expanded,
             "The overflow has the same native expand/collapse behavior as voice languages");
         AssertEqual(true, PresentationSource.FromVisual(surface) is HwndSource source

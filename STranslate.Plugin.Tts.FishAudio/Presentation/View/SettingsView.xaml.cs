@@ -136,7 +136,8 @@ public partial class SettingsView : UserControl
     {
         // Local filter and summary actions must not submit a pending page draft.
         if ((ReferenceEquals(e.NewFocus, SearchSubmitButton) || ReferenceEquals(e.NewFocus, AdjustmentButton)
-                || e.NewFocus is Visual target && (SearchSummary.IsAncestorOf(target) || SearchAdjustments.IsAncestorOf(target)))
+                || e.NewFocus is Visual target && (SearchSummary.IsAncestorOf(target)
+                    || SearchAdjustments.IsAncestorOf(target) || SearchChips.OwnsPopupFocus(target)))
             && DataContext is ViewModel.SettingsViewModel vm)
             vm.PageInput = vm.SearchPage.ToString();
     }

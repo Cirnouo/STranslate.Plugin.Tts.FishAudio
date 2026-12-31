@@ -48,6 +48,7 @@ public partial class SearchFilterChips : UserControl
     }
 
     internal bool IsExpanded => _overflow.IsPopupOpen;
+    internal bool OwnsPopupFocus(Visual target) => IsExpanded && PopupSurface.IsAncestorOf(target);
 
     private static void Refresh(DependencyObject owner, DependencyPropertyChangedEventArgs args) =>
         ((SearchFilterChips)owner).Refresh();
