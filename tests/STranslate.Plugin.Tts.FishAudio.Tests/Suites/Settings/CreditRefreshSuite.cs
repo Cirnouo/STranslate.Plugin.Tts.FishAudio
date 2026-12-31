@@ -275,6 +275,24 @@ internal static class CreditRefreshSuite
         vm.ApiKey = "";
         AssertEqual(false, vm.HasValidationError, "Editing the key clears both persistent outcomes");
         AssertEqual("", vm.UserCredit, "A new credential cannot inherit the last balance");
+
+        vm.ApiKey = AppliedKey;
+        snackbar.Clear();
+        http.GetException = new System.Net.Http.HttpRequestException("Unauthorized", null, HttpStatusCode.Unauthorized);
+        await vm.RefreshCreditCommand.ExecuteAsync(null);
+        AssertEqual("STranslate_Plugin_Tts_FishAudio_ApiKey_Rejected", snackbar.LastError, "Identify wallet authentication failure");
+        AssertEqual(true, vm.IsBillingRestricted && !vm.HasMissingPermissions && !vm.IsKeyRejected,
+            "A wallet 401 suspends balance refresh without making a scope or speech decision");
+        AssertEqual(false, vm.RefreshCreditCommand.CanExecute(null), "Wait for revalidation instead of retrying the wallet");
+        http.GetException = null;
+        http.GetResponseJson = TtsOnly;
+        await vm.ValidateApiKeyCommand.ExecuteAsync(null);
+        AssertEqual(true, vm.IsApiKeyVerified && vm.NeedsBillingPermission && vm.HasMissingPermissions,
+            "Introspection can confirm the missing optional permission after a wallet 401");
+        http.GetResponseJson = ScopedWithBilling;
+        await vm.ValidateApiKeyCommand.ExecuteAsync(null);
+        AssertEqual(true, !vm.HasMissingPermissions && vm.RefreshCreditCommand.CanExecute(null),
+            "A confirmed grant clears the restriction and restores refresh");
     }
 
     internal static async Task ChangedCredentialRejectsLateValidationAsync()

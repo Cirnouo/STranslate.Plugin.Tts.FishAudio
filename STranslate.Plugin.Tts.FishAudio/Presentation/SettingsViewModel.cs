@@ -67,8 +67,11 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(RefreshCreditCommand))]
-    [NotifyPropertyChangedFor(nameof(HasMissingPermissions))]
     public partial bool IsBillingRestricted { get; private set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasMissingPermissions))]
+    public partial bool NeedsBillingPermission { get; private set; }
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(RefreshCreditCommand))]
@@ -80,7 +83,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     [NotifyPropertyChangedFor(nameof(HasMissingPermissions))]
     public partial bool IsKeyRejected { get; private set; }
 
-    public bool HasMissingPermissions => !IsKeyRejected && (IsSpeechRestricted || IsBillingRestricted);
+    public bool HasMissingPermissions => !IsKeyRejected && (IsSpeechRestricted || NeedsBillingPermission);
 
     private bool _anonymousVoiceAccess;
 
@@ -590,7 +593,9 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
 
     private void ApplyKeyPermissions(KeyPermissions? permissions)
     {
-        IsKeyRejected = _settings.CredentialIdentity.IsRejected;
+        var credential = _settings.CredentialIdentity;
+        IsKeyRejected = credential.IsRejected;
+        NeedsBillingPermission = !IsKeyRejected && credential.IsBillingRestricted && !credential.WalletAuthenticationFailed;
         IsSpeechRestricted = !IsKeyRejected && permissions is { CanSynthesize: false };
 
         var anonymous = _settings.CredentialIdentity.Permissions is { CanReadModels: false };

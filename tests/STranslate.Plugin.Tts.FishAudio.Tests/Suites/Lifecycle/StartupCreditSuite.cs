@@ -206,7 +206,9 @@ internal static class StartupCreditSuite
             await plugin.PendingStartupTask.WaitAsync(RegressionExecution.Timeout);
             var vm = plugin.GetOrCreateSettingsViewModel();
             AssertEqual(true, vm.IsApiKeyVerified && vm.IsBillingRestricted, "Wallet denial cannot revoke verified speech access");
-            AssertEqual(true, vm.HasMissingPermissions && !vm.HasValidationError, "A missing wallet grant needs guidance without a validation error");
+            AssertEqual(false, vm.HasValidationError, "A wallet denial cannot reject the key");
+            AssertEqual(status == HttpStatusCode.Forbidden, vm.HasMissingPermissions,
+                "Only a wallet permission denial should suggest granting access");
             AssertEqual(new KeyPermissions(true, true, false), settings.CredentialIdentity.Permissions,
                 "An explicit wallet denial overrides the advertised billing grant");
             await vm.RefreshCreditSilentlyAsync();

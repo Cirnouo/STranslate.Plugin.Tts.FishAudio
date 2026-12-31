@@ -782,7 +782,7 @@
                                                Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Permission_SpeechMissing}" />
                                 </DockPanel>
                                 <DockPanel x:Name="BalancePermission" Margin="0,3,0,3" VerticalAlignment="Center"
-                                           Visibility="{Binding IsBillingRestricted, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}">
+                                           Visibility="{Binding NeedsBillingPermission, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}">
                                     <TextBlock x:Name="BalanceRequirement" FontWeight="SemiBold" Margin="0,0,8,0"
                                                FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                                Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Permission_Optional}" />
@@ -823,7 +823,7 @@
                                                        Visibility="{Binding IsSpeechRestricted, Converter={StaticResource BtvConverter}}"
                                                        Text="Inference → Text to Speech" />
                                             <TextBlock x:Name="WalletGrantStep" FontSize="12" Margin="0,3,0,0" TextWrapping="Wrap"
-                                                       Visibility="{Binding IsBillingRestricted, Converter={StaticResource BtvConverter}}"
+                                                       Visibility="{Binding NeedsBillingPermission, Converter={StaticResource BtvConverter}}"
                                                        Text="Billing &amp; Compliance → Billing / Wallet Read" />
                                         </StackPanel>
                                     </DockPanel>

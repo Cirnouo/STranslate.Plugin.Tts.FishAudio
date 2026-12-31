@@ -215,6 +215,7 @@ internal sealed class CreditRefreshCoordinator : IDisposable
             if (!manual && !ReferenceEquals(Volatile.Read(ref _billingGrant), credential)) return;
             var blocked = credential.IsRejected ? FishAudioRequestPolicy.RejectedKey
                 : credential.Permissions is { CanSynthesize: false } ? FishAudioRequestPolicy.TtsRequiredKey
+                : credential.WalletAuthenticationFailed ? FishAudioRequestPolicy.RejectedKey
                 : credential.IsBillingRestricted ? "STranslate_Plugin_Tts_FishAudio_Credit_Forbidden" : null;
             if (blocked is not null)
             {
@@ -241,7 +242,7 @@ internal sealed class CreditRefreshCoordinator : IDisposable
             if (!validation && status is System.Net.HttpStatusCode.Unauthorized or System.Net.HttpStatusCode.Forbidden)
             {
                 Interlocked.CompareExchange(ref _billingGrant, null, credential);
-                credential.RevokeBilling();
+                credential.RevokeBilling(authenticationFailed: status == System.Net.HttpStatusCode.Unauthorized);
                 _runOnUiThread(() =>
                 {
                     if (!IsCurrent() || !credential.IsBillingRestricted) return;
