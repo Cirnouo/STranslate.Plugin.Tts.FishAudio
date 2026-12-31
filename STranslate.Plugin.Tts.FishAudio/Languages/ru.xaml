@@ -244,12 +244,8 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_OpenKeysFailed">Не удалось открыть API Keys. Проверьте браузер по умолчанию.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Customize">Откройте Customize и выберите указанные права.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Enable">Сохраните изменения и снова проверьте ключ в плагине.</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Granted">Разрешено</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Missing">Нет доступа</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Speech">Синтез речи</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Balance">Просмотр баланса</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Unknown">Не проверено</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Unavailable">Недоступно</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Required">Обязательно</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Optional">Необязательно</sys:String>
 </ResourceDictionary>

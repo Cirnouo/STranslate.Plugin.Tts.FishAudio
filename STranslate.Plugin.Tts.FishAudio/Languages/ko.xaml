@@ -244,12 +244,8 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_OpenKeysFailed">API Keys 페이지를 열 수 없습니다. 기본 브라우저 설정을 확인하세요.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Customize">Customize를 열고 다음 권한을 선택하세요</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Enable">저장한 후 플러그인에서 키를 다시 확인하세요</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Granted">허용됨</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Missing">허용되지 않음</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Speech">음성 합성</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Balance">잔액 조회</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Unknown">미확인</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Unavailable">조회 불가</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Required">필수</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Optional">선택</sys:String>
 </ResourceDictionary>

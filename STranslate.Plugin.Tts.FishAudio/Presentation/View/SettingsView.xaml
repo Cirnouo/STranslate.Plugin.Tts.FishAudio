@@ -762,52 +762,36 @@
                         </Grid>
                     </view:ApiKeySettingsCard>
                     <Border x:Name="PermissionSummary" Style="{StaticResource NoticeFooter}"
-                            Visibility="{Binding HasPermissionReport, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}">
+                            Visibility="{Binding HasMissingPermissions, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}">
                         <Border.Resources>
                             <Style x:Key="PermissionMark" TargetType="Path">
                                 <Setter Property="Margin" Value="0,0,5,0" />
                                 <Setter Property="VerticalAlignment" Value="Center" />
                                 <Setter Property="StrokeThickness" Value="1.3" />
                                 <Setter Property="Stroke" Value="{DynamicResource TextFillColorSecondaryBrush}" />
-                                <Setter Property="AutomationProperties.ItemStatus" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Permission_Unknown}" />
-                                <Setter Property="Data" Value="M14,7.5 A6.5,6.5 0 1 1 1,7.5 A6.5,6.5 0 1 1 14,7.5 M5.5,5.5 C5.5,2.5 10.5,3.5 9,6 Q8.8,6.5 7.5,7.5 V8.5 M7.5,10 V11.3" />
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="True">
-                                        <Setter Property="Stroke" Value="{DynamicResource SystemFillColorSuccessBrush}" />
-                                        <Setter Property="AutomationProperties.ItemStatus" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Permission_Granted}" />
-                                        <Setter Property="Data" Value="M14,7.5 A6.5,6.5 0 1 1 1,7.5 A6.5,6.5 0 1 1 14,7.5 M4.5,7.5 L6.5,9.5 L10.5,5.5" />
-                                    </DataTrigger>
-                                    <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="False">
-                                        <Setter Property="AutomationProperties.ItemStatus" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Permission_Missing}" />
-                                        <Setter Property="Data" Value="M14,7.5 A6.5,6.5 0 1 1 1,7.5 A6.5,6.5 0 1 1 14,7.5 M4.5,7.5 H10.5" />
-                                    </DataTrigger>
-                                </Style.Triggers>
                             </Style>
                         </Border.Resources>
-                        <ikw:SimpleStackPanel Spacing="6" Grid.IsSharedSizeScope="True">
-                            <Grid x:Name="SpeechPermission" HorizontalAlignment="Left">
+                        <ikw:SimpleStackPanel Spacing="6">
+                            <Grid x:Name="SpeechPermission" HorizontalAlignment="Left"
+                                  Visibility="{Binding IsSpeechRestricted, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}">
                                 <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" SharedSizeGroup="PermissionRequirement" />
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <TextBlock x:Name="SpeechRequirement" FontWeight="SemiBold" Margin="0,0,10,0" VerticalAlignment="Center"
-                                           FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                           Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Permission_Required}" />
-                                <Border Grid.Column="1" CornerRadius="13" Padding="8,4" Background="{DynamicResource ControlFillColorSecondaryBrush}">
+                                <Border CornerRadius="13" Padding="8,4" Background="{DynamicResource ControlFillColorSecondaryBrush}">
                                     <DockPanel>
-                                        <Path Style="{StaticResource PermissionMark}" x:Name="SpeechMark" Tag="{Binding SpeechAccess}" />
+                                        <Path Style="{StaticResource PermissionMark}" Stroke="{DynamicResource SystemFillColorCriticalBrush}"
+                                              Data="M14,7.5 A6.5,6.5 0 1 1 1,7.5 A6.5,6.5 0 1 1 14,7.5 M5,5 L10,10 M5,10 L10,5" />
                                         <TextBlock x:Name="SpeechStatus" DockPanel.Dock="Right" Margin="6,0,0,0" FontSize="11"
                                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}" VerticalAlignment="Center"
                                                    AutomationProperties.LiveSetting="Polite"
-                                                   Text="{Binding ElementName=SpeechMark, Path=(AutomationProperties.ItemStatus)}" />
+                                                   Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Permission_Missing}" />
                                         <TextBlock x:Name="SpeechLabel" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center"
                                                    Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Permission_Speech}" />
                                     </DockPanel>
                                 </Border>
-                                <ToggleButton x:Name="SpeechHelpToggle" Grid.Column="2" Style="{StaticResource InfoToggle}" Height="22"
-                                              VerticalAlignment="Center" Margin="3,0,0,0" Content="i" Tag="{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit_How}"
-                                              Visibility="{Binding IsSpeechRestricted, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}">
+                                <ToggleButton x:Name="SpeechHelpToggle" Grid.Column="1" Style="{StaticResource InfoToggle}" Height="22"
+                                              VerticalAlignment="Center" Margin="3,0,0,0" Content="i" Tag="{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit_How}">
                                     <AutomationProperties.Name>
                                         <MultiBinding StringFormat="{}{0} · {1}">
                                             <Binding ElementName="SpeechLabel" Path="Text" />
@@ -816,29 +800,25 @@
                                     </AutomationProperties.Name>
                                 </ToggleButton>
                             </Grid>
-                            <Grid x:Name="BalancePermission" HorizontalAlignment="Left">
+                            <Grid x:Name="BalancePermission" HorizontalAlignment="Left"
+                                  Visibility="{Binding NeedsBillingPermission, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}">
                                 <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" SharedSizeGroup="PermissionRequirement" />
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <TextBlock x:Name="BalanceRequirement" FontWeight="SemiBold" Margin="0,0,10,0" VerticalAlignment="Center"
-                                           FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                           Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Permission_Optional}" />
-                                <Border Grid.Column="1" CornerRadius="13" Padding="8,4" Background="{DynamicResource ControlFillColorSecondaryBrush}">
+                                <Border CornerRadius="13" Padding="8,4" Background="{DynamicResource ControlFillColorSecondaryBrush}">
                                     <DockPanel>
-                                        <Path Style="{StaticResource PermissionMark}" x:Name="BalanceMark" Tag="{Binding BalanceAccess}" />
+                                        <Path Style="{StaticResource PermissionMark}" Data="M14,7.5 A6.5,6.5 0 1 1 1,7.5 A6.5,6.5 0 1 1 14,7.5 M4.5,7.5 H10.5" />
                                         <TextBlock x:Name="BalanceStatus" DockPanel.Dock="Right" Margin="6,0,0,0" FontSize="11"
                                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}" VerticalAlignment="Center"
                                                    AutomationProperties.LiveSetting="Polite"
-                                                   Text="{Binding ElementName=BalanceMark, Path=(AutomationProperties.ItemStatus)}" />
+                                                   Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Permission_Missing}" />
                                         <TextBlock x:Name="BalanceLabel" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center"
                                                    Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Permission_Balance}" />
                                     </DockPanel>
                                 </Border>
-                                <ToggleButton x:Name="BalanceHelpToggle" Grid.Column="2" Style="{StaticResource InfoToggle}" Height="22"
-                                              VerticalAlignment="Center" Margin="3,0,0,0" Content="i" Tag="{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit_How}"
-                                              Visibility="{Binding NeedsBillingPermission, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}">
+                                <ToggleButton x:Name="BalanceHelpToggle" Grid.Column="1" Style="{StaticResource InfoToggle}" Height="22"
+                                              VerticalAlignment="Center" Margin="3,0,0,0" Content="i" Tag="{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit_How}">
                                     <AutomationProperties.Name>
                                         <MultiBinding StringFormat="{}{0} · {1}">
                                             <Binding ElementName="BalanceLabel" Path="Text" />

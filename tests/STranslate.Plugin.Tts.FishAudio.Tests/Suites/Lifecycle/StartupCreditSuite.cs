@@ -207,9 +207,7 @@ internal static class StartupCreditSuite
             var vm = plugin.GetOrCreateSettingsViewModel();
             AssertEqual(true, vm.IsApiKeyVerified && vm.IsBillingRestricted, "Wallet denial cannot revoke verified speech access");
             AssertEqual(false, vm.HasValidationError, "A wallet denial cannot reject the key");
-            AssertEqual(true, vm.HasPermissionReport && vm.SpeechAccess == true, "Keep the verified speech result");
-            AssertEqual(status == HttpStatusCode.Forbidden ? false : (bool?)null, vm.BalanceAccess,
-                "A wallet authentication failure does not identify a missing permission");
+            AssertEqual(false, vm.IsSpeechRestricted, "Wallet errors never show speech permission help");
             AssertEqual(status == HttpStatusCode.Forbidden, vm.HasMissingPermissions,
                 "Only a wallet permission denial should suggest granting access");
             AssertEqual(new KeyPermissions(true, true, false), settings.CredentialIdentity.Permissions,

@@ -52,8 +52,8 @@ internal static class RepositoryContractSuite
                 AssertEqual(true, resources.ContainsKey(prefix + "Search_" + key), $"{locale} provides the tag label or hint {key}");
             foreach (var key in new[] { "Unavailable", "Refresh", "Forbidden", "Timeout", "Failed" })
                 AssertEqual(true, resources.ContainsKey(prefix + "Credit_" + key), $"{locale} provides the balance text {key}");
-            foreach (var key in new[] { "Required", "Optional", "Speech", "Balance", "Granted", "Missing", "Unknown" })
-                AssertEqual(true, resources.ContainsKey(prefix + "Permission_" + key), $"{locale} identifies the missing permission and its role");
+            foreach (var key in new[] { "Speech", "Balance", "Missing" })
+                AssertEqual(true, resources.ContainsKey(prefix + "Permission_" + key), $"{locale} identifies the missing permission");
             AssertEqual(false, resources.ContainsKey(prefix + "Permission_Show"), "Permission results have no disclosure switch");
             AssertEqual(false, resources[prefix + "Credit_Unavailable"] == resources[prefix + "Credit_NotLoaded"],
                 $"{locale} distinguishes restricted billing from an unknown balance");

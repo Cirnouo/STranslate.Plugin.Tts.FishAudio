@@ -244,12 +244,8 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_OpenKeysFailed">無法開啟 API Keys 頁面，請檢查預設瀏覽器設定</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Customize">展開 Customize，勾選以下權限</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Enable">儲存後回到外掛，重新驗證 API Key</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Granted">已授權</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Missing">未授權</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Speech">語音合成</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Balance">查詢餘額</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Unknown">未確認</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Unavailable">暫時無法查詢</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Required">必要</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Optional">選用</sys:String>
 </ResourceDictionary>

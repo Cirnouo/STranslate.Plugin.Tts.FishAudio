@@ -255,12 +255,8 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_OpenKeysFailed">无法打开 API Keys 页面，请检查默认浏览器设置</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Customize">展开 Customize，勾选以下权限</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Enable">保存后回到插件，重新校验 API Key</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Granted">已授权</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Missing">未授权</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Speech">语音合成</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Balance">查询余额</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Unknown">未确认</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Unavailable">暂不可用</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Required">必需</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Optional">可选</sys:String>
 </ResourceDictionary>

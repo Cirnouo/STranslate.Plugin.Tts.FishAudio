@@ -262,31 +262,39 @@ internal static class AccountValidationLayoutSuite
 
         void CheckReport(bool? speechAccess, bool? balanceAccess)
         {
-            AssertEqual(true, permissions.IsVisible && speech.IsVisible && wallet.IsVisible, "Each permission gets a persistent row");
+            var showSpeech = speechAccess == false;
+            var showBalance = balanceAccess == false;
+            AssertEqual(showSpeech, speech.IsVisible && speechToggle.IsVisible, "Only missing speech access has a help row");
+            AssertEqual(showBalance, wallet.IsVisible && toggle.IsVisible, "Only missing billing access has a help row");
+            AssertEqual(showSpeech || showBalance ? Visibility.Visible : Visibility.Collapsed, permissions.Visibility,
+                "The footer and separator disappear together when nothing is missing");
+            if (!permissions.IsVisible) return;
             var footer = Bounds(permissions, view);
             AssertEqual(true, ReferenceEquals(key.Parent, permissions.Parent) && !ReferenceEquals(card.Parent, permissions.Parent)
                 && footer.Top >= Bounds(key, view).Bottom - 1 && footer.Bottom <= Bounds(card, view).Top + 1,
-                $"{locale}: the report sits below the key input and before validation");
-            AssertEqual(true, Bounds(speech, view).Bottom <= Bounds(wallet, view).Top, "The two permissions never share a row");
-            foreach (var (id, role, access, button) in new[]
+                $"{locale}: missing permissions sit below the key input and before validation");
+            if (showSpeech && showBalance)
+                AssertEqual(true, Bounds(speech, view).Bottom <= Bounds(wallet, view).Top, "The two permissions never share a row");
+            foreach (var (id, row, visible, button) in new[]
             {
-                ("Speech", "Required", speechAccess, speechToggle), ("Balance", "Optional", balanceAccess, toggle),
+                ("Speech", speech, showSpeech, speechToggle), ("Balance", wallet, showBalance, toggle),
             })
             {
-                var state = access switch { true => "Granted", false => "Missing", null => "Unknown" };
-                AssertEqual(access == false, button.IsVisible, "Only a missing grant gets a help icon");
-                foreach (var (suffix, resource) in new[] { ("Requirement", role), ("Label", id), ("Status", state) })
+                AssertEqual(visible ? Visibility.Visible : Visibility.Collapsed, row.Visibility, "A granted row occupies no space");
+                if (!visible) continue;
+                var captions = AvatarPreviewSuite.Visuals(row).OfType<TextBlock>().Where(text => text.IsVisible).ToArray();
+                foreach (var (suffix, resource) in new[] { ("Label", id), ("Status", "Missing") })
                 {
                     var label = (TextBlock)view.FindName(id + suffix);
                     AssertEqual(view.FindResource("STranslate_Plugin_Tts_FishAudio_Permission_" + resource),
                         label.Text, $"{locale}/{view.Width}: {label.Name} has the expected caption");
                     var bounds = Bounds(label, view);
                     AssertEqual(true, label.IsVisible && bounds.Width > 0 && bounds.Left >= footer.Left - 1
-                        && bounds.Right <= (button.IsVisible ? Bounds(button, view).Left : footer.Right) + 1,
+                        && bounds.Right <= Bounds(button, view).Left + 1,
                         $"{locale}/{view.Width}: {label.Name} fits in the permissions area");
                 }
-                if (button.IsVisible)
-                    AssertEqual(true, Bounds(button, view).Right <= footer.Right + 1, $"{id} help fits beside the status");
+                AssertEqual(2, captions.Count(text => !button.IsAncestorOf(text)), "Only the permission and its status appear beside help");
+                AssertEqual(true, Bounds(button, view).Right <= footer.Right + 1, $"{id} help fits beside the status");
             }
         }
 
@@ -306,13 +314,12 @@ internal static class AccountValidationLayoutSuite
         await vm.ValidateApiKeyCommand.ExecuteAsync(null);
         AssertEqual(SelfUrl, http.GetUrls.Single(), "Validation never queries balance");
         AssertEqual("", vm.UserCredit, "Verification leaves the wallet untouched");
-        var checkedLayout = baseline.Keys.ToDictionary(width => width, Measure);
         foreach (var (width, geometry) in baseline)
-            AssertEqual(true, checkedLayout[width].Card.Top > geometry.Card.Top, "The two permission rows appear under the key");
+            AssertEqual(geometry, Measure(width), $"{locale}/{width}: a full grant adds no extra row or divider");
         http.GetResponseJson = """{"credit":"0"}""";
         await vm.RefreshCreditCommand.ExecuteAsync(null);
         AssertEqual(WalletUrl, http.LastGetUrl, "The icon requests the balance");
-        foreach (var (width, geometry) in checkedLayout)
+        foreach (var (width, geometry) in baseline)
         {
             AssertEqual(geometry, Measure(width), $"{locale}/{width}: a short wallet result must not move the layout");
             CheckReport(true, true);
@@ -331,7 +338,7 @@ internal static class AccountValidationLayoutSuite
             }
         }
         clock.Advance(TimeSpan.FromSeconds(4));
-        foreach (var (width, geometry) in checkedLayout)
+        foreach (var (width, geometry) in baseline)
             AssertEqual(geometry, Measure(width), $"{locale}/{width}: hiding success must not move the layout");
         AssertEqual(Visibility.Hidden, feedback.Visibility, "Success disappears after four seconds");
         CheckReport(true, true);
@@ -346,7 +353,7 @@ internal static class AccountValidationLayoutSuite
         await vm.ValidateApiKeyCommand.ExecuteAsync(null);
         Measure(320);
         CheckReport(null, null);
-        foreach (var (width, geometry) in checkedLayout)
+        foreach (var (width, geometry) in baseline)
         {
             AssertEqual(geometry, Measure(width), $"{locale}/{width}: failure must not move the layout");
             AssertEqual(Visibility.Visible, unverified.Visibility, "A malformed response cannot prove rejection");

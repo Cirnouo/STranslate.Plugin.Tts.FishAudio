@@ -244,12 +244,8 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_OpenKeysFailed">Could not open API Keys. Check your default browser.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Customize">Expand Customize and select the following permissions.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Enable">Save your changes and validate the key again in the plugin.</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Granted">Granted</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Missing">Not granted</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Speech">Speech synthesis</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Balance">Balance checks</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Unknown">Unverified</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Unavailable">Unavailable</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Required">Required</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Optional">Optional</sys:String>
 </ResourceDictionary>
