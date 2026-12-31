@@ -16,6 +16,31 @@ using static TestAssertions;
 
 internal static class SettingsStorageSuite
 {
+    internal static void ModelSelectionRequiresReadback()
+    {
+        var context = CreateContext(settings: new Settings { SelectedModel = "s2-pro" });
+        var host = (ContextProxy)(object)context;
+        var persisted = JsonSerializer.Serialize(host.Settings);
+        host.LoadSettings = () => DeserializeSettings(persisted);
+        var runtime = SettingsStore.Load(context, out var lease);
+        SettingsStore.Commit(context, runtime, lease);
+
+        bool Choose(string model) => SettingsStore.TryUpdateAndSave(context, runtime, lease, candidate =>
+        {
+            candidate.SelectedModel = model;
+            return true;
+        });
+
+        AssertEqual(false, Choose("s3-pro"), "A swallowed host write cannot authorize another model");
+        AssertEqual("s2-pro", runtime.SelectedModel, "A failed selection leaves the active route alone");
+        host.SaveSettings = value => persisted = JsonSerializer.Serialize(value);
+        AssertEqual(true, Choose("drama-3"), "The lease follows the storage instance returned on readback");
+        AssertEqual("drama-3", DeserializeSettings(persisted).SelectedModel, "The verified choice survives reopening");
+        SettingsStore.Retire(runtime, lease);
+        AssertEqual(false, Choose("s3-pro"), "An expired editor cannot select a new model");
+        AssertEqual(2, host.SaveCount, "A retired callback never reaches storage");
+    }
+
     internal static void NewSettingsSerializeCurrentSchemaFirst()
     {
         var settings = new Settings();

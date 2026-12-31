@@ -186,10 +186,11 @@ public static class SettingsStore
         // Only Likes have a merge path below. A nested profile or guide edit would
         // otherwise report success and then disappear when the outer save publishes.
         if (outer is not null && (!outer.FavoriteVoiceIds.SequenceEqual(before) ||
-            !SameVoiceAndGuideChoices(candidate, settings)))
+            candidate.SelectedModel != settings.SelectedModel || !SameVoiceAndGuideChoices(candidate, settings)))
             return false;
 
-        var verify = candidate.NeedsCanonicalSave || !SameVoiceAndGuideChoices(candidate, storage) || editsFavorites ||
+        var verify = candidate.NeedsCanonicalSave || candidate.SelectedModel != storage.SelectedModel ||
+            !SameVoiceAndGuideChoices(candidate, storage) || editsFavorites ||
             candidate.FavoriteVoiceImportPending != storage.FavoriteVoiceImportPending ||
             !candidate.FavoriteVoiceIds.SequenceEqual(storage.FavoriteVoiceIds);
         var snapshot = Clone(storage);
