@@ -176,6 +176,7 @@ internal static class RegressionCatalog
         AddSync("settings.storage/api-key-editing-persists-immediately", "core", () => SettingsStorageSuite.ApiKeyEditingPersistsImmediately());
         Add("settings.binding/api-key-password-input-persists-before-focus-leaves", "native-settings", () => SettingsInputBindingSuite.ApiKeyPasswordInputPersistsBeforeFocusLeavesAsync());
         Add("lifecycle.startup-credit/startup-credit-refresh-preflight-skips-request", "core", () => StartupCreditSuite.StartupCreditRefreshPreflightSkipsRequestAsync());
+        Add("lifecycle.startup-credit/denial-revokes-only-wallet", "core", StartupCreditSuite.StartupDenialRetiresOnlyWalletPermissionAsync);
         Add("lifecycle.startup-credit/startup-credit-refresh-requests-once-per-initialization", "core", () => StartupCreditSuite.StartupCreditRefreshRequestsOncePerInitializationAsync());
         Add("lifecycle.startup-credit/completed-startup-credit-refresh-applies-when-settings-view-model-is-created", "core", () => StartupCreditSuite.CompletedStartupCreditRefreshAppliesWhenSettingsViewModelIsCreatedAsync());
         Add("lifecycle.startup-credit/pending-startup-credit-refresh-locks-settings-until-completion", "core", () => StartupCreditSuite.PendingStartupCreditRefreshLocksSettingsUntilCompletionAsync());
@@ -216,6 +217,9 @@ internal static class RegressionCatalog
         Add("streaming.tts/play-audio-uses-initialization-snapshot-across-reinit", "core", () => TtsSuite.PlayAudioUsesInitializationSnapshotAcrossReinitAsync());
         Add("streaming.tts/play-audio-preflight-stops-before-request-for-missing-network", "core", () => TtsSuite.PlayAudioPreflightStopsBeforeRequestForMissingNetworkAsync());
         Add("streaming.tts/play-audio-preflight-stops-before-request-for-empty-and-malformed-keys", "core", () => TtsSuite.PlayAudioPreflightStopsBeforeRequestForEmptyAndMalformedKeysAsync());
+        Add("streaming.tts/known-permissions-before-synthesis", "core", TtsSuite.PermissionChecksGateSynthesisWithoutAProbeAsync);
+        Add("streaming.tts/permissions-during-retirement", "core", TtsSuite.PermissionChangesDuringRetirementStopPendingSynthesisAsync);
+        Add("streaming.tts/credential-bound-wallet", "core", TtsSuite.SuccessfulPlaybackCannotRefreshAnEditedCredentialAsync);
         Add("streaming.tts/legacy-free-model-requires-successful-migration-before-playback", "core", () => TtsSuite.LegacyFreeModelRequiresSuccessfulMigrationBeforePlaybackAsync());
         Add("streaming.tts/play-audio-with-formatted-key-streams-without-credit-validation", "core", () => TtsSuite.PlayAudioWithFormattedKeyStreamsWithoutCreditValidationAsync());
         Add("streaming.tts/play-audio-timeout-shows-localized-error-and-logs", "core", () => TtsSuite.PlayAudioTimeoutShowsLocalizedErrorAndLogsAsync());

@@ -16,8 +16,8 @@ internal static class FishAudioApi
     private static readonly TimeSpan ModelLookupTimeout = TimeSpan.FromSeconds(15);
 
     // Introspection works for both key types, including keys with no wallet or inference access.
-    // Only keep the one capability used for background work. Never retain the returned key/account metadata.
-    internal static async Task<bool> ReadBillingPermissionAsync(
+    // Never retain the returned key or any account metadata.
+    internal static async Task<KeyPermissions> ReadPermissionsAsync(
         IPluginContext context, string apiKey, CancellationToken ct)
     {
         var json = await context.HttpService.GetAsync($"{ApiBase}/apikey/self", AccountOptions(apiKey), ct);
@@ -29,14 +29,18 @@ internal static class FishAudioApi
             || !key.TryGetProperty("effective_scopes", out var scopes) || scopes.ValueKind != JsonValueKind.Array)
             throw new JsonException("Invalid key introspection response.");
 
+        var canSynthesize = false;
+        var canReadModels = false;
         var canReadBilling = false;
         foreach (var scope in scopes.EnumerateArray())
         {
             if (scope.ValueKind != JsonValueKind.String || string.IsNullOrWhiteSpace(scope.GetString()))
                 throw new JsonException("Invalid effective scope.");
+            canSynthesize |= scope.ValueEquals("tts:write");
+            canReadModels |= scope.ValueEquals("models:read");
             canReadBilling |= scope.ValueEquals("billing:read");
         }
-        return canReadBilling;
+        return new KeyPermissions(canSynthesize, canReadModels, canReadBilling);
     }
 
     private static Options AccountOptions(string apiKey) => new()

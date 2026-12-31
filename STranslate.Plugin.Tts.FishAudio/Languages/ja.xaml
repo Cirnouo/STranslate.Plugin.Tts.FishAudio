@@ -17,7 +17,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Currency">米ドル（USD）</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_GetApiKey">API Key を取得</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validate">確認</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Description">API キーの有効性を確認します。使える機能は権限によって異なります。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Description">API キーの有効性と権限を確認</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Success">確認成功</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Failed">キー情報を取得できませんでした。後でもう一度確認してください。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Error">確認失敗</sys:String>
@@ -235,10 +235,23 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_FirstPcm">再生可能な音声の受信</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_ResponseBody">後続の音声受信</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Device">音声出力待ち</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Access">残高を確認するにはキー作成時に Billing / Wallet Read を選択してください</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Restricted">権限なし</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Access">残高照会には Billing / Wallet Read が必要です</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Restricted">残高照会の権限がありません</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Refresh">残高を更新</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Forbidden">残高の参照権限がありません（HTTP 403）。管理者に Billing / Wallet Read の有効化を依頼し、キーを再確認してください。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Timeout">残高の取得がタイムアウトしました（15 秒）。接続を確認して更新してください。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Failed">残高を取得できませんでした。後でもう一度更新してください。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_TtsRequired">読み上げには Text to Speech 権限が必要です</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_How">有効にする方法</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_EditKey">チームの所有者または管理者が API Keys で現在のキーを編集します</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Customize">Customize を開き、Billing &amp; Compliance に進みます</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Enable">Billing / Wallet Read を選択して保存します</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Show">権限を表示</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Granted">許可済み</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Missing">未許可</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Speech">音声合成</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Balance">残高照会</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Required">必須</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Optional">任意</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Disabled">起動時と読み上げ後の残高の自動更新は無効です</sys:String>
 </ResourceDictionary>

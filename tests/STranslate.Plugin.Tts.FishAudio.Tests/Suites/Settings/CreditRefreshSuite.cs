@@ -186,22 +186,54 @@ internal static class CreditRefreshSuite
         using var vm = new SettingsViewModel(CreateContext(snackbar, settings, service, logger: logger), settings);
         await vm.RefreshCreditSilentlyAsync();
         AssertEqual(0, http.GetCallCount, "Unknown grants do not imply billing access");
-        foreach (var self in new[] { ScopedWithoutBilling,
-            """{"key_type":"classic","effective_scopes":[]}""",
-            """{"key_type":"scoped","scopes":["billing:read"],"effective_scopes":["stt:write","billing:read-extra"]}""" })
+        (string Json, KeyPermissions Expected)[] cases =
+        [
+            (ScopedWithoutBilling, new(true, true, false)),
+            (TtsOnly, new(true, false, false)),
+            (BillingWithoutTts, new(false, true, true)),
+            ("""{"key_type":"classic","effective_scopes":[]}""", new(false, false, false)),
+            ("""{"key_type":"scoped","scopes":["tts:write","billing:read"],"effective_scopes":["stt:write","TTS:write","models:read-extra","billing:read-extra"]}""",
+                new(false, false, false)),
+        ];
+        foreach (var (json, expected) in cases)
         {
-            http.GetResponseJson = self;
+            snackbar.Clear();
+            http.GetResponseJson = json;
             await vm.ValidateApiKeyCommand.ExecuteAsync(null);
-            AssertEqual(true, vm.IsApiKeyVerified && vm.IsBillingRestricted, "Valid key independent of TTS, voice and wallet access");
+            AssertEqual(expected, settings.CredentialIdentity.Permissions, "Read only exact, effective capability names");
+            AssertEqual(expected.CanSynthesize, vm.IsApiKeyVerified, "Verification requires effective synthesis permission");
+            AssertEqual(true, vm.HasPermissionDetails, "Manual validation reports all known scopes even for a rejected key");
+            AssertEqual(!expected.CanSynthesize, vm.IsValidationRejected, "Missing speech access is a definitive rejection");
+            AssertEqual(!expected.CanReadBilling, vm.IsBillingRestricted, "Display wallet permission separately from synthesis");
+            AssertEqual(expected.CanReadModels ? AppliedKey : "", settings.VoiceApiKey, "Only authorized model lookups use the real credential");
+            AssertEqual(expected.CanSynthesize ? null : "STranslate_Plugin_Tts_FishAudio_Validation_TtsRequired",
+                snackbar.LastError, "Missing speech permission has a specific localized remedy");
             AssertEqual(TimeSpan.FromSeconds(15), http.LastGetOptions?.Timeout, "Bound the self request");
             AssertEqual($"Bearer {AppliedKey}", http.LastGetOptions?.Headers?["Authorization"], "Authenticate self");
             await vm.RefreshCreditSilentlyAsync();
+            await vm.RefreshCreditCommand.ExecuteAsync(null);
         }
-        AssertEqual(true, http.GetCallCount == 3 && http.GetUrls.All(url => url == SelfUrl), "No feature probe or background wallet on denied access");
+        AssertEnumerableEqual(Enumerable.Repeat(SelfUrl, cases.Length), http.GetUrls,
+            "Rejected keys and missing billing access suppress both automatic and manual wallet reads");
+        vm.ShowPermissions = true;
+        http.GetException = new TimeoutException("offline timeout");
+        await vm.ValidateApiKeyCommand.ExecuteAsync(null);
+        AssertEqual(false, vm.HasPermissionDetails || vm.ShowPermissions, "An inconclusive retry hides the previous comparison");
+        AssertEqual(true, vm.IsValidationUnverified && vm.IsSpeechRestricted && vm.IsBillingRestricted,
+            "An inconclusive retry cannot erase confirmed restrictions");
+        AssertEqual("", settings.VoiceApiKey, "A failed retry cannot reauthorize authenticated model requests");
+        http.GetException = null;
         http.GetResponseJson = ScopedWithBilling;
         await vm.ValidateApiKeyCommand.ExecuteAsync(null);
         AssertEqual(false, vm.IsBillingRestricted, "A fresh check picks up newly granted Billing");
-        AssertEqual(4, http.GetCallCount, "Successful verification does not start a wallet request");
+        AssertEqual(cases.Length + 2, http.GetCallCount, "Successful verification does not start a wallet request");
+        AssertEqual(new KeyPermissions(true, true, true), settings.CredentialIdentity.Permissions, "A new grant replaces the prior report");
+        AssertEqual(AppliedKey, settings.VoiceApiKey, "Restoring model access resumes authenticated routing");
+        var serialized = JsonSerializer.Serialize(settings);
+        AssertEqual(false, serialized.Contains("Permissions", StringComparison.Ordinal)
+            || serialized.Contains("VoiceApiKey", StringComparison.Ordinal), "Permission state and derived credentials are runtime only");
+        var restored = JsonSerializer.Deserialize<Settings>(serialized)!;
+        AssertEqual(null, restored.CredentialIdentity.Permissions, "A deserialized service has no inherited permissions");
         http.GetResponseJson = """{"credit":"0"}""";
         await vm.RefreshCreditSilentlyAsync();
         AssertEqual("0", vm.UserCredit, "An actual zero is displayed");
@@ -210,7 +242,10 @@ internal static class CreditRefreshSuite
         AssertEqual("STranslate_Plugin_Tts_FishAudio_Credit_Forbidden", snackbar.LastError, "The denied wallet operation has its own remedy");
         AssertEqual(true, vm.IsApiKeyVerified && vm.IsBillingRestricted && !vm.HasValidationError, "A revoked grant cannot invalidate the key");
         await vm.RefreshCreditSilentlyAsync();
-        AssertEqual(6, http.GetCallCount, "Revocation suppresses future automatic wallet reads");
+        await vm.RefreshCreditCommand.ExecuteAsync(null);
+        AssertEqual(cases.Length + 4, http.GetCallCount, "Revocation suppresses subsequent wallet attempts until a fresh check");
+        AssertEqual(new KeyPermissions(true, true, false), settings.CredentialIdentity.Permissions,
+            "Wallet denial revokes only billing in the shared permission snapshot");
         AssertEqual("0", vm.UserCredit, "Wallet failure preserves the last known balance");
         AssertEqual(false, logger.Contains(AppliedKey), "No credentials or error payloads logged");
     }
@@ -268,6 +303,7 @@ internal static class CreditRefreshSuite
         await pending.WaitAsync(RegressionExecution.Timeout);
         AssertEqual("", vm.UserCredit, "Ignore stale balances");
         AssertEqual(false, vm.IsApiKeyVerified, "Late success must not verify a replacement key");
+        AssertEqual(null, settings.CredentialIdentity.Permissions, "The late response cannot install permissions on a replacement key");
         AssertEqual(false, vm.ShowValidationSuccess, "Late success must not show feedback");
 
         http.GetAsyncHandler = (_, _, _) => Task.FromResult("{\"credit\":\"1\"}");
@@ -284,6 +320,7 @@ internal static class CreditRefreshSuite
         vm.ClearApiKeyCommand.Execute(null);
         AssertEqual("", vm.UserCredit, "Clear resets account information");
         AssertEqual(false, vm.IsApiKeyVerified, "Clear revokes verification");
+        AssertEqual(null, settings.CredentialIdentity.Permissions, "Clearing the key removes the last permission report");
         AssertEqual(false, vm.ShowValidationSuccess, "Clear removes feedback immediately");
     }
 

@@ -54,6 +54,19 @@ internal static class FishAudioRequestPolicy
     }
 
     private const string Prefix = "STranslate_Plugin_Tts_FishAudio_";
+    internal const string TtsRequiredKey = Prefix + "Validation_TtsRequired";
+    internal const string RejectedKey = Prefix + "ApiKey_Rejected";
+
+    // An uninspected key still uses the ordinary request-time preflight.
+    internal static bool AllowsSynthesis(IPluginContext context, CredentialIdentity credential)
+    {
+        var failure = credential.IsRejected ? RejectedKey
+            : credential.Permissions is { CanSynthesize: false } ? TtsRequiredKey : null;
+        if (failure is null) return true;
+        LogPreflightWarning(context, "TTS", "The key does not authorize synthesis");
+        context.Snackbar.ShowError(context.GetTranslation(failure));
+        return false;
+    }
 
     internal static HttpStatusCode? Status(Exception exception)
     {
@@ -67,7 +80,7 @@ internal static class FishAudioRequestPolicy
     {
         var key = Status(exception) switch
         {
-            HttpStatusCode.Unauthorized => Prefix + "ApiKey_Rejected",
+            HttpStatusCode.Unauthorized => RejectedKey,
             HttpStatusCode.Forbidden => Prefix + "Request_Forbidden",
             HttpStatusCode.PaymentRequired => Prefix + "Request_Payment",
             HttpStatusCode.TooManyRequests => Prefix + "Request_Limited",

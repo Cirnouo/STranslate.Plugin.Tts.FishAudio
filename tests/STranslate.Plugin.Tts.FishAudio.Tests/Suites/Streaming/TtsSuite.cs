@@ -135,6 +135,123 @@ internal static class TtsSuite
         }
     }
 
+    internal static async Task PermissionChecksGateSynthesisWithoutAProbeAsync()
+    {
+        using var network = OverrideNetworkAvailability(true);
+        foreach (var rejected in new[] { false, true })
+        {
+            var settings = new Settings { ApiKey = AppliedKey, SelectedModel = FishAudioModelPolicy.S3ProModel };
+            var snackbar = new TestSnackbar();
+            var (service, http) = TestHttpServiceProxy.Create();
+            http.GetAsyncHandler = (url, _, _) => url switch
+            {
+                SelfUrl when rejected => Task.FromException<string>(new HttpRequestException("Rejected", null, System.Net.HttpStatusCode.Unauthorized)),
+                SelfUrl => Task.FromResult(BillingWithoutTts),
+                _ => throw new InvalidOperationException("No additional route for a rejected key"),
+            };
+            var creations = 0;
+            using var plugin = StreamingEntrySuite.CreatePlugin(() => { creations++; return new StreamingSessionDouble(); });
+            plugin.Init(CreateContext(snackbar, settings, service));
+            await plugin.PendingStartupTask.WaitAsync(RegressionExecution.Timeout);
+            AssertEqual(0, snackbar.ErrorCount, "Startup keeps missing access silent");
+            await plugin.PlayAudioAsync("before settings opens");
+            AssertEqual(0, creations, "Known missing speech access stops before creating the synthesis session");
+            AssertEqual(rejected ? "STranslate_Plugin_Tts_FishAudio_ApiKey_Rejected"
+                : "STranslate_Plugin_Tts_FishAudio_Validation_TtsRequired", snackbar.LastError,
+                "Identify the confirmed reason without another request");
+            var vm = plugin.GetOrCreateSettingsViewModel();
+            AssertEqual(false, vm.IsApiKeyVerified || vm.HasValidationError || vm.ShowValidationSuccess || vm.HasPermissionDetails,
+                "Startup did not verify the key or publish manual feedback");
+            await vm.RefreshCreditCommand.ExecuteAsync(null);
+            AssertEnumerableEqual(new[] { SelfUrl }, http.GetUrls, "No wallet, voice or synthesis probe for a rejected key");
+
+            http.GetAsyncHandler = (url, _, _) => url == SelfUrl
+                ? Task.FromResult(TtsOnly) : throw new InvalidOperationException("Unexpected account request");
+            await vm.ValidateApiKeyCommand.ExecuteAsync(null);
+            AssertEqual(true, vm.IsApiKeyVerified && vm.IsBillingRestricted, "Only TTS is required for speech");
+            AssertEqual(0, creations, "Even a successful check does not synthesize");
+            await plugin.PlayAudioAsync("permitted");
+            AssertEqual(1, creations, "A fresh effective speech grant restores playback");
+            AssertEnumerableEqual(new[] { SelfUrl, SelfUrl }, http.GetUrls, "TTS-only keys never trigger wallet requests");
+        }
+    }
+
+    internal static async Task PermissionChangesDuringRetirementStopPendingSynthesisAsync()
+    {
+        using var network = OverrideNetworkAvailability(false);
+        var (service, http) = TestHttpServiceProxy.Create();
+        var snackbar = new TestSnackbar();
+        var cleanupStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var first = new StreamingSessionDouble
+        {
+            Handler = async (_, _, token) =>
+            {
+                try { await Task.Delay(Timeout.InfiniteTimeSpan, token); }
+                finally { cleanupStarted.TrySetResult(); await release.Task; }
+            },
+        };
+        var creations = 0;
+        using var plugin = StreamingEntrySuite.CreatePlugin(() => ++creations == 1 ? first : new StreamingSessionDouble());
+        var settings = new Settings { ApiKey = AppliedKey, SelectedModel = FishAudioModelPolicy.S3ProModel };
+        plugin.Init(CreateContext(snackbar, settings, service));
+        await plugin.PendingStartupTask.WaitAsync(RegressionExecution.Timeout);
+        var vm = plugin.GetOrCreateSettingsViewModel();
+        network.Set(true);
+        var playing = plugin.PlayAudioAsync("previous");
+        await first.Entered.Task.WaitAsync(RegressionExecution.Timeout);
+        var pending = plugin.PlayAudioAsync("queued");
+        try
+        {
+            await cleanupStarted.Task.WaitAsync(RegressionExecution.Timeout);
+            http.GetResponseJson = BillingWithoutTts;
+            await vm.ValidateApiKeyCommand.ExecuteAsync(null);
+            AssertEqual(true, vm.IsValidationRejected, "The key check completed while the previous session was retiring");
+            snackbar.Clear();
+        }
+        finally { release.TrySetResult(); }
+        await StreamingEntrySuite.AssertCanceledAsync(playing);
+        await pending.WaitAsync(RegressionExecution.Timeout);
+        AssertEqual(1, creations, "The queued session rechecks the shared generation before paid synthesis");
+        AssertEqual("STranslate_Plugin_Tts_FishAudio_Validation_TtsRequired", snackbar.LastError,
+            "The queued reading reports the newly confirmed restriction");
+        AssertEqual(false, vm.IsApiKeyInputLocked, "A blocked queued request also releases its key activity");
+        AssertEnumerableEqual(new[] { SelfUrl }, http.GetUrls, "The explicit check is the only account request");
+    }
+
+    internal static async Task SuccessfulPlaybackCannotRefreshAnEditedCredentialAsync()
+    {
+        using var network = OverrideNetworkAvailability(true);
+        var settings = new Settings { ApiKey = AppliedKey, SelectedModel = FishAudioModelPolicy.S3ProModel };
+        var (service, http) = TestHttpServiceProxy.Create();
+        http.GetAsyncHandler = (url, _, _) => Task.FromResult(url switch
+        {
+            SelfUrl => ScopedWithBilling,
+            WalletUrl => """{"credit":"1.25"}""",
+            _ => throw new InvalidOperationException("Unexpected account request"),
+        });
+        var finish = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var session = new StreamingSessionDouble { Handler = (_, _, token) => finish.Task.WaitAsync(token) };
+        using var plugin = StreamingEntrySuite.CreatePlugin(() => session);
+        plugin.Init(CreateContext(settings: settings, httpService: service));
+        await plugin.PendingStartupTask.WaitAsync(RegressionExecution.Timeout);
+        var vm = plugin.GetOrCreateSettingsViewModel();
+        var playback = plugin.PlayAudioAsync("previous credential");
+        try
+        {
+            await session.Entered.Task.WaitAsync(RegressionExecution.Timeout);
+            vm.ApiKey = DraftKey;
+            vm.ApiKey = AppliedKey;
+            await vm.ValidateApiKeyCommand.ExecuteAsync(null);
+            AssertEqual(true, vm.IsApiKeyVerified && !vm.IsBillingRestricted, "The edited credential has its own grant");
+        }
+        finally { finish.TrySetResult(); }
+        await playback.WaitAsync(RegressionExecution.Timeout);
+        AssertEnumerableEqual(new[] { SelfUrl, WalletUrl, SelfUrl }, http.GetUrls,
+            "A successful reading may only refresh the credential generation that submitted it");
+        AssertEqual("", vm.UserCredit, "The replacement key has no balance from the earlier reading");
+    }
+
     internal static async Task LegacyFreeModelRequiresSuccessfulMigrationBeforePlaybackAsync()
     {
         const string legacyModel = "s2.1-pro-free";

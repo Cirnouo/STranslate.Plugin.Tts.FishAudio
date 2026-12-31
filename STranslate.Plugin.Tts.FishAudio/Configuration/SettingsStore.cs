@@ -32,6 +32,9 @@ public static class SettingsStore
         {
             var storageSettings = context.LoadSettingStorage<Settings>() ?? new Settings();
             var settings = Clone(storageSettings);
+            // Host storage can be the same object on reload. An unpublished or retired
+            // initialization must never change the active generation's permissions.
+            settings.CredentialIdentity = new CredentialIdentity();
             if (SettingsNormalizer.Normalize(settings))
                 settings.NeedsCanonicalSave = true;
 
@@ -376,7 +379,7 @@ public static class SettingsStore
         {
             if (publishCredentialChange)
                 source.CredentialIdentity = string.Equals(source.ApiKey, target.ApiKey, StringComparison.Ordinal)
-                    ? target.CredentialIdentity : new object();
+                    ? target.CredentialIdentity : new CredentialIdentity();
             CopyCore(source, target);
         }
     }

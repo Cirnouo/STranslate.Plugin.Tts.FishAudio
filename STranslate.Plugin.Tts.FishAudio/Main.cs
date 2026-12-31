@@ -101,12 +101,13 @@ public class Main : ITtsPlugin
             return;
         }
 
+        var credential = operation.Settings.CredentialIdentity;
         if (!FishAudioRequestPolicy.TryPreflightApiKey(
                 operation.Context,
                 operation.Settings.ApiKey,
                 "TTS",
                 showError: true,
-                out _))
+                out _) || !FishAudioRequestPolicy.AllowsSynthesis(operation.Context, credential))
         {
             return;
         }
@@ -145,6 +146,8 @@ public class Main : ITtsPlugin
                 voiceId = TextLanguage.SelectVoice(operation.Settings, text, _detectLanguage);
             }
             cancellation.Token.ThrowIfCancellationRequested();
+            // A self check may have completed while a predecessor retired or detection ran.
+            if (!FishAudioRequestPolicy.AllowsSynthesis(operation.Context, credential)) return;
             var request = new SynthesisRequest(operation.Settings, voiceId);
             using var session = _streamingSessionFactory is { } factory
                 ? factory()
@@ -154,7 +157,7 @@ public class Main : ITtsPlugin
 
             cancellation.Token.ThrowIfCancellationRequested();
             if (operation.ViewModel is not null)
-                _ = operation.ViewModel.RefreshCreditSilentlyAsync();
+                _ = operation.ViewModel.RefreshCreditSilentlyAsync(credential);
         }
         catch (Exception ex) when (cancellation.IsCancellationRequested)
         {

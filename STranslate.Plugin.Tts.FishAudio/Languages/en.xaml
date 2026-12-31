@@ -17,7 +17,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Currency">US dollars (USD)</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_GetApiKey">Get API Key</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validate">Validate</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Description">Check the API key. Available features depend on its permissions.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Description">Check the API key and its permissions</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Success">Verified</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Failed">Could not read key information. Verify again later.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Error">Failed</sys:String>
@@ -235,10 +235,23 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_FirstPcm">Waiting for playable audio</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_ResponseBody">Receiving more audio</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Device">Waiting for audio output</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Access">To see the balance, select Billing / Wallet Read when creating the key.</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Restricted">No access</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Access">Balance checks require Billing / Wallet Read</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Restricted">Balance access not granted</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Refresh">Refresh balance</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Forbidden">Balance access denied (HTTP 403). Ask an admin to enable Billing / Wallet Read, then verify the key again.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Timeout">Balance request timed out after 15 seconds. Check your connection and refresh.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Failed">Could not load the balance. Refresh later.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_TtsRequired">Speech requires the Text to Speech permission.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_How">How to enable</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_EditKey">Ask a team owner or admin to edit this key on the API Keys page.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Customize">Open Customize and find Billing &amp; Compliance.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Enable">Select Billing / Wallet Read and save.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Show">Show permissions</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Granted">Granted</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Missing">Not granted</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Speech">Speech synthesis</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Balance">Balance checks</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Required">Required</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Optional">Optional</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Disabled">Balance will not refresh at startup or after playback.</sys:String>
 </ResourceDictionary>

@@ -17,7 +17,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Currency">ABD doları (USD)</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_GetApiKey">API Key al</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validate">Doğrula</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Description">API anahtarını doğrulayın. Kullanılabilir özellikler izinlere bağlıdır.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Description">API anahtarını ve izinlerini denetle</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Success">Doğrulandı</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Failed">Anahtar bilgisi alınamadı. Daha sonra tekrar doğrulayın.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Error">Hata</sys:String>
@@ -235,10 +235,23 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_FirstPcm">İlk ses</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_ResponseBody">Ses alımı</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Device">Ses çıkışı</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Access">Bakiyeyi görmek için anahtar oluştururken Billing / Wallet Read seçin.</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Restricted">Yetki yok</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Access">Bakiye için Billing / Wallet Read izni gerekir</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Restricted">Bakiyeyi okuma izni yok</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Refresh">Bakiyeyi yenile</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Forbidden">Bakiye erişimi reddedildi (HTTP 403). Yöneticiden Billing / Wallet Read izni isteyin ve anahtarı yeniden doğrulayın.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Timeout">Bakiye isteği zaman aşımına uğradı (15 sn). Bağlantıyı kontrol edip yenileyin.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Failed">Bakiye alınamadı. Daha sonra yenileyin.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_TtsRequired">Seslendirme için Text to Speech izni gerekli</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_How">Nasıl açılır</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_EditKey">Ekip sahibi veya yöneticisi API Keys sayfasında mevcut anahtarı düzenler.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Customize">Customize altında Billing &amp; Compliance bölümünü bulun.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Enable">Billing / Wallet Read seçeneğini işaretleyip kaydedin.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Show">İzinleri göster</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Granted">İzin verildi</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Missing">İzin verilmedi</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Speech">Ses sentezi</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Balance">Bakiye sorgusu</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Required">Zorunlu</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Optional">İsteğe bağlı</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Disabled">Başlangıçta ve seslendirme sonrasında bakiye otomatik yenilenmez</sys:String>
 </ResourceDictionary>

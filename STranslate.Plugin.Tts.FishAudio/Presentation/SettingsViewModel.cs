@@ -66,7 +66,31 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     public partial bool IsApiKeyVerified { get; private set; }
 
     [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(RefreshCreditCommand))]
     public partial bool IsBillingRestricted { get; private set; }
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(RefreshCreditCommand))]
+    public partial bool IsSpeechRestricted { get; private set; }
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(RefreshCreditCommand))]
+    public partial bool IsKeyRejected { get; private set; }
+
+    public bool HasGrantedPermissions => !IsSpeechRestricted || !IsBillingRestricted;
+    public bool HasMissingPermissions => IsSpeechRestricted || IsBillingRestricted;
+
+    [ObservableProperty]
+    public partial bool HasPermissionDetails { get; private set; }
+
+    [ObservableProperty]
+    public partial bool ShowPermissions { get; set; }
+
+    [ObservableProperty]
+    public partial bool ShowBillingHelp { get; set; }
+
+    private bool _anonymousVoiceAccess;
+
 
     [ObservableProperty]
     public partial bool IsValidationRejected { get; private set; }
@@ -409,7 +433,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
                 IsValidationUnverified = issue == ValidationIssue.Unverified;
                 OnPropertyChanged(nameof(HasValidationError));
             },
-            creditTimeProvider);
+            creditTimeProvider, ApplyKeyPermissions);
         _previewPlayback = new PreviewPlaybackController(
             HostLog.Get(context),
             ApplyPreviewPlaybackState,
@@ -441,7 +465,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
             setSubmittingVoiceId: value => IsSubmittingVoiceId = value,
             isFacadeDisposed: () => _isDisposed,
             setByIdResult: item => ByIdResults = item is null ? [] : [item],
-            metadataCache: _voiceMetadataCache, getApiKey: () => _settings.ApiKey,
+            metadataCache: _voiceMetadataCache, getApiKey: () => _settings.VoiceApiKey,
             timeProvider: discoveryTimeProvider, runOnUiThread: RunOnUiThread,
             setDraftOptions: ApplySearchOptions);
         _previewRefreshCoordinator = new PreviewRefreshCoordinator(
@@ -462,7 +486,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
             isFacadeDisposed: () => _isDisposed,
             applyPreparingState: ApplyPreviewPreparingState,
             runOnUiThread: RunOnUiThread,
-            metadataCache: _voiceMetadataCache, getApiKey: () => _settings.ApiKey);
+            metadataCache: _voiceMetadataCache, getApiKey: () => _settings.VoiceApiKey);
 
         ApiKey = settings.ApiKey;
         VoiceId = settings.VoiceId;
@@ -573,15 +597,44 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
 
     // ── 账户命令 ──
 
+    private void ApplyKeyPermissions(KeyPermissions? permissions, bool manual)
+    {
+        // The two disclosures are view state. A replacement key never inherits them.
+        if (!manual || permissions is null)
+            ShowPermissions = false;
+        if (!IsBillingRestricted || permissions is null)
+            ShowBillingHelp = false;
+        IsKeyRejected = _settings.CredentialIdentity.IsRejected;
+        IsSpeechRestricted = !IsKeyRejected && permissions is { CanSynthesize: false };
+        OnPropertyChanged(nameof(HasGrantedPermissions));
+        OnPropertyChanged(nameof(HasMissingPermissions));
+        HasPermissionDetails = manual && permissions is not null;
+
+        var anonymous = _settings.CredentialIdentity.Permissions is { CanReadModels: false };
+        if (_anonymousVoiceAccess == anonymous) return;
+        _anonymousVoiceAccess = anonymous;
+        InvalidateVoiceCredentials();
+    }
+
+    private void InvalidateVoiceCredentials()
+    {
+        SubscribeToVoiceMetadataUpdates();
+        _voiceDiscoveryCoordinator.InvalidateCredentials();
+        _previewRefreshCoordinator.CancelDisplayPreviewOperation();
+        CancelFavoritePageLoad();
+    }
+
+    private bool CanQueryBalance => CanRefreshCredit && !IsKeyRejected && !IsBillingRestricted && !IsSpeechRestricted;
+
     private bool CanRefreshCredit => !_isDisposed && !IsLoadingCredit && !string.IsNullOrWhiteSpace(ApiKey);
 
     [RelayCommand(CanExecute = nameof(CanRefreshCredit))]
     private Task ValidateApiKeyAsync() => _creditRefreshCoordinator.ValidateApiKeyAsync();
 
-    [RelayCommand(CanExecute = nameof(CanRefreshCredit))]
+    [RelayCommand(CanExecute = nameof(CanQueryBalance))]
     private Task RefreshCreditAsync() => _creditRefreshCoordinator.RefreshCreditAsync();
 
-    internal Task RefreshCreditSilentlyAsync() => _creditRefreshCoordinator.RefreshCreditSilentlyAsync();
+    internal Task RefreshCreditSilentlyAsync(CredentialIdentity? expected = null) => _creditRefreshCoordinator.RefreshCreditSilentlyAsync(expected);
 
     internal void BeginApiKeyOperation()
     {
@@ -616,7 +669,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         object credentialIdentity;
         lock (_settings)
         {
-            apiKey = expectedApiKey ?? _settings.ApiKey;
+            apiKey = expectedApiKey ?? _settings.VoiceApiKey;
             credentialIdentity = expectedCredentialIdentity ?? _settings.CredentialIdentity;
         }
         RunOnUiThread(() =>
@@ -625,7 +678,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
             lock (_settings)
             {
                 if (_isDisposed || !ReferenceEquals(_settings.CredentialIdentity, credentialIdentity)
-                    || _settings.ApiKey != apiKey || FindVoiceProfile(_settings, language) is not { } profile
+                    || _settings.VoiceApiKey != apiKey || FindVoiceProfile(_settings, language) is not { } profile
                     || profile.VoiceId != expectedVoiceId
                     || publishedLanguage is not null && !ReferenceEquals(profile.CachedVoice?.MetadataIdentity, cached.MetadataIdentity))
                     return;
@@ -938,14 +991,11 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
                     // The legacy facade saves the same settings object directly.
                     // Its publication identity changes only after that save succeeds.
                     lock (_settings)
-                        _settings.CredentialIdentity = new object();
+                        _settings.CredentialIdentity = new CredentialIdentity();
                 }
                 if (!string.Equals(previousKey, _settings.ApiKey, StringComparison.Ordinal))
                     _creditRefreshCoordinator.OnCredentialsChanged();
-                SubscribeToVoiceMetadataUpdates();
-                _voiceDiscoveryCoordinator.InvalidateCredentials();
-                _previewRefreshCoordinator.CancelDisplayPreviewOperation();
-                CancelFavoritePageLoad();
+                InvalidateVoiceCredentials();
                 return;
             case nameof(VoiceId):
                 if (!_suppressSettingsSave && !SaveSelectedVoice(VoiceId, null))

@@ -19,7 +19,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Currency">美元（USD）</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_GetApiKey">获取 API Key</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validate">校验</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Description">检查 API Key 是否有效，具体功能取决于密钥权限</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Description">检查 API Key 是否有效及其功能权限</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Success">验证成功</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Failed">未收到有效的密钥信息，请稍后重新校验</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Error">验证失败</sys:String>
@@ -246,10 +246,23 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_FirstPcm">等待首段可播放音频</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_ResponseBody">接收后续音频</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Device">等待播放设备输出</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Access">查余额需在创建 API Key 时勾选 Billing / Wallet Read</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Restricted">未授权</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Access">查询余额需要 Billing / Wallet Read 权限</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Restricted">未授权查询余额</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Refresh">刷新余额</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Forbidden">无权查询余额（HTTP 403），请让管理员为此密钥开启 Billing / Wallet Read 后重新校验</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Timeout">查询余额超时（15 秒），请检查网络后刷新</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Failed">未能获取余额，请稍后刷新</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_TtsRequired">缺少 Text to Speech 权限，无法朗读</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_How">如何开启</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_EditKey">请团队所有者或管理员打开密钥管理页面，编辑当前密钥</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Customize">展开 Customize，找到 Billing &amp; Compliance</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Enable">勾选 Billing / Wallet Read 并保存</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Show">显示权限</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Granted">已授权</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Missing">未授权</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Speech">语音合成</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Balance">查询余额</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Required">必需</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Optional">可选</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Disabled">启动时和朗读后均不会自动刷新余额</sys:String>
 </ResourceDictionary>

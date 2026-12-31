@@ -2,86 +2,91 @@ using Microsoft.Extensions.Logging;
 using STranslate.Plugin.Tts.FishAudio.Configuration;
 using STranslate.Plugin.Tts.FishAudio.FishAudio;
 using STranslate.Plugin.Tts.FishAudio.Model;
+using System.Net;
 
 namespace STranslate.Plugin.Tts.FishAudio.Presentation;
 
 // A successful self check remains valid even when the independent wallet request fails.
-internal sealed record StartupAccount(bool CanReadBilling, WalletCreditResponse? Balance);
+internal sealed record StartupAccount(KeyPermissions Permissions, WalletCreditResponse? Balance);
 
 internal sealed class StartupCreditRefreshCycle
 {
+    private readonly CredentialIdentity _credential;
     private int _isActive = 1;
 
-    private StartupCreditRefreshCycle(string apiKeySnapshot, Task<StartupAccount?> completion)
+    private StartupCreditRefreshCycle(IPluginContext context, Settings settings, CancellationToken token)
     {
-        ApiKeySnapshot = apiKeySnapshot;
-        Completion = completion;
+        _credential = settings.CredentialIdentity;
+        var apiKey = settings.ApiKey;
+        var check = CheckKeyAsync(context, settings, apiKey, token);
+        SelfCompletion = check;
+        Completion = FetchBalanceAsync(context, settings, apiKey, check, token);
     }
 
-    internal string ApiKeySnapshot { get; }
+    // Metadata may choose its route as soon as the permissions are known.
+    internal Task SelfCompletion { get; }
     internal Task<StartupAccount?> Completion { get; }
-    internal bool IsActive => Volatile.Read(ref _isActive) != 0;
+
+    internal bool IsCurrent(Settings settings) =>
+        Volatile.Read(ref _isActive) != 0 && ReferenceEquals(_credential, settings.CredentialIdentity);
 
     internal void Invalidate() => Interlocked.Exchange(ref _isActive, 0);
 
     internal static StartupCreditRefreshCycle Start(
         IPluginContext context,
         Settings settings,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken) => new(context, settings, cancellationToken);
+
+    private async Task<KeyPermissions?> CheckKeyAsync(
+        IPluginContext context, Settings settings, string apiKey, CancellationToken token)
     {
-        var apiKeySnapshot = settings.ApiKey;
-        return new StartupCreditRefreshCycle(
-            apiKeySnapshot,
-            FetchAsync(context, settings, apiKeySnapshot, cancellationToken));
+        if (token.IsCancellationRequested || !FishAudioRequestPolicy.TryPreflightApiKey(
+                context, apiKey, "Startup credit refresh", showError: false, out _))
+            return null;
+
+        bool Current() => !token.IsCancellationRequested && IsCurrent(settings)
+            && string.Equals(settings.ApiKey, apiKey, StringComparison.Ordinal);
+        try
+        {
+            var permissions = await FishAudioApi.ReadPermissionsAsync(context, apiKey, token);
+            if (!Current()) return null;
+            // Formal playback may run without ever opening a settings view.
+            _credential.Confirm(permissions);
+            return permissions;
+        }
+        catch (Exception ex)
+        {
+            if (!Current()) return null;
+            if (FishAudioRequestPolicy.Status(ex) == HttpStatusCode.Unauthorized)
+                _credential.Reject();
+            HostLog.Write(context, log => log.LogWarning("Startup key check failed: {ExceptionType}", ex.GetType().Name));
+            return null;
+        }
     }
 
-    private static async Task<StartupAccount?> FetchAsync(
-        IPluginContext context,
-        Settings settings,
-        string apiKeySnapshot,
-        CancellationToken cancellationToken)
+    private async Task<StartupAccount?> FetchBalanceAsync(
+        IPluginContext context, Settings settings, string apiKey, Task<KeyPermissions?> check, CancellationToken token)
     {
-        if (cancellationToken.IsCancellationRequested)
-            return null;
-
-        if (!FishAudioRequestPolicy.TryPreflightApiKey(
-                context,
-                apiKeySnapshot,
-                "Startup credit refresh",
-                showError: false,
-                out var apiKey))
-        {
-            return null;
-        }
-
-        var credential = settings.CredentialIdentity;
-        bool Current() => !cancellationToken.IsCancellationRequested && ReferenceEquals(settings.CredentialIdentity, credential)
-            && string.Equals(settings.ApiKey, apiKeySnapshot, StringComparison.Ordinal);
-        try
-        {
-            var billing = await FishAudioApi.ReadBillingPermissionAsync(context, apiKey, cancellationToken);
-            if (!Current()) return null;
-            if (!billing) return new StartupAccount(false, null);
-        }
-        catch (Exception ex)
-        {
-            if (Current())
-                HostLog.Write(context, log => log.LogWarning("Startup key check failed: {ExceptionType}", ex.GetType().Name));
-            return null;
-        }
+        var permissions = await check;
+        bool Current() => !token.IsCancellationRequested && IsCurrent(settings)
+            && string.Equals(settings.ApiKey, apiKey, StringComparison.Ordinal);
+        if (permissions is null || !Current()) return null;
+        if (!permissions.CanSynthesize || !permissions.CanReadBilling)
+            return new StartupAccount(permissions, null);
 
         try
         {
-            var balance = await FishAudioApi.GetCreditAsync(context, apiKey, cancellationToken);
-            return Current() ? new StartupAccount(true, balance) : null;
+            var balance = await FishAudioApi.GetCreditAsync(context, apiKey, token);
+            return Current() ? new StartupAccount(permissions, balance) : null;
         }
         catch (Exception ex)
         {
             if (!Current()) return null;
+            if (FishAudioRequestPolicy.Status(ex) is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
+                _credential.RevokeBilling();
             HostLog.Write(context, log => log.LogError(
                 "Startup credit refresh failed: {ExceptionType}", ex.GetType().Name));
-            var status = FishAudioRequestPolicy.Status(ex);
-            return new StartupAccount(status is not (System.Net.HttpStatusCode.Unauthorized or System.Net.HttpStatusCode.Forbidden), null);
+            return new StartupAccount(_credential.Permissions!, null);
         }
     }
 }

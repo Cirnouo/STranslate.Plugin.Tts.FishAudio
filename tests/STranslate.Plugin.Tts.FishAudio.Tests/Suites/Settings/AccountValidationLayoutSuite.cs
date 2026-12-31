@@ -108,7 +108,7 @@ internal static class AccountValidationLayoutSuite
         else
         {
             var title = AvatarPreviewSuite.Visuals(card).OfType<TextBlock>()
-                .Single(block => !validate.IsAncestorOf(block) && block.Text == card.Header?.ToString());
+                .Single(block => block.Name == "ValidationTitle");
             AssertEqual(true, Math.Abs(button.Left - Bounds(title, card).Left) <= 1, $"Align the button with the title. {context}");
             AssertEqual(true, button.Top >= description.Bottom && Math.Abs(button.Left - description.Left) <= 1 &&
                 button.Right < message.Left, $"Place the button under the description with the result on its right. {context}");
@@ -268,6 +268,15 @@ internal static class AccountValidationLayoutSuite
         foreach (var (width, geometry) in baseline)
             AssertEqual(geometry, Measure(width), $"{locale}/{width}: hiding success must not move the layout");
         AssertEqual(Visibility.Hidden, feedback.Visibility, "Success disappears after four seconds");
+        var permissions = (Border)view.FindName("PermissionSummary");
+        AssertEqual(Visibility.Collapsed, permissions.Visibility, "Manual verification does not open permission details");
+        AssertEqual(true, vm.HasPermissionDetails, "The permission toggle outlives transient feedback");
+        vm.ShowPermissions = true;
+        var details = Measure(320);
+        AssertEqual(Visibility.Visible, permissions.Visibility, "Opting in displays the groups");
+        AssertEqual(true, details.NextSection > baseline[320].NextSection, "Expansion reserves space before voices");
+        vm.ShowPermissions = false;
+        AssertEqual(baseline[320], Measure(320), "Collapse restores the original position");
         AssertEqual(true, DisplayText(amount).EndsWith("$0", StringComparison.Ordinal), "Keep a real zero balance after hiding feedback");
         vm.UserCredit = "0.00";
         SettingsLayoutSuite.Layout(view, 320);
@@ -277,6 +286,7 @@ internal static class AccountValidationLayoutSuite
 
         http.GetResponseJson = "{}";
         await vm.ValidateApiKeyCommand.ExecuteAsync(null);
+        AssertEqual(false, vm.HasPermissionDetails, "A failed check cannot show stale grants");
         foreach (var (width, geometry) in baseline)
         {
             AssertEqual(geometry, Measure(width), $"{locale}/{width}: failure must not move the layout");
@@ -297,7 +307,26 @@ internal static class AccountValidationLayoutSuite
                 "Use the localized error text");
             CheckPlacement(card, validate, failure, locale, width);
         }
+        http.GetException = null;
+        http.GetResponseJson = TtsOnly;
+        await vm.ValidateApiKeyCommand.ExecuteAsync(null);
+        Measure(320);
+        var line = (Grid)view.FindName("BalanceLine");
+        var help = (Border)view.FindName("BillingHelp");
+        AssertEqual(Visibility.Collapsed, line.Visibility, "No stale balance or refresh icon for an unprivileged key");
+        AssertEqual(Visibility.Collapsed, help.Visibility, "The billing tutorial starts closed");
+        AssertEqual(false, vm.RefreshCreditCommand.CanExecute(null), "Do not query a known missing grant");
+        vm.ShowBillingHelp = true;
+        vm.ShowPermissions = true;
+        Measure(320);
+        AssertEqual(Visibility.Visible, help.Visibility, "The user can expand help for the same key");
+        AssertEqual(Visibility.Visible, permissions.Visibility, "Permission details expand independently");
+        var labels = AvatarPreviewSuite.Visuals(permissions).OfType<TextBlock>().Select(t => t.Text);
+        AssertEqual(false, labels.Any(t => t.Contains("models:read", StringComparison.Ordinal) || t.Contains("Voice Models", StringComparison.Ordinal)),
+            "Anonymous model lookup is not a permission row");
+
         vm.ApiKey = "";
+        AssertEqual(false, vm.ShowBillingHelp || vm.ShowPermissions || vm.HasPermissionDetails, "Key edits retire both disclosures");
         foreach (var (width, geometry) in baseline)
             AssertEqual(geometry, Measure(width), $"{locale}/{width}: clearing the error must not move the layout");
         AssertEqual(Visibility.Hidden, failure.Visibility, "Editing the key clears the error");

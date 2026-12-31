@@ -187,6 +187,34 @@ internal static class StartupCreditSuite
         }
     }
 
+    internal static async Task StartupDenialRetiresOnlyWalletPermissionAsync()
+    {
+        using var network = OverrideNetworkAvailability(true);
+        foreach (var status in new[] { HttpStatusCode.Unauthorized, HttpStatusCode.Forbidden })
+        {
+            var settings = new Settings { ApiKey = AppliedKey };
+            var snackbar = new TestSnackbar();
+            var (service, http) = TestHttpServiceProxy.Create();
+            http.GetAsyncHandler = (url, _, _) => url switch
+            {
+                SelfUrl => Task.FromResult(ScopedWithBilling),
+                WalletUrl => Task.FromException<string>(new HttpRequestException("Wallet denied", null, status)),
+                _ => throw new InvalidOperationException("Unexpected startup GET"),
+            };
+            using var plugin = new Main();
+            plugin.Init(CreateContext(snackbar, settings, service));
+            await plugin.PendingStartupTask.WaitAsync(RegressionExecution.Timeout);
+            var vm = plugin.GetOrCreateSettingsViewModel();
+            AssertEqual(true, vm.IsApiKeyVerified && vm.IsBillingRestricted, "Wallet denial cannot revoke verified speech access");
+            AssertEqual(false, vm.HasPermissionDetails || vm.HasValidationError, "Startup does not open the manual comparison");
+            AssertEqual(new KeyPermissions(true, true, false), settings.CredentialIdentity.Permissions,
+                "An explicit wallet denial overrides the advertised billing grant");
+            await vm.RefreshCreditSilentlyAsync();
+            AssertEnumerableEqual(new[] { SelfUrl, WalletUrl }, http.GetUrls, "The revoked grant cannot trigger another automatic request");
+            AssertEqual(0, snackbar.ErrorCount, "Neither startup nor automatic refresh raises a snackbar");
+        }
+    }
+
     internal static async Task NullStartupCreditKeepsNotLoadedStateAsync()
     {
         using var network = OverrideNetworkAvailability(true);
