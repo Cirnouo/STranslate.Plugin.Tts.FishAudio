@@ -144,7 +144,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Submit">검색을 누르거나 Enter를 눌러 현재 조건 적용</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_CountInfo">검색 결과 수 안내</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_ShowMoreFilters">나머지 필터 {0}개 표시</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_CollapseFilters">접기</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_SelectedFilters">선택한 필터</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_ClearResults">결과 지우기</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_ClearResultsHint">검색 결과 지우기</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Relevance">관련성 우선</sys:String>

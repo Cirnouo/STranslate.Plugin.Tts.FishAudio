@@ -45,6 +45,9 @@ internal static class RepositoryContractSuite
             var resources = Load(locale);
             AssertEqual(true, string.Format(resources[prefix + "Search_ShowMoreFilters"], 13).Contains("13", StringComparison.Ordinal),
                 $"{locale} identifies the number of hidden choices to assistive tools");
+            AssertEqual(true, locale == "en" ? resources[prefix + "Search_SelectedFilters"] == "Selected filters"
+                : resources[prefix + "Search_SelectedFilters"] != english[prefix + "Search_SelectedFilters"],
+                $"{locale} names the filter indicator and popup in its own language");
             var removal = string.Format(resources[prefix + "Search_Remove"], "FilterLabel");
             AssertEqual(1, Regex.Matches(removal, "FilterLabel").Count, $"{locale} identifies the filter to remove once");
             AssertEqual(false, resources[prefix + "Streaming_Incomplete"] == resources[prefix + "Streaming_Failed"],

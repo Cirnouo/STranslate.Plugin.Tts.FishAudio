@@ -5,21 +5,31 @@
     Focusable="False">
     <UserControl.Resources>
         <Style x:Key="FilterChip" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-            <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
-            <Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}"/>
-            <Setter Property="MinHeight" Value="24"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}"/>
+            <Setter Property="MinHeight" Value="0"/>
+            <Setter Property="Height" Value="20.5"/>
             <Setter Property="MinWidth" Value="0"/>
-            <Setter Property="Padding" Value="7,2"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="Normal"/>
+            <Setter Property="Padding" Value="5,1,7,1"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Surface" CornerRadius="4" Padding="{TemplateBinding Padding}"
+                        <Border x:Name="Surface" CornerRadius="13" Padding="{TemplateBinding Padding}"
+                                BorderThickness="1" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
                                 Background="{TemplateBinding Background}">
                             <ContentPresenter VerticalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
+                            <Trigger Property="Height" Value="20.5">
+                                <Setter TargetName="Surface" Property="CornerRadius" Value="10.25"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Surface" Property="BorderBrush" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
+                            </Trigger>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Surface" Property="Background" Value="{DynamicResource SubtleFillColorTertiaryBrush}"/>
+                                <Setter TargetName="Surface" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}"/>
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
                                 <Setter TargetName="Surface" Property="Background" Value="{DynamicResource ControlStrokeColorDefaultBrush}"/>
@@ -32,7 +42,8 @@
                 <Setter.Value>
                     <DataTemplate>
                         <DockPanel>
-                            <view:LanguageFlagImage Width="16" Height="12" Source="{Binding Flag}" Stretch="Fill" Margin="0,0,5,0">
+                            <view:LanguageFlagImage Width="14" Height="10.5" Source="{Binding Flag}" Stretch="Fill"
+                                                    Margin="0,0,4,0" VerticalAlignment="Center" Focusable="False">
                                 <view:LanguageFlagImage.Style>
                                     <Style TargetType="view:LanguageFlagImage">
                                         <Style.Triggers>
@@ -43,42 +54,79 @@
                                     </Style>
                                 </view:LanguageFlagImage.Style>
                             </view:LanguageFlagImage>
-                            <Path DockPanel.Dock="Right" Width="10" Height="10" Data="M2,2 L8,8 M8,2 L2,8"
+                            <Path DockPanel.Dock="Right" Width="8" Height="8" Data="M1,1 L7,7 M7,1 L1,7"
                                   Stroke="{DynamicResource TextFillColorSecondaryBrush}" StrokeThickness="1.25"
-                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" Margin="6,0,0,0" VerticalAlignment="Center"/>
-                            <TextBlock Text="{Binding Name}" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" Margin="4,0,0,0" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="Label" Text="{Binding Name}" LineHeight="18" LineStackingStrategy="BlockLineHeight"
+                                       FontSize="{Binding FontSize, RelativeSource={RelativeSource AncestorType=Button}}"
+                                       TextWrapping="Wrap" VerticalAlignment="Center"/>
                         </DockPanel>
+                        <DataTemplate.Triggers>
+                            <DataTrigger Binding="{Binding Height, RelativeSource={RelativeSource AncestorType=Button}}" Value="20.5">
+                                <Setter TargetName="Label" Property="LineHeight" Value="16.5"/>
+                                <Setter TargetName="Label" Property="TextWrapping" Value="NoWrap"/>
+                            </DataTrigger>
+                        </DataTemplate.Triggers>
                     </DataTemplate>
                 </Setter.Value>
             </Setter>
         </Style>
+        <Style x:Key="PopupFilterChip" TargetType="Button" BasedOn="{StaticResource FilterChip}">
+            <Setter Property="Height" Value="Auto"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Padding" Value="5,3,7,3"/>
+            <Setter Property="Background" Value="{DynamicResource FlyoutPresenterBackground}"/>
+        </Style>
     </UserControl.Resources>
-    <view:SearchChipPanel x:Name="Chips">
-        <ToggleButton x:Name="MoreFilters" Focusable="True" Visibility="Hidden"
-                      MinWidth="0" Height="24" MinHeight="0" Padding="2,0" BorderThickness="0"
-                      Background="Transparent" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"
-                      FontSize="12" FontWeight="Normal"
-                      AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}"
-                      Checked="OverflowChanged" Unchecked="OverflowChanged">
-            <ToggleButton.Template>
-                <ControlTemplate TargetType="ToggleButton">
-                    <Border x:Name="Surface" CornerRadius="4" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
-                            <ContentPresenter VerticalAlignment="Center"/>
-                            <Path x:Name="Chevron" Width="7" Height="4" Margin="4,0,0,0" Stretch="Fill"
-                                  Stroke="{TemplateBinding Foreground}" StrokeThickness="1" Data="M 0,0 L 3,3 L 6,0"/>
-                        </StackPanel>
-                    </Border>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Surface" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}"/>
-                        </Trigger>
-                        <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="Chevron" Property="Data" Value="M 0,3 L 3,0 L 6,3"/>
-                        </Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </ToggleButton.Template>
-        </ToggleButton>
-    </view:SearchChipPanel>
+    <Grid>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+        <ContentControl x:Name="FilterIndicator" Width="14" Height="14" Margin="0,0,6,0" Focusable="False"
+                        ToolTip="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_SelectedFilters}"
+                        AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_SelectedFilters}">
+            <Path Width="14" Height="14" Data="M1,2 H13 L8.5,7 V11 L5.5,12 V7 Z" StrokeLineJoin="Round"
+                  Stroke="{DynamicResource TextFillColorSecondaryBrush}" StrokeThickness="1.25" Fill="Transparent"/>
+        </ContentControl>
+        <StackPanel x:Name="Chips" Grid.Column="1" Orientation="Horizontal" Height="20.5" ClipToBounds="True">
+            <view:LanguageMoreButton x:Name="MoreFilters" MinWidth="30" Height="20.5" FontSize="11" Padding="4,1"
+                    Background="Transparent" BorderThickness="0" MinHeight="0"
+                    Foreground="{DynamicResource TextFillColorSecondaryBrush}">
+                <Button.Template>
+                    <ControlTemplate TargetType="view:LanguageMoreButton">
+                        <Border x:Name="Surface" CornerRadius="4" Background="{TemplateBinding Background}"
+                                BorderThickness="1" BorderBrush="Transparent" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Surface" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}"/><Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/></Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Surface" Property="BorderBrush" Value="{DynamicResource TextFillColorPrimaryBrush}"/></Trigger>
+                            <Trigger Property="IsExpanded" Value="True"><Setter TargetName="Surface" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}"/><Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Button.Template>
+                <TextBlock x:Name="MoreCountLabel" Text="+0" FontSize="11" VerticalAlignment="Center" />
+            </view:LanguageMoreButton>
+        </StackPanel>
+        <Popup x:Name="FilterPopup" PlacementTarget="{Binding ElementName=MoreFilters}" Placement="Custom"
+               StaysOpen="True" AllowsTransparency="True" Focusable="False">
+            <Border x:Name="PopupSurface" view:ActionCursor.IsScope="True" Width="290" Padding="12" CornerRadius="{DynamicResource OverlayCornerRadius}" BorderThickness="{DynamicResource FlyoutBorderThemeThickness}"
+                    BorderBrush="{DynamicResource FlyoutBorderThemeBrush}"
+                    Background="{DynamicResource FlyoutPresenterBackground}"
+                    TextElement.FontFamily="{DynamicResource ContentControlThemeFontFamily}"
+                    TextElement.Foreground="{DynamicResource TextFillColorPrimaryBrush}">
+                <Grid>
+                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                    <DockPanel x:Name="PopupHeader" Margin="0,0,0,10">
+                        <TextBlock x:Name="RemainingCount" DockPanel.Dock="Right" HorizontalAlignment="Right" Margin="8,0,0,0"
+                                   FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
+                        <TextBlock Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_SelectedFilters}" FontSize="12" FontWeight="Medium" TextWrapping="Wrap"/>
+                    </DockPanel>
+                    <ScrollViewer x:Name="PopupScroll" Grid.Row="1" MaxHeight="280" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                                  Focusable="False" KeyboardNavigation.TabNavigation="Cycle"
+                                  AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_SelectedFilters}">
+                        <view:LanguageWrapPanel x:Name="PopupPanel" HorizontalGap="6" VerticalGap="7"/>
+                    </ScrollViewer>
+                </Grid>
+            </Border>
+        </Popup>
+    </Grid>
 </UserControl>

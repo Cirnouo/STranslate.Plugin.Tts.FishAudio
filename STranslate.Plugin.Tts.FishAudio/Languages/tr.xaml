@@ -144,7 +144,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Submit">Seçimleri uygulamak için Ara düğmesine veya Enter tuşuna basın</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_CountInfo">Sonuç sayısı hakkında</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_ShowMoreFilters">{0} filtre daha göster</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_CollapseFilters">Daralt</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_SelectedFilters">Seçili filtreler</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_ClearResults">Sonuçları sil</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_ClearResultsHint">Arama sonuçlarını temizle</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Relevance">Alaka düzeyine göre</sys:String>

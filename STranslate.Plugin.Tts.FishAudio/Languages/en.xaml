@@ -144,7 +144,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Submit">Click Search or press Enter to apply the current filters</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_CountInfo">About the result count</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_ShowMoreFilters">Show {0} more filters</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_CollapseFilters">Collapse</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_SelectedFilters">Selected filters</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_ClearResults">Clear results</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_ClearResultsHint">Clear search results</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Relevance">Relevance first</sys:String>

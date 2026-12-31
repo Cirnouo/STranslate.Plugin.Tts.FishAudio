@@ -840,19 +840,33 @@ internal static class SearchAdjustmentControlSuite
         return string.Join(" ", parts);
     }
 
+    private static Button[] InlineFilters(SearchFilterChips chips) =>
+        Part<StackPanel>(chips, "Chips").Children.OfType<Button>()
+            .Where(button => button.IsVisible && button is not LanguageMoreButton).ToArray();
+
     private static void CheckCompactSummary(SettingsView view, SettingsViewModel vm)
     {
         var summary = Part<Grid>(view, "SearchSummary");
         var actions = Part<DockPanel>(view, "SearchResultActions");
         var chips = Part<SearchFilterChips>(view, "SearchChips");
-        var more = Part<ToggleButton>(chips, "MoreFilters");
+        var more = Part<LanguageMoreButton>(chips, "MoreFilters");
+        var indicator = Part<ContentControl>(chips, "FilterIndicator");
+        var surface = Part<Border>(chips, "PopupSurface");
+        var popup = Part<Popup>(chips, "FilterPopup");
+        var remaining = Part<TextBlock>(chips, "RemainingCount");
+        Button[] Overflow() => Part<Panel>(chips, "PopupPanel").Children.OfType<Button>().ToArray();
+        static void Invoke(Button button)
+        {
+            ((IInvokeProvider)UIElementAutomationPeer.CreatePeerForElement(button)!.GetPattern(PatternInterface.Invoke)!).Invoke();
+            Drain();
+        }
+
         var clear = Part<Button>(view, "SearchResultsClearButton");
         var count = Part<TextBlock>(view, "SearchCount");
         var info = Part<ToggleButton>(view, "SearchCountInfo");
         var hint = Part<Border>(view, "SearchCountHint");
         var body = Part<FrameworkElement>(view, "VoiceSearchResultsBody");
         var cards = vm.SearchResults;
-        Button[] Visible() => Visuals(chips).OfType<Button>().Where(button => button.IsVisible).ToArray();
         static void Activate(ToggleButton button)
         {
             var peer = UIElementAutomationPeer.CreatePeerForElement(button)!;
@@ -874,41 +888,75 @@ internal static class SearchAdjustmentControlSuite
             "Closing the explanation reclaims its layout slot");
 
         SetLocale(view, "zh-cn");
-        vm.EditSearchOptions(["zh", "ko", "ru", "pt", "hi", "id", "tr"], "score");
+        vm.EditSearchOptions(["zh", "ko", "ru", "pt", "hi", "id", "tr"], "task_count");
         var previousVisible = 4;
         foreach (var width in new[] { 670, 440, 320 })
         {
             view.Width = width;
             SettingsLayoutSuite.Layout(view, width);
             Drain();
-            var visible = Visible();
+            var visible = InlineFilters(chips);
             AssertEqual(true, visible.Length < previousVisible && visible.Length <= 3, $"A narrower settings page admits fewer chips at {width}");
             if (width == 670) AssertEqual(3, visible.Length, "The widest view still reserves the rest behind +N");
             previousVisible = visible.Length;
-            AssertEqual(true, more.IsVisible && (string)more.Content == $"+{7 - visible.Length}",
+            AssertEqual(true, visible.All(button => button.Height == 20.5 && button.FontSize == 11
+                && ((Border)button.Template.FindName("Surface", button)).CornerRadius == new CornerRadius(10.25)),
+                "Inline removal actions use the voice language capsule dimensions");
+            AssertEqual(true, more.IsVisible && ((TextBlock)more.Content).Text == $"+{8 - visible.Length}",
                 "Only complete chips count toward the visible prefix");
-            AssertEqual(true, AutomationProperties.GetName(more).Contains((7 - visible.Length).ToString(), StringComparison.Ordinal),
+            AssertEqual(true, AutomationProperties.GetName(more).Contains((8 - visible.Length).ToString(), StringComparison.Ordinal),
                 "The localized overflow name includes the remaining count");
-            AssertEqual(true, Math.Abs(actions.TranslatePoint(default, summary).Y - chips.TranslatePoint(default, summary).Y) <= 3
+            AssertEqual(true, Math.Abs(actions.TranslatePoint(new Point(0, actions.ActualHeight / 2), summary).Y
+                    - chips.TranslatePoint(new Point(0, chips.ActualHeight / 2), summary).Y) <= 1
                 && more.TranslatePoint(new Point(more.ActualWidth, 0), summary).X <= actions.TranslatePoint(default, summary).X,
                 "The single row leaves count and actions unobstructed");
             AssertEqual("1002 个结果", ResultCaption(count), "The number stays beside its localized suffix while resizing");
         }
 
-        Activate(more);
-        AssertEqual(7, Visible().Length, "Expanding in place exposes every removal action");
-        AssertEqual("收起", more.Content as string, "The expanded control identifies how to collapse the filters");
-        AssertEqual(true, actions.TranslatePoint(default, summary).Y >= chips.ActualHeight,
-            "Expanded filters use the available narrow width above the actions");
-        var last = Visible()[^1];
-        ((IInvokeProvider)UIElementAutomationPeer.CreatePeerForElement(last)!.GetPattern(PatternInterface.Invoke)!).Invoke();
+        AssertEqual("已选条件", AutomationProperties.GetName(indicator), "The filter icon identifies the draft");
+        AssertEqual("已选条件", indicator.ToolTip as string, "The icon has a matching localized tooltip");
+        var rowHeight = summary.ActualHeight;
+        var resultY = body.TranslatePoint(default, view).Y;
+        var inline = InlineFilters(chips).Length;
+        var peer = UIElementAutomationPeer.CreatePeerForElement(more)!;
+        var provider = (IExpandCollapseProvider)peer.GetPattern(PatternInterface.ExpandCollapse)!;
+        provider.Expand();
         Drain();
+        AssertEqual(true, popup.IsOpen && more.IsExpanded && provider.ExpandCollapseState == ExpandCollapseState.Expanded,
+            "The overflow has the same native expand/collapse behavior as voice languages");
+        AssertEqual(true, PresentationSource.FromVisual(surface) is HwndSource source
+            && !ReferenceEquals(source, PresentationSource.FromVisual(view)), "Overflow lives in its own popup source");
+        AssertEqual(true, summary.ActualHeight == rowHeight && Math.Abs(body.TranslatePoint(default, view).Y - resultY) <= 1,
+            "Opening hidden choices never displaces results or the count");
+        AssertEqual("已选条件", Part<DockPanel>(chips, "PopupHeader").Children.OfType<TextBlock>()
+            .Single(block => block != remaining).Text, "The popup names the selected conditions");
+        AssertEqual((8 - inline).ToString(), remaining.Text, "The heading counts only hidden filters");
+        const string prefix = "STranslate_Plugin_Tts_FishAudio_Search_";
+        var remove = (string)view.FindResource(prefix + "Remove");
+        var expected = vm.SearchLanguages.Skip(inline).Select(code => VoiceLanguagePresentation.Describe(code, "zh-cn").Name)
+            .Append((string)view.FindResource(prefix + "Popularity")).Select(label => string.Format(remove, label));
+        AssertEnumerableEqual(expected, Overflow().Select(button => AutomationProperties.GetName(button)),
+            "Only omitted languages and sort appear, in draft order, with removal names");
+        AssertEqual(true, Overflow()[0].IsKeyboardFocused, "Opening puts keyboard focus on the first hidden choice");
+        Invoke(Overflow()[^1]);
+        AssertEqual("score", vm.SearchSort, "Removing the hidden sort restores relevance");
+        AssertEqual(7, vm.SearchLanguages.Count, "Removing sort leaves every language intact");
+        AssertEqual(true, popup.IsOpen && Overflow()[^1].IsKeyboardFocused, "The last surviving neighbor takes focus");
+        Invoke(Overflow()[^1]);
         AssertEqual(false, vm.SearchLanguages.Contains("tr"), "An overflow action removes only its own draft language");
-        AssertEqual(6, Visible().Length, "Removing a chip leaves its expanded neighbors available");
-        Activate(more);
-        AssertEqual(true, Visible().Length <= 3 && more.IsVisible, "Collapse restores a compact draft");
+        AssertEqual((6 - inline).ToString(), remaining.Text, "An open popup updates its hidden count");
+        AssertEqual(6 - inline, Overflow().Length, "The remaining choices stay available in place");
+        AssertEqual(true, PopupEscape(surface).Handled && more.IsKeyboardFocused && !popup.IsOpen,
+            "Escape returns focus to the collapsed +N button");
+        Invoke(more);
+        AssertEqual(true, popup.IsOpen, "The same trigger reopens the list");
+        InputManager.Current.ProcessInput(new MouseButtonEventArgs(Mouse.PrimaryDevice, Environment.TickCount, MouseButton.Left)
+            { RoutedEvent = Mouse.PreviewMouseDownEvent, Source = summary });
+        AssertEqual(false, popup.IsOpen, "An outside press dismisses the overflow");
+        Invoke(more);
         ToggleOptions(Control(view));
-        AssertEqual(true, !chips.IsVisible && actions.IsVisible && count.IsVisible, "The full editor replaces only the chips");
+        AssertEqual(true, !popup.IsOpen && !chips.IsVisible && actions.IsVisible && count.IsVisible,
+            "The full editor dismisses overflow and replaces only the chips");
         ToggleOptions(Control(view));
         AssertEqual(true, chips.IsVisible && !chips.IsExpanded && ReferenceEquals(cards, vm.SearchResults),
             "Closing the editor restores the compact draft and the same published cards");
@@ -995,12 +1043,12 @@ internal static class SearchAdjustmentControlSuite
         http.GetResponseJson = """{"total":24,"items":[{"_id":"11111111111111111111111111111111","title":"Voice"}]}""";
         using var vm = new SettingsViewModel(CreateContext(settings: settings, httpService: service), settings);
         var view = SettingsLayoutSuite.CreateThemedView(vm);
-        using var source = Attach(view, 320);
+        using var source = Attach(view, 440);
         var control = Control(view);
         var summary = Part<Grid>(view, "SearchSummary");
         var count = Part<TextBlock>(view, "SearchCount");
         var panel = Part<SearchFilterChips>(view, "SearchChips");
-        Button[] Chips() => Visuals(panel).OfType<Button>().ToArray();
+        Button[] Chips() => InlineFilters(panel);
         void RemoveAt(int index)
         {
             var button = Chips()[index];
@@ -1061,7 +1109,8 @@ internal static class SearchAdjustmentControlSuite
         Drain();
         AssertEqual(original, (ResultCaption(count), count.Foreground), "Failed submissions leave the original count untouched");
         RemoveAt(0);
-        AssertEqual(true, count.IsVisible && !panel.IsVisible, "The result header survives the last chip");
+        AssertEqual(true, count.IsVisible && !panel.IsVisible && !Part<ContentControl>(panel, "FilterIndicator").IsVisible,
+            "The result header survives the last chip without an empty filter indicator");
         AssertEqual(2, http.GetCallCount, "Editing after failure does not retry it");
     }
 
