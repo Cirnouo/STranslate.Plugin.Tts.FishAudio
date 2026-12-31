@@ -53,7 +53,7 @@ internal static class StreamingSettingsSuite
             foreach (var invalid in new[] { "\"wav\"", "17", "null", "\"PCM\"", "\"pcm\",\"AudioFormat\":\"mp3\"" })
             {
                 var settings = Read($"{{\"SchemaVersion\":{schema},\"Guide\":0,\"FavoriteVoiceIds\":[],\"AudioFormat\":{invalid},\"Mp3Bitrate\":64}}");
-                AssertEqual(schema is >= 2 and < 5 ? "pcm" : "mp3", settings.AudioFormat, "Invalid or duplicate format uses its source schema default");
+                AssertEqual(Settings.DefaultAudioFormat, settings.AudioFormat, "Invalid or duplicate format uses the current default");
                 AssertEqual(64, settings.Mp3Bitrate, "Invalid format preserves bitrate");
                 AssertEqual(true, settings.NeedsCanonicalSave, "Invalid format requires cleanup");
             }
@@ -107,7 +107,7 @@ internal static class StreamingSettingsSuite
         })
         {
             var settings = Read("{\"SchemaVersion\":3,\"Guide\":0,\"FavoriteVoiceIds\":[],\"ApiKey\":\"preserved\",\"Mp3Bitrate\":128," + fields + "}");
-            AssertEqual("pcm", settings.AudioFormat, "Malformed or duplicate format uses PCM");
+            AssertEqual(Settings.DefaultAudioFormat, settings.AudioFormat, "Malformed or duplicate format uses the current default");
             AssertEqual("preserved", settings.ApiKey, "Bad streaming fields preserve existing settings");
             AssertEqual(128, settings.Mp3Bitrate, "Bad streaming fields preserve MP3 bitrate");
             AssertEqual(true, settings.NeedsCanonicalSave, "Bad streaming fields require canonical save");

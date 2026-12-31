@@ -321,6 +321,44 @@ internal static class SettingsStorageSuite
         }
     }
 
+    internal static void StartupMigratesAndValidatesOnce()
+    {
+        foreach (var version in Enumerable.Range(0, SettingsSchema.Current + 1))
+        {
+            var document = $"""
+                {"SchemaVersion":{{version}}, "ReferenceId":"11111111111111111111111111111111",
+                 "SelectedModel":"unlisted", "AudioFormat":"bad", "Latency":"invalid", "Mp3Bitrate":999,
+                 "Normalize":42, "NormalizeLoudness":false, "Speed":1.25, "Volume":-2.5, "Temperature":0.51}
+                """;
+            var storage = DeserializeSettings(document);
+            AssertEqual(version, storage.SourceSchemaVersion, "The reader remembers the original version");
+            AssertEqual(SettingsSchema.Current, storage.SchemaVersion, "All applicable migrations run");
+            var folder = System.IO.Path.Combine(System.IO.Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+            var context = CreateContext(settings: storage, pluginSettingsDirectoryPath: folder);
+            var proxy = (ContextProxy)(object)context;
+            string? saved = null;
+            proxy.SaveSettings = value => saved = JsonSerializer.Serialize(value);
+            var loaded = SettingsStore.Load(context, DateTimeOffset.UnixEpoch);
+            AssertEqual(("s3-pro", "mp3", "balanced", 128, true), (loaded.SelectedModel, loaded.AudioFormat,
+                loaded.Latency, loaded.Mp3Bitrate, loaded.Normalize), "Each invalid field gets its current default");
+            AssertEqual(("11111111111111111111111111111111", false, 1.25, -2.5, 0.51),
+                (loaded.VoiceId, loaded.NormalizeLoudness, loaded.Speed, loaded.Volume, loaded.Temperature),
+                "Legacy assignments and adjacent valid preferences survive");
+            AssertEqual(1, proxy.SaveCount, "All changes share one verified write");
+            var reopened = CreateContext(settings: DeserializeSettings(saved!));
+            var checkedAgain = SettingsStore.Load(reopened, DateTimeOffset.UnixEpoch);
+            AssertEqual(saved, JsonSerializer.Serialize(checkedAgain), "The upgraded document is stable");
+            AssertEqual(0, ((ContextProxy)(object)reopened).SaveCount, "A clean startup performs no extra writes");
+        }
+
+        foreach (var model in FishAudioModelPolicy.AvailableModels)
+        {
+            var context = CreateContext(settings: new Settings { SelectedModel = model });
+            AssertEqual(model, SettingsStore.Load(context, DateTimeOffset.UnixEpoch).SelectedModel, "Preserve supported choices");
+            AssertEqual(0, ((ContextProxy)(object)context).SaveCount, "Valid selections need no repair");
+        }
+    }
+
     internal static void NumericSettingsNormalizeRangesAndGranularity()
     {
         var settings = new Settings

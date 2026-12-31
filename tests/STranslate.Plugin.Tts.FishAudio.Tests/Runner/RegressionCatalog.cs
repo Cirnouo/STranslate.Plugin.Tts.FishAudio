@@ -131,6 +131,7 @@ internal static class RegressionCatalog
         Add("popup.languages/scroll-retirement", "native-popups", GuideInputFlowSuite.LanguageOverflowLifetimeAsync);
         AddSync("settings.storage/diagnostic-redaction", "core", DiagnosticSuite.RedactedStatusAndLevels);
         AddSync("settings.storage/diagnose-clipboard-failures", "core", DiagnosticSuite.ClipboardFailures);
+        AddSync("settings.storage/startup-migrates-and-validates-once", "core", SettingsStorageSuite.StartupMigratesAndValidatesOnce);
         AddSync("settings.storage/ambiguous-routes", "core", SettingsStorageSuite.MissingOrAmbiguousModelsUseDefault);
         AddSync("settings.storage/model-choice-readback", "core", SettingsStorageSuite.ModelSelectionRequiresReadback);
         AddSync("settings.storage/nested-profile-edits", "core", GuideStorageSuite.NestedProfileEdits);

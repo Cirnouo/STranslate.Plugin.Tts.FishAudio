@@ -59,17 +59,6 @@ internal static class SettingsMigrator
         ReadSchema(properties, settings);
         settings.SourceSchemaVersion = settings.SchemaVersion;
         ReadProfile(properties, settings);
-        // Old services retain the defaults of their own writer even when a field was omitted.
-        var legacyDefaults = settings.SchemaVersion < SettingsSchema.ModelSelection;
-        var defaultAudioFormat = settings.SchemaVersion is >= SettingsSchema.PcmDefault and < SettingsSchema.ModelSelection
-            ? "pcm" : Settings.DefaultAudioFormat;
-        if (legacyDefaults)
-        {
-            settings.Latency = "normal";
-            settings.Mp3Bitrate = 192;
-            settings.Normalize = false;
-        }
-        settings.AudioFormat = defaultAudioFormat;
 
         if (properties.Keys.Any(name => !KnownSettingsProperties.Contains(name)))
             settings.NeedsCanonicalSave = true;
@@ -85,39 +74,72 @@ internal static class SettingsMigrator
         ReadString(properties, "Latency", value => settings.Latency = value, settings);
         ReadBoolean(properties, "Normalize", value => settings.Normalize = value, settings);
         ReadString(properties, "AudioFormat", value => settings.AudioFormat = value, settings);
-        if (!SettingsNormalizer.AudioFormats.Contains(settings.AudioFormat, StringComparer.Ordinal)
-            || settings.SchemaVersion < SettingsSchema.OpusOutput && settings.AudioFormat == "opus")
-        {
-            settings.AudioFormat = defaultAudioFormat;
-            settings.NeedsCanonicalSave = true;
-        }
         if (settings.SchemaVersion >= SettingsSchema.OpusOutput)
             ReadInt32(properties, "OpusBitrate", value => settings.OpusBitrate = value, settings);
         ReadInt32(properties, "Mp3Bitrate", value => settings.Mp3Bitrate = value, settings);
-        if (legacyDefaults)
-        {
-            if (!SettingsNormalizer.Latencies.Contains(settings.Latency, StringComparer.Ordinal))
-                settings.Latency = "normal";
-            if (!SettingsNormalizer.Mp3Bitrates.Contains(settings.Mp3Bitrate))
-                settings.Mp3Bitrate = 192;
-        }
         ReadBoolean(properties, "ConditionOnPreviousChunks", value => settings.ConditionOnPreviousChunks = value, settings);
         ReadCachedVoice(properties, settings);
 
-        if (settings.SchemaVersion < SettingsSchema.Current && !settings.IsReadOnly)
+        ApplyMigrations(properties, settings);
+        if (!SettingsNormalizer.AudioFormats.Contains(settings.AudioFormat, StringComparer.Ordinal))
         {
-            settings.SchemaVersion = SettingsSchema.Current;
+            settings.AudioFormat = Settings.DefaultAudioFormat;
             settings.NeedsCanonicalSave = true;
         }
 
         return settings;
     }
 
+    private static void ApplyMigrations(Dictionary<string, List<JsonElement>> properties, Settings settings)
+    {
+        if (settings.IsReadOnly || settings.SchemaVersion >= SettingsSchema.Current)
+            return;
+
+        // The field readers already resolve the original VoiceId and CachedVoice aliases.
+        // Apply every later step in order. SourceSchemaVersion stays intact for readback.
+        if (settings.SchemaVersion < SettingsSchema.PcmDefault)
+        {
+            if (!properties.ContainsKey(nameof(Settings.AudioFormat)))
+                settings.AudioFormat = "mp3";
+            settings.SchemaVersion = SettingsSchema.PcmDefault;
+        }
+
+        if (settings.SchemaVersion < SettingsSchema.ServiceFavorites)
+        {
+            settings.FavoriteVoiceImportPending = true;
+            settings.SchemaVersion = SettingsSchema.ServiceFavorites;
+        }
+
+        if (settings.SchemaVersion < SettingsSchema.VoiceProfiles)
+        {
+            settings.Guide = GuideProgress.UpgradeLegacy();
+            settings.SchemaVersion = SettingsSchema.VoiceProfiles;
+        }
+
+        if (settings.SchemaVersion < SettingsSchema.ModelSelection)
+        {
+            // Only an omitted field inherits the old writer's default. Invalid input
+            // follows the same field-level fallback as a current document.
+            if (settings.SourceSchemaVersion >= SettingsSchema.PcmDefault && !properties.ContainsKey(nameof(Settings.AudioFormat)))
+                settings.AudioFormat = "pcm";
+            if (!properties.ContainsKey(nameof(Settings.Latency))) settings.Latency = "normal";
+            if (!properties.ContainsKey(nameof(Settings.Mp3Bitrate))) settings.Mp3Bitrate = 192;
+            if (!properties.ContainsKey(nameof(Settings.Normalize))) settings.Normalize = false;
+            settings.SchemaVersion = SettingsSchema.ModelSelection;
+        }
+
+        if (settings.SchemaVersion < SettingsSchema.OpusOutput)
+        {
+            if (settings.AudioFormat == "opus") settings.AudioFormat = Settings.DefaultAudioFormat;
+            settings.OpusBitrate = Settings.DefaultOpusBitrate;
+            settings.SchemaVersion = SettingsSchema.OpusOutput;
+        }
+        settings.NeedsCanonicalSave = true;
+    }
+
     private static void ReadProfile(Dictionary<string, List<JsonElement>> properties, Settings settings)
     {
-        if (settings.SchemaVersion < SettingsSchema.VoiceProfiles)
-            settings.Guide = GuideProgress.UpgradeLegacy();
-        else
+        if (settings.SchemaVersion >= SettingsSchema.VoiceProfiles)
         {
             ReadBoolean(properties, nameof(Settings.AutoSelectVoice), value => settings.AutoSelectVoice = value, settings);
             try
@@ -141,11 +163,7 @@ internal static class SettingsMigrator
             settings.Guide = GuideProgress.Completed;
         else
         {
-            if (settings.SchemaVersion < SettingsSchema.ServiceFavorites)
-            {
-                settings.FavoriteVoiceImportPending = true;
-                return;
-            }
+            if (settings.SchemaVersion < SettingsSchema.ServiceFavorites) return;
             ReadBoolean(properties, nameof(Settings.FavoriteVoiceImportPending),
                 value => settings.FavoriteVoiceImportPending = value, settings);
             settings.NeedsCanonicalSave |= !properties.ContainsKey(nameof(Settings.FavoriteVoiceIds));
