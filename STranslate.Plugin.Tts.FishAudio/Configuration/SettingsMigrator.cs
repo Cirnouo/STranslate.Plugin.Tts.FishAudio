@@ -92,8 +92,13 @@ internal static class SettingsMigrator
 
     private static void ApplyMigrations(Dictionary<string, List<JsonElement>> properties, Settings settings)
     {
-        if (settings.IsReadOnly || settings.SchemaVersion >= SettingsSchema.Current)
+        if (settings.SchemaVersion >= SettingsSchema.Current) return;
+        if (settings.IsReadOnly)
+        {
+            if (settings.SchemaVersion < SettingsSchema.ModelSelection)
+                RestoreOmittedPreferences(properties, settings);
             return;
+        }
 
         // The field readers already resolve the original VoiceId and CachedVoice aliases.
         // Apply every later step in order. SourceSchemaVersion stays intact for readback.
@@ -118,13 +123,7 @@ internal static class SettingsMigrator
 
         if (settings.SchemaVersion < SettingsSchema.ModelSelection)
         {
-            // Only an omitted field inherits the old writer's default. Invalid input
-            // follows the same field-level fallback as a current document.
-            if (settings.SourceSchemaVersion >= SettingsSchema.PcmDefault && !properties.ContainsKey(nameof(Settings.AudioFormat)))
-                settings.AudioFormat = "pcm";
-            if (!properties.ContainsKey(nameof(Settings.Latency))) settings.Latency = "normal";
-            if (!properties.ContainsKey(nameof(Settings.Mp3Bitrate))) settings.Mp3Bitrate = 192;
-            if (!properties.ContainsKey(nameof(Settings.Normalize))) settings.Normalize = false;
+            RestoreOmittedPreferences(properties, settings);
             settings.SchemaVersion = SettingsSchema.ModelSelection;
         }
 
@@ -135,6 +134,17 @@ internal static class SettingsMigrator
             settings.SchemaVersion = SettingsSchema.OpusOutput;
         }
         settings.NeedsCanonicalSave = true;
+    }
+
+    private static void RestoreOmittedPreferences(Dictionary<string, List<JsonElement>> properties, Settings settings)
+    {
+        // Only an omitted field inherits the old writer's default. Invalid input
+        // follows the same field-level fallback as a current document.
+        if (settings.SourceSchemaVersion >= SettingsSchema.PcmDefault && !properties.ContainsKey(nameof(Settings.AudioFormat)))
+            settings.AudioFormat = "pcm";
+        if (!properties.ContainsKey(nameof(Settings.Latency))) settings.Latency = "normal";
+        if (!properties.ContainsKey(nameof(Settings.Mp3Bitrate))) settings.Mp3Bitrate = 192;
+        if (!properties.ContainsKey(nameof(Settings.Normalize))) settings.Normalize = false;
     }
 
     private static void ReadProfile(Dictionary<string, List<JsonElement>> properties, Settings settings)

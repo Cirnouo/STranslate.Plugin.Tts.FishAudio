@@ -94,6 +94,14 @@ internal static class StreamingSettingsSuite
             AssertEqual(0, ((ContextProxy)context).SaveCount, "Read-only settings never overwrite host storage");
         }
 
+        var protectedProfile = Read("""{"SchemaVersion":3,"FavoriteVoiceIds":false,"SelectedModel":"s2-pro"}""");
+        var host = CreateContext(settings: protectedProfile);
+        var loaded = SettingsStore.Load(host, DateTimeOffset.UnixEpoch);
+        AssertEqual((true, 3, "pcm", 192, "normal", false, "s2-pro"),
+            (loaded.IsReadOnly, loaded.SchemaVersion, loaded.AudioFormat, loaded.Mp3Bitrate, loaded.Latency,
+                loaded.Normalize, loaded.SelectedModel), "A protected older profile retains its original omitted preferences");
+        AssertEqual(0, ((ContextProxy)host).SaveCount, "The read-only document stays untouched");
+
         var future = Read("{\"SchemaVersion\":99}");
         AssertEqual(99, future.SchemaVersion, "Future schema number is retained");
     }
