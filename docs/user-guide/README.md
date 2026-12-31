@@ -37,7 +37,9 @@
 
 创建密钥时，建议选择 **Scoped**，开启 **Text to Speech**。如需查询余额，请团队所有者或管理员在 **Customize → Billing & Compliance** 下勾选 [**Billing / Wallet Read**](https://docs.fish.audio/developer-guide/getting-started/api-keys-and-scopes)。也可以创建权限更广的 **Classic** 密钥
 
-在 [API Keys](https://fish.audio/app/developers/api-keys/) 中编辑当前密钥。保留 **Scoped** 时，展开 **Customize**，在 **Billing & Compliance** 中勾选 **Billing / Wallet Read** 并保存
+在 [API Keys](https://fish.audio/app/developers/api-keys/) 中编辑当前 **Scoped** 密钥，展开 **Customize**，在 **Billing & Compliance** 中勾选 **Billing / Wallet Read** 并保存
+
+校验后打开 **显示权限**，可按授权状态查看语音合成和查询余额。缺少语音合成权限时校验失败，缺少余额权限时可在 **账户信息 → 如何开启** 查看操作步骤
 
 **校验** 只向 Fish Audio 查询当前密钥及其权限，成功提示显示 4 秒。点击余额右侧的刷新图标可单独查询余额。插件仅在确认有 `billing:read` 时才会在启动和朗读成功后自动查余额。权限变更后请重新校验
 
@@ -89,7 +91,7 @@
 
 在**标签**中选择**男声**或**女声**，由 Fish Audio 筛选后再分页。默认选**全部**。按 ID 查找和喜欢列表不受此条件影响
 
-收起选项后，非默认条件会显示为气泡。点气泡可移除该条件，当前结果不会改变
+收起选项后，已选条件和结果数量显示在同一行。点 **+N** 查看其余条件，点气泡可移除对应条件。再次搜索前，当前结果保持不变
 
 语言、标签和排序只在本次设置中保留，修改时不会搜索。点击放大镜或在搜索框中按 Enter，按最新条件从第一页搜索。再次点击**搜索选项**或按 Esc 可收起选项。搜索失败会保留原有结果和页码，翻页仍使用上次成功的搜索条件
 

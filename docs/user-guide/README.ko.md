@@ -35,7 +35,9 @@ STranslate로 돌아가 **Fish Audio TTS**를 선택하고 짧은 문장을 읽�
 
 **Scoped** 키를 만들고 **Text to Speech**를 켜세요. 잔액을 조회하려면 팀 소유자나 관리자가 **Customize → Billing & Compliance**에서 [**Billing / Wallet Read**](https://docs.fish.audio/developer-guide/getting-started/api-keys-and-scopes)를 선택해야 합니다. 권한 범위가 더 넓은 **Classic** 키를 만들어도 됩니다.
 
-[API Keys](https://fish.audio/app/developers/api-keys/)에서 현재 키를 편집하세요. **Scoped**를 유지하려면 **Customize → Billing & Compliance**에서 **Billing / Wallet Read**를 선택하고 저장하세요.
+[API Keys](https://fish.audio/app/developers/api-keys/)에서 현재 **Scoped** 키를 편집하세요. **Customize → Billing & Compliance**에서 **Billing / Wallet Read**를 선택하고 저장하세요.
+
+확인 후 권한 표시를 켜면 음성 합성과 잔액 조회 권한을 승인 상태별로 볼 수 있습니다. 음성 합성 권한은 필수입니다. 잔액 조회 권한이 없으면 계정 정보에서 설정 방법을 확인하세요.
 
 **확인**은 키와 권한만 확인하고 성공 메시지를 4초 동안 표시합니다. 잔액 오른쪽의 새로 고침 아이콘으로 따로 조회하세요. `billing:read` 권한이 확인된 경우에만 시작할 때와 읽기 성공 후 잔액을 자동으로 조회합니다. 권한 변경 후 키를 다시 확인하세요.
 
@@ -87,7 +89,7 @@ STranslate로 돌아가 **Fish Audio TTS**를 선택하고 짧은 문장을 읽�
 
 **태그**에서 **남성** 또는 **여성**을 선택하면 Fish Audio가 필터링한 결과를 페이지별로 표시합니다. 기본값은 **전체**입니다. ID로 지정하거나 좋아요 목록을 볼 때는 이 필터가 적용되지 않습니다.
 
-옵션을 접으면 기본값과 다른 조건이 표시됩니다. 조건을 누르면 해당 조건만 해제되고 현재 결과는 유지됩니다.
+옵션을 접으면 선택한 조건과 결과 개수가 한 줄에 표시됩니다. **+N**을 누르면 나머지 조건을 볼 수 있습니다. 조건을 눌러 해제해도 다시 검색하기 전까지 결과는 그대로 유지됩니다.
 
 언어, 태그 또는 정렬 순서만 바꾸면 검색하지 않습니다. 돋보기를 누르거나 검색란에서 Enter를 누르면 새 조건으로 첫 페이지부터 검색합니다. **검색 옵션**을 다시 누르거나 Esc를 누르면 옵션이 접힙니다. 설정 화면을 닫을 때까지 선택이 유지됩니다. 검색에 실패해도 이전 결과와 페이지가 남습니다. 페이지 이동에는 마지막으로 성공한 검색 조건을 사용합니다.
 

@@ -35,7 +35,9 @@ Speech requires **Text to Speech**. Balance access is optional.
 
 Create a **Scoped** key with **Text to Speech**. For balance checks, have a team owner or admin select [**Billing / Wallet Read**](https://docs.fish.audio/developer-guide/getting-started/api-keys-and-scopes) under **Customize → Billing & Compliance**. You can also create a **Classic** key with broader access.
 
-Edit the current key in [API Keys](https://fish.audio/app/developers/api-keys/). For **Scoped**, open **Customize → Billing & Compliance**, select **Billing / Wallet Read** and save.
+To update an existing **Scoped** key, edit it in [API Keys](https://fish.audio/app/developers/api-keys/). Open **Customize → Billing & Compliance**, select **Billing / Wallet Read** and save.
+
+After validation, turn on **Show permissions** to see speech and balance access grouped by status. Speech access is required. If balance access is missing, expand the instructions on the account card.
 
 **Validate** checks the current key and its permissions. Success appears for four seconds. Use the refresh icon beside the balance to query it separately. Automatic balance checks at startup and after successful speech require a confirmed `billing:read` grant. Verify the key again after changing permissions.
 
@@ -87,7 +89,7 @@ Open **Search adjustments** and choose one or more languages. Select **All** or 
 
 Under **Tag**, choose **Male** or **Female** to have Fish Audio filter voices before paging. **All** is the default. This filter leaves By ID and Likes unchanged.
 
-Collapse the options to see a chip for each nondefault choice. Click a chip to remove that choice without changing the displayed results.
+Collapse the options to see the active filters beside the result count. Select **+N** to see more filters. Removing a chip leaves the results unchanged until you search again.
 
 Changing languages, tags or sort order keeps the current results. Click the magnifier or press Enter in the search field to search from page one with your latest choices. Click **Search adjustments** again or press Esc to collapse the options. Your choices last for this settings session. If the search fails, the previous list and page stay in place. Paging always uses the last successful search.
 
