@@ -54,7 +54,7 @@ internal static class AccountValidationLayoutSuite
             var header = AvatarPreviewSuite.Visuals(card).OfType<TextBlock>().First(block => block.Text == card.Header?.ToString());
             var title = header.TranslatePoint(new Point(), card);
             var value = amount.TranslatePoint(new Point(), card);
-            AssertEqual(Visibility.Collapsed, placeholder.Visibility, "A balance replaces the placeholder");
+            AssertEqual(Visibility.Hidden, placeholder.Visibility, "Reserve the localized placeholder width behind the balance");
             AssertEqual(Visibility.Visible, amount.Visibility, "The amount is visible");
             AssertEqual($"{label}\u2002$24.46082500", DisplayText(amount), "Separate the localized label from the full dollar amount");
             var caption = amount.Inlines.OfType<Run>().First();
@@ -282,7 +282,7 @@ internal static class AccountValidationLayoutSuite
         SettingsLayoutSuite.Layout(view, 320);
         AssertEqual(true, DisplayText(amount).EndsWith("$0.00", StringComparison.Ordinal), "Preserve the precision of zero balances");
         AssertEqual(Visibility.Visible, amount.Visibility, "Zero is a known balance");
-        AssertEqual(Visibility.Collapsed, ((TextBlock)view.FindName("CreditPlaceholder")).Visibility, "Zero replaces the placeholder");
+        AssertEqual(Visibility.Hidden, ((TextBlock)view.FindName("CreditPlaceholder")).Visibility, "Zero replaces the placeholder");
 
         http.GetResponseJson = "{}";
         await vm.ValidateApiKeyCommand.ExecuteAsync(null);

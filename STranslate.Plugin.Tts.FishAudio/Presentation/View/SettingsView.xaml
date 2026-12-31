@@ -654,7 +654,8 @@
                                 <TextBlock x:Name="CreditPlaceholder" FontSize="14" Foreground="{DynamicResource TextFillColorSecondaryBrush}">
                                     <TextBlock.Style>
                                         <Style TargetType="TextBlock" BasedOn="{StaticResource BalanceLineStyle}">
-                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <!-- Keep the translated placeholder width so a short balance cannot reflow the description. -->
+                                            <Setter Property="Visibility" Value="Hidden" />
                                             <Style.Triggers>
                                                 <DataTrigger Binding="{Binding UserCredit}" Value="">
                                                     <Setter Property="Visibility" Value="Visible" />
