@@ -67,31 +67,41 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(RefreshCreditCommand))]
+    [NotifyPropertyChangedFor(nameof(BalanceAccess))]
     public partial bool IsBillingRestricted { get; private set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasMissingPermissions))]
+    [NotifyPropertyChangedFor(nameof(HasMissingPermissions), nameof(HasPermissionReport), nameof(BalanceAccess))]
     public partial bool NeedsBillingPermission { get; private set; }
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(RefreshCreditCommand))]
-    [NotifyPropertyChangedFor(nameof(HasMissingPermissions))]
+    [NotifyPropertyChangedFor(nameof(HasMissingPermissions), nameof(HasPermissionReport), nameof(SpeechAccess))]
     public partial bool IsSpeechRestricted { get; private set; }
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(RefreshCreditCommand))]
-    [NotifyPropertyChangedFor(nameof(HasMissingPermissions))]
+    [NotifyPropertyChangedFor(nameof(HasMissingPermissions), nameof(HasPermissionReport))]
     public partial bool IsKeyRejected { get; private set; }
 
     public bool HasMissingPermissions => !IsKeyRejected && (IsSpeechRestricted || NeedsBillingPermission);
 
-    private bool _anonymousVoiceAccess;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasPermissionReport), nameof(SpeechAccess), nameof(BalanceAccess))]
+    public partial bool HasConfirmedScopes { get; private set; }
 
+    public bool HasPermissionReport => !IsKeyRejected && (HasConfirmedScopes || HasMissingPermissions);
+    public bool? SpeechAccess => IsSpeechRestricted ? false : HasConfirmedScopes && !IsValidationUnverified ? true : null;
+    public bool? BalanceAccess => NeedsBillingPermission ? false
+        : HasConfirmedScopes && !IsBillingRestricted && !IsValidationUnverified ? true : null;
+
+    private bool _anonymousVoiceAccess;
 
     [ObservableProperty]
     public partial bool IsValidationRejected { get; private set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SpeechAccess), nameof(BalanceAccess))]
     public partial bool IsValidationUnverified { get; private set; }
 
     public bool HasValidationError => IsValidationRejected || IsValidationUnverified;
@@ -595,6 +605,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     {
         var credential = _settings.CredentialIdentity;
         IsKeyRejected = credential.IsRejected;
+        HasConfirmedScopes = !IsKeyRejected && permissions is not null;
         NeedsBillingPermission = !IsKeyRejected && credential.IsBillingRestricted && !credential.WalletAuthenticationFailed;
         IsSpeechRestricted = !IsKeyRejected && permissions is { CanSynthesize: false };
 

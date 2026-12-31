@@ -233,7 +233,6 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_FirstPcm">첫 오디오 대기</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_ResponseBody">추가 오디오 수신</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Device">오디오 출력 대기</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Restricted">잔액 조회 권한 없음</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Refresh">잔액 새로 고침</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Forbidden">잔액 조회 권한이 없습니다(HTTP 403). 관리자에게 Billing / Wallet Read 권한을 요청한 후 키를 다시 확인하세요.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Timeout">잔액 요청 시간이 초과되었습니다(15초). 연결을 확인하고 새로 고치세요.</sys:String>
@@ -245,7 +244,11 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_OpenKeysFailed">API Keys 페이지를 열 수 없습니다. 기본 브라우저 설정을 확인하세요.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Customize">Customize를 열고 다음 권한을 선택하세요</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Enable">저장한 후 플러그인에서 키를 다시 확인하세요</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_SpeechMissing">음성 합성 권한 없음</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Granted">허용됨</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Missing">허용되지 않음</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Speech">음성 합성</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Balance">잔액 조회</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Unknown">미확인</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Unavailable">조회 불가</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Required">필수</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Optional">선택</sys:String>

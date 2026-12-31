@@ -251,39 +251,42 @@ internal static class AccountValidationLayoutSuite
             return (Bounds(card, view), Bounds(validate, view), voice.TranslatePoint(new Point(), view).Y);
         }
 
-        var permissions = (Border)view.FindName("MissingPermissions");
-        var speech = (DockPanel)view.FindName("SpeechPermission");
-        var wallet = (DockPanel)view.FindName("BalancePermission");
-        var toggle = (ToggleButton)view.FindName("PermissionHelpToggle");
+        var permissions = (Border)view.FindName("PermissionSummary");
+        var speech = (Grid)view.FindName("SpeechPermission");
+        var wallet = (Grid)view.FindName("BalancePermission");
+        var speechToggle = (ToggleButton)view.FindName("SpeechHelpToggle");
+        var toggle = (ToggleButton)view.FindName("BalanceHelpToggle");
         var popup = (Popup)view.FindName("PermissionPopup");
         var speechStep = (TextBlock)view.FindName("SpeechGrantStep");
         var walletStep = (TextBlock)view.FindName("WalletGrantStep");
 
-        void CheckMissing(bool needsSpeech, bool needsWallet)
+        void CheckReport(bool? speechAccess, bool? balanceAccess)
         {
-            AssertEqual(needsSpeech || needsWallet, permissions.IsVisible, "Only missing permissions need an explanation");
-            AssertEqual(needsSpeech, speech.IsVisible, "Explain speech access only when missing");
-            AssertEqual(needsWallet, wallet.IsVisible, "Explain billing access only when missing");
-            AssertEqual(permissions.IsVisible, toggle.IsVisible, "Both permissions use a single help action");
-            if (!permissions.IsVisible) return;
+            AssertEqual(true, permissions.IsVisible && speech.IsVisible && wallet.IsVisible, "Each permission gets a persistent row");
             var footer = Bounds(permissions, view);
             AssertEqual(true, ReferenceEquals(key.Parent, permissions.Parent) && !ReferenceEquals(card.Parent, permissions.Parent)
                 && footer.Top >= Bounds(key, view).Bottom - 1 && footer.Bottom <= Bounds(card, view).Top + 1,
-                $"{locale}: explanations sit below the key input and before validation");
-            foreach (var row in new[] { speech, wallet }.Where(r => r.IsVisible))
+                $"{locale}: the report sits below the key input and before validation");
+            AssertEqual(true, Bounds(speech, view).Bottom <= Bounds(wallet, view).Top, "The two permissions never share a row");
+            foreach (var (id, role, access, button) in new[]
             {
-                var role = row == speech ? "Required" : "Optional";
-                var message = row == speech ? "Permission_SpeechMissing" : "Credit_Restricted";
-                AssertEqual(view.FindResource($"STranslate_Plugin_Tts_FishAudio_Permission_{role}"),
-                    ((TextBlock)row.Children[0]).Text, "Each missing permission has a visible requirement");
-                AssertEqual(view.FindResource("STranslate_Plugin_Tts_FishAudio_" + message),
-                    ((TextBlock)row.Children[1]).Text, "Identify the missing permission in text");
-                foreach (TextBlock label in row.Children)
+                ("Speech", "Required", speechAccess, speechToggle), ("Balance", "Optional", balanceAccess, toggle),
+            })
+            {
+                var state = access switch { true => "Granted", false => "Missing", null => "Unknown" };
+                AssertEqual(access == false, button.IsVisible, "Only a missing grant gets a help icon");
+                foreach (var (suffix, resource) in new[] { ("Requirement", role), ("Label", id), ("Status", state) })
                 {
+                    var label = (TextBlock)view.FindName(id + suffix);
+                    AssertEqual(view.FindResource("STranslate_Plugin_Tts_FishAudio_Permission_" + resource),
+                        label.Text, $"{locale}/{view.Width}: {label.Name} has the expected caption");
                     var bounds = Bounds(label, view);
-                    AssertEqual(true, label.IsVisible && bounds.Width > 0 && bounds.Right <= Bounds(toggle, view).Left + 1,
-                        $"{locale}: {label.Name} fits before the help action at {view.Width}");
+                    AssertEqual(true, label.IsVisible && bounds.Width > 0 && bounds.Left >= footer.Left - 1
+                        && bounds.Right <= (button.IsVisible ? Bounds(button, view).Left : footer.Right) + 1,
+                        $"{locale}/{view.Width}: {label.Name} fits in the permissions area");
                 }
+                if (button.IsVisible)
+                    AssertEqual(true, Bounds(button, view).Right <= footer.Right + 1, $"{id} help fits beside the status");
             }
         }
 
@@ -305,14 +308,14 @@ internal static class AccountValidationLayoutSuite
         AssertEqual("", vm.UserCredit, "Verification leaves the wallet untouched");
         var checkedLayout = baseline.Keys.ToDictionary(width => width, Measure);
         foreach (var (width, geometry) in baseline)
-            AssertEqual(geometry, checkedLayout[width], "A fully authorized key adds no permission footer");
+            AssertEqual(true, checkedLayout[width].Card.Top > geometry.Card.Top, "The two permission rows appear under the key");
         http.GetResponseJson = """{"credit":"0"}""";
         await vm.RefreshCreditCommand.ExecuteAsync(null);
         AssertEqual(WalletUrl, http.LastGetUrl, "The icon requests the balance");
         foreach (var (width, geometry) in checkedLayout)
         {
             AssertEqual(geometry, Measure(width), $"{locale}/{width}: a short wallet result must not move the layout");
-            CheckMissing(false, false);
+            CheckReport(true, true);
             AssertEqual(true, DisplayText(amount).EndsWith("$0", StringComparison.Ordinal), "Show the balance for the checked key");
             AssertEqual(true, ((FrameworkElement)card.HeaderIcon).ActualWidth > 0, "Show the check circle");
             AssertEqual(Visibility.Visible, feedback.Visibility, "Successful validation shows the result");
@@ -331,7 +334,7 @@ internal static class AccountValidationLayoutSuite
         foreach (var (width, geometry) in checkedLayout)
             AssertEqual(geometry, Measure(width), $"{locale}/{width}: hiding success must not move the layout");
         AssertEqual(Visibility.Hidden, feedback.Visibility, "Success disappears after four seconds");
-        CheckMissing(false, false);
+        CheckReport(true, true);
         AssertEqual(true, DisplayText(amount).EndsWith("$0", StringComparison.Ordinal), "Keep a real zero balance after hiding feedback");
         vm.UserCredit = "0.00";
         SettingsLayoutSuite.Layout(view, 320);
@@ -342,7 +345,7 @@ internal static class AccountValidationLayoutSuite
         http.GetResponseJson = "{}";
         await vm.ValidateApiKeyCommand.ExecuteAsync(null);
         Measure(320);
-        CheckMissing(false, false);
+        CheckReport(null, null);
         foreach (var (width, geometry) in checkedLayout)
         {
             AssertEqual(geometry, Measure(width), $"{locale}/{width}: failure must not move the layout");
@@ -353,9 +356,10 @@ internal static class AccountValidationLayoutSuite
         }
         http.GetException = new System.Net.Http.HttpRequestException("rejected", null, System.Net.HttpStatusCode.Unauthorized);
         await vm.ValidateApiKeyCommand.ExecuteAsync(null);
-        foreach (var (width, geometry) in checkedLayout)
+        foreach (var (width, geometry) in baseline)
         {
-            AssertEqual(geometry, Measure(width), $"{locale}/{width}: rejection must not move the layout");
+            AssertEqual(geometry, Measure(width), $"{locale}/{width}: rejection hides the old report");
+            AssertEqual(false, permissions.IsVisible, "An invalid credential has no permission report");
             AssertEqual(Visibility.Visible, failure.Visibility, "A rejected key shows the error");
             AssertEqual(Visibility.Hidden, unverified.Visibility, "The previous warning is hidden");
             AssertEqual(Visibility.Hidden, feedback.Visibility, "Never overlap the two messages");
@@ -368,11 +372,11 @@ internal static class AccountValidationLayoutSuite
         await vm.ValidateApiKeyCommand.ExecuteAsync(null);
         Measure(320);
         AssertEqual(Visibility.Visible, failure.Visibility, "Missing speech access rejects the key");
-        CheckMissing(true, false);
-        toggle.IsChecked = true;
+        CheckReport(false, true);
+        speechToggle.IsChecked = true;
         Idle();
         CheckSteps(true, false);
-        toggle.IsChecked = false;
+        speechToggle.IsChecked = false;
         Idle();
         AssertEqual(null, account.Description, "Missing speech access does not add an account description");
         AssertEqual(view.FindResource("STranslate_Plugin_Tts_FishAudio_Validation_Description"),
@@ -383,18 +387,24 @@ internal static class AccountValidationLayoutSuite
         foreach (var width in baseline.Keys)
         {
             Measure(width);
-            CheckMissing(true, true);
+            CheckReport(false, false);
         }
         AssertEqual(true, vm.IsValidationRejected, "Missing both permissions fails the speech requirement");
+        speechToggle.IsChecked = true;
+        Idle();
+        CheckSteps(true, false);
+        AssertEqual(true, ReferenceEquals(speechToggle, popup.PlacementTarget), "Speech help is anchored to its own icon");
         toggle.IsChecked = true;
         Idle();
-        CheckSteps(true, true);
+        CheckSteps(false, true);
+        AssertEqual(true, !speechToggle.IsChecked.GetValueOrDefault() && ReferenceEquals(toggle, popup.PlacementTarget),
+            "Switching to balance closes the speech instructions and moves the pointer");
         toggle.IsChecked = false;
         Idle();
         http.GetResponseJson = TtsOnly;
         await vm.ValidateApiKeyCommand.ExecuteAsync(null);
         Measure(320);
-        CheckMissing(false, true);
+        CheckReport(true, false);
         AssertEqual(true, vm.IsApiKeyVerified && !vm.IsValidationRejected, "A billing grant is optional");
         var line = (Grid)view.FindName("BalanceLine");
         var help = (Border)view.FindName("PermissionHelp");
@@ -455,7 +465,7 @@ internal static class AccountValidationLayoutSuite
         toggle.IsChecked = true;
         Idle();
         AssertEqual(false, vm.RefreshCreditCommand.CanExecute(null), "Do not query a known missing grant");
-        CheckMissing(false, true);
+        CheckReport(true, false);
         var labels = AvatarPreviewSuite.Visuals(permissions).OfType<TextBlock>().Select(t => t.Text);
         AssertEqual(false, labels.Any(t => t.Contains("models:read", StringComparison.Ordinal) || t.Contains("Voice Models", StringComparison.Ordinal)),
             "Anonymous model lookup is not a permission row");
@@ -463,6 +473,7 @@ internal static class AccountValidationLayoutSuite
         http.GetResponseJson = ScopedWithBilling;
         await vm.ValidateApiKeyCommand.ExecuteAsync(null);
         Measure(320);
+        CheckReport(true, true);
         AssertEqual(true, !popup.IsOpen && !toggle.IsVisible, "Rechecking after the grant retires the instructions");
         AssertEqual(Visibility.Visible, line.Visibility, "The balance control returns as soon as access is granted");
         http.GetResponseJson = TtsOnly;

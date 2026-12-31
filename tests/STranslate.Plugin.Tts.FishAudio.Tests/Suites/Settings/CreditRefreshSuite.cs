@@ -202,6 +202,9 @@ internal static class CreditRefreshSuite
             await vm.ValidateApiKeyCommand.ExecuteAsync(null);
             AssertEqual(expected, settings.CredentialIdentity.Permissions, "Read only exact, effective capability names");
             AssertEqual(expected.CanSynthesize, vm.IsApiKeyVerified, "Verification requires effective synthesis permission");
+            AssertEqual(true, vm.HasPermissionReport, "All confirmed keys report both permissions");
+            AssertEqual((bool?)expected.CanSynthesize, vm.SpeechAccess, "Show actual speech status");
+            AssertEqual((bool?)expected.CanReadBilling, vm.BalanceAccess, "Show actual balance status");
             AssertEqual(!expected.CanSynthesize || !expected.CanReadBilling, vm.HasMissingPermissions,
                 "Only a missing speech or wallet grant needs guidance");
             AssertEqual(!expected.CanSynthesize, vm.IsValidationRejected, "Missing speech access is a definitive rejection");
@@ -281,6 +284,7 @@ internal static class CreditRefreshSuite
         http.GetException = new System.Net.Http.HttpRequestException("Unauthorized", null, HttpStatusCode.Unauthorized);
         await vm.RefreshCreditCommand.ExecuteAsync(null);
         AssertEqual("STranslate_Plugin_Tts_FishAudio_ApiKey_Rejected", snackbar.LastError, "Identify wallet authentication failure");
+        AssertEqual(false, vm.HasPermissionReport, "A wallet 401 without introspection cannot establish either grant");
         AssertEqual(true, vm.IsBillingRestricted && !vm.HasMissingPermissions && !vm.IsKeyRejected,
             "A wallet 401 suspends balance refresh without making a scope or speech decision");
         AssertEqual(false, vm.RefreshCreditCommand.CanExecute(null), "Wait for revalidation instead of retrying the wallet");

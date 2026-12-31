@@ -37,7 +37,7 @@ Create a **Scoped** key with **Text to Speech**. For balance checks, have a team
 
 To update an existing **Scoped** key, edit it in [API Keys](https://fish.audio/app/developers/api-keys/). Open **Customize → Billing & Compliance**, select **Billing / Wallet Read** and save.
 
-The **API Key** card lists only missing permissions. Speech synthesis is required for validation. Balance checks are optional. Select **How to grant access**, follow the **API Keys** link, and edit your current key. Enable the listed permissions, save and validate the key again.
+The **API Key** card shows speech synthesis and balance access on separate rows. Speech synthesis is required for validation. Balance checks are optional. Select the information icon next to a missing permission for its instructions. Follow the **API Keys** link, edit the current key, save and validate it again.
 
 **Validate** checks the current key and its permissions. Success appears for four seconds. Use the refresh icon beside the balance to query it separately. Automatic balance checks at startup and after successful speech require a confirmed `billing:read` grant. Verify the key again after changing permissions.
 

@@ -10,7 +10,7 @@ namespace STranslate.Plugin.Tts.FishAudio.View;
 internal sealed class InfoPopover
 {
     private readonly SettingsView _view;
-    private readonly ToggleButton _trigger;
+    private ToggleButton _trigger;
     private readonly Popup _popup;
     private readonly UIElement _pointer;
     private readonly Hyperlink? _link;
@@ -33,31 +33,45 @@ internal sealed class InfoPopover
             popup.Child.MouseEnter += (_, _) => Pause();
             popup.Child.MouseLeave += (_, _) => Resume();
             popup.Child.IsKeyboardFocusWithinChanged += (_, _) => Resume();
-            trigger.PreviewKeyDown += (_, args) =>
-            {
-                if (popup.IsOpen && args.Key == Key.Tab && Keyboard.Modifiers == ModifierKeys.None)
-                    args.Handled = link.Focus();
-            };
             link.PreviewKeyDown += (_, args) =>
             {
-                if (args.Key == Key.Tab) args.Handled = trigger.Focus();
+                if (args.Key == Key.Tab) args.Handled = _trigger.Focus();
             };
         }
         _popup.CustomPopupPlacementCallback = Place;
         _popup.Closed += (_, _) => Close();
-        _trigger.Checked += (_, _) => Open();
-        _trigger.Unchecked += (_, _) => Close();
-        _trigger.IsVisibleChanged += (_, _) => { if (!_trigger.IsVisible) Close(); };
-        _trigger.Unloaded += (_, _) => Close();
-        _trigger.DataContextChanged += (_, _) => Close();
+        AttachTrigger(trigger);
+    }
+
+    internal void AttachTrigger(ToggleButton trigger)
+    {
+        trigger.Checked += (_, _) => Open(trigger);
+        trigger.Unchecked += (_, _) => CloseFor(trigger);
+        trigger.IsVisibleChanged += (_, _) => { if (!trigger.IsVisible) CloseFor(trigger); };
+        trigger.Unloaded += (_, _) => CloseFor(trigger);
+        trigger.DataContextChanged += (_, _) => CloseFor(trigger);
+        if (_link is not null)
+            trigger.PreviewKeyDown += (_, args) =>
+            {
+                if (trigger == _trigger && _popup.IsOpen && args.Key == Key.Tab && Keyboard.Modifiers == ModifierKeys.None)
+                    args.Handled = _link.Focus();
+            };
+    }
+
+    private void CloseFor(ToggleButton trigger)
+    {
+        if (trigger == _trigger) Close();
     }
 
     private Rect Bounds() => PopupViewport.VisibleBounds(_trigger, _view,
         SettingsOverlayOwnership.Ancestors(_trigger).OfType<ScrollViewer>());
 
-    private void Open()
+    private void Open(ToggleButton trigger)
     {
-        if (_opening is not null) return;
+        if (_opening is not null && trigger == _trigger) return;
+        Close();
+        _trigger = trigger;
+        if (_popup.PlacementTarget != trigger) _popup.PlacementTarget = trigger;
         if (!_trigger.IsLoaded || !_trigger.IsVisible || Bounds() is not { IsEmpty: false } bounds)
         {
             _trigger.IsChecked = false;
