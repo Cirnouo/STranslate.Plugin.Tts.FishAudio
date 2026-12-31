@@ -49,6 +49,7 @@ internal static class CreditRefreshSuite
         var commandTask = viewModel.RefreshCreditCommand.ExecuteAsync(null);
         await requestStarted.Task.WaitAsync(RegressionExecution.Timeout);
 
+        AssertEqual(false, viewModel.IsValidatingApiKey, "Balance requests do not show validation progress");
         AssertEqual(true, viewModel.IsApiKeyInputLocked, "Manual credit refresh should lock API Key input while the request is running");
         AssertEqual(false, viewModel.PasteApiKeyCommand.CanExecute(null), "Paste API Key should be disabled while API Key input is locked");
 
@@ -314,10 +315,13 @@ internal static class CreditRefreshSuite
             return release.Task;
         };
         var pending = vm.ValidateApiKeyCommand.ExecuteAsync(null);
+        AssertEqual(true, vm.IsValidatingApiKey && !vm.HasValidationError, "Only a live manual check owns progress");
         AssertEqual(false, vm.ValidateApiKeyCommand.CanExecute(null), "No duplicate submit while pending");
         await vm.ValidateApiKeyCommand.ExecuteAsync(null).WaitAsync(RegressionExecution.Timeout);
         AssertEqual(1, http.GetCallCount, "A direct duplicate submit must not start a second request");
+        AssertEqual(true, vm.IsValidatingApiKey, "A duplicate command cannot end the first check");
         vm.ApiKey = DraftKey;
+        AssertEqual(false, vm.IsValidatingApiKey, "Editing retires progress before the old response arrives");
         vm.ApiKey = AppliedKey;
         AssertEqual(true, captured.IsCancellationRequested, "Retire the old credential even if the text returns");
         release.SetResult(ScopedWithBilling);
@@ -325,7 +329,7 @@ internal static class CreditRefreshSuite
         AssertEqual("", vm.UserCredit, "Ignore stale balances");
         AssertEqual(false, vm.IsApiKeyVerified, "Late success must not verify a replacement key");
         AssertEqual(null, settings.CredentialIdentity.Permissions, "The late response cannot install permissions on a replacement key");
-        AssertEqual(false, vm.ShowValidationSuccess, "Late success must not show feedback");
+        AssertEqual(false, vm.IsValidatingApiKey || vm.ShowValidationSuccess, "Late success must not show feedback");
 
         http.GetAsyncHandler = (_, _, _) => Task.FromResult("{\"credit\":\"1\"}");
         await vm.RefreshCreditSilentlyAsync();
@@ -343,6 +347,18 @@ internal static class CreditRefreshSuite
         AssertEqual(false, vm.IsApiKeyVerified, "Clear revokes verification");
         AssertEqual(null, settings.CredentialIdentity.Permissions, "Clearing the key removes the last permission report");
         AssertEqual(false, vm.ShowValidationSuccess, "Clear removes feedback immediately");
+
+        vm.ApiKey = DraftKey;
+        var delayed = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        http.GetAsyncHandler = (_, _, _) => delayed.Task;
+        var last = vm.ValidateApiKeyCommand.ExecuteAsync(null);
+        AssertEqual(true, vm.IsValidatingApiKey, "The replacement starts its own check");
+        vm.Dispose();
+        AssertEqual(false, vm.IsValidatingApiKey, "Disposal immediately retires the pending indicator");
+        delayed.SetResult(ScopedWithBilling);
+        await last.WaitAsync(RegressionExecution.Timeout);
+        AssertEqual(false, vm.IsValidatingApiKey || vm.ShowValidationSuccess || vm.HasValidationError,
+            "The disposed check cannot publish any feedback");
     }
 
     internal static async Task OverlappingChecksPreserveLatestSuccessfulBalanceAsync()

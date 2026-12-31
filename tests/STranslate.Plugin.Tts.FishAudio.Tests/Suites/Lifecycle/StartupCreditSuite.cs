@@ -127,6 +127,7 @@ internal static class StartupCreditSuite
         await selfStarted.Task.WaitAsync(RegressionExecution.Timeout);
         var viewModel = plugin.GetOrCreateSettingsViewModel();
         AssertEnumerableEqual(new[] { SelfUrl }, http.GetUrls, "Never request credit before self grants permission");
+        AssertEqual(false, viewModel.IsValidatingApiKey, "Background introspection does not show manual progress");
         AssertEqual(true, viewModel.IsLoadingCredit && viewModel.IsApiKeyInputLocked, "The key is locked throughout the self request");
         AssertEqual(false, viewModel.RefreshCreditCommand.CanExecute(null) || viewModel.ValidateApiKeyCommand.CanExecute(null),
             "Both manual actions share the startup gate");

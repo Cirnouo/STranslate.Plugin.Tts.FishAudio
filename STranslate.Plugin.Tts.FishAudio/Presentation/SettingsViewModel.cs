@@ -88,15 +88,18 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     private bool _anonymousVoiceAccess;
 
     [ObservableProperty]
-    public partial bool IsValidationRejected { get; private set; }
+    [NotifyPropertyChangedFor(nameof(IsValidatingApiKey))]
+    [NotifyPropertyChangedFor(nameof(ShowValidationSuccess))]
+    [NotifyPropertyChangedFor(nameof(IsValidationRejected))]
+    [NotifyPropertyChangedFor(nameof(IsValidationUnverified))]
+    [NotifyPropertyChangedFor(nameof(HasValidationError))]
+    internal partial ValidationFeedback ValidationStatus { get; private set; }
 
-    [ObservableProperty]
-    public partial bool IsValidationUnverified { get; private set; }
-
+    public bool IsValidatingApiKey => ValidationStatus == ValidationFeedback.Checking;
+    public bool ShowValidationSuccess => ValidationStatus == ValidationFeedback.Success;
+    public bool IsValidationRejected => ValidationStatus == ValidationFeedback.Rejected;
+    public bool IsValidationUnverified => ValidationStatus == ValidationFeedback.Unverified;
     public bool HasValidationError => IsValidationRejected || IsValidationUnverified;
-
-    [ObservableProperty]
-    public partial bool ShowValidationSuccess { get; private set; }
 
     // ── 声音选择 ──
 
@@ -415,17 +418,11 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
             value => IsApiKeyInputLocked = value,
             value => IsLoadingCredit = value,
             value => UserCredit = value,
-            value => ShowValidationSuccess = value,
             RunOnUiThread,
             () => _isDisposed,
             value => IsApiKeyVerified = value,
             value => IsBillingRestricted = value,
-            issue =>
-            {
-                IsValidationRejected = issue == ValidationIssue.Rejected;
-                IsValidationUnverified = issue == ValidationIssue.Unverified;
-                OnPropertyChanged(nameof(HasValidationError));
-            },
+            value => ValidationStatus = value,
             creditTimeProvider, ApplyKeyPermissions);
         _previewPlayback = new PreviewPlaybackController(
             HostLog.Get(context),
@@ -1154,6 +1151,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         _previewRefreshCoordinator.Dispose();
         IsSearching = false;
         IsSubmittingVoiceId = false;
+        ValidationStatus = ValidationFeedback.None;
         Exception? failure = null;
         foreach (var owner in new IDisposable[] { _voiceDiscoveryCoordinator, _previewPlayback, _creditRefreshCoordinator })
         {

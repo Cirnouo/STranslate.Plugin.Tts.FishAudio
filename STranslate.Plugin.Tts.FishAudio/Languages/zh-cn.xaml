@@ -20,6 +20,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_GetApiKey">获取 API Key</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validate">校验</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Description">检查 API Key 是否有效及其功能权限</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Checking">校验中</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Success">验证成功</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Failed">未收到有效的密钥信息，请稍后重新校验</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Error">验证失败</sys:String>

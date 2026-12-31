@@ -902,6 +902,17 @@
                         </Grid>
                         <!-- Measure all localized results in one slot, even while hidden. -->
                         <Grid>
+                            <Border x:Name="ValidationChecking" Padding="6,4" CornerRadius="4"
+                                    Background="{DynamicResource ControlFillColorSecondaryBrush}"
+                                    Visibility="{Binding IsValidatingApiKey, Converter={StaticResource ValidationVisibility}, FallbackValue=Hidden}">
+                                <DockPanel>
+                                    <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Timer_24_Regular}" FontSize="14"
+                                                 Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,0,4,0" />
+                                    <TextBlock VerticalAlignment="Center" FontSize="12" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
+                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                               Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Validation_Checking}" />
+                                </DockPanel>
+                            </Border>
                             <Border x:Name="ValidationSuccess" Padding="6,4" CornerRadius="4"
                                     Background="{DynamicResource ControlFillColorSecondaryBrush}"
                                     Visibility="{Binding ShowValidationSuccess, Converter={StaticResource ValidationVisibility}, FallbackValue=Hidden}">

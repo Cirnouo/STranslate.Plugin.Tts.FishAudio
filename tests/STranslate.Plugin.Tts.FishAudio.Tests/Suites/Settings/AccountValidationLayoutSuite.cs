@@ -233,6 +233,7 @@ internal static class AccountValidationLayoutSuite
         AssertEqual(view.FindResource("STranslate_Plugin_Tts_FishAudio_Credit_Refresh"), refresh.ToolTip,
             "The refresh icon has a localized hint");
         var feedback = (Border)view.FindName("ValidationSuccess");
+        var checking = (Border)view.FindName("ValidationChecking");
         var failure = (Border)view.FindName("ValidationFailure");
         var voice = (FrameworkElement)view.FindName("VoiceSection");
         var unverified = (Border)view.FindName("ValidationUnverified");
@@ -351,7 +352,28 @@ internal static class AccountValidationLayoutSuite
         AssertEqual(Visibility.Hidden, feedback.Visibility, "Validation feedback starts hidden");
         AssertEqual(Visibility.Hidden, failure.Visibility, "No error before validation");
         AssertEqual(true, ReferenceEquals(vm.ValidateApiKeyCommand, validate.Command), "The button verifies only the key");
-        await vm.ValidateApiKeyCommand.ExecuteAsync(null);
+        AssertEqual(Visibility.Hidden, checking.Visibility, "No manual progress on an idle card");
+        var response = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        http.GetAsyncHandler = (_, _, _) => response.Task;
+        var pending = vm.ValidateApiKeyCommand.ExecuteAsync(null);
+        try
+        {
+            foreach (var (width, geometry) in baseline)
+            {
+                AssertEqual(geometry, Measure(width), $"{locale}/{width}: checking must not move the button or voice section");
+                AssertEqual(true, checking.IsVisible && !validate.IsEnabled && !feedback.IsVisible && !failure.IsVisible && !unverified.IsVisible,
+                    "Only the pending message is visible during a manual request");
+                AssertEqual(view.FindResource("STranslate_Plugin_Tts_FishAudio_Validation_Checking"), StatusText(checking).Text,
+                    "Show localized progress without a duration");
+                CheckPlacement(card, validate, checking, locale, width);
+            }
+        }
+        finally
+        {
+            http.GetAsyncHandler = null;
+            response.SetResult(ScopedWithBilling);
+            await pending.WaitAsync(RegressionExecution.Timeout);
+        }
         AssertEqual(SelfUrl, http.GetUrls.Single(), "Validation never queries balance");
         AssertEqual("", vm.UserCredit, "Verification leaves the wallet untouched");
         foreach (var (width, geometry) in baseline)
@@ -365,6 +387,7 @@ internal static class AccountValidationLayoutSuite
             CheckReport(true, true);
             AssertEqual(true, DisplayText(amount).EndsWith("$0", StringComparison.Ordinal), "Show the balance for the checked key");
             AssertEqual(true, ((FrameworkElement)card.HeaderIcon).ActualWidth > 0, "Show the check circle");
+            AssertEqual(Visibility.Hidden, checking.Visibility, "Success replaces progress");
             AssertEqual(Visibility.Visible, feedback.Visibility, "Successful validation shows the result");
             AssertEqual(view.FindResource("STranslate_Plugin_Tts_FishAudio_Validation_Success"), success.Text, "Use the localized success text");
             AssertEqual(((SolidColorBrush)view.FindResource("SystemFillColorSuccessBrush")).Color,
@@ -407,6 +430,7 @@ internal static class AccountValidationLayoutSuite
         {
             AssertEqual(geometry, Measure(width), $"{locale}/{width}: rejection hides the old report");
             AssertEqual(false, permissions.IsVisible, "An invalid credential has no permission report");
+            AssertEqual(Visibility.Hidden, checking.Visibility, "Rejection replaces progress");
             AssertEqual(Visibility.Visible, failure.Visibility, "A rejected key shows the error");
             AssertEqual(Visibility.Hidden, unverified.Visibility, "The previous warning is hidden");
             AssertEqual(Visibility.Hidden, feedback.Visibility, "Never overlap the two messages");

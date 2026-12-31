@@ -4,14 +4,13 @@ using Microsoft.Extensions.Logging;
 
 namespace STranslate.Plugin.Tts.FishAudio.Presentation;
 
-internal enum ValidationIssue { None, Rejected, Unverified }
+internal enum ValidationFeedback { None, Checking, Success, Rejected, Unverified }
 
 internal sealed class CreditRefreshCoordinator : IDisposable
 {
     private readonly IPluginContext _context;
     private readonly Settings _settings;
     private readonly Action<string> _setUserCredit;
-    private readonly Action<bool> _setSuccess;
     private readonly Action<Action> _runOnUiThread;
     private readonly Func<bool> _isDisposed;
     private readonly object _operationStateGate = new();
@@ -20,7 +19,7 @@ internal sealed class CreditRefreshCoordinator : IDisposable
     private StartupCreditRefreshCycle? _startupCreditRefreshCycle;
     private readonly Action<bool> _setVerified;
     private readonly Action<bool> _setBillingRestricted;
-    private readonly Action<ValidationIssue> _setFailure;
+    private readonly Action<ValidationFeedback> _setFeedback;
     private readonly Action<KeyPermissions?> _setPermissions;
     private readonly TimeProvider _clock;
     private CancellationTokenSource? _credentialLifetime = new();
@@ -38,24 +37,22 @@ internal sealed class CreditRefreshCoordinator : IDisposable
         Action<bool> setApiKeyInputLocked,
         Action<bool> setCreditLoading,
         Action<string> setUserCredit,
-        Action<bool> setSuccess,
         Action<Action> runOnUiThread,
         Func<bool> isDisposed,
         Action<bool> setVerified,
         Action<bool> setBillingRestricted,
-        Action<ValidationIssue> setFailure,
+        Action<ValidationFeedback> setFeedback,
         TimeProvider? clock,
         Action<KeyPermissions?> setPermissions)
     {
         _context = context;
         _settings = settings;
         _setUserCredit = setUserCredit;
-        _setSuccess = setSuccess;
         _runOnUiThread = runOnUiThread;
         _isDisposed = isDisposed;
         _setVerified = setVerified;
         _setBillingRestricted = setBillingRestricted;
-        _setFailure = setFailure;
+        _setFeedback = setFeedback;
         _setPermissions = setPermissions;
         _clock = clock ?? TimeProvider.System;
         _apiKeyOperationState = new OperationActivityCounter(
@@ -178,20 +175,27 @@ internal sealed class CreditRefreshCoordinator : IDisposable
             if (!FishAudioRequestPolicy.TryPreflightApiKey(_context, key, validation ? "API key validation" : "Credit refresh", manual, out var apiKey))
             {
                 if (validation && IsCurrent())
-                    _setFailure(FishAudioRequestPolicy.IsNetworkAvailable() && !SettingsValidation.IsValidApiKeyFormat(key)
-                        ? ValidationIssue.Rejected : ValidationIssue.Unverified);
+                    _setFeedback(FishAudioRequestPolicy.IsNetworkAvailable() && !SettingsValidation.IsValidApiKeyFormat(key)
+                        ? ValidationFeedback.Rejected : ValidationFeedback.Unverified);
                 return;
             }
 
             if (validation)
             {
+                _setFeedback(ValidationFeedback.Checking);
+                if (!IsCurrent()) return;
                 var permissions = await FishAudioApi.ReadPermissionsAsync(_context, apiKey, token);
                 if (!IsCurrent()) { log.Cancelled(); return; }
                 credential.Confirm(permissions);
                 log.Completed();
                 _runOnUiThread(() =>
                 {
-                    if (!IsCurrent() || !ReferenceEquals(credential.Permissions, permissions)) return;
+                    if (!IsCurrent()) return;
+                    if (!ReferenceEquals(credential.Permissions, permissions))
+                    {
+                        _setFeedback(ValidationFeedback.None);
+                        return;
+                    }
                     if (permissions.CanSynthesize && permissions.CanReadBilling)
                         Volatile.Write(ref _billingGrant, credential);
                     _setBillingRestricted(!permissions.CanReadBilling);
@@ -200,7 +204,7 @@ internal sealed class CreditRefreshCoordinator : IDisposable
                     if (!IsCurrent()) return;
                     if (!permissions.CanSynthesize)
                     {
-                        _setFailure(ValidationIssue.Rejected);
+                        _setFeedback(ValidationFeedback.Rejected);
                         if (IsCurrent())
                             _context.Snackbar.ShowError(_context.GetTranslation(FishAudioRequestPolicy.TtsRequiredKey));
                         return;
@@ -269,8 +273,8 @@ internal sealed class CreditRefreshCoordinator : IDisposable
                     if (status == System.Net.HttpStatusCode.Unauthorized)
                         _setPermissions(credential.Permissions);
                     if (!IsCurrent()) return;
-                    _setFailure(status == System.Net.HttpStatusCode.Unauthorized
-                        ? ValidationIssue.Rejected : ValidationIssue.Unverified);
+                    _setFeedback(status == System.Net.HttpStatusCode.Unauthorized
+                        ? ValidationFeedback.Rejected : ValidationFeedback.Unverified);
                     if (!IsCurrent()) return;
                     var message = status switch
                     {
@@ -312,14 +316,13 @@ internal sealed class CreditRefreshCoordinator : IDisposable
     {
         Interlocked.Increment(ref _feedbackVersion);
         Interlocked.Exchange(ref _hideTimer, null)?.Dispose();
-        _setFailure(ValidationIssue.None);
-        _setSuccess(false);
+        _setFeedback(ValidationFeedback.None);
     }
 
     private void ShowFeedback()
     {
         var version = Volatile.Read(ref _feedbackVersion);
-        _setSuccess(true);
+        _setFeedback(ValidationFeedback.Success);
 
         // A tick already posted to the dispatcher cannot clear a newer result.
         lock (_operationStateGate)

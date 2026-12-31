@@ -18,6 +18,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_GetApiKey">API Key を取得</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validate">確認</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Description">API キーの有効性と権限を確認</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Checking">確認中</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Success">確認成功</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Failed">キー情報を取得できませんでした。後でもう一度確認してください。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Error">確認失敗</sys:String>
