@@ -1355,7 +1355,7 @@ internal static class SearchAdjustmentControlSuite
             / PopupViewport.ScreenScale(tags).DpiScaleX - 16;
         AssertEqual(false, tags.IsPopupOpen, "Language overflow closes when its own fixed count cannot fit");
         AssertEqual(IntPtr.Zero, tags.Material.Handle, "Language width retirement releases its exact source");
-        AssertEqual(false, (bool)typeof(VoiceLanguageTags).GetField("_ownsPopupInput", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(tags)!,
+        AssertEqual(false, tags.Overflow.HasOwnership,
             "Language width retirement detaches input");
         AssertEqual(0d, ((ScrollViewer)tags.FindName("PopupScroll")).Padding.Right, "Language width retirement restores scrollbar padding");
         AssertEqual(false, PopupEscape(scroll).Handled, "Retired language input cannot consume Escape");

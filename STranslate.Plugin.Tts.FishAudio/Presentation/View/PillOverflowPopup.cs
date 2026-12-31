@@ -49,6 +49,7 @@ internal sealed class PillOverflowPopup
     }
 
     internal bool IsPopupOpen => _popup.IsOpen;
+    internal bool HasOwnership => _owner is not null || _ownsPopupInput;
 
     internal double MeasureOverflow(int remaining)
     {

@@ -15,8 +15,8 @@ public partial class VoiceLanguageTags : UserControl
         typeof(string), typeof(VoiceLanguageTags), new PropertyMetadata("en", PresentationChanged));
     private static readonly DependencyProperty MoreCaptionProperty = DependencyProperty.Register("MoreCaption",
         typeof(string), typeof(VoiceLanguageTags), new PropertyMetadata("", PresentationChanged));
-    private readonly PillOverflowPopup _overflow;
-    internal PopupMaterial Material => _overflow.Material;
+    internal PillOverflowPopup Overflow { get; }
+    internal PopupMaterial Material => Overflow.Material;
     private IReadOnlyList<string> _codes = Array.Empty<string>();
     private VoiceLanguageLabel[] _labels = [];
     private ContentControl[] _inlinePills = [];
@@ -40,7 +40,7 @@ public partial class VoiceLanguageTags : UserControl
     internal VoiceLanguageTags(IPopupBackdropApi? backdropApi)
     {
         InitializeComponent();
-        _overflow = new PillOverflowPopup(this, MoreButton, LanguagePopup, PopupSurface, PopupScroll, RemainingCount,
+        Overflow = new PillOverflowPopup(this, MoreButton, LanguagePopup, PopupSurface, PopupScroll, RemainingCount,
             "STranslate_Plugin_Tts_FishAudio_Languages_More", () => _inlineCount >= 1 && _codes.Count > _inlineCount, backdropApi);
         SetResourceReference(UiLocaleProperty, "STranslate_Plugin_Tts_FishAudio_Languages_UiLocale");
         SetResourceReference(MoreCaptionProperty, "STranslate_Plugin_Tts_FishAudio_Languages_More");
@@ -107,7 +107,7 @@ public partial class VoiceLanguageTags : UserControl
         base.OnDpiChanged(oldDpi, newDpi);
         _naturalWidths = null;
         InvalidateMeasure();
-        _overflow.Reposition();
+        Overflow.Reposition();
     }
 
     protected override void OnPropertyChanged(DependencyPropertyChangedEventArgs args)
@@ -148,14 +148,14 @@ public partial class VoiceLanguageTags : UserControl
         var found = false;
         for (; count >= 1; count--)
         {
-            overflowWidth = _overflow.MeasureOverflow(_codes.Count - count);
+            overflowWidth = Overflow.MeasureOverflow(_codes.Count - count);
             var needed = prefix[count] + 4 * (count - 1) + (overflowWidth > 0 ? 4 + overflowWidth : 0);
             if (needed <= width || Math.Abs(needed - width) < .0000001) { found = true; break; }
         }
         if (!found)
         {
             count = 1;
-            overflowWidth = _overflow.MeasureOverflow(_codes.Count - 1);
+            overflowWidth = Overflow.MeasureOverflow(_codes.Count - 1);
         }
         for (var index = 0; index < _inlinePills.Length; index++)
         {
@@ -178,12 +178,12 @@ public partial class VoiceLanguageTags : UserControl
             PopupPanel.Children.Clear();
             foreach (var label in _labels.Skip(count)) PopupPanel.Children.Add(CreatePill(label, "PopupLanguagePill"));
             if (remaining == 0) ClosePopup();
-            else if (IsPopupOpen) _overflow.Reposition();
+            else if (IsPopupOpen) Overflow.Reposition();
         }
     }
 
-    internal void OpenPopup() => _overflow.OpenPopup();
-    internal void ClosePopup(bool returnFocus = false) => _overflow.ClosePopup(returnFocus);
+    internal void OpenPopup() => Overflow.OpenPopup();
+    internal void ClosePopup(bool returnFocus = false) => Overflow.ClosePopup(returnFocus);
 
     internal static Rect MonitorWorkArea(Point point)
     {

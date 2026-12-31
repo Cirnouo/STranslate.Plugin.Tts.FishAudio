@@ -112,11 +112,10 @@ internal static class VoiceLanguageTagsSuite
                 tags.ClosePopup();
             }
             else AssertEqual(true, ReferenceEquals(original, caught), "The original pre-HWND initialization failure is preserved");
-            AssertEqual(false, (bool)typeof(VoiceLanguageTags).GetField("_ownsPopupInput", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(tags)!,
+            AssertEqual(false, tags.Overflow.HasOwnership,
                 "A failed material Begin must retire input/overlay subscriptions before returning the error");
             AssertEqual(false, tags.IsPopupOpen, "A failed initialization cannot leave a native popup open");
             AssertEqual(IntPtr.Zero, tags.Material.Handle, "A failed initialization owns no stale popup source");
-            AssertEqual<object?>(null, typeof(VoiceLanguageTags).GetField("_owner", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(tags), "Retirement releases the per-view overlay owner before native cleanup");
             var key = new KeyEventArgs(Keyboard.PrimaryDevice, source, Environment.TickCount, Key.Escape) { RoutedEvent = Keyboard.PreviewKeyDownEvent, Source = scroll };
             InputManager.Current.ProcessInput(key);
             AssertEqual(false, key.Handled, "No retired popup input handler consumes Escape after initialization failure/close");
@@ -381,9 +380,9 @@ internal static class VoiceLanguageTagsSuite
                         SettingsLayoutSuite.Layout(tags, threshold + delta);
                         if (expected != pills.Count(item => item.Visibility == Visibility.Visible))
                         {
-                            var actualWidths = (double[])typeof(VoiceLanguageTags).GetField("_naturalWidths", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(tags)!;
-                            var actualMore = (double)typeof(VoiceLanguageTags).GetMethod("MeasureOverflow", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(tags, [105 - count])!;
-                            Console.WriteLine($"Threshold diagnostic W={tags.ActualWidth:R}, desired={tags.DesiredSize.Width:R}, rounding={tags.UseLayoutRounding}, dpi={VisualTreeHelper.GetDpi(tags).DpiScaleX:R}, sum={actualWidths.Take(count).Sum():R}, more={actualMore:R}, oracle={threshold:R}");
+                            var actualWidths = pills.Take(count).Sum(pill => pill.Width);
+                            var actualMore = tags.Overflow.MeasureOverflow(105 - count);
+                            Console.WriteLine($"Threshold diagnostic W={tags.ActualWidth:R}, desired={tags.DesiredSize.Width:R}, rounding={tags.UseLayoutRounding}, dpi={VisualTreeHelper.GetDpi(tags).DpiScaleX:R}, sum={actualWidths:R}, more={actualMore:R}, oracle={threshold:R}");
                         }
                         AssertEqual(expected, pills.Count(item => item.Visibility == Visibility.Visible), $"Measured fit threshold is maximal, stable and respects the actual +99/+100 digit boundary ({dpi}/{count}/{threshold:R}/{delta})");
                         AssertEqual($"+{105 - expected}", ((TextBlock)more.Content).Text, "Each candidate reserves its own remaining-count button");
