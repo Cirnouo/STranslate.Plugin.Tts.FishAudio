@@ -88,6 +88,15 @@
             <Setter Property="IsHitTestVisible" Value="False" />
             <Setter Property="Focusable" Value="False" />
         </Style>
+        <Style x:Key="VoiceQueryButtonStyle" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Margin" Value="8,0,0,0"/>
+            <Setter Property="Padding" Value="6"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="ToolTip" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search}"/>
+            <Setter Property="AutomationProperties.Name" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search}"/>
+        </Style>
+
         <Style x:Key="InputClearButtonStyle" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
             <Setter Property="HorizontalAlignment" Value="Right" />
             <Setter Property="VerticalAlignment" Value="Center" />
@@ -1138,13 +1147,9 @@
                     <ikw:SimpleStackPanel Spacing="8" KeyDown="SearchPanel_KeyDown"
                         Visibility="{Binding IsSearchMode, Converter={StaticResource BtvConverter}}">
                         <DockPanel x:Name="VoiceSearchInputRow" Height="36">
-                            <Button x:Name="SearchSubmitButton" DockPanel.Dock="Right" Margin="8,0,0,0" Padding="6"
-                                    BorderThickness="0" Command="{Binding SearchVoicesCommand}"
-                                    ToolTip="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search}">
+                            <Button x:Name="SearchSubmitButton" DockPanel.Dock="Right" Command="{Binding SearchVoicesCommand}">
                                 <Button.Style>
-                                    <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                                        <Setter Property="Background" Value="Transparent"/>
-                                        <Setter Property="AutomationProperties.Name" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search}"/>
+                                    <Style TargetType="Button" BasedOn="{StaticResource VoiceQueryButtonStyle}">
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding HasUnsubmittedSearch}" Value="True">
                                                 <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}"/>
@@ -1391,11 +1396,7 @@
                                     <TextBlock Text="&#xE77F;" FontFamily="Segoe MDL2 Assets" FontSize="14" />
                                 </Button>
                             </Grid>
-                            <Button Grid.Column="1" Margin="8,0,0,0" Padding="6"
-                                    Background="Transparent" BorderThickness="0"
-                                    Command="{Binding SubmitVoiceIdCommand}"
-                                    ToolTip="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search}"
-                                    AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search}">
+                            <Button Grid.Column="1" Style="{StaticResource VoiceQueryButtonStyle}" Command="{Binding SubmitVoiceIdCommand}">
                                 <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Search_24_Regular}" FontSize="16" />
                             </Button>
                         </Grid>
