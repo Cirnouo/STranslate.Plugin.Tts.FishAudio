@@ -209,16 +209,17 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ClearSearchQueryCommand))]
+    [NotifyPropertyChangedFor(nameof(HasUnsubmittedSearch))]
     public partial string SearchQuery { get; set; }
 
     public IReadOnlyList<string> SearchLanguages { get; private set; } = Array.AsReadOnly(Array.Empty<string>());
     public string SearchSort { get; private set; } = "score";
     public bool HasSearchAdjustments => SearchLanguages.Count != 0 || SearchSort != "score";
 
-    internal bool HasPendingLanguageSearch => _voiceDiscoveryCoordinator.HasPendingLanguageSearch;
+    public bool HasUnsubmittedSearch => _voiceDiscoveryCoordinator.HasUnsubmittedSearch;
 
-    internal Task ApplySearchOptionsAsync(IEnumerable<string>? languages, string sort, bool debounceLanguageChange = false) =>
-        _voiceDiscoveryCoordinator.ApplySearchOptionsAsync(languages, sort, debounceLanguageChange);
+    internal void EditSearchOptions(IEnumerable<string>? languages, string sort) =>
+        _voiceDiscoveryCoordinator.EditSearchOptions(languages, sort);
 
     private void ApplySearchOptions(VoiceSearchOptions options)
     {
@@ -227,6 +228,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(SearchLanguages));
         OnPropertyChanged(nameof(SearchSort));
         OnPropertyChanged(nameof(HasSearchAdjustments));
+        OnPropertyChanged(nameof(HasUnsubmittedSearch));
     }
 
     [ObservableProperty]
@@ -244,6 +246,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     public bool IsFavoritesMode => BrowseMode == VoiceBrowseMode.Favorites;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasUnsubmittedSearch))]
     public partial List<VoiceSearchItem> SearchResults { get; set; }
 
     [ObservableProperty]
@@ -424,7 +427,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
             setByIdResult: item => ByIdResults = item is null ? [] : [item],
             metadataCache: _voiceMetadataCache, getApiKey: () => _settings.ApiKey,
             timeProvider: discoveryTimeProvider, runOnUiThread: RunOnUiThread,
-            setAppliedSearchOptions: ApplySearchOptions);
+            setDraftOptions: ApplySearchOptions);
         _previewRefreshCoordinator = new PreviewRefreshCoordinator(
             context: context,
             getCachedVoiceId: () => CachedVoiceId,

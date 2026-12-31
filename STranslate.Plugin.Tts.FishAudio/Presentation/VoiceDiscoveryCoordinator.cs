@@ -11,7 +11,6 @@ internal sealed class VoiceDiscoveryCoordinator : IDisposable
 {
     private readonly Func<string> _getApiKey;
     private const int SearchPageSize = 6;
-    private static readonly TimeSpan LanguageDebounce = TimeSpan.FromMilliseconds(250);
 
     private readonly IPluginContext _context;
     private readonly VoiceMetadataCache _metadataCache;
@@ -36,18 +35,24 @@ internal sealed class VoiceDiscoveryCoordinator : IDisposable
     private readonly Action<bool> _setSubmittingVoiceId;
     private readonly Func<bool> _isFacadeDisposed;
     private long _searchOperationId;
-    private Task _languageDelay = Task.CompletedTask;
     private long _voiceIdOperationId;
     private bool _isDisposed;
     private CancellationTokenSource? _searchCancellationTokenSource;
     private CancellationTokenSource? _voiceIdCancellationTokenSource;
     private ITimer? _voiceIdErrorTimer;
     private long _voiceIdErrorVersion;
-    private VoiceSearchPagination _pagination = VoiceSearchPagination.Initial;
-    private VoiceSearchCriteria _committedSearchCriteria = new("");
-    private VoiceSearchOptions _appliedSearchOptions = new();
-    private readonly Action<VoiceSearchOptions> _setAppliedSearchOptions;
-    private int _highestVisitedPage = 1;
+    private sealed class SearchPage(VoiceSearchCriteria criteria, VoiceSearchPagination pagination,
+        int highestVisitedPage, List<VoiceSearchItem> results)
+    {
+        internal VoiceSearchCriteria Criteria { get; } = criteria;
+        internal VoiceSearchPagination Pagination { get; } = pagination;
+        internal int HighestVisitedPage { get; } = highestVisitedPage;
+        internal List<VoiceSearchItem> Results { get; } = results;
+    }
+
+    private SearchPage? _committedPage;
+    private VoiceSearchOptions _draftOptions = new();
+    private readonly Action<VoiceSearchOptions> _setDraftOptions;
 
     internal VoiceDiscoveryCoordinator(
         IPluginContext context,
@@ -70,7 +75,7 @@ internal sealed class VoiceDiscoveryCoordinator : IDisposable
         Action<VoiceSearchItem?>? setByIdResult = null,
         VoiceMetadataCache? metadataCache = null, Func<string>? getApiKey = null,
         TimeProvider? timeProvider = null, Action<Action>? runOnUiThread = null,
-        Action<VoiceSearchOptions>? setAppliedSearchOptions = null)
+        Action<VoiceSearchOptions>? setDraftOptions = null)
     {
         _context = context;
         _getApiKey = getApiKey ?? (() => "");
@@ -92,57 +97,54 @@ internal sealed class VoiceDiscoveryCoordinator : IDisposable
         _setVoiceIdError = setVoiceIdError;
         _timeProvider = timeProvider ?? TimeProvider.System;
         _runOnUiThread = runOnUiThread ?? (action => action());
-        _setAppliedSearchOptions = setAppliedSearchOptions ?? (_ => { });
+        _setDraftOptions = setDraftOptions ?? (_ => { });
         _setSubmittingVoiceId = setSubmittingVoiceId;
         _isFacadeDisposed = isFacadeDisposed;
     }
 
-    internal Task SearchVoicesAsync() => ExecuteSearchAsync(1, new VoiceSearchCriteria(_getSearchQuery(), _appliedSearchOptions), resetOnEmptyResponse: true);
+    internal Task SearchVoicesAsync() =>
+        ExecuteSearchAsync(1, new VoiceSearchCriteria(_getSearchQuery(), _draftOptions), newSearch: true);
 
-    internal bool HasPendingLanguageSearch => !_languageDelay.IsCompleted;
-
-    internal Task ApplySearchOptionsAsync(IEnumerable<string>? languages, string sort, bool debounceLanguageChange = false)
+    internal void EditSearchOptions(IEnumerable<string>? languages, string sort)
     {
-        if (_isDisposed || _isFacadeDisposed()) return Task.CompletedTask;
-        // The owning UI action accepts a fully validated, detached menu snapshot
-        // before the request starts. Responses never own this session intent.
-        var options = new VoiceSearchOptions(languages, VoiceSearchCriteria.ParseSort(sort));
-        var criteria = new VoiceSearchCriteria(_getSearchQuery(), options);
-        var previousOperation = Volatile.Read(ref _searchOperationId);
-        _appliedSearchOptions = options;
-        _setAppliedSearchOptions(options);
-        // A synchronous property notification can start a newer search or retire credentials.
-        if (!IsCurrentSearchOperation(previousOperation)) return Task.CompletedTask;
-        return ExecuteSearchAsync(1, criteria, resetOnEmptyResponse: true, debounceLanguageChange: debounceLanguageChange);
+        if (_isDisposed || _isFacadeDisposed()) return;
+
+        // Editing never claims an operation. Only a submission or navigation can replace a request.
+        _draftOptions = new VoiceSearchOptions(languages, VoiceSearchCriteria.ParseSort(sort));
+        _setDraftOptions(_draftOptions);
     }
 
-    internal int PageInputMaximum => _pagination.InputMaximum(_highestVisitedPage);
+    internal bool HasUnsubmittedSearch => _committedPage is { Criteria: var criteria }
+        ? criteria.Query != _getSearchQuery() || criteria.Sort != _draftOptions.Sort
+            || !criteria.Languages.SequenceEqual(_draftOptions.Languages)
+        : !string.IsNullOrWhiteSpace(_getSearchQuery()) || _draftOptions.Languages.Count != 0
+            || _draftOptions.Sort != VoiceSearchSort.Score;
 
-    internal async Task NextPageAsync()
-    {
-        if (_pagination.HasNextPage)
-            await ExecuteSearchAsync(_pagination.Page + 1, _committedSearchCriteria);
-    }
+    internal int PageInputMaximum => _committedPage is { } page
+        ? page.Pagination.InputMaximum(page.HighestVisitedPage) : 1;
 
-    internal async Task PrevPageAsync()
-    {
-        if (_pagination.Page > 1)
-            await ExecuteSearchAsync(_pagination.Page - 1, _committedSearchCriteria);
-    }
+    internal Task NextPageAsync() => _committedPage is { Pagination.HasNextPage: true } page
+        ? ExecuteSearchAsync(page.Pagination.Page + 1, page.Criteria) : Task.CompletedTask;
 
-    internal async Task CommitPageInputAsync()
+    internal Task PrevPageAsync() => _committedPage is { Pagination.Page: > 1 } page
+        ? ExecuteSearchAsync(page.Pagination.Page - 1, page.Criteria) : Task.CompletedTask;
+
+    internal Task CommitPageInputAsync()
     {
+        if (_committedPage is not { } page) return Task.CompletedTask;
         if (PageInputDraft.TryGetPage(_getPageInput(), out var requestedPage)
-            && _pagination.CanRequestPage(requestedPage, _highestVisitedPage)
-            && requestedPage != _pagination.Page)
+            && page.Pagination.CanRequestPage(requestedPage, page.HighestVisitedPage)
+            && requestedPage != page.Pagination.Page)
         {
             _setPageInput(requestedPage.ToString());
-            await ExecuteSearchAsync(requestedPage, _committedSearchCriteria);
+            if (ReferenceEquals(_committedPage, page))
+                return ExecuteSearchAsync(requestedPage, page.Criteria);
         }
         else
         {
-            _setPageInput(_pagination.Page.ToString());
+            _setPageInput(page.Pagination.Page.ToString());
         }
+        return Task.CompletedTask;
     }
 
     internal void SelectVoice(VoiceSearchItem? item)
@@ -323,23 +325,31 @@ internal sealed class VoiceDiscoveryCoordinator : IDisposable
         SampleAudioUrl = model.Samples.FirstOrDefault()?.Audio,
     };
 
-    private async Task ExecuteSearchAsync(int requestedPage, VoiceSearchCriteria criteria, bool resetOnEmptyResponse = false,
-        bool debounceLanguageChange = false)
+    private void TraceSearch(long operationId, string stage, int page, int count = 0)
+    {
+        try
+        {
+            _context.Logger?.LogDebug("Fish Audio Search {Stage} [op:{Id}] page={Page} items={Count}",
+                stage, operationId, page, count);
+        }
+        catch (Exception)
+        {
+            // Host diagnostics must not affect request ownership, publication or the original error.
+        }
+    }
+
+    private async Task ExecuteSearchAsync(int requestedPage, VoiceSearchCriteria criteria, bool newSearch = false)
     {
         if (_isDisposed || _isFacadeDisposed()) return;
         var apiKey = _getApiKey();
         var credentialScope = VoiceMetadataCache.CredentialScope(apiKey);
         var operationId = BeginSearchOperation(out var cts);
         var searchLog = new OperationLog(_context, AudioOperation.Search);
-        searchLog.Started();
         try
         {
             if (!IsCurrentSearchOperation(operationId)) return;
-            // Claim ownership now so an older response cannot publish during the quiet period.
-            var delay = debounceLanguageChange ? Task.Delay(LanguageDebounce, _timeProvider, cts.Token) : Task.CompletedTask;
-            _languageDelay = delay;
             _setSearching(true);
-            await delay;
+            TraceSearch(searchLog.Id, newSearch ? "submitted" : "paging", requestedPage);
             if (!IsCurrentSearchOperation(operationId)) return;
 
             var response = await FishAudioApi.SearchModelsAsync(
@@ -359,15 +369,19 @@ internal sealed class VoiceDiscoveryCoordinator : IDisposable
             _runOnUiThread(() =>
             {
                 if (!IsCurrentSearchOperation(operationId)) return;
-                searchLog.Completed();
-                _pagination = pagination;
-                _committedSearchCriteria = criteria;
-                _highestVisitedPage = resetOnEmptyResponse ? requestedPage : Math.Max(_highestVisitedPage, requestedPage);
-                _setSearchPagination(pagination);
+                var highest = newSearch ? 1 : Math.Max(_committedPage?.HighestVisitedPage ?? 1, requestedPage);
+                var page = new SearchPage(criteria, pagination, highest, results);
+                _committedPage = page;
+                _setSearchPagination(page.Pagination);
+                if (!IsCurrentSearchOperation(operationId)) return;
                 _setPageInput(requestedPage.ToString());
+                if (!IsCurrentSearchOperation(operationId)) return;
                 _setHasSearched(true);
-                _setSearchResults(results);
+                if (!IsCurrentSearchOperation(operationId)) return;
+                _setSearchResults(page.Results);
                 _syncPreviewStateToResults();
+                TraceSearch(searchLog.Id, "published", requestedPage, page.Results.Count);
+                searchLog.Completed();
 
                 // Covers/cache notifications are enrichment, after the complete
                 // successful snapshot (and canonical page bound) is visible.
@@ -390,7 +404,6 @@ internal sealed class VoiceDiscoveryCoordinator : IDisposable
         }
         catch (OperationCanceledException) when (cts.IsCancellationRequested)
         {
-            searchLog.Cancelled();
         }
         catch (Exception ex)
         {
@@ -398,8 +411,8 @@ internal sealed class VoiceDiscoveryCoordinator : IDisposable
             {
                 if (!IsCurrentSearchOperation(operationId)) return;
                 searchLog.Failed(ex);
-                var retained = !ReferenceEquals(_pagination, VoiceSearchPagination.Initial);
-                _setPageInput(_pagination.Page.ToString());
+                var retained = _committedPage is not null;
+                _setPageInput((_committedPage?.Pagination.Page ?? 1).ToString());
                 if (!IsCurrentSearchOperation(operationId)) return;
                 ReportSearchFailure(ex, retained);
             });
@@ -410,6 +423,8 @@ internal sealed class VoiceDiscoveryCoordinator : IDisposable
             {
                 if (IsCurrentSearchOperation(operationId)) _setSearching(false);
             });
+            if (cts.IsCancellationRequested)
+                searchLog.Cancelled();
             CompleteSearchOperation(cts);
             cts.Dispose();
         }

@@ -61,8 +61,8 @@ internal static class SearchPreviewRetentionSuite
         await vm.CommitPageInputCommand.ExecuteAsync(null);
         AssertEqual(3, vm.SearchPage, "Page entry uses the real navigation command");
         AssertRetained(scenario, buffer);
-        await vm.ApplySearchOptionsAsync(vm.SearchLanguages, vm.SearchSort);
-        AssertEqual(1, vm.SearchPage, "Unchanged Apply still refreshes page one");
+        await vm.SearchVoicesCommand.ExecuteAsync(null);
+        AssertEqual(1, vm.SearchPage, "Submitting unchanged conditions still refreshes page one");
         AssertRetained(scenario, buffer);
 
         var prior = vm.SearchResults;
@@ -78,7 +78,7 @@ internal static class SearchPreviewRetentionSuite
         AssertRetained(scenario, buffer);
         scenario.Http.GetAsyncHandler = null;
         scenario.Http.GetResponseJson = Results();
-        await vm.ApplySearchOptionsAsync(vm.SearchLanguages, vm.SearchSort);
+        await vm.SearchVoicesCommand.ExecuteAsync(null);
         AssertEqual(true, requestToken.IsCancellationRequested, "Replacement cancels only obsolete discovery work");
         response.SetResult(Results(OtherId));
         await oldSearch;

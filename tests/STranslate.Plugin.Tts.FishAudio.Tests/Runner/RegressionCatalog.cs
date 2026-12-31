@@ -369,8 +369,8 @@ internal static class RegressionCatalog
         AddCases(VoiceLanguageTagsSuite.CreateCases(), "native-popups");
         Add("input.page-entry/run-all", "native-input", () => PageEntrySuite.RunAllAsync());
         Add("voice.search-adjustment/run-requests", "core", () => SearchAdjustmentSuite.RunRequestsAsync());
-        Add("voice.search-adjustment/language-debounce", "core", SearchAdjustmentSuite.LanguageDebounceOwnsSearchAsync);
-        Add("voice.search-adjustment/language-retirement", "core", SearchAdjustmentSuite.PendingLanguageSearchRetiresAsync);
+        Add("voice.search-adjustment/manual-draft", "core", SearchAdjustmentSuite.DraftEditsDuringSearchAsync);
+        Add("voice.search-adjustment/zero-results-and-retry", "core", SearchAdjustmentSuite.ZeroResultsAndRetryAsync);
         Add("popup.search-adjustment/matrix-diagnostics-preserve-failures-without-retry", "core", () => SearchAdjustmentControlSuite.MatrixDiagnosticsPreserveFailuresWithoutRetryAsync());
         Add("popup.search-adjustment/viewport-diagnostics-preserve-async-completion-and-failures", "core", () => SearchAdjustmentControlSuite.ViewportDiagnosticsPreserveAsyncCompletionAndFailuresAsync());
         AddCases(SearchAdjustmentControlSuite.CreateCases(), "native-popups");

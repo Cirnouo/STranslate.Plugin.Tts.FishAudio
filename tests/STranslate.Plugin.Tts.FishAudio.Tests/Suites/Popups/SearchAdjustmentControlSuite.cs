@@ -37,7 +37,7 @@ internal static class SearchAdjustmentControlSuite
         }
         if (group is "drafts")
         {
-            await RunOnStaThreadAsync(LanguageChangesCoalesceAsync);
+            await RunOnStaThreadAsync(LanguageChangesStayLocalAsync);
             return;
         }
         if (group is "proof")
@@ -91,7 +91,7 @@ internal static class SearchAdjustmentControlSuite
             cases.Add(($"popup.search-adjustment/native/radio/{(dark ? "dark" : "light")}", () => RunOnStaThreadAsync(() => SortSegmentsReflectSelection(dark))));
         cases.AddRange(new (string Id, Func<Task> Run)[]
         {
-            ("popup.search-adjustment/native/drafts-apply-tile-input", () => RunOnStaThreadAsync(LanguageChangesCoalesceAsync)),
+            ("popup.search-adjustment/native/drafts-apply-tile-input", () => RunOnStaThreadAsync(LanguageChangesStayLocalAsync)),
             ("popup.search-adjustment/native/held-apply-reopens-intent", () => RunOnStaThreadAsync(PendingRefreshKeepsLatestSelectionAsync)),
             ("popup.search-adjustment/native/overlay-ownership", () => RunOnStaThreadAsync(InlineLifetime)),
             ("popup.search-adjustment/native/window-scroll-lifetime", () => RunOnStaThreadAsync(WindowAndScrollLifetime)),
@@ -657,9 +657,9 @@ internal static class SearchAdjustmentControlSuite
             try { AssertEqual(previous != true, tile.IsChecked, "Enter and Space keep native local toggle behavior"); }
             catch { foreach (var phase in phases) Console.WriteLine($"[search-keyboard] {phase}"); throw; }
             AssertEqual(true, IsOpen(control), "Tile keyboard activation preserves the panel");
-            AssertEqual(requests, http.GetCallCount, "A keyboard language toggle waits just like a click");
+            AssertEqual(requests, http.GetCallCount, "A keyboard language toggle is local just like a click");
             AdvanceLanguageClock(clock, 250);
-            AssertEqual(++requests, http.GetCallCount, "Each isolated keyboard toggle starts exactly one search");
+            AssertEqual(requests, http.GetCallCount, "A keyboard toggle only edits the draft");
         }
         foreach (var (name, key) in new[] { ("CreationRadio", Key.Space), ("PopularityRadio", Key.Enter) })
         {
@@ -673,7 +673,7 @@ internal static class SearchAdjustmentControlSuite
             Drain();
             AssertEqual(true, choice.IsChecked, "Native keyboard activation selects the focused segment");
             AssertEqual(true, IsOpen(control), "Radio activation keeps the panel open");
-            AssertEqual(++requests, http.GetCallCount, "Each keyboard sort change starts exactly one search");
+            AssertEqual(requests, http.GetCallCount, "Keyboard sorting only edits the draft");
         }
         AssertEqual("task_count", vm.SearchSort, "The last keyboard selection is active immediately");
         AssertEqual(true, Escape(Part<RadioButton>(control, "PopularityRadio")).Handled, "Escape collapses options from a radio");
@@ -728,7 +728,7 @@ internal static class SearchAdjustmentControlSuite
         Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.DataBind);
     }
 
-    private static async Task LanguageChangesCoalesceAsync()
+    private static async Task LanguageChangesStayLocalAsync()
     {
         var settings = new Settings();
         var (service, http) = TestHttpServiceProxy.Create();
@@ -755,8 +755,7 @@ internal static class SearchAdjustmentControlSuite
         void ChangeLanguage(string language)
         {
             Toggle(control, language);
-            if (language.Length == 0) requests++;
-            AssertEqual(requests, http.GetCallCount, "Only an explicit All selection submits immediately");
+            AssertEqual(requests, http.GetCallCount, "All and specific languages are draft choices");
             AssertEqual(true, IsOpen(control), "Multi-selection keeps the panel open");
             AssertEnumerableEqual(Selected(control).Where(code => code.Length > 0), vm.SearchLanguages, "Visible filters are active immediately");
         }
@@ -767,9 +766,11 @@ internal static class SearchAdjustmentControlSuite
         AdvanceLanguageClock(clock, 249);
         ChangeLanguage("en");
         AdvanceLanguageClock(clock, 249);
-        AssertEqual(0, http.GetCallCount, "Changing a second language restarts the full quiet period");
+        AssertEqual(0, http.GetCallCount, "Changing a second language is local");
         AdvanceLanguageClock(clock, 1);
-        AssertEqual(++requests, http.GetCallCount, "The final language set submits once after 250 ms");
+        AssertEqual(requests, http.GetCallCount, "No delayed search follows option edits");
+        await vm.SearchVoicesCommand.ExecuteAsync(null);
+        AssertEqual(++requests, http.GetCallCount, "Explicit Search sends both language choices once");
         AssertEqual(true, http.LastGetUrl!.EndsWith("&language=en&language=ja", StringComparison.Ordinal),
             "The combined request uses canonical language order");
         AssertEnumerableEqual(new[] { "en", "ja" }, Selected(control), "Specific languages toggle independently and exclude All");
@@ -779,23 +780,27 @@ internal static class SearchAdjustmentControlSuite
         var input = (TextBox)view.FindName("VoiceSearchInput");
         input.Text = "all";
         ChangeLanguage("");
+        await vm.SearchVoicesCommand.ExecuteAsync(null);
+        requests++;
         AssertEqual(true, http.LastGetUrl!.EndsWith("&title=all", StringComparison.Ordinal),
-            "An explicit All click captures current text even while the last deselection waits");
+            "Search with All captures the latest query");
         AdvanceLanguageClock(clock, 250);
-        AssertEqual(requests, http.GetCallCount, "Clicking automatic All flushes its pending search only once");
+        AssertEqual(requests, http.GetCallCount, "All never schedules a second search");
         foreach (var code in SearchAdjustmentSuite.ExpectedLanguages) ChangeLanguage(code);
         AssertEnumerableEqual(SearchAdjustmentSuite.ExpectedLanguages, Selected(control), "Selecting every specific stays filtered");
         AssertEqual(false, Tiles(control)[0].IsChecked, "Selecting every preset leaves All unchecked");
         ChangeLanguage("");
         AssertEnumerableEqual(new[] { "" }, Selected(control), "All clears every specific");
         AdvanceLanguageClock(clock, 250);
-        AssertEqual(requests, http.GetCallCount, "All cancels the delayed multi-selection");
+        AssertEqual(requests, http.GetCallCount, "Clearing multiple selections stays local");
         ChangeLanguage("ja");
         input.Text = "visible & query";
         Drain();
         ChangeLanguage("en");
         Part<RadioButton>(control, "PopularityRadio").IsChecked = true;
-        AssertEqual(++requests, http.GetCallCount, "Changing sort submits the complete set exactly once");
+        AssertEqual(requests, http.GetCallCount, "Changing sort cannot submit the draft");
+        await vm.SearchVoicesCommand.ExecuteAsync(null);
+        AssertEqual(++requests, http.GetCallCount, "Search submits the complete set exactly once");
         AssertEqual("https://api.fish.audio/model?page_size=6&page_number=1&sort_by=task_count&title=visible%20%26%20query&language=en&language=ja", http.LastGetUrl, "The new sort captures visible text and canonical language order");
         ToggleOptions(control);
         AssertEqual(false, IsOpen(control), "The input button collapses the options");
@@ -803,7 +808,7 @@ internal static class SearchAdjustmentControlSuite
         ToggleOptions(control);
         AssertEnumerableEqual(new[] { "en", "ja" }, Selected(control), "Reopening restores the latest selections");
         AdvanceLanguageClock(clock, 250);
-        AssertEqual(requests, http.GetCallCount, "The new sort supersedes the pending language request across reopening");
+        AssertEqual(requests, http.GetCallCount, "Reopening does not submit the sort or languages");
         ChangeLanguage("ru");
         AssertEqual(true, Escape(Tiles(control)[1]).Handled, "Escape is consumed inside the options");
         AssertEqual(false, IsOpen(control), "Escape closes adjustments directly");
@@ -815,7 +820,9 @@ internal static class SearchAdjustmentControlSuite
         input.RaiseEvent(new RoutedEventArgs(UIElement.LostFocusEvent)); Drain();
         AssertEqual(requests, http.GetCallCount, "Escape, trigger dismissal and blur do not flush a pending request");
         AdvanceLanguageClock(clock, 250);
-        AssertEqual(++requests, http.GetCallCount, "The accepted language change still runs once after dismissal");
+        AssertEqual(requests, http.GetCallCount, "No delayed request follows dismissal");
+        await vm.SearchVoicesCommand.ExecuteAsync(null);
+        AssertEqual(++requests, http.GetCallCount, "A submission after dismissal uses the latest language set");
         AssertEqual(true, http.LastGetUrl!.EndsWith("&language=en&language=ja&language=ru", StringComparison.Ordinal),
             "Dismissal keeps the captured language set");
         await vm.SearchVoicesCommand.ExecuteAsync(null);
@@ -848,9 +855,10 @@ internal static class SearchAdjustmentControlSuite
         try
         {
             ToggleOptions(control); Toggle(control, "en");
-            AssertEqual(2, http.GetCallCount, "The old page stays usable throughout the quiet period");
+            AssertEqual(2, http.GetCallCount, "Drafting preserves the old page");
             AdvanceLanguageClock(clock, 250);
-            AssertEqual(3, http.GetCallCount, "The settled filter starts a page-one search");
+            var pending = vm.SearchVoicesCommand.ExecuteAsync(null);
+            AssertEqual(3, http.GetCallCount, "Explicit Search starts a page-one request");
             AssertEqual(true, IsOpen(control), "The panel stays open while results are pending");
             AssertEqual(true, vm.HasSearchAdjustments, "The indicator reflects pending intent");
             AssertEqual(true, ReferenceEquals(cards, vm.SearchResults), "Pending refresh retains successful result identities");
@@ -861,17 +869,23 @@ internal static class SearchAdjustmentControlSuite
             http.GetAsyncHandler = null;
             http.GetResponseJson = response.Replace("Voice", "Latest");
             Part<RadioButton>(control, "CreationRadio").IsChecked = true;
-            AssertEqual(true, first.IsCancellationRequested, "Changing sort replaces the held request");
+            AssertEqual(false, first.IsCancellationRequested, "Changing sort preserves the held request");
+            AssertEqual(3, http.GetCallCount, "A draft has no request of its own");
+            await vm.SearchVoicesCommand.ExecuteAsync(null);
+            AssertEqual(true, first.IsCancellationRequested, "Explicit Search replaces the held request");
             AssertEqual(4, http.GetCallCount, "Exactly one replacement runs for the new sort");
             await published.Task.WaitAsync(RegressionExecution.Timeout);
             AssertEqual(1, vm.SearchPage, "A successful filter change resets pagination");
             await Task.Run(() => held.SetResult(response));
+            await pending.WaitAsync(RegressionExecution.Timeout);
             Drain();
             AssertEqual("Latest", vm.SearchResults.Single().Title, "An older response cannot replace the new results");
             AssertEqual(true, IsOpen(control), "Publishing results keeps the panel open");
             http.GetAsyncHandler = (_, _, _) => Task.FromException<string>(new TimeoutException());
             Toggle(control, "de");
             AdvanceLanguageClock(clock, 250);
+            AssertEqual(4, http.GetCallCount, "A changed language cannot trigger the failing endpoint");
+            await vm.SearchVoicesCommand.ExecuteAsync(null);
             AssertEqual(5, http.GetCallCount, "A failed refresh is never retried");
             AssertEqual("Latest", vm.SearchResults.Single().Title, "A failed refresh retains the previous successful results");
             ToggleOptions(control); ToggleOptions(control);
@@ -1023,7 +1037,8 @@ internal static class SearchAdjustmentControlSuite
         stage("viewmodel construction end");
         vm.SearchQuery = "retained query";
         stage("fake search apply begin");
-        await vm.ApplySearchOptionsAsync(["en"], "task_count");
+        vm.EditSearchOptions(["en"], "task_count");
+        await vm.SearchVoicesCommand.ExecuteAsync(null);
         stage("fake search apply end");
         var successfulResults = vm.SearchResults;
         var requestCount = http.GetCallCount;
@@ -1329,11 +1344,11 @@ internal static class SearchAdjustmentControlSuite
                 AssertEqual(locale == "zh-cn" ? "相关优先" : locale == "en" ? "Relevance first" : (string)view.FindResource("STranslate_Plugin_Tts_FishAudio_Search_Relevance"), relevance, "Score uses the approved localized relevance-first label");
                 AssertEqual(requests, http.GetCallCount, "Theme and locale changes never flush a pending selection");
                 AdvanceLanguageClock(clock, 250);
-                AssertEqual(requests + 1, http.GetCallCount, "Both selections refresh together");
+                AssertEqual(requests, http.GetCallCount, "Neither selection starts a search");
                 Toggle(control, "");
                 stage($"width={width}: inline cleanup begin");
                 ToggleOptions(control);
-                AssertEqual(requests + 2, http.GetCallCount, "Clearing the filters issues exactly one search before the next width");
+                AssertEqual(requests, http.GetCallCount, "Clearing the filters remains local at every width");
                 stage($"width={width}: inline cleanup ready open={IsOpen(control)}");
             }
         }
@@ -1527,7 +1542,7 @@ internal static class SearchAdjustmentControlSuite
                 AssertOptionFocus(view, option);
             Toggle(control, "en");
             var requests = 0;
-            AssertEqual(requests, http.GetCallCount, "The language request waits for further changes");
+            AssertEqual(requests, http.GetCallCount, "Language selection is local");
             AssertEqual(true, segments.ActualWidth < control.ActualWidth - 32, "The sort group keeps its natural width on a wide row");
             var initialWidths = choices.Select(choice => choice.ActualWidth).ToArray();
             foreach (var selected in new[] { 1, 2, 0 })
@@ -1542,7 +1557,7 @@ internal static class SearchAdjustmentControlSuite
                 AssertEqual(true, Part<RadioButton>(other, "RelevanceRadio").IsChecked,
                     "Selecting a sort leaves the other service's radio checked in a shared window");
                 AssertEnumerableEqual(new[] { "en" }, Selected(control), "Changing sort retains the language selection");
-                AssertEqual(++requests, http.GetCallCount, "Selecting one native segment refreshes once");
+                AssertEqual(requests, http.GetCallCount, "Selecting one native segment leaves results untouched");
                 AssertOptionLayout(view, control, Tiles(control));
                 AssertEnumerableEqual(initialWidths, choices.Select(choice => choice.ActualWidth), "Sort selection preserves every hit target");
                 foreach (var choice in choices)

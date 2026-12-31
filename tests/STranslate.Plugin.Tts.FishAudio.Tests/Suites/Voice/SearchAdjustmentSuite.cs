@@ -24,91 +24,92 @@ internal static class SearchAdjustmentSuite
         await CoverFailureCannotSplitSuccessfulSnapshotAsync();
     }
 
-    internal static async Task LanguageDebounceOwnsSearchAsync()
+    internal static async Task DraftEditsDuringSearchAsync()
     {
         var clock = new ManualStreamingTimeProvider();
-        var settings = new Settings();
+        var settings = new Settings { ApiKey = "private-key" };
         var (service, http) = TestHttpServiceProxy.Create();
-        http.GetResponseJson = Response;
-        using var vm = new SettingsViewModel(CreateContext(settings: settings, httpService: service), settings,
-            null, null, discoveryTimeProvider: clock) { SearchQuery = "initial" };
-        await vm.SearchVoicesCommand.ExecuteAsync(null);
-        await vm.NextPageCommand.ExecuteAsync(null);
-        var cards = vm.SearchResults;
+        var logger = new TestLogger();
+        var context = CreateContext(settings: settings, httpService: service, logger: logger);
+        using var vm = new SettingsViewModel(context, settings, null, null, discoveryTimeProvider: clock)
+        {
+            SearchQuery = "private-query",
+        };
+        var selection = new[] { "ja", "en" };
+        vm.EditSearchOptions(selection, "score");
+        selection[0] = "ko";
+        clock.Advance(TimeSpan.FromMinutes(1));
+        AssertEqual(0, http.GetCallCount, "No timer or option starts the first request");
+        AssertEqual(false, vm.IsSearching || vm.HasSearched, "Drafting does not create results or a busy state");
+
         var held = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
-        CancellationToken oldToken = default;
-        http.GetAsyncHandler = (_, _, token) => { oldToken = token; return held.Task; };
-        var old = vm.SearchVoicesCommand.ExecuteAsync(null);
+        CancellationToken token = default;
+        http.GetAsyncHandler = (_, _, ct) => { token = ct; return held.Task; };
+        var pending = vm.SearchVoicesCommand.ExecuteAsync(null);
         try
         {
-            var first = vm.ApplySearchOptionsAsync(["ja"], "score", debounceLanguageChange: true);
-            AssertEqual(true, oldToken.IsCancellationRequested, "The first click immediately retires the running GET");
-            held.SetResult(Response.Replace("Voice", "Stale"));
-            await old.WaitAsync(RegressionExecution.Timeout);
-            AssertEqual(true, ReferenceEquals(cards, vm.SearchResults) && vm.SearchPage == 2,
-                "A response ignoring cancellation cannot publish while the next request waits");
-            http.GetAsyncHandler = null;
-            clock.Advance(TimeSpan.FromMilliseconds(249));
-            vm.SearchQuery = "captured";
-            var selection = new[] { "ja", "en" };
-            var latest = vm.ApplySearchOptionsAsync(selection, "score", debounceLanguageChange: true);
-            selection[0] = "ko";
-            vm.SearchQuery = "draft";
-            await first.WaitAsync(RegressionExecution.Timeout);
-            clock.Advance(TimeSpan.FromMilliseconds(249));
-            AssertEqual(3, http.GetCallCount, "Each language change gets the full quiet period");
-            AssertEqual(true, vm.IsSearching && vm.HasSearchAdjustments, "Pending filters own the indicator and busy state");
-            AssertEqual("en,ja", string.Join(",", vm.SearchLanguages), "Selection is detached and visible before dispatch");
-            clock.Advance(TimeSpan.FromMilliseconds(1));
-            await latest.WaitAsync(RegressionExecution.Timeout);
-            AssertEqual(4, http.GetCallCount, "The burst emits only one GET");
-            AssertEqual("https://api.fish.audio/model?page_size=6&page_number=1&sort_by=score&title=captured&language=en&language=ja",
-                http.LastGetUrl, "The final click snapshots the visible query and complete options");
-            AssertEqual(1, vm.SearchPage, "The settled search starts at page one");
-            AssertEqual(false, vm.IsSearching, "The settled search retires its busy state");
+            AssertEqual("https://api.fish.audio/model?page_size=6&page_number=1&sort_by=score&title=private-query&language=en&language=ja",
+                http.LastGetUrl, "The single explicit request uses a detached canonical selection");
+            vm.SearchQuery = "later";
+            vm.EditSearchOptions(["de"], "created_at");
+            clock.Advance(TimeSpan.FromMinutes(1));
+            AssertEqual(1, http.GetCallCount, "Neither language nor sort edits issue a replacement");
+            AssertEqual(true, vm.IsSearching && !token.IsCancellationRequested, "Edits leave the submitted request active");
+            held.SetResult(Response);
+            await pending.WaitAsync(RegressionExecution.Timeout);
+            AssertEqual("Voice", vm.SearchResults.Single().Title, "The submitted page may finish after a draft edit");
+            AssertEqual(true, vm.HasUnsubmittedSearch, "A response cannot mark later input submitted");
+            AssertEqual("later", vm.SearchQuery, "A response never writes the draft query");
+            AssertEqual("de", vm.SearchLanguages.Single(), "A response never writes the draft language");
+            AssertEqual("created_at", vm.SearchSort, "A response never writes the draft sort");
         }
         finally { held.TrySetResult(Response); }
+        http.GetAsyncHandler = null;
+        http.GetResponseJson = Response;
+        await vm.NextPageCommand.ExecuteAsync(null);
+        AssertEqual("https://api.fish.audio/model?page_size=6&page_number=2&sort_by=score&title=private-query&language=en&language=ja",
+            http.LastGetUrl, "Paging keeps all submitted criteria despite later edits");
+        vm.PageInput = "3";
+        http.GetException = new TimeoutException("private-failure");
+        await vm.CommitPageInputCommand.ExecuteAsync(null);
+        AssertEqual("2", vm.PageInput, "A failed page jump restores the visible committed page");
+        AssertEqual(2, vm.SearchPage, "A failed page jump retains the committed page");
+        http.GetException = null;
+        await vm.SearchVoicesCommand.ExecuteAsync(null);
+        AssertEqual(false, vm.HasUnsubmittedSearch, "Only the matching successful submission clears the draft indicator");
+        AssertEqual(1, vm.SearchPage, "Submitting edits restarts at page one");
+        AssertEqual(4, http.GetCallCount, "Two submissions, one next page and one failed jump each send one GET");
+        AssertEqual(true, logger.Contains("search 1 submitted") && logger.Contains("search 1 published")
+            && logger.Contains("search 2 paging") && logger.Contains("search 3 failed"), "Safe search phases correlate by operation");
+        AssertEqual(false, logger.Contains("private-") || logger.Contains("11111111"), "Diagnostics exclude private inputs and card IDs");
+        AssertEqual(0, ((ContextProxy)(object)context).SaveCount, "A draft stays within the settings session");
     }
 
-    internal static async Task PendingLanguageSearchRetiresAsync()
+    internal static async Task ZeroResultsAndRetryAsync()
     {
-        foreach (var action in new[] { "search", "page", "credentials", "dispose" })
-        {
-            var clock = new ManualStreamingTimeProvider();
-            var settings = new Settings { ApiKey = "original-key" };
-            var (service, http) = TestHttpServiceProxy.Create();
-            http.GetResponseJson = Response;
-            using var vm = new SettingsViewModel(CreateContext(settings: settings, httpService: service), settings,
-                null, null, discoveryTimeProvider: clock) { SearchQuery = "previous" };
-            await vm.SearchVoicesCommand.ExecuteAsync(null);
-            var pending = vm.ApplySearchOptionsAsync(["de"], "score", debounceLanguageChange: true);
-            clock.Advance(TimeSpan.FromMilliseconds(249));
-            switch (action)
-            {
-                case "search":
-                    vm.SearchQuery = "current";
-                    await vm.SearchVoicesCommand.ExecuteAsync(null);
-                    AssertEqual(true, http.LastGetUrl!.EndsWith("&title=current&language=de", StringComparison.Ordinal),
-                        "Explicit Search immediately combines current text and pending filters");
-                    break;
-                case "page":
-                    await vm.NextPageCommand.ExecuteAsync(null);
-                    AssertEqual("https://api.fish.audio/model?page_size=6&page_number=2&sort_by=score&title=previous",
-                        http.LastGetUrl, "Paging immediately uses the last successful criteria");
-                    break;
-                case "credentials":
-                    vm.ApiKey = "new-key";
-                    vm.ApiKey = "original-key";
-                    break;
-                case "dispose":
-                    vm.Dispose();
-                    break;
-            }
-            clock.Advance(TimeSpan.FromSeconds(1));
-            await pending.WaitAsync(RegressionExecution.Timeout);
-            AssertEqual(action is "search" or "page" ? 2 : 1, http.GetCallCount, $"{action} prevents a delayed extra GET");
-            AssertEqual(false, vm.HasPendingLanguageSearch, $"{action} retires the quiet period");
-        }
+        var settings = new Settings();
+        var (service, http) = TestHttpServiceProxy.Create();
+        using var vm = new SettingsViewModel(CreateContext(settings: settings, httpService: service), settings);
+        http.GetException = new TimeoutException();
+        await vm.SearchVoicesCommand.ExecuteAsync(null);
+        vm.EditSearchOptions(["ko"], "created_at");
+        AssertEqual(false, vm.HasSearched, "First failure leaves the result header hidden");
+        AssertEqual(1, http.GetCallCount, "Editing after failure cannot retry it");
+        http.GetException = null;
+        http.GetResponseJson = """{"total":0,"items":[]}""";
+        await vm.SearchVoicesCommand.ExecuteAsync(null);
+        vm.EditSearchOptions(null, "score");
+        AssertEqual(true, vm.HasSearched && !vm.ShowPagination, "An empty result remains distinct from no search");
+        AssertEqual("0", vm.SearchResultCountText, "An empty result keeps its count during edits");
+        AssertEqual(2, http.GetCallCount, "Resetting all options is local");
+        http.GetException = new TimeoutException();
+        await vm.SearchVoicesCommand.ExecuteAsync(null);
+        AssertEqual("0", vm.SearchResultCountText, "A failure keeps the previous count");
+        http.GetException = null;
+        http.GetResponseJson = Response;
+        await vm.SearchVoicesCommand.ExecuteAsync(null);
+        AssertEqual("24", vm.SearchResultCountText, "A successful retry updates the count");
+        AssertEqual(4, http.GetCallCount, "Only explicit retries issue a request");
     }
 
     private static async Task PendingIntentIsIndependentOfSuccessfulCriteriaAsync()
@@ -362,8 +363,11 @@ internal static class SearchAdjustmentSuite
         }
     }
 
-    internal static Task Apply(SettingsViewModel vm, IEnumerable<string>? languages, string sort) =>
-        vm.ApplySearchOptionsAsync(languages, sort);
+    internal static Task Apply(SettingsViewModel vm, IEnumerable<string>? languages, string sort)
+    {
+        vm.EditSearchOptions(languages, sort);
+        return vm.SearchVoicesCommand.ExecuteAsync(null);
+    }
 
     // Checking the request generation before queueing WPF work is insufficient:
     // replacement/credential/disposal may retire it before that unit runs.
@@ -432,8 +436,9 @@ internal static class SearchAdjustmentSuite
             _ => { }, pagination => page = pagination.Page, _ => { }, _ => { }, value => results = value,
             (_, _, _, _) => throw new InvalidOperationException("private resource detail"),
             () => synchronized = true, _ => { }, (_, _) => true, _ => { }, _ => { }, _ => { }, () => false,
-            setAppliedSearchOptions: criteria => language = string.Join(",", criteria.Languages));
-        await coordinator.ApplySearchOptionsAsync(["ko"], "created_at");
+            setDraftOptions: criteria => language = string.Join(",", criteria.Languages));
+        coordinator.EditSearchOptions(["ko"], "created_at");
+        await coordinator.SearchVoicesAsync();
         AssertEqual(1, page, "Valid metadata commits page one before optional cover enrichment");
         AssertEqual("ko", language, "An enrichment failure cannot partially fail applied options");
         AssertEqual("Voice", results.Single().Title, "An enrichment failure retains the complete valid metadata snapshot");

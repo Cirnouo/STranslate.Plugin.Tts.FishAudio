@@ -110,7 +110,8 @@ internal static class InputClearSuite
         var held = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
         CancellationToken token = default;
         http.GetAsyncHandler = (_, _, ct) => { token = ct; return held.Task; };
-        var pending = vm.ApplySearchOptionsAsync(["en"], "created_at");
+        vm.EditSearchOptions(["en"], "created_at");
+        var pending = vm.SearchVoicesCommand.ExecuteAsync(null);
         vm.SearchQuery = "edited draft";
         var calls = http.GetCallCount;
         try

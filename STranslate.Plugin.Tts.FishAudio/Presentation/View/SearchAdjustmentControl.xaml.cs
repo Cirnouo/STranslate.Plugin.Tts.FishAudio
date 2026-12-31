@@ -64,7 +64,7 @@ public partial class SearchAdjustmentControl : UserControl
         }
     }
 
-    private async void Option_Changed(object sender, RoutedEventArgs args)
+    private void Option_Changed(object sender, RoutedEventArgs args)
     {
         if (_updatingTiles || !IsVisible || DataContext is not SettingsViewModel vm) return;
         args.Handled = true;
@@ -74,13 +74,8 @@ public partial class SearchAdjustmentControl : UserControl
             .Where(code => _languageTiles[code].IsChecked == true).ToArray();
         var sort = PopularityRadio.IsChecked == true ? "task_count" : CreationRadio.IsChecked == true ? "created_at" : "score";
         UpdateLanguageTiles(languages);
-        if (sort == vm.SearchSort && languages.SequenceEqual(vm.SearchLanguages))
-        {
-            // Clearing the last specific language already checked All, but its request may still be waiting.
-            if (allLanguages && vm.HasPendingLanguageSearch) await vm.SearchVoicesCommand.ExecuteAsync(null);
-            return;
-        }
-        await vm.ApplySearchOptionsAsync(languages, sort, debounceLanguageChange: !allLanguages && sender is not RadioButton);
+        if (sort != vm.SearchSort || !languages.SequenceEqual(vm.SearchLanguages))
+            vm.EditSearchOptions(languages, sort);
     }
 
     private void UpdateLanguageTiles(IReadOnlyList<string> languages)

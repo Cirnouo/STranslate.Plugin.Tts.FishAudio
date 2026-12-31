@@ -12,6 +12,7 @@ internal readonly struct OperationLog(IPluginContext context, AudioOperation ope
     private readonly long _id = Interlocked.Increment(ref _lastId);
     private readonly long _started = Stopwatch.GetTimestamp();
 
+    internal long Id => _id;
     internal void Started() => Record(LogLevel.Debug, "started");
     internal void Completed() => Record(operation is AudioOperation.Validation or AudioOperation.Search or AudioOperation.Lookup
         ? LogLevel.Information : LogLevel.Debug, "completed");
