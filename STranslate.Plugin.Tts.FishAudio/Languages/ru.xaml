@@ -112,8 +112,8 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_CollapseSearchResults">Свернуть результаты поиска</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Format_Description">При медленном соединении MP3 может подойти лучше.</sys:String>
 
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Incomplete">Синтез речи прерван. Часть текста могла остаться неозвученной.</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Failed">Не удалось синтезировать речь. Проверьте системное сетевое подключение и состояние сервиса модели.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Incomplete">Чтение прервано. Выделите непрочитанную часть и запустите чтение снова.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Failed">Ошибка чтения. Проверьте подключение и доступность модели.</sys:String>
 
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Tab_Favorites">Нравится</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Apply">Применить</sys:String>
@@ -211,4 +211,13 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Favorites_Unavailable">Не удалось загрузить избранное</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Favorites_Retry">Загрузить снова</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Settings_SaveFailed">Не удалось сохранить настройки. Прежнее значение восстановлено. Проверьте права доступа к папке.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Balance">Недостаточно средств API (HTTP 402). Пополните баланс.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_SpendLimit">Достигнут лимит расходов API Key (HTTP 402). Проверьте лимит ключа.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Concurrency">Достигнут лимит одновременных запросов (HTTP 429). Дождитесь завершения других задач.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_InvalidAudio">Аудио повреждено или неполно. Проверьте формат и подключение.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Timeout">{0} — превышено время ожидания ({1} с).</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_ResponseHeaders">Ответ сервиса</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_FirstPcm">Получение первого звука</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_ResponseBody">Получение аудио</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Device">Вывод звука</sys:String>
 </ResourceDictionary>

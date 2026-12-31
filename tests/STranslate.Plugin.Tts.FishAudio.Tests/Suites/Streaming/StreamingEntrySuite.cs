@@ -236,7 +236,7 @@ internal static class StreamingEntrySuite
         network.Set(true);
         session.Handler = (_, _, _) => throw new System.IO.InvalidDataException(AppliedKey + " http://user:private-password@localhost:8080");
         await plugin.PlayAudioAsync("transport failure");
-        AssertEqual("STranslate_Plugin_Tts_FishAudio_Streaming_Failed", snackbar.LastError, "Transport details must not appear in user errors");
+        AssertEqual("STranslate_Plugin_Tts_FishAudio_Streaming_InvalidAudio", snackbar.LastError, "Transport details must not appear in user errors");
         AssertEqual(false, logger.Contains(AppliedKey), "Transport exceptions must not expose keys through logging");
         AssertEqual(false, logger.Contains("private-password"), "Transport exceptions must not expose proxy authentication through logging");
     }

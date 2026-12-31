@@ -112,7 +112,7 @@ public class Main : ITtsPlugin
         }
 
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, operation.LifetimeToken);
-        var log = new StreamingLog(operation.Context.Logger);
+        var log = new StreamingLog(HostLog.Get(operation.Context));
         var active = new ActivePlayback(cancellation);
         ActivePlayback? previous;
         lock (_playbackGate)
@@ -150,7 +150,7 @@ public class Main : ITtsPlugin
                 ? factory()
                 : new HttpStreamingTtsSession(log: log);
             try { await session.PlayAsync(request, text, cancellation.Token).ConfigureAwait(false); }
-            finally { partialPlayback = session.PartialPlayback; }
+            finally { partialPlayback = session.PartialPlayback || session is HttpStreamingTtsSession { PlaybackStarted: true }; }
 
             cancellation.Token.ThrowIfCancellationRequested();
             if (operation.ViewModel is not null)
@@ -172,14 +172,8 @@ public class Main : ITtsPlugin
             // Transport exceptions can contain proxy addresses or credentials.
             // Publish a fixed localized message and only a safe exception type.
             log.Failed(ex);
-            var messageKey = partialPlayback
-                ? "STranslate_Plugin_Tts_FishAudio_Streaming_Incomplete"
-                : FishAudioRequestPolicy.IsTimeout(ex)
-                    ? FishAudioRequestPolicy.RequestTimeoutKey
-                    : "STranslate_Plugin_Tts_FishAudio_Streaming_Failed";
-            operation.Context.Snackbar.ShowError(partialPlayback
-                ? operation.Context.GetTranslation(messageKey)
-                : FishAudioRequestPolicy.GetUserFacingError(operation.Context, ex, messageKey));
+            operation.Context.Snackbar.ShowError(
+                FishAudioRequestPolicy.SynthesisFailure(operation.Context, ex, partialPlayback));
         }
         finally
         {

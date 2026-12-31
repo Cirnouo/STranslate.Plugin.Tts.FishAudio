@@ -112,8 +112,8 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_CollapseSearchResults">Arama sonuçlarını daralt</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Format_Description">Yavaş ağlarda MP3 daha uygun olabilir.</sys:String>
 
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Incomplete">Konuşma sentezi kesildi. Metnin bir kısmı seslendirilmemiş olabilir.</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Failed">Konuşma sentezi başarısız oldu. Sistem ağ bağlantısını ve model hizmetinin durumunu kontrol edin.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Incomplete">Okuma kesildi. Okunmayan bölümü seçip yeniden başlatın.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Failed">Okuma başarısız oldu. Sistem bağlantısını ve modeli kontrol edin.</sys:String>
 
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Tab_Favorites">Beğeniler</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Apply">Uygula</sys:String>
@@ -211,4 +211,13 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Favorites_Unavailable">Beğenilen sesler yüklenemedi</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Favorites_Retry">Yeniden yükle</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Settings_SaveFailed">Ayarlar kaydedilemedi. Önceki değer geri yüklendi. Klasör izinlerini kontrol edin.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Balance">API bakiyesi yetersiz (HTTP 402). Tekrar denemeden önce bakiye yükleyin.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_SpendLimit">API Key harcama sınırına ulaşıldı (HTTP 402). Anahtar sınırlarını kontrol edin.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Concurrency">Eşzamanlı sentez sınırına ulaşıldı (HTTP 429). Diğer işlemlerin bitmesini bekleyin.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_InvalidAudio">Ses eksik veya geçersiz. Biçimi ve bağlantıyı kontrol edin.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Timeout">{0} zaman aşımı ({1} saniye).</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_ResponseHeaders">Hizmet yanıtı</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_FirstPcm">İlk ses</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_ResponseBody">Ses alımı</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Device">Ses çıkışı</sys:String>
 </ResourceDictionary>

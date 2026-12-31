@@ -1,5 +1,7 @@
 using Microsoft.Extensions.Logging;
 using STranslate.Plugin.Tts.FishAudio.Configuration;
+using STranslate.Plugin.Tts.FishAudio.Streaming;
+using System.IO;
 using System.Net;
 using System.Net.Http;
 using System.Net.NetworkInformation;
@@ -76,6 +78,28 @@ internal static class FishAudioRequestPolicy
             _ => fallbackKey,
         };
         return context.GetTranslation(key);
+    }
+
+    internal static string SynthesisFailure(IPluginContext context, Exception exception, bool incomplete)
+    {
+        const string stream = Prefix + "Streaming_";
+        if (exception is SynthesisTimeoutException timeout)
+        {
+            var stage = context.GetTranslation(stream + timeout.Stage);
+            var message = string.Format(context.GetTranslation(stream + "Timeout"), stage, timeout.Seconds);
+            return incomplete ? message + " " + context.GetTranslation(stream + "Incomplete") : message;
+        }
+        if (incomplete) return context.GetTranslation(stream + "Incomplete");
+        var key = exception switch
+        {
+            SynthesisHttpException { Code: SynthesisErrorCode.InsufficientBalance } => "Balance",
+            SynthesisHttpException { Code: SynthesisErrorCode.SpendLimit } => "SpendLimit",
+            SynthesisHttpException { Code: SynthesisErrorCode.Concurrency } => "Concurrency",
+            InvalidDataException => "InvalidAudio",
+            _ => null,
+        };
+        return key is null ? GetUserFacingError(context, exception, stream + "Failed")
+            : context.GetTranslation(stream + key);
     }
 
     internal static bool IsTimeout(Exception exception) =>

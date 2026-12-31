@@ -42,6 +42,7 @@ internal sealed class HttpStreamingTtsSession : IStreamingTtsSession
 
     private volatile bool _partialPlayback;
     public bool PartialPlayback => _partialPlayback;
+    internal bool PlaybackStarted { get; private set; }
 
     public async Task PlayAsync(SynthesisRequest request, string text, CancellationToken cancellationToken)
     {
@@ -191,6 +192,7 @@ internal sealed class HttpStreamingTtsSession : IStreamingTtsSession
                 await player.PlayAsync(channel.Reader.ReadAllAsync(token), format, () =>
                 {
                     Interlocked.Exchange(ref lastAudioTicks, activity.ActiveElapsed.Ticks);
+                    PlaybackStarted = true;
                     Volatile.Write(ref started, true);
                     activity.ReportStage(StreamingStage.PlaybackStarted);
                 }, activity, token).ConfigureAwait(false);

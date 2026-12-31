@@ -98,6 +98,17 @@ internal static class HttpStreamingSuite
             var failure = (SynthesisHttpException)await FailedAsync(session.PlayAsync(Request(), "Preview", default));
             AssertEqual(expected, failure.Code, "Only matching status and trusted machine code establish a cause");
             AssertEqual(false, failure.Message.Contains("private"), "No untrusted response text");
+            var message = FishAudioRequestPolicy.SynthesisFailure(ContextProxy.CreateContext(), failure, false);
+            var suffix = expected switch
+            {
+                SynthesisErrorCode.InsufficientBalance => "Streaming_Balance",
+                SynthesisErrorCode.SpendLimit => "Streaming_SpendLimit",
+                SynthesisErrorCode.Concurrency => "Streaming_Concurrency",
+                _ when status == 402 => "Request_Payment",
+                _ when status == 429 => "Request_Limited",
+                _ => null
+            };
+            if (suffix is not null) AssertEqual("STranslate_Plugin_Tts_FishAudio_" + suffix, message, "Do not invent a billing or rate-limit cause");
             AssertEqual(0, http.Body.Reads, "An error response is never decoded or logged");
             AssertEqual(1, http.Calls, "Never retry an HTTP error");
             AssertEqual(true, http.Body.Disposed, "Dispose rejected response");

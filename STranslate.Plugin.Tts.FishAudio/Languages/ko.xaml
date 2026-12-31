@@ -112,8 +112,8 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_CollapseSearchResults">검색 결과 접기</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Format_Description">네트워크가 느리면 MP3가 더 적합할 수 있습니다.</sys:String>
 
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Incomplete">음성 합성이 중단되어 일부 내용이 재생되지 않았을 수 있습니다.</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Failed">음성 합성에 실패했습니다. 시스템 네트워크 연결과 모델 서비스 상태를 확인하세요.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Incomplete">재생이 중단되었습니다. 읽지 않은 부분을 선택해 다시 읽으세요.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Failed">읽기에 실패했습니다. 시스템 연결 및 모델 상태를 확인하세요.</sys:String>
 
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Tab_Favorites">좋아요</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Apply">적용</sys:String>
@@ -211,4 +211,13 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Favorites_Unavailable">좋아요 목록을 불러올 수 없습니다</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Favorites_Retry">다시 불러오기</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Settings_SaveFailed">저장에 실패해 이전 값으로 복원했습니다. 폴더 권한을 확인하세요.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Balance">API 잔액 부족(HTTP 402). 충전한 후 다시 시도하세요.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_SpendLimit">API Key 지출 한도 도달(HTTP 402). 키 한도를 확인하세요.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Concurrency">동시 합성 한도 도달(HTTP 429). 다른 요청이 끝날 때까지 기다리세요.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_InvalidAudio">오디오가 불완전하거나 잘못되었습니다. 형식과 연결을 확인하세요.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Timeout">{0} 시간 초과({1}초)</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_ResponseHeaders">서비스 응답 대기</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_FirstPcm">첫 오디오 대기</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_ResponseBody">추가 오디오 수신</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Device">오디오 출력 대기</sys:String>
 </ResourceDictionary>

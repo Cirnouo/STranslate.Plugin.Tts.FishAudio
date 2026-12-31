@@ -123,8 +123,8 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_CollapseSearchResults">收起搜索结果</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Format_Description">MP3 在较慢网络上可能更合适。</sys:String>
 
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Incomplete">语音合成中断，部分内容可能未播放。</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Failed">语音合成失败，请检查系统网络连接和模型服务状态。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Incomplete">朗读中断，部分内容可能未播放，请选中未读部分重新朗读</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Failed">朗读失败，请检查系统网络连接和模型服务状态</sys:String>
 
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Tab_Favorites">喜欢</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Apply">应用</sys:String>
@@ -222,4 +222,13 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Favorites_Unavailable">未能加载喜欢列表</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Favorites_Retry">重新加载</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Settings_SaveFailed">未能保存设置，已恢复原值，请检查配置目录权限后重试</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Balance">API 余额不足（HTTP 402），请充值后重新朗读</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_SpendLimit">API Key 已达到消费限额（HTTP 402），请检查密钥的消费设置</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Concurrency">朗读请求超过并发上限（HTTP 429），请等其他合成任务结束后再试</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_InvalidAudio">未收到可完整解码的音频，请检查输出格式和网络连接</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Timeout">{0}超时（{1} 秒）</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_ResponseHeaders">等待合成服务响应</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_FirstPcm">等待首段可播放音频</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_ResponseBody">接收后续音频</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Device">等待播放设备输出</sys:String>
 </ResourceDictionary>

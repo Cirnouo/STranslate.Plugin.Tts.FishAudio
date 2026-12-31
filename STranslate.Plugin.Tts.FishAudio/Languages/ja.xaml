@@ -112,8 +112,8 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_CollapseSearchResults">検索結果を折りたたむ</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Format_Description">通信が遅い場合は MP3 が適していることがあります。</sys:String>
 
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Incomplete">音声合成が中断されました。一部の内容が再生されていない可能性があります。</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Failed">音声合成に失敗しました。システムのネットワーク接続とモデルサービスの状態を確認してください。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Incomplete">読み上げが中断されました。未読部分を選択して読み上げてください。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Failed">読み上げに失敗しました。接続とモデルの状態を確認してください。</sys:String>
 
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Tab_Favorites">いいね</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Apply">適用</sys:String>
@@ -211,4 +211,13 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Favorites_Unavailable">お気に入りを読み込めません</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Favorites_Retry">再読み込み</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Settings_SaveFailed">設定を保存できず元の値に戻しました。フォルダーの権限を確認してください。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Balance">API 残高不足（HTTP 402）。チャージしてから再度お試しください。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_SpendLimit">API Key の利用上限です（HTTP 402）。キーの上限を確認してください。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Concurrency">同時合成数の上限です（HTTP 429）。他の合成の完了をお待ちください。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_InvalidAudio">音声が不完全か無効です。形式と接続を確認してください。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Timeout">{0}が {1} 秒でタイムアウトしました。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_ResponseHeaders">合成サービスの応答待ち</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_FirstPcm">再生可能な音声の受信</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_ResponseBody">後続の音声受信</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Device">音声出力待ち</sys:String>
 </ResourceDictionary>
