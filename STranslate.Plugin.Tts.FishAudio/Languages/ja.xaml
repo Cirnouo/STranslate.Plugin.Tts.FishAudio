@@ -17,9 +17,9 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Currency">米ドル（USD）</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_GetApiKey">API Key を取得</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validate">確認</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Description">API Key が有効か確認し、有効ならアカウント残高を更新します</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Description">API キーの有効性を確認します。使える機能は権限によって異なります。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Success">確認成功</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Failed">残高を取得できず API Key を確認できません。時間をおいて再試行してください。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Failed">キー情報を取得できませんでした。後でもう一度確認してください。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Error">確認失敗</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_ApiKey">API Key</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_ApiKey_Placeholder">Fish Audio API Key を入力</sys:String>
@@ -173,7 +173,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Expand">説明を展開</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Collapse">説明を折りたたむ</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Site">Fish Audio 公式サイト</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountHint">登録して API Key を取得してください。キーを貼り付けて「確認」を押すと、有効な場合は残高が表示されます。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountHint">API キーを貼り付けて確認してください。残高は個別に更新できます。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceListen">言語を判別できない場合やプリセットがない場合に使うボイスです。× でランダムに戻せます。検索後、画像を押して試聴できます。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceApply">でボイスを適用。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceLike">で「いいね」に追加。</sys:String>
@@ -218,7 +218,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Voice_LookupTimeout">音声の照会が 15 秒でタイムアウトしました。接続を確認して再試行してください。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Unverified">未確認</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Timeout">API Key の確認が 15 秒でタイムアウトしました。接続を確認し再試行してください。</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Forbidden">残高照会が拒否されました（HTTP 403）。API Key の権限を確認してください。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Forbidden">キー情報にアクセスできません（HTTP 403）。アカウントの制限を確認してください。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Timeout">音声検索が 15 秒でタイムアウトしました。接続を確認し再検索してください。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Failed">音声一覧を読み込めません。時間をおいて再検索してください。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Retained">前回の結果とページを保持しています。</sys:String>
@@ -235,4 +235,10 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_FirstPcm">再生可能な音声の受信</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_ResponseBody">後続の音声受信</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Device">音声出力待ち</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Access">残高を確認するにはキー作成時に Billing / Wallet Read を選択してください</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Restricted">権限なし</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Refresh">残高を更新</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Forbidden">残高の参照権限がありません（HTTP 403）。管理者に Billing / Wallet Read の有効化を依頼し、キーを再確認してください。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Timeout">残高の取得がタイムアウトしました（15 秒）。接続を確認して更新してください。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Failed">残高を取得できませんでした。後でもう一度更新してください。</sys:String>
 </ResourceDictionary>

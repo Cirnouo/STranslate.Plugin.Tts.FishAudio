@@ -1,6 +1,7 @@
 using STranslate.Plugin.Tts.FishAudio.Configuration;
 using Microsoft.Extensions.Logging;
 using static AsyncTestWait;
+using static AccountRequestFixture;
 using static ContextProxy;
 using static RuntimeOverrideScopes;
 using static TestAssertions;
@@ -10,18 +11,27 @@ internal static class TtsSuite
     internal static async Task PlayAudioUsesOldInitializationWhileReinitLoadIsBlockedAsync()
     {
         using var network = OverrideNetworkAvailability(true);
-        var oldSettings = CreateTtsSettings(FishAudioModelPolicy.S2ProModel);
+        var oldSettings = new Settings { ApiKey = AppliedKey, SelectedModel = FishAudioModelPolicy.S2ProModel };
         var (oldService, oldHttp) = TestHttpServiceProxy.Create();
-        oldHttp.GetAsyncHandler = (url, _, _) => Task.FromResult(url.Contains("/wallet/") ? "{\"credit\":\"1.00\"}" : throw new InvalidOperationException("Unexpected startup GET"));
+        oldHttp.GetAsyncHandler = (url, _, _) => Task.FromResult(url switch
+        {
+            SelfUrl => ScopedWithBilling,
+            WalletUrl => """{"credit":"1.00"}""",
+            _ => throw new InvalidOperationException("Unexpected startup GET"),
+        });
         var session = new StreamingSessionDouble { Handler = (_, _, token) => Task.Delay(Timeout.InfiniteTimeSpan, token) };
         using var plugin = StreamingEntrySuite.CreatePlugin(() => session);
         plugin.Init(CreateContext(settings: oldSettings, httpService: oldService));
         await plugin.PendingStartupTask.WaitAsync(RegressionExecution.Timeout);
         var oldVm = plugin.GetOrCreateSettingsViewModel();
-        var newSettings = CreateTtsSettings(FishAudioModelPolicy.Drama3Model);
-        newSettings.ApiKey = DraftKey;
+        var newSettings = new Settings { ApiKey = DraftKey, SelectedModel = FishAudioModelPolicy.Drama3Model };
         var (newService, newHttp) = TestHttpServiceProxy.Create();
-        newHttp.GetAsyncHandler = (url, _, _) => Task.FromResult(url.Contains("/wallet/") ? "{\"credit\":\"2.00\"}" : throw new InvalidOperationException("Unexpected startup GET"));
+        newHttp.GetAsyncHandler = (url, _, _) => Task.FromResult(url switch
+        {
+            SelfUrl => ScopedWithBilling,
+            WalletUrl => """{"credit":"2.00"}""",
+            _ => throw new InvalidOperationException("Unexpected startup GET"),
+        });
         var loadEntered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var releaseLoad = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var newContext = CreateContext(settings: newSettings, httpService: newService);
@@ -41,6 +51,8 @@ internal static class TtsSuite
         AssertEqual(false, oldVm.IsApiKeyInputLocked, "Retirement must release the old key operation");
         AssertEqual(false, ReferenceEquals(oldVm, plugin.GetOrCreateSettingsViewModel()), "Replacement must publish a new ViewModel");
         AssertEqual(0, oldHttp.PostAsBytesCallCount + newHttp.PostAsBytesCallCount, "Neither context should request whole-buffer HTTP audio");
+        AssertEnumerableEqual(new[] { SelfUrl, WalletUrl }, oldHttp.GetUrls, "The old generation only fetched its startup balance");
+        AssertEnumerableEqual(new[] { SelfUrl, WalletUrl }, newHttp.GetUrls, "The new generation checks its own permissions");
     }
 
     internal static async Task PlayAudioUsesInitializationSnapshotAcrossReinitAsync()
@@ -48,15 +60,21 @@ internal static class TtsSuite
         using var network = OverrideNetworkAvailability(true);
         var oldLogger = new TestLogger();
         var (oldService, oldHttp) = TestHttpServiceProxy.Create();
-        oldHttp.GetAsyncHandler = (url, _, _) => Task.FromResult(url.Contains("/wallet/") ? "{\"credit\":\"1.00\"}" : throw new InvalidOperationException("Unexpected startup GET"));
+        oldHttp.GetAsyncHandler = (url, _, _) => Task.FromResult(url switch
+        {
+            SelfUrl => ScopedWithBilling,
+            WalletUrl => """{"credit":"1.00"}""",
+            _ => throw new InvalidOperationException("Unexpected startup GET"),
+        });
         var session = new StreamingSessionDouble { Handler = (_, _, token) => Task.Delay(Timeout.InfiniteTimeSpan, token) };
         using var plugin = StreamingEntrySuite.CreatePlugin(() => session);
-        plugin.Init(CreateContext(settings: CreateTtsSettings("s2-pro"), httpService: oldService, logger: oldLogger));
+        plugin.Init(CreateContext(settings: new Settings { ApiKey = AppliedKey, SelectedModel = "s2-pro" },
+            httpService: oldService, logger: oldLogger));
         await plugin.PendingStartupTask.WaitAsync(RegressionExecution.Timeout);
         var oldVm = plugin.GetOrCreateSettingsViewModel();
         var oldPlayback = plugin.PlayAudioAsync("snapshot test");
         await session.Entered.Task.WaitAsync(RegressionExecution.Timeout);
-        var newSettings = CreateTtsSettings("s2-pro"); newSettings.ApiKey = DraftKey;
+        var newSettings = new Settings { ApiKey = DraftKey, SelectedModel = "s2-pro" };
         var newLogger = new TestLogger();
         var creditEntered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var releaseCredit = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -64,7 +82,8 @@ internal static class TtsSuite
         var creditRequests = 0;
         newHttp.GetAsyncHandler = (url, _, _) =>
         {
-            if (!url.Contains("/wallet/")) throw new InvalidOperationException("Unexpected startup GET");
+            if (url == SelfUrl) return Task.FromResult(ScopedWithBilling);
+            if (url != WalletUrl) throw new InvalidOperationException("Unexpected startup GET");
             ++creditRequests; creditEntered.TrySetResult(); return releaseCredit.Task;
         };
         plugin.Init(CreateContext(settings: newSettings, httpService: newService, logger: newLogger));
@@ -76,7 +95,8 @@ internal static class TtsSuite
         AssertEqual(false, oldVm.IsApiKeyInputLocked, "Old cancellation must release only its own key lock");
         AssertEqual(true, newVm.IsApiKeyInputLocked, "Old completion must not decrement the new startup lock");
         AssertEqual(1, creditRequests, "Retired playback must not refresh credit on the new initialization");
-        AssertEqual(1, oldHttp.GetUrls.Count(url => url.Contains("/wallet/")), "Cancelled playback must not add post-TTS credit work");
+        AssertEnumerableEqual(new[] { SelfUrl, WalletUrl }, oldHttp.GetUrls, "Cancelled playback must not add account requests");
+        AssertEnumerableEqual(new[] { SelfUrl, WalletUrl }, newHttp.GetUrls, "Only startup checks the replacement key");
         AssertEqual(false, oldLogger.Contains(AppliedKey), "Old logs must not disclose the old key");
         AssertEqual(false, newLogger.Contains(DraftKey), "New logs must not disclose the new key");
         releaseCredit.TrySetResult("{\"credit\":\"2.00\"}");
@@ -182,14 +202,49 @@ internal static class TtsSuite
     internal static async Task PlayAudioWithFormattedKeyStreamsWithoutCreditValidationAsync()
     {
         using var network = OverrideNetworkAvailability(false);
-        var (service, http) = TestHttpServiceProxy.Create(); var session = new StreamingSessionDouble();
-        using var plugin = StreamingEntrySuite.CreatePlugin(() => session);
+        var (service, http) = TestHttpServiceProxy.Create();
+        var permission = ScopedWithoutBilling;
+        http.GetAsyncHandler = (url, _, _) => Task.FromResult(url switch
+        {
+            SelfUrl => permission,
+            WalletUrl => """{"credit":"4.56"}""",
+            _ => throw new InvalidOperationException("Unexpected request during playback"),
+        });
+        var sessions = new List<StreamingSessionDouble>();
+        using var plugin = StreamingEntrySuite.CreatePlugin(() =>
+        {
+            var session = new StreamingSessionDouble();
+            sessions.Add(session);
+            return session;
+        });
         plugin.Init(CreateContext(settings: CreateTtsSettings("s2-pro"), httpService: service));
-        await plugin.PendingStartupTask.WaitAsync(RegressionExecution.Timeout); network.Set(true);
+        await plugin.PendingStartupTask.WaitAsync(RegressionExecution.Timeout);
+        var vm = plugin.GetOrCreateSettingsViewModel();
+        network.Set(true);
         await plugin.PlayAudioAsync("hello");
-        AssertEqual(0, http.GetCallCount, "TTS must not add synchronous credit validation");
-        AssertEqual(1, session.Calls, "A formatted key must start one session");
-        AssertEqual(AppliedKey, session.Request!.ApiKey, "The session must receive the full key unchanged");
+        AssertEqual(0, http.GetCallCount, "Unverified playback cannot start account requests");
+        AssertEqual(AppliedKey, sessions.Single().Request!.ApiKey, "The session must receive the full key unchanged");
+
+        await vm.ValidateApiKeyCommand.ExecuteAsync(null);
+        AssertEqual(true, vm.IsApiKeyVerified, "A key without billing access is still verified");
+        await plugin.PlayAudioAsync("hello");
+        AssertEnumerableEqual(new[] { SelfUrl }, http.GetUrls, "Playback without a billing grant omits the wallet");
+
+        permission = ScopedWithBilling;
+        await vm.ValidateApiKeyCommand.ExecuteAsync(null);
+        AssertEnumerableEqual(new[] { SelfUrl, SelfUrl }, http.GetUrls, "Validation alone never reads the wallet");
+        await plugin.PlayAudioAsync("hello");
+        await WaitUntilAsync(() => vm.UserCredit == "4.56" && !vm.IsLoadingCredit, "permitted post-playback balance");
+        AssertEnumerableEqual(new[] { SelfUrl, SelfUrl, WalletUrl }, http.GetUrls, "A permitted playback adds exactly one wallet GET");
+
+        vm.ApiKey = DraftKey;
+        await plugin.PlayAudioAsync("hello");
+        AssertEqual(DraftKey, sessions.Last().Request!.ApiKey, "The edited key reaches the next speech request");
+        AssertEqual(false, vm.IsApiKeyVerified, "Changing credentials discards the previous key check");
+        AssertEqual("", vm.UserCredit, "Changing credentials clears the previous balance");
+        AssertEqual(3, http.GetCallCount, "The replacement key cannot inherit the previous grant");
+        AssertEqual(4, sessions.Count, "Every explicit reading acquires one session");
+        AssertEqual(true, sessions.All(s => s.Calls == 1 && s.DisposeCount == 1), "Each owned session submits once and retires");
     }
 
     internal static async Task PlayAudioTimeoutShowsLocalizedErrorAndLogsAsync()

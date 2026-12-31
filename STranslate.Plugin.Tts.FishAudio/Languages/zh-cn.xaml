@@ -19,9 +19,9 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Currency">美元（USD）</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_GetApiKey">获取 API Key</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validate">校验</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Description">测试 API Key 是否有效，成功后更新账户余额</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Description">检查 API Key 是否有效，具体功能取决于密钥权限</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Success">验证成功</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Failed">无法确认 API Key 是否有效，服务未返回可用余额，请稍后重新校验</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Failed">未收到有效的密钥信息，请稍后重新校验</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Error">验证失败</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_ApiKey">API Key</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_ApiKey_Placeholder">输入 Fish Audio API Key</sys:String>
@@ -184,7 +184,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Expand">展开说明</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Collapse">收起说明</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Site">Fish Audio 官网</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountHint">注册并获取 API Key。粘贴后点击「校验」，测试 API Key 是否有效。校验成功后会显示账户余额</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountHint">获取并粘贴 API Key，点击「校验」检查密钥。余额可单独刷新</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceListen">未识别语言或没有对应预设时，使用默认声音。点 × 可恢复随机声音。搜索声音，点头像试听</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceApply">应用声音，</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceLike">加入喜欢</sys:String>
@@ -229,7 +229,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Voice_LookupTimeout">查询声音超时（15 秒），未收到声音详情，请检查网络后重新查询</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Unverified">未能验证</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Timeout">API Key 校验超时，等待 15 秒仍未收到服务器响应，请检查网络后重试</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Forbidden">无权查询余额（HTTP 403），请检查 API Key 的查询权限</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Forbidden">无法读取密钥信息（HTTP 403），请检查账户的访问限制</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Timeout">搜索声音超时（15 秒），请检查网络连接后重新搜索</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Failed">无法获取声音列表，请稍后重新搜索</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Retained">已保留原来的搜索结果和页码</sys:String>
@@ -246,4 +246,10 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_FirstPcm">等待首段可播放音频</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_ResponseBody">接收后续音频</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Device">等待播放设备输出</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Access">查余额需在创建 API Key 时勾选 Billing / Wallet Read</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Restricted">未授权</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Refresh">刷新余额</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Forbidden">无权查询余额（HTTP 403），请让管理员为此密钥开启 Billing / Wallet Read 后重新校验</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Timeout">查询余额超时（15 秒），请检查网络后刷新</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Failed">未能获取余额，请稍后刷新</sys:String>
 </ResourceDictionary>

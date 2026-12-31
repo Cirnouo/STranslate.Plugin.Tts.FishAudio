@@ -3,6 +3,7 @@ using STranslate.Plugin.Tts.FishAudio.Configuration;
 using STranslate.Plugin.Tts.FishAudio.ViewModel;
 using System.Text.Json;
 using static AsyncTestWait;
+using static AccountRequestFixture;
 using static ContextProxy;
 using static RuntimeOverrideScopes;
 using static TestAssertions;
@@ -22,7 +23,9 @@ internal static class FirstRunGuideSuite
         using var network = OverrideNetworkAvailability(true);
         var settings = new Settings();
         var (service, http) = TestHttpServiceProxy.Create();
-        http.GetResponseJson = "{\"credit\":\"0\"}";
+        http.GetAsyncHandler = (url, _, _) => url == SelfUrl
+            ? Task.FromResult(ScopedWithoutBilling)
+            : throw new InvalidOperationException("Guide validation should only check the key");
         var session = new StreamingSessionDouble();
         using var plugin = new Main(null, streamingSessionFactory: () => session);
         var snackbar = new TestSnackbar();
@@ -34,8 +37,10 @@ internal static class FirstRunGuideSuite
         AssertEqual(Pages.Length, vm.GuideStepCount, "The new service covers both voice tips and every section");
         AssertEqual(false, vm.GuideBackCommand.CanExecute(null), "The first step has no predecessor");
         vm.ApiKey = AppliedKey;
-        await vm.RefreshCreditCommand.ExecuteAsync(null);
-        AssertEqual(true, vm.IsApiKeyVerified, "The optional check accepts zero balance");
+        await vm.ValidateApiKeyCommand.ExecuteAsync(null);
+        AssertEqual(true, vm.IsApiKeyVerified && vm.IsBillingRestricted, "The optional key check succeeds without billing permission");
+        AssertEqual("", vm.UserCredit, "Key validation leaves the balance placeholder unchanged");
+        AssertEnumerableEqual(new[] { SelfUrl }, http.GetUrls, "Guide validation checks only the current key");
         AssertEqual(1, vm.GuideStep, "Validation never advances on its own");
         vm.ApiKey = DraftKey;
         AssertEqual(false, vm.IsApiKeyVerified, "An edited key loses its previous verification");
@@ -198,16 +203,22 @@ internal static class FirstRunGuideSuite
         };
         var copy = JsonSerializer.Deserialize<Settings>(JsonSerializer.Serialize(saved))!;
         var (service, http) = TestHttpServiceProxy.Create();
-        var balance = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
-        http.GetAsyncHandler = (url, _, _) => url.Contains("/wallet/", StringComparison.Ordinal)
-            ? balance.Task : Task.FromResult("null");
+        var response = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        http.GetAsyncHandler = (url, _, _) => url switch
+        {
+            SelfUrl => validKey ? Task.FromResult(ScopedWithBilling) : response.Task,
+            WalletUrl when validKey => response.Task,
+            _ when hasVoice && url == "https://api.fish.audio/model/" + Voice =>
+                Task.FromResult(JsonSerializer.Serialize(new { _id = Voice, title = "Saved voice" })),
+            _ => throw new InvalidOperationException("Unexpected guide startup request"),
+        };
         var session = new StreamingSessionDouble();
         using var plugin = new Main(null, streamingSessionFactory: () => session);
         plugin.Init(CreateContext(settings: copy, httpService: service));
         var vm = plugin.GetOrCreateSettingsViewModel();
         try
         {
-            AssertEqual(true, vm.IsLoadingCredit, "The startup balance is still pending");
+            AssertEqual(true, vm.IsLoadingCredit, "The startup account request is still pending");
             AssertEqual(1, vm.GuideStep, "Restore the model step immediately, even with no voice");
             AssertEqual(true, vm.GuideNextCommand.CanExecute(null), "Startup credit cannot lock the guide");
             AssertEqual(false, vm.ShowGuideBack, "Only pending items belong to this round");
@@ -216,11 +227,15 @@ internal static class FirstRunGuideSuite
         }
         finally
         {
-            balance.SetResult(validKey ? "{\"credit\":\"1\"}" : "null");
+            if (validKey) response.SetResult("""{"credit":"1"}""");
+            else response.SetException(new HttpRequestException("Rejected", null, System.Net.HttpStatusCode.Unauthorized));
             await plugin.PendingStartupTask.WaitAsync(RegressionExecution.Timeout);
         }
-        await WaitUntilAsync(() => !vm.IsLoadingCredit, "publish the startup balance result");
-        AssertEqual(validKey, vm.IsApiKeyVerified, "Credit still updates credential verification");
+        await WaitUntilAsync(() => !vm.IsLoadingCredit, "publish the startup account result");
+        AssertEnumerableEqual(validKey ? new[] { SelfUrl, WalletUrl } : new[] { SelfUrl },
+            http.GetUrls.Where(url => url is SelfUrl or WalletUrl), "Only a successful check with billing permission reads credit");
+        AssertEqual(validKey, vm.IsApiKeyVerified, "Startup verification follows the key check");
+        AssertEqual(validKey ? "1" : "", vm.UserCredit, "The balance comes only from a successful wallet request");
         AssertEqual(false, vm.ShowValidationSuccess, "Startup cannot replay a manual success hint");
         AssertEqual(true, vm.IsDefaultVoiceStep, "A late balance result keeps the user's page");
         vm.GuideNextCommand.Execute(null);
@@ -243,8 +258,9 @@ internal static class FirstRunGuideSuite
         foreach (var succeeds in new[] { false, true })
         {
             var response = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
-            http.GetAsyncHandler = (_, _, _) => response.Task;
-            var check = vm.RefreshCreditCommand.ExecuteAsync(null);
+            http.GetAsyncHandler = (url, _, _) => url == SelfUrl
+                ? response.Task : throw new InvalidOperationException("Unexpected guide validation request");
+            var check = vm.ValidateApiKeyCommand.ExecuteAsync(null);
             try
             {
                 AssertEqual(true, vm.IsLoadingCredit && vm.GuideNextCommand.CanExecute(null), "Checking a key allows navigation");
@@ -255,9 +271,12 @@ internal static class FirstRunGuideSuite
             }
             finally
             {
-                response.SetResult(succeeds ? "{\"credit\":\"0\"}" : "null");
+                if (succeeds) response.SetResult(ScopedWithBilling);
+                else response.SetException(new HttpRequestException("Rejected", null, System.Net.HttpStatusCode.Unauthorized));
                 await check.WaitAsync(RegressionExecution.Timeout);
             }
+            AssertEnumerableEqual(Enumerable.Repeat(SelfUrl, succeeds ? 2 : 1), http.GetUrls, "Each click checks the key exactly once");
+            AssertEqual("", vm.UserCredit, "Guide validation never fetches a balance");
             AssertEqual(succeeds, vm.IsApiKeyVerified, "The delayed validation publishes its own result");
             AssertEqual(!succeeds, vm.HasValidationError, "Failure feedback remains available on the account page");
             AssertEqual(4, vm.GuideStep, "Validation cannot redirect the user");
@@ -568,7 +587,12 @@ internal static class FirstRunGuideSuite
         using var network = OverrideNetworkAvailability(true);
         var settings = new Settings { Guide = GuideStorageSuite.ResumeAt(GuideItem.DefaultVoice), ApiKey = AppliedKey, AudioFormat = "mp3" };
         var (service, http) = TestHttpServiceProxy.Create();
-        http.GetResponseJson = "{\"credit\":\"1\"}";
+        http.GetAsyncHandler = (url, _, _) => Task.FromResult(url switch
+        {
+            SelfUrl => ScopedWithBilling,
+            WalletUrl => """{"credit":"1"}""",
+            _ => throw new InvalidOperationException("Unexpected guide playback request"),
+        });
         var finish = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var host = new StreamingSessionDouble { Handler = (_, _, token) => finish.Task.WaitAsync(token) };
         using var plugin = new Main(null, streamingSessionFactory: () => host);
@@ -605,6 +629,9 @@ internal static class FirstRunGuideSuite
             finish.TrySetResult();
             await reading.WaitAsync(RegressionExecution.Timeout);
         }
+        await WaitUntilAsync(() => !vm.IsLoadingCredit, "post-playback wallet completion");
+        AssertEnumerableEqual(new[] { SelfUrl, WalletUrl, WalletUrl }, http.GetUrls,
+            "Startup verifies once and only a completed playback refreshes the balance");
         AssertEqual(false, host.CancellationObserved, "Leaving and finishing do not cancel formal reading");
         AssertEqual(1, host.Calls, "Only the explicit host call synthesizes");
         AssertEqual(1, host.DisposeCount, "The host session is disposed exactly once");

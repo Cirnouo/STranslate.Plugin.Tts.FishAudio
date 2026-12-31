@@ -10,6 +10,7 @@ using System.Reflection;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using static AsyncTestWait;
+using static AccountRequestFixture;
 using static ContextProxy;
 using static RuntimeOverrideScopes;
 using static StaTestHost;
@@ -269,7 +270,8 @@ internal static class OperationActivitySuite
         var (httpService, http) = TestHttpServiceProxy.Create();
         http.GetAsyncHandler = (url, _, _) =>
         {
-            if (!url.Contains("/wallet/self/api-credit", StringComparison.Ordinal))
+            if (url == SelfUrl) return Task.FromResult(ScopedWithBilling);
+            if (url != WalletUrl)
                 throw new InvalidOperationException("Unexpected startup GET");
 
             return Interlocked.Increment(ref creditRequestCount) switch
@@ -295,6 +297,7 @@ internal static class OperationActivitySuite
         var manualRefreshTask = viewModel.RefreshCreditCommand.ExecuteAsync(null);
         await manualCreditStarted.Task.WaitAsync(RegressionExecution.Timeout);
         AssertEqual(true, viewModel.IsLoadingCredit, "Manual refresh should become the active credit operation");
+        AssertEqual(false, viewModel.ValidateApiKeyCommand.CanExecute(null), "Manual balance refresh blocks simultaneous key validation");
         AssertEqual(true, viewModel.IsApiKeyInputLocked, "Manual refresh should keep the API Key locked while TTS is active");
 
         viewModel.EndApiKeyOperation();
@@ -319,6 +322,11 @@ internal static class OperationActivitySuite
 
         viewModel.EndApiKeyOperation();
         AssertEqual(false, viewModel.IsApiKeyInputLocked, "The API Key should unlock only after the final TTS operation completes");
+        AssertEnumerableEqual(new[] { SelfUrl, WalletUrl, WalletUrl }, http.GetUrls,
+            "Manual refresh reads only the wallet after a verified startup");
+        AssertEqual("56.78", viewModel.UserCredit, "Manual refresh publishes the new wallet value");
+        AssertEqual(true, viewModel.IsApiKeyVerified && !viewModel.ShowValidationSuccess,
+            "The wallet operation leaves verification and manual feedback alone");
 
         static Task<string> StartRequest(TaskCompletionSource started, TaskCompletionSource<string> release)
         {

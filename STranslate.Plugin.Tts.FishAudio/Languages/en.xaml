@@ -17,9 +17,9 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Currency">US dollars (USD)</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_GetApiKey">Get API Key</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validate">Validate</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Description">Checks your API Key and updates your balance if the key is valid</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Description">Check the API key. Available features depend on its permissions.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Success">Verified</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Failed">Could not verify the API Key. No valid balance was returned. Try again later.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Failed">Could not read key information. Verify again later.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Error">Failed</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_ApiKey">API Key</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_ApiKey_Placeholder">Enter Fish Audio API Key</sys:String>
@@ -173,7 +173,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Expand">Show tips</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Collapse">Hide tips</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Site">Fish Audio website</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountHint">Sign up to get an API Key. Paste it and select Validate to check the key. If it’s valid, you’ll see your balance.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountHint">Paste your API key and verify it. Refresh your balance separately.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceListen">The default voice is used if the language is unknown or has no preset. Select × for a random voice. Search for a voice and click its avatar to listen.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceApply">Apply the voice.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceLike">Add it to Likes.</sys:String>
@@ -218,7 +218,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Voice_LookupTimeout">Voice lookup timed out after 15 seconds. Check your connection and try again.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Unverified">Not verified</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Timeout">API Key verification timed out after 15 seconds. Check your connection and try again.</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Forbidden">Balance access denied (HTTP 403). Check API Key permissions.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Forbidden">Key details unavailable (HTTP 403). Check account access restrictions.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Timeout">Voice search timed out after 15 seconds. Check your connection and try again.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Failed">Could not load the voice list. Try searching again later.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Retained">Previous results and page retained.</sys:String>
@@ -235,4 +235,10 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_FirstPcm">Waiting for playable audio</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_ResponseBody">Receiving more audio</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Device">Waiting for audio output</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Access">To see the balance, select Billing / Wallet Read when creating the key.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Restricted">No access</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Refresh">Refresh balance</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Forbidden">Balance access denied (HTTP 403). Ask an admin to enable Billing / Wallet Read, then verify the key again.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Timeout">Balance request timed out after 15 seconds. Check your connection and refresh.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Failed">Could not load the balance. Refresh later.</sys:String>
 </ResourceDictionary>

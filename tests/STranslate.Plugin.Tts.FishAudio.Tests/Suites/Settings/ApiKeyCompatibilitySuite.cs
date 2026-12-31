@@ -3,6 +3,7 @@ using STranslate.Plugin.Tts.FishAudio;
 using STranslate.Plugin.Tts.FishAudio.Configuration;
 using STranslate.Plugin.Tts.FishAudio.FishAudio;
 using STranslate.Plugin.Tts.FishAudio.ViewModel;
+using static AccountRequestFixture;
 using static ContextProxy;
 using static RuntimeOverrideScopes;
 using static TestAssertions;
@@ -76,7 +77,7 @@ internal static class ApiKeyCompatibilitySuite
             ("", false, FishAudioRequestPolicy.NetworkUnavailableKey),
             ("", true, FishAudioRequestPolicy.ApiKeyEmptyKey),
             (" \t", true, FishAudioRequestPolicy.ApiKeyEmptyKey),
-            ("ABC", true, FishAudioRequestPolicy.ApiKeyInvalidFormatKey),
+            ("invalid-key-fixture", true, FishAudioRequestPolicy.ApiKeyInvalidFormatKey),
             (PrefixedKey[..^1], true, FishAudioRequestPolicy.ApiKeyInvalidFormatKey),
             (PrefixedKey + "\n", true, FishAudioRequestPolicy.ApiKeyInvalidFormatKey),
         ];
@@ -93,6 +94,7 @@ internal static class ApiKeyCompatibilitySuite
         using var network = OverrideNetworkAvailability(false);
         var settings = CreateTtsSettings("s2-pro");
         settings.ApiKey = apiKey;
+        settings.VoiceId = ""; // Isolate account requests from the optional selected-voice lookup.
         var snackbar = new TestSnackbar();
         var logger = new TestLogger();
         var audio = new TestAudioPlayer();
@@ -101,23 +103,27 @@ internal static class ApiKeyCompatibilitySuite
         var session = new StreamingSessionDouble();
         using var plugin = StreamingEntrySuite.CreatePlugin(() => session);
         SettingsViewModel? viewModel = null;
+        var lockedAtRequest = new List<bool>();
+        http.GetAsyncHandler = (url, _, _) =>
+        {
+            if (viewModel is not null) lockedAtRequest.Add(viewModel.IsApiKeyInputLocked && viewModel.IsLoadingCredit);
+            return Task.FromResult(url switch
+            {
+                SelfUrl => apiKey == AppliedKey ? ClassicWithBilling : ScopedWithBilling,
+                WalletUrl => """{"credit":"1.00"}""",
+                _ => throw new InvalidOperationException("Unexpected account request"),
+            });
+        };
         try
         {
             if (path == RequestPath.Tts)
             {
                 plugin.Init(context);
                 await plugin.PendingStartupTask.WaitAsync(RegressionExecution.Timeout);
+                _ = plugin.GetOrCreateSettingsViewModel();
             }
             else if (path != RequestPath.StartupCredit)
-            {
                 viewModel = new SettingsViewModel(context, settings);
-                http.GetAsyncHandler = (_, _, _) =>
-                {
-                    AssertEqual(true, viewModel.IsApiKeyInputLocked,
-                        $"{path} should lock API Key input before sending the request");
-                    return Task.FromResult("{\"credit\":\"1.00\"}");
-                };
-            }
 
             network.Set(online);
             switch (path)
@@ -125,11 +131,21 @@ internal static class ApiKeyCompatibilitySuite
                 case RequestPath.Tts:
                     await plugin.PlayAudioAsync("hello");
                     break;
+                case RequestPath.ManualValidation:
+                    await viewModel!.ValidateApiKeyCommand.ExecuteAsync(null);
+                    break;
                 case RequestPath.ManualCredit:
                     await viewModel!.RefreshCreditCommand.ExecuteAsync(null);
                     break;
                 case RequestPath.SilentCredit:
                     await viewModel!.RefreshCreditSilentlyAsync();
+                    AssertEqual(0, http.GetCallCount, "A standalone ViewModel has no permission for automatic balance requests");
+                    if (expectedError is null)
+                    {
+                        await viewModel.ValidateApiKeyCommand.ExecuteAsync(null);
+                        AssertEnumerableEqual(new[] { SelfUrl }, http.GetUrls, "Checking a key never also fetches a balance");
+                        await viewModel.RefreshCreditSilentlyAsync();
+                    }
                     break;
                 case RequestPath.StartupCredit:
                     plugin.Init(context);
@@ -151,24 +167,32 @@ internal static class ApiKeyCompatibilitySuite
             }
             else
             {
-                var creditRequests = http.GetOptionsByUrl.Where(pair =>
-                    pair.Url.Contains("/wallet/self/api-credit", StringComparison.Ordinal)).ToArray();
-                AssertEqual(shouldRequest ? 1 : 0, creditRequests.Length,
-                    $"{path} should request credit only after preflight passes");
-                if (shouldRequest)
-                    AssertEqual($"Bearer {apiKey}", AssertHeaders(creditRequests.Single().Options, "Credit headers required")["Authorization"],
+                string[] routes = !shouldRequest ? [] : path switch
+                {
+                    RequestPath.ManualValidation => [SelfUrl],
+                    RequestPath.ManualCredit => [WalletUrl],
+                    _ => [SelfUrl, WalletUrl],
+                };
+                AssertEnumerableEqual(routes, http.GetUrls, $"{path} must use only the permitted account routes");
+                foreach (var (_, options) in http.GetOptionsByUrl)
+                {
+                    AssertEqual(TimeSpan.FromSeconds(15), options?.Timeout, $"{path} must bound the account request");
+                    AssertEqual($"Bearer {apiKey}", AssertHeaders(options, "Account headers required")["Authorization"],
                         $"{path} should forward the complete API Key unchanged");
+                }
                 if (viewModel is not null)
                 {
-                    AssertEqual(shouldRequest ? "1.00" : "", viewModel.UserCredit, "Credit display should reflect successful requests");
-                    AssertEqual(false, viewModel.IsApiKeyInputLocked, "Credit completion should release the API Key input lock");
+                    AssertEnumerableEqual(Enumerable.Repeat(true, routes.Length), lockedAtRequest, "Lock key input before every account GET");
+                    AssertEqual(routes.Contains(WalletUrl) ? "1.00" : "", viewModel.UserCredit, "Only a wallet result supplies credit");
+                    AssertEqual(routes.Contains(SelfUrl), viewModel.IsApiKeyVerified, "Only self verifies the key");
+                    AssertEqual(false, viewModel.IsApiKeyInputLocked || viewModel.IsLoadingCredit, "Account completion releases both locks");
                 }
             }
 
-            var interactive = path is RequestPath.Tts or RequestPath.ManualCredit;
+            var interactive = path is RequestPath.Tts or RequestPath.ManualValidation or RequestPath.ManualCredit;
             AssertEqual(interactive ? expectedError : null, snackbar.LastError,
                 $"{path} should preserve its interactive or silent error policy");
-            if (!shouldRequest)
+            if (!shouldRequest && path != RequestPath.SilentCredit)
                 AssertEqual(true, logger.Count(LogLevel.Warning) > 0, "Preflight failures should remain logged");
             if (!string.IsNullOrWhiteSpace(apiKey))
                 AssertEqual(false, logger.Contains(apiKey), "Preflight logs should not disclose the API Key");
@@ -183,6 +207,7 @@ internal static class ApiKeyCompatibilitySuite
     private enum RequestPath
     {
         Tts,
+        ManualValidation,
         ManualCredit,
         SilentCredit,
         StartupCredit,

@@ -40,6 +40,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ClearApiKeyCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ValidateApiKeyCommand))]
     [NotifyCanExecuteChangedFor(nameof(RefreshCreditCommand))]
     public partial string ApiKey { get; set; }
 
@@ -54,6 +55,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     // ── 账户信息 ──
 
     [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(ValidateApiKeyCommand))]
     [NotifyCanExecuteChangedFor(nameof(RefreshCreditCommand))]
     public partial bool IsLoadingCredit { get; set; }
 
@@ -62,6 +64,9 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
 
     [ObservableProperty]
     public partial bool IsApiKeyVerified { get; private set; }
+
+    [ObservableProperty]
+    public partial bool IsBillingRestricted { get; private set; }
 
     [ObservableProperty]
     public partial bool IsValidationRejected { get; private set; }
@@ -397,6 +402,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
             RunOnUiThread,
             () => _isDisposed,
             value => IsApiKeyVerified = value,
+            value => IsBillingRestricted = value,
             issue =>
             {
                 IsValidationRejected = issue == ValidationIssue.Rejected;
@@ -568,6 +574,9 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     // ── 账户命令 ──
 
     private bool CanRefreshCredit => !_isDisposed && !IsLoadingCredit && !string.IsNullOrWhiteSpace(ApiKey);
+
+    [RelayCommand(CanExecute = nameof(CanRefreshCredit))]
+    private Task ValidateApiKeyAsync() => _creditRefreshCoordinator.ValidateApiKeyAsync();
 
     [RelayCommand(CanExecute = nameof(CanRefreshCredit))]
     private Task RefreshCreditAsync() => _creditRefreshCoordinator.RefreshCreditAsync();

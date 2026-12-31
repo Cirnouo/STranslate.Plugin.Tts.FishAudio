@@ -7,6 +7,7 @@ using iNKORE.UI.WPF.Modern;
 using STranslate.Plugin.Tts.FishAudio.Configuration;
 using STranslate.Plugin.Tts.FishAudio.ViewModel;
 using SettingsCard = iNKORE.UI.WPF.Modern.Controls.SettingsCard;
+using static AccountRequestFixture;
 using static ContextProxy;
 using static RuntimeOverrideScopes;
 using static StaTestHost;
@@ -34,6 +35,7 @@ internal static class AccountValidationLayoutSuite
         var card = (SettingsCard)view.FindName("AccountInfoCard");
         var amount = (TextBlock)view.FindName("CreditValue");
         var placeholder = (TextBlock)view.FindName("CreditPlaceholder");
+        var refresh = (Button)view.FindName("RefreshCreditButton");
         SettingsLayoutSuite.Layout(view);
         var label = (string)view.FindResource("STranslate_Plugin_Tts_FishAudio_Credit");
         AssertEqual(view.FindResource("STranslate_Plugin_Tts_FishAudio_AccountInfo"), card.Header, "Localize the account title");
@@ -66,8 +68,11 @@ internal static class AccountValidationLayoutSuite
             AssertEqual(view.FindResource("STranslate_Plugin_Tts_FishAudio_Credit_Currency"), amount.ToolTip, "Localize the currency on hover");
             AssertEqual(true, amount.FontSize > header.FontSize && amount.FontSize > placeholder.FontSize, "Emphasize the amount");
             AssertEqual(true, value.X >= 0 && value.X + amount.ActualWidth <= card.ActualWidth + 1, $"Balance fits at {width} DIP");
+            var refreshBounds = Bounds(refresh, card);
+            AssertEqual(true, value.X + amount.ActualWidth <= refreshBounds.Left + .1 && refreshBounds.Right <= card.ActualWidth + 1,
+                $"The refresh icon stays after the amount and inside the card at {width} DIP");
             if (width >= 476)
-                AssertEqual(true, value.X > card.ActualWidth / 2 && value.Y < title.Y + header.ActualHeight,
+                AssertEqual(true, value.X > title.X + header.ActualWidth && value.Y < title.Y + header.ActualHeight + ((FrameworkElement)card.Description).ActualHeight,
                     $"Balance shares the title row on the right at {width} DIP");
             else
                 AssertEqual(true, value.Y >= title.Y + header.ActualHeight && Math.Abs(value.X - title.X) <= 1,
@@ -116,7 +121,7 @@ internal static class AccountValidationLayoutSuite
         var clock = new ManualStreamingTimeProvider();
         var settings = new Settings { ApiKey = AppliedKey };
         var (service, http) = TestHttpServiceProxy.Create();
-        http.GetResponseJson = "{\"credit\":\"0.00\"}";
+        http.GetResponseJson = ScopedWithBilling;
         using var vm = new SettingsViewModel(CreateContext(new TestSnackbar(), settings, service), settings,
             null, null, creditTimeProvider: clock);
         var slot = new ContentControl { Margin = new Thickness(0, 0, 20, 0) };
@@ -174,7 +179,7 @@ internal static class AccountValidationLayoutSuite
 
             var initial = Layout(400, Visibility.Hidden);
             AssertEqual(true, card.ActualWidth >= 286, "The initial narrow layout retains the header icon");
-            await vm.RefreshCreditCommand.ExecuteAsync(null);
+            await vm.ValidateApiKeyCommand.ExecuteAsync(null);
             AssertEqual(initial, Layout(400, Visibility.Visible), "Showing feedback must not push the button right");
             clock.Advance(TimeSpan.FromSeconds(4));
             AssertEqual(initial, Layout(400, Visibility.Hidden), "The timer must leave the button aligned");
@@ -192,7 +197,7 @@ internal static class AccountValidationLayoutSuite
         var settings = new Settings { ApiKey = AppliedKey };
         var clock = new ManualStreamingTimeProvider();
         var (service, http) = TestHttpServiceProxy.Create();
-        http.GetResponseJson = "{\"credit\":\"0\"}";
+        http.GetResponseJson = ScopedWithBilling;
         using var vm = new SettingsViewModel(CreateContext(new TestSnackbar(), settings, service), settings,
             null, null, creditTimeProvider: clock);
         var view = SettingsLayoutSuite.CreateThemedView(vm);
@@ -210,6 +215,10 @@ internal static class AccountValidationLayoutSuite
         var input = (PasswordBox)view.FindName("ApiKeyInput");
         var card = (SettingsCard)view.FindName("ValidationCard");
         var validate = (Button)view.FindName("ValidateButton");
+        var refresh = (Button)view.FindName("RefreshCreditButton");
+        AssertEqual(true, ReferenceEquals(vm.RefreshCreditCommand, refresh.Command), "The balance has an independent command");
+        AssertEqual(view.FindResource("STranslate_Plugin_Tts_FishAudio_Credit_Refresh"), refresh.ToolTip,
+            "The refresh icon has a localized hint");
         var feedback = (Border)view.FindName("ValidationSuccess");
         var failure = (Border)view.FindName("ValidationFailure");
         var voice = (FrameworkElement)view.FindName("VoiceSection");
@@ -231,8 +240,13 @@ internal static class AccountValidationLayoutSuite
         var baseline = new[] { 600d, 320d, 475d, 476d }.ToDictionary(width => width, Measure);
         AssertEqual(Visibility.Hidden, feedback.Visibility, "Validation feedback starts hidden");
         AssertEqual(Visibility.Hidden, failure.Visibility, "No error before validation");
-        AssertEqual(true, ReferenceEquals(vm.RefreshCreditCommand, validate.Command), "The button invokes the manual credit check");
+        AssertEqual(true, ReferenceEquals(vm.ValidateApiKeyCommand, validate.Command), "The button verifies only the key");
+        await vm.ValidateApiKeyCommand.ExecuteAsync(null);
+        AssertEqual(SelfUrl, http.GetUrls.Single(), "Validation never queries balance");
+        AssertEqual("", vm.UserCredit, "Verification leaves the wallet untouched");
+        http.GetResponseJson = """{"credit":"0"}""";
         await vm.RefreshCreditCommand.ExecuteAsync(null);
+        AssertEqual(WalletUrl, http.LastGetUrl, "The icon requests the balance");
         foreach (var (width, geometry) in baseline)
         {
             AssertEqual(geometry, Measure(width), $"{locale}/{width}: success must keep the card, button and next group in place");
@@ -246,8 +260,8 @@ internal static class AccountValidationLayoutSuite
             if (width >= 476)
             {
                 var edge = Bounds(validate, view).Right;
-                AssertEqual(true, Math.Abs(edge - Bounds(input, view).Right) <= 1 && Math.Abs(edge - Bounds(amount, view).Right) <= 1,
-                    $"{locale}/{width}: right edges of button ({edge}), input ({Bounds(input, view).Right}) and amount ({Bounds(amount, view).Right}) align");
+                AssertEqual(true, Math.Abs(edge - Bounds(input, view).Right) <= 1 && Math.Abs(edge - Bounds(refresh, view).Right) <= 1 && Bounds(amount, view).Right < Bounds(refresh, view).Left,
+                    $"{locale}/{width}: right edges of button ({edge}), input ({Bounds(input, view).Right}) and refresh ({Bounds(refresh, view).Right}) align");
             }
         }
         clock.Advance(TimeSpan.FromSeconds(4));
@@ -262,7 +276,7 @@ internal static class AccountValidationLayoutSuite
         AssertEqual(Visibility.Collapsed, ((TextBlock)view.FindName("CreditPlaceholder")).Visibility, "Zero replaces the placeholder");
 
         http.GetResponseJson = "{}";
-        await vm.RefreshCreditCommand.ExecuteAsync(null);
+        await vm.ValidateApiKeyCommand.ExecuteAsync(null);
         foreach (var (width, geometry) in baseline)
         {
             AssertEqual(geometry, Measure(width), $"{locale}/{width}: failure must not move the layout");
@@ -272,7 +286,7 @@ internal static class AccountValidationLayoutSuite
             CheckPlacement(card, validate, unverified, locale, width);
         }
         http.GetException = new System.Net.Http.HttpRequestException("rejected", null, System.Net.HttpStatusCode.Unauthorized);
-        await vm.RefreshCreditCommand.ExecuteAsync(null);
+        await vm.ValidateApiKeyCommand.ExecuteAsync(null);
         foreach (var (width, geometry) in baseline)
         {
             AssertEqual(geometry, Measure(width), $"{locale}/{width}: rejection must not move the layout");

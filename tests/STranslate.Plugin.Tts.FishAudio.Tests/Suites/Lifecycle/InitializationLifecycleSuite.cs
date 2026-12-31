@@ -9,6 +9,7 @@ using System.Reflection;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using static AsyncTestWait;
+using static AccountRequestFixture;
 using static ContextProxy;
 using static RuntimeOverrideScopes;
 using static StaTestHost;
@@ -23,10 +24,12 @@ internal static class InitializationLifecycleSuite
         var oldSettings = new Settings { ApiKey = AppliedKey };
         var releaseOldCredit = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
         var (oldHttpService, oldHttp) = TestHttpServiceProxy.Create();
-        oldHttp.GetAsyncHandler = (url, _, _) =>
-            url.Contains("/wallet/self/api-credit", StringComparison.Ordinal)
-                ? releaseOldCredit.Task
-                : throw new InvalidOperationException("Unexpected startup GET");
+        oldHttp.GetAsyncHandler = (url, _, _) => url switch
+        {
+            SelfUrl => Task.FromResult(ScopedWithBilling),
+            WalletUrl => releaseOldCredit.Task,
+            _ => throw new InvalidOperationException("Unexpected startup GET"),
+        };
         var oldContext = CreateContext(settings: oldSettings, httpService: oldHttpService);
         var plugin = new Main();
 
@@ -37,10 +40,12 @@ internal static class InitializationLifecycleSuite
 
         var newSettings = new Settings { ApiKey = DraftKey };
         var (newHttpService, newHttp) = TestHttpServiceProxy.Create();
-        newHttp.GetAsyncHandler = (url, _, _) => Task.FromResult(
-            url.Contains("/wallet/self/api-credit", StringComparison.Ordinal)
-                ? "{\"credit\":\"78.90\"}"
-                : throw new InvalidOperationException("Unexpected startup GET"));
+        newHttp.GetAsyncHandler = (url, _, _) => Task.FromResult(url switch
+        {
+            SelfUrl => ScopedWithBilling,
+            WalletUrl => "{\"credit\":\"78.90\"}",
+            _ => throw new InvalidOperationException("Unexpected startup GET"),
+        });
         var newContext = CreateContext(settings: newSettings, httpService: newHttpService);
         var newContextProxy = (ContextProxy)(object)newContext;
 
@@ -54,10 +59,13 @@ internal static class InitializationLifecycleSuite
         AssertEqual(true, ReferenceEquals(newViewModel, reusedSettingsView.DataContext), "The cached SettingsView should bind the replacement ViewModel");
         AssertEqual(DraftKey, newViewModel.ApiKey, "The replacement ViewModel should load the second Settings object");
         AssertEqual("78.90", newViewModel.UserCredit, "The replacement ViewModel should display the second initialization balance");
+        AssertEqual(true, newViewModel.IsApiKeyVerified, "The published key owns its self check");
+        AssertEnumerableEqual(new[] { SelfUrl, WalletUrl }, newHttp.GetUrls, "The replacement checks the new key once");
 
         releaseOldCredit.SetResult("{\"credit\":\"99.99\"}");
         await oldStartupTask.WaitAsync(RegressionExecution.Timeout);
         AssertEqual("78.90", newViewModel.UserCredit, "The first initialization result should not overwrite the replacement ViewModel");
+        AssertEnumerableEqual(new[] { SelfUrl, WalletUrl }, oldHttp.GetUrls, "The previous wallet response remains isolated");
 
         const string editedNewKey = "ffffffffffffffffffffffffffffffff";
         newViewModel.ApiKey = editedNewKey;
@@ -981,7 +989,12 @@ internal static class InitializationLifecycleSuite
         var releaseRevision = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var oldSaveCompleted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var (oldHttpService, oldHttp) = TestHttpServiceProxy.Create();
-        oldHttp.GetAsyncHandler = (_, _, _) => releaseOldVoiceResponse.Task;
+        oldHttp.GetAsyncHandler = (url, _, _) => url switch
+        {
+            SelfUrl => Task.FromResult(ScopedWithoutBilling),
+            "https://api.fish.audio/model/fedcba9876543210fedcba9876543210" => releaseOldVoiceResponse.Task,
+            _ => throw new InvalidOperationException("Unexpected startup GET"),
+        };
         var oldContext = CreateContext(httpService: oldHttpService);
         var oldContextProxy = (ContextProxy)(object)oldContext;
         oldContextProxy.LoadSettings = backingStore.Load;
@@ -1010,7 +1023,10 @@ internal static class InitializationLifecycleSuite
         });
         var newLoadStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var releaseNewLoad = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var (newHttpService, _) = TestHttpServiceProxy.Create();
+        var (newHttpService, newHttp) = TestHttpServiceProxy.Create();
+        newHttp.GetAsyncHandler = (url, _, _) => url == SelfUrl
+            ? Task.FromResult(ScopedWithoutBilling)
+            : throw new InvalidOperationException("Unexpected request for the replacement key");
         var newContext = CreateContext(httpService: newHttpService);
         var newContextProxy = (ContextProxy)(object)newContext;
         newContextProxy.LoadSettings = () =>
@@ -1037,6 +1053,7 @@ internal static class InitializationLifecycleSuite
         await plugin.PendingStartupTask.WaitAsync(RegressionExecution.Timeout);
         var finalSnapshot = backingStore.Load();
 
+        AssertEnumerableEqual(new[] { SelfUrl }, newHttp.GetUrls, "The replacement has no voice to look up or billing grant");
         AssertEqual(false, staleSaveCompletedBeforeLoad, "A startup settings save should wait while the replacement initialization is loading");
         AssertEqual(0, oldContextProxy.SaveCount, "A newer initialization request should invalidate the old startup settings save");
         AssertEqual(null, finalSnapshot.CachedVoice, "An invalidated old metadata save must not publish the old voice");

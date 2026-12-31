@@ -1,6 +1,5 @@
 using STranslate.Plugin.Tts.FishAudio.Configuration;
 using STranslate.Plugin.Tts.FishAudio.FishAudio;
-using STranslate.Plugin.Tts.FishAudio.Model;
 using Microsoft.Extensions.Logging;
 
 namespace STranslate.Plugin.Tts.FishAudio.Presentation;
@@ -20,6 +19,7 @@ internal sealed class CreditRefreshCoordinator : IDisposable
     private readonly OperationActivityCounter _creditOperationState;
     private StartupCreditRefreshCycle? _startupCreditRefreshCycle;
     private readonly Action<bool> _setVerified;
+    private readonly Action<bool> _setBillingRestricted;
     private readonly Action<ValidationIssue> _setFailure;
     private readonly TimeProvider _clock;
     private CancellationTokenSource? _credentialLifetime = new();
@@ -27,6 +27,9 @@ internal sealed class CreditRefreshCoordinator : IDisposable
     private long _feedbackVersion;
     private long _requestSequence;
     private long _lastBalanceSequence = -1;
+    // A grant belongs only to the current in-memory credential generation, even for A → B → A.
+    private object? _billingGrant;
+    private enum Request { Validate, Balance, AutomaticBalance }
 
     internal CreditRefreshCoordinator(
         IPluginContext context,
@@ -38,6 +41,7 @@ internal sealed class CreditRefreshCoordinator : IDisposable
         Action<Action> runOnUiThread,
         Func<bool> isDisposed,
         Action<bool> setVerified,
+        Action<bool> setBillingRestricted,
         Action<ValidationIssue> setFailure,
         TimeProvider? clock)
     {
@@ -48,6 +52,7 @@ internal sealed class CreditRefreshCoordinator : IDisposable
         _runOnUiThread = runOnUiThread;
         _isDisposed = isDisposed;
         _setVerified = setVerified;
+        _setBillingRestricted = setBillingRestricted;
         _setFailure = setFailure;
         _clock = clock ?? TimeProvider.System;
         _apiKeyOperationState = new OperationActivityCounter(
@@ -60,16 +65,20 @@ internal sealed class CreditRefreshCoordinator : IDisposable
             runOnUiThread);
     }
 
-    internal Task RefreshCreditAsync() => FetchCreditAsync(manual: true);
+    internal Task ValidateApiKeyAsync() => RequestAsync(Request.Validate);
 
-    internal Task RefreshCreditSilentlyAsync() => FetchCreditAsync(manual: false);
+    internal Task RefreshCreditAsync() => RequestAsync(Request.Balance);
+
+    internal Task RefreshCreditSilentlyAsync() => RequestAsync(Request.AutomaticBalance);
 
     internal void OnCredentialsChanged()
     {
+        Volatile.Write(ref _billingGrant, null);
         InvalidateStartupCreditRefresh();
         RetireRequests(replace: true);
         ClearFeedback();
         _setVerified(false);
+        _setBillingRestricted(false);
         _setUserCredit("");
     }
 
@@ -119,8 +128,14 @@ internal sealed class CreditRefreshCoordinator : IDisposable
         _startupCreditRefreshCycle = null;
     }
 
-    private async Task FetchCreditAsync(bool manual)
+    private async Task RequestAsync(Request request)
     {
+        var manual = request != Request.AutomaticBalance;
+        var validation = request == Request.Validate;
+        var credential = _settings.CredentialIdentity;
+        var key = _settings.ApiKey;
+        if (!manual && !ReferenceEquals(Volatile.Read(ref _billingGrant), credential)) return;
+
         CancellationToken token;
         lock (_operationStateGate)
         {
@@ -134,29 +149,48 @@ internal sealed class CreditRefreshCoordinator : IDisposable
             return;
         }
         BeginApiKeyOperation();
-        var log = new OperationLog(_context, manual ? AudioOperation.Validation : AudioOperation.Credit);
+        var log = new OperationLog(_context, validation ? AudioOperation.Validation : AudioOperation.Credit);
         log.Started();
-        var key = _settings.ApiKey;
         bool IsCurrent() => !_isDisposed() && !token.IsCancellationRequested
+            && ReferenceEquals(_settings.CredentialIdentity, credential)
             && string.Equals(key, _settings.ApiKey, StringComparison.Ordinal);
 
         try
         {
-            if (manual)
+            if (!IsCurrent()) return;
+            if (validation)
             {
+                Volatile.Write(ref _billingGrant, null);
                 ClearFeedback();
                 _setVerified(false);
             }
 
             if (!IsCurrent()) return;
-            if (!FishAudioRequestPolicy.TryPreflightApiKey(_context, key, "Credit refresh", manual, out var apiKey))
+            if (!FishAudioRequestPolicy.TryPreflightApiKey(_context, key, validation ? "API key validation" : "Credit refresh", manual, out var apiKey))
             {
-                if (manual && IsCurrent())
+                if (validation && IsCurrent())
                     _setFailure(FishAudioRequestPolicy.IsNetworkAvailable() && !SettingsValidation.IsValidApiKeyFormat(key)
                         ? ValidationIssue.Rejected : ValidationIssue.Unverified);
                 return;
             }
 
+            if (validation)
+            {
+                var billing = await FishAudioApi.ReadBillingPermissionAsync(_context, apiKey, token);
+                if (!IsCurrent()) { log.Cancelled(); return; }
+                log.Completed();
+                _runOnUiThread(() =>
+                {
+                    if (!IsCurrent()) return;
+                    Volatile.Write(ref _billingGrant, billing ? credential : null);
+                    _setBillingRestricted(!billing);
+                    if (IsCurrent()) _setVerified(true);
+                    if (IsCurrent()) ShowFeedback();
+                });
+                return;
+            }
+
+            if (!manual && !ReferenceEquals(Volatile.Read(ref _billingGrant), credential)) return;
             var sequence = Interlocked.Increment(ref _requestSequence);
             var result = await FishAudioApi.GetCreditAsync(_context, apiKey, token);
             if (!IsCurrent()) { log.Cancelled(); return; }
@@ -165,21 +199,33 @@ internal sealed class CreditRefreshCoordinator : IDisposable
             {
                 if (!IsCurrent()) return;
                 PublishBalance(sequence, result.Credit);
-                if (!manual || !IsCurrent()) return;
-                _setVerified(true);
-                if (IsCurrent()) ShowFeedback();
             });
         }
         catch (Exception ex)
         {
             if (!IsCurrent()) { log.Cancelled(); return; }
             log.Failed(ex);
+            var status = FishAudioRequestPolicy.Status(ex);
+            if (!validation && status is System.Net.HttpStatusCode.Unauthorized or System.Net.HttpStatusCode.Forbidden)
+                Interlocked.CompareExchange(ref _billingGrant, null, credential);
             if (manual)
             {
                 _runOnUiThread(() =>
                 {
                     if (!IsCurrent()) return;
-                    var status = FishAudioRequestPolicy.Status(ex);
+                    if (!validation)
+                    {
+                        if (status == System.Net.HttpStatusCode.Forbidden) _setBillingRestricted(true);
+                        if (!IsCurrent()) return;
+                        var failure = status switch
+                        {
+                            System.Net.HttpStatusCode.Forbidden => _context.GetTranslation("STranslate_Plugin_Tts_FishAudio_Credit_Forbidden"),
+                            null when FishAudioRequestPolicy.IsTimeout(ex) => _context.GetTranslation("STranslate_Plugin_Tts_FishAudio_Credit_Timeout"),
+                            _ => FishAudioRequestPolicy.GetUserFacingError(_context, ex, "STranslate_Plugin_Tts_FishAudio_Credit_Failed"),
+                        };
+                        _context.Snackbar.ShowError(failure);
+                        return;
+                    }
                     _setFailure(status == System.Net.HttpStatusCode.Unauthorized
                         ? ValidationIssue.Rejected : ValidationIssue.Unverified);
                     if (!IsCurrent()) return;
@@ -263,7 +309,7 @@ internal sealed class CreditRefreshCoordinator : IDisposable
 
     private void ApplyStartupCreditResult(
         StartupCreditRefreshCycle startupCreditRefreshCycle,
-        WalletCreditResponse? result)
+        StartupAccount? result)
     {
         if (!startupCreditRefreshCycle.IsActive
             || _isDisposed()
@@ -274,8 +320,13 @@ internal sealed class CreditRefreshCoordinator : IDisposable
         }
 
         if (result is null) return;
-        PublishBalance(0, result.Credit);
-        if (ReferenceEquals(_startupCreditRefreshCycle, startupCreditRefreshCycle))
+        Volatile.Write(ref _billingGrant, result.CanReadBilling ? _settings.CredentialIdentity : null);
+        _setBillingRestricted(!result.CanReadBilling);
+        if (!_isDisposed() && startupCreditRefreshCycle.IsActive
+            && ReferenceEquals(_startupCreditRefreshCycle, startupCreditRefreshCycle) && result.Balance is { } balance)
+            PublishBalance(0, balance.Credit);
+        if (!_isDisposed() && startupCreditRefreshCycle.IsActive
+            && ReferenceEquals(_startupCreditRefreshCycle, startupCreditRefreshCycle))
             _setVerified(true);
     }
 

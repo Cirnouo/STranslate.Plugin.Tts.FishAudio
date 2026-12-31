@@ -8,6 +8,7 @@ using System.Net;
 using System.Reflection;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using static AccountRequestFixture;
 using static AsyncTestWait;
 using static ContextProxy;
 using static RuntimeOverrideScopes;
@@ -69,7 +70,8 @@ internal static class CreditRefreshSuite
         await viewModel.RefreshCreditCommand.ExecuteAsync(null);
 
         AssertEqual("7.89", viewModel.UserCredit, "Manual credit refresh should update credit balance");
-        AssertEqual(true, viewModel.ShowValidationSuccess, "Manual credit refresh should show success");
+        AssertEqual(false, viewModel.ShowValidationSuccess || viewModel.IsApiKeyVerified, "A wallet response cannot act as verification");
+        AssertEqual(WalletUrl, http.GetUrls.Single(), "Manual balance uses only the wallet");
         AssertEqual(TimeSpan.FromSeconds(15), http.LastGetOptions?.Timeout, "Credit refresh should set an explicit request timeout");
     }
 
@@ -88,12 +90,12 @@ internal static class CreditRefreshSuite
         await viewModel.RefreshCreditCommand.ExecuteAsync(null);
 
         AssertEqual(
-            "STranslate_Plugin_Tts_FishAudio_Validation_Timeout",
+            "STranslate_Plugin_Tts_FishAudio_Credit_Timeout",
             snackbar.LastError,
             "Manual credit refresh timeout should show a localized timeout error");
         AssertEqual(false, viewModel.ShowValidationSuccess, "Manual credit refresh timeout should clear success feedback");
         AssertEqual(false, viewModel.IsApiKeyInputLocked, "Manual credit refresh timeout should unlock API Key input");
-        AssertEqual(true, logger.Contains(LogLevel.Error, "Validation failed"), "Manual credit refresh timeout should be logged");
+        AssertEqual(true, logger.Contains(LogLevel.Error, "Credit failed"), "Manual credit refresh timeout should be logged");
     }
 
     internal static async Task SilentCreditRefreshPreflightAndTimeoutOnlyLogAsync()
@@ -107,10 +109,14 @@ internal static class CreditRefreshSuite
             CreateContext(snackbar, settings, httpService, logger: logger),
             settings);
 
+        network.Set(true);
+        http.GetResponseJson = ScopedWithBilling;
+        await viewModel.ValidateApiKeyCommand.ExecuteAsync(null);
+        network.Set(false);
         await viewModel.RefreshCreditSilentlyAsync();
 
         AssertEqual(null, snackbar.LastError, "Silent credit refresh preflight failure should not show a snackbar");
-        AssertEqual(0, http.GetCallCount, "Silent credit refresh should not call the API when offline");
+        AssertEqual(SelfUrl, http.GetUrls.Single(), "Silent credit refresh should not call the API when offline");
         AssertEqual(true, logger.Contains(LogLevel.Warning, "Network unavailable"), "Silent offline refresh should be logged");
 
         network.Set(true);
@@ -130,18 +136,19 @@ internal static class CreditRefreshSuite
         var snackbar = new TestSnackbar();
         using var vm = new SettingsViewModel(CreateContext(snackbar, settings, service), settings, null, null,
             creditTimeProvider: clock);
-        http.GetResponseJson = "{\"credit\":\"0\"}";
-        await vm.RefreshCreditCommand.ExecuteAsync(null);
-        AssertEqual(true, vm.IsApiKeyVerified, "Zero balance is a valid response");
+        http.GetResponseJson = ScopedWithoutBilling;
+        await vm.ValidateApiKeyCommand.ExecuteAsync(null);
+        AssertEqual(SelfUrl, http.GetUrls.Single(), "Verification makes one scope-independent request");
+        AssertEqual(true, vm.IsApiKeyVerified && vm.IsBillingRestricted, "A key without Billing is valid");
         AssertEqual(true, vm.ShowValidationSuccess, "A successful manual check shows feedback");
         clock.Advance(TimeSpan.FromMilliseconds(3999));
         AssertEqual(true, vm.ShowValidationSuccess, "Feedback stays visible until four seconds");
         clock.Advance(TimeSpan.FromMilliseconds(1));
         AssertEqual(false, vm.ShowValidationSuccess, "Success disappears after four seconds");
-        AssertEqual("0", vm.UserCredit, "Hiding feedback preserves the balance");
+        AssertEqual("", vm.UserCredit, "Verification never populates a balance");
         AssertEqual(true, vm.IsApiKeyVerified, "Hiding feedback preserves the gate");
 
-        await vm.RefreshCreditCommand.ExecuteAsync(null);
+        await vm.ValidateApiKeyCommand.ExecuteAsync(null);
         var queued = new List<Action>();
         var previous = SettingsViewModel.UiThreadInvokerOverride;
         try
@@ -151,19 +158,61 @@ internal static class CreditRefreshSuite
         }
         finally { SettingsViewModel.UiThreadInvokerOverride = previous; }
         AssertEqual(1, queued.Count, "One expiry owns the success message");
-        await vm.RefreshCreditCommand.ExecuteAsync(null);
+        await vm.ValidateApiKeyCommand.ExecuteAsync(null);
         queued.Single()();
         AssertEqual(true, vm.ShowValidationSuccess, "An old queued callback cannot hide a newer validation");
 
-        foreach (var response in new[] { "null", "{}", "{\"credit\":\" \"}", "not-json" })
+        foreach (var response in new[] { "null", "{}", "[]",
+            """{"key_type":"scoped","scopes":["billing:read"]}""",
+            """{"key_type":"scoped","effective_scopes":["billing:read",null]}""",
+            """{"key_type":"classic","effective_scopes":"billing:read"}""", "{\"credit\":\" \"}", "not-json" })
         {
             snackbar.Clear();
             http.GetAsyncHandler = (_, _, _) => Task.FromResult(response);
-            await vm.RefreshCreditCommand.ExecuteAsync(null);
+            await vm.ValidateApiKeyCommand.ExecuteAsync(null);
             AssertEqual(false, vm.IsApiKeyVerified, "Malformed replies cannot verify the account");
             AssertEqual(false, vm.ShowValidationSuccess, "A failed retry must remove the earlier feedback");
             AssertEqual("STranslate_Plugin_Tts_FishAudio_Validation_Failed", snackbar.LastError, "Use a safe localized error");
         }
+    }
+
+    internal static async Task EffectivePermissionsGateWalletAsync()
+    {
+        using var network = OverrideNetworkAvailability(true);
+        var settings = new Settings { ApiKey = AppliedKey };
+        var snackbar = new TestSnackbar();
+        var logger = new TestLogger();
+        var (service, http) = TestHttpServiceProxy.Create();
+        using var vm = new SettingsViewModel(CreateContext(snackbar, settings, service, logger: logger), settings);
+        await vm.RefreshCreditSilentlyAsync();
+        AssertEqual(0, http.GetCallCount, "Unknown grants do not imply billing access");
+        foreach (var self in new[] { ScopedWithoutBilling,
+            """{"key_type":"classic","effective_scopes":[]}""",
+            """{"key_type":"scoped","scopes":["billing:read"],"effective_scopes":["stt:write","billing:read-extra"]}""" })
+        {
+            http.GetResponseJson = self;
+            await vm.ValidateApiKeyCommand.ExecuteAsync(null);
+            AssertEqual(true, vm.IsApiKeyVerified && vm.IsBillingRestricted, "Valid key independent of TTS, voice and wallet access");
+            AssertEqual(TimeSpan.FromSeconds(15), http.LastGetOptions?.Timeout, "Bound the self request");
+            AssertEqual($"Bearer {AppliedKey}", http.LastGetOptions?.Headers?["Authorization"], "Authenticate self");
+            await vm.RefreshCreditSilentlyAsync();
+        }
+        AssertEqual(true, http.GetCallCount == 3 && http.GetUrls.All(url => url == SelfUrl), "No feature probe or background wallet on denied access");
+        http.GetResponseJson = ScopedWithBilling;
+        await vm.ValidateApiKeyCommand.ExecuteAsync(null);
+        AssertEqual(false, vm.IsBillingRestricted, "A fresh check picks up newly granted Billing");
+        AssertEqual(4, http.GetCallCount, "Successful verification does not start a wallet request");
+        http.GetResponseJson = """{"credit":"0"}""";
+        await vm.RefreshCreditSilentlyAsync();
+        AssertEqual("0", vm.UserCredit, "An actual zero is displayed");
+        http.GetException = new System.Net.Http.HttpRequestException(AppliedKey, null, HttpStatusCode.Forbidden);
+        await vm.RefreshCreditCommand.ExecuteAsync(null);
+        AssertEqual("STranslate_Plugin_Tts_FishAudio_Credit_Forbidden", snackbar.LastError, "The denied wallet operation has its own remedy");
+        AssertEqual(true, vm.IsApiKeyVerified && vm.IsBillingRestricted && !vm.HasValidationError, "A revoked grant cannot invalidate the key");
+        await vm.RefreshCreditSilentlyAsync();
+        AssertEqual(6, http.GetCallCount, "Revocation suppresses future automatic wallet reads");
+        AssertEqual("0", vm.UserCredit, "Wallet failure preserves the last known balance");
+        AssertEqual(false, logger.Contains(AppliedKey), "No credentials or error payloads logged");
     }
 
     internal static async Task RejectionAndUnverifiedRemainDistinctAsync()
@@ -180,7 +229,7 @@ internal static class CreditRefreshSuite
         {
             snackbar.Clear();
             http.GetException = new System.Net.Http.HttpRequestException(AppliedKey, null, (HttpStatusCode)code);
-            await vm.RefreshCreditCommand.ExecuteAsync(null);
+            await vm.ValidateApiKeyCommand.ExecuteAsync(null);
             AssertEqual(code == 401, vm.IsValidationRejected, "Only credential rejection gets the red status");
             AssertEqual(code != 401, vm.IsValidationUnverified, "Permission or service failures remain inconclusive");
             AssertEqual(1, snackbar.ErrorCount, "One event, one diagnosis");
@@ -199,7 +248,7 @@ internal static class CreditRefreshSuite
         var settings = new Settings();
         var (service, http) = TestHttpServiceProxy.Create();
         using var vm = new SettingsViewModel(CreateContext(settings: settings, httpService: service), settings);
-        AssertEqual(false, vm.RefreshCreditCommand.CanExecute(null), "An empty field cannot start validation");
+        AssertEqual(false, vm.ValidateApiKeyCommand.CanExecute(null), "An empty field cannot start validation");
         vm.ApiKey = AppliedKey;
         var release = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
         CancellationToken captured = default;
@@ -208,14 +257,14 @@ internal static class CreditRefreshSuite
             captured = token;
             return release.Task;
         };
-        var pending = vm.RefreshCreditCommand.ExecuteAsync(null);
-        AssertEqual(false, vm.RefreshCreditCommand.CanExecute(null), "No duplicate submit while pending");
-        await vm.RefreshCreditCommand.ExecuteAsync(null).WaitAsync(RegressionExecution.Timeout);
+        var pending = vm.ValidateApiKeyCommand.ExecuteAsync(null);
+        AssertEqual(false, vm.ValidateApiKeyCommand.CanExecute(null), "No duplicate submit while pending");
+        await vm.ValidateApiKeyCommand.ExecuteAsync(null).WaitAsync(RegressionExecution.Timeout);
         AssertEqual(1, http.GetCallCount, "A direct duplicate submit must not start a second request");
         vm.ApiKey = DraftKey;
         vm.ApiKey = AppliedKey;
         AssertEqual(true, captured.IsCancellationRequested, "Retire the old credential even if the text returns");
-        release.SetResult("{\"credit\":\"4.50\"}");
+        release.SetResult(ScopedWithBilling);
         await pending.WaitAsync(RegressionExecution.Timeout);
         AssertEqual("", vm.UserCredit, "Ignore stale balances");
         AssertEqual(false, vm.IsApiKeyVerified, "Late success must not verify a replacement key");
@@ -223,10 +272,14 @@ internal static class CreditRefreshSuite
 
         http.GetAsyncHandler = (_, _, _) => Task.FromResult("{\"credit\":\"1\"}");
         await vm.RefreshCreditSilentlyAsync();
-        AssertEqual("1", vm.UserCredit, "Silent refresh updates the balance");
+        AssertEqual(1, http.GetCallCount, "A superseded grant must not cause a wallet request");
+        AssertEqual("", vm.UserCredit, "No automatic refresh on unknown permissions");
         AssertEqual(false, vm.ShowValidationSuccess, "Silent refresh must not show feedback");
         AssertEqual(false, vm.IsApiKeyVerified, "Silent post-playback refresh cannot pass the manual gate");
-        await vm.RefreshCreditCommand.ExecuteAsync(null);
+        http.GetAsyncHandler = (url, _, _) => Task.FromResult(url == SelfUrl ? ScopedWithBilling : """{"credit":"1"}""");
+        await vm.ValidateApiKeyCommand.ExecuteAsync(null);
+        await vm.RefreshCreditSilentlyAsync();
+        AssertEqual("1", vm.UserCredit, "A confirmed grant allows the next automatic refresh");
         AssertEqual(true, vm.IsApiKeyVerified, "Manual validation verifies the current account");
         vm.ClearApiKeyCommand.Execute(null);
         AssertEqual("", vm.UserCredit, "Clear resets account information");
@@ -244,22 +297,25 @@ internal static class CreditRefreshSuite
             var clock = new ManualStreamingTimeProvider();
             using var vm = new SettingsViewModel(CreateContext(settings: settings, httpService: service),
                 settings, null, null, creditTimeProvider: clock);
+            http.GetResponseJson = ClassicWithBilling;
+            await vm.ValidateApiKeyCommand.ExecuteAsync(null);
+            clock.Advance(TimeSpan.FromSeconds(4));
             var manual = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
             var silent = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
-            http.GetAsyncHandler = (_, _, _) => http.GetCallCount == 1 ? manual.Task : silent.Task;
+            http.GetAsyncHandler = (_, _, _) => http.GetCallCount == 2 ? manual.Task : silent.Task;
             var first = vm.RefreshCreditCommand.ExecuteAsync(null);
             var second = vm.RefreshCreditSilentlyAsync();
             if (silentSucceeds) silent.SetResult("{\"credit\":\"2\"}");
             else silent.SetException(new TimeoutException());
             await second.WaitAsync(RegressionExecution.Timeout);
             AssertEqual(true, vm.IsApiKeyInputLocked, "The pending manual request owns a lock");
-            AssertEqual(false, vm.IsApiKeyVerified, "Only a successful validation can open the gate");
+            AssertEqual(true, vm.IsApiKeyVerified, "The previous self check remains valid");
             AssertEqual(false, vm.ShowValidationSuccess, "A silent result does not display feedback");
             manual.SetResult("{\"credit\":\"3\"}");
             await first.WaitAsync(RegressionExecution.Timeout);
             AssertEqual(silentSucceeds ? "2" : "3", vm.UserCredit, "Keep the newest successful balance");
-            AssertEqual(true, vm.IsApiKeyVerified, "The manual result still verifies the key");
-            AssertEqual(true, vm.ShowValidationSuccess, "Only manual validation displays feedback");
+            AssertEqual(true, vm.IsApiKeyVerified, "A balance response leaves verification unchanged");
+            AssertEqual(false, vm.ShowValidationSuccess, "Neither balance response displays verification feedback");
             AssertEqual(false, vm.IsApiKeyInputLocked, "The final response releases the lock");
         }
     }

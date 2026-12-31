@@ -15,19 +15,40 @@ internal static class FishAudioApi
     private static readonly TimeSpan CreditTimeout = TimeSpan.FromSeconds(15);
     private static readonly TimeSpan ModelLookupTimeout = TimeSpan.FromSeconds(15);
 
+    // Introspection works for both key types, including keys with no wallet or inference access.
+    // Only keep the one capability used for background work. Never retain the returned key/account metadata.
+    internal static async Task<bool> ReadBillingPermissionAsync(
+        IPluginContext context, string apiKey, CancellationToken ct)
+    {
+        var json = await context.HttpService.GetAsync($"{ApiBase}/apikey/self", AccountOptions(apiKey), ct);
+        using var document = JsonDocument.Parse(json);
+        var key = document.RootElement;
+        if (key.ValueKind != JsonValueKind.Object
+            || !key.TryGetProperty("key_type", out var type) || type.ValueKind != JsonValueKind.String
+            || type.GetString() is not ("classic" or "scoped")
+            || !key.TryGetProperty("effective_scopes", out var scopes) || scopes.ValueKind != JsonValueKind.Array)
+            throw new JsonException("Invalid key introspection response.");
+
+        var canReadBilling = false;
+        foreach (var scope in scopes.EnumerateArray())
+        {
+            if (scope.ValueKind != JsonValueKind.String || string.IsNullOrWhiteSpace(scope.GetString()))
+                throw new JsonException("Invalid effective scope.");
+            canReadBilling |= scope.ValueEquals("billing:read");
+        }
+        return canReadBilling;
+    }
+
+    private static Options AccountOptions(string apiKey) => new()
+    {
+        Timeout = CreditTimeout,
+        Headers = new Dictionary<string, string> { ["Authorization"] = $"Bearer {apiKey}" },
+    };
+
     public static async Task<WalletCreditResponse> GetCreditAsync(
         IPluginContext context, string apiKey, CancellationToken ct)
     {
-        var option = new Options
-        {
-            Timeout = CreditTimeout,
-            Headers = new Dictionary<string, string>
-            {
-                ["Authorization"] = $"Bearer {apiKey}",
-            },
-        };
-
-        var json = await context.HttpService.GetAsync($"{ApiBase}/wallet/self/api-credit", option, ct);
+        var json = await context.HttpService.GetAsync($"{ApiBase}/wallet/self/api-credit", AccountOptions(apiKey), ct);
         var result = JsonSerializer.Deserialize<WalletCreditResponse>(json);
         if (string.IsNullOrWhiteSpace(result?.Credit))
             throw new JsonException("Missing account balance.");

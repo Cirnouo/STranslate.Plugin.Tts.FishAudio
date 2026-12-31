@@ -3,6 +3,7 @@ using STranslate.Plugin.Tts.FishAudio;
 using STranslate.Plugin.Tts.FishAudio.Configuration;
 using STranslate.Plugin.Tts.FishAudio.Streaming;
 using STranslate.Plugin.Tts.FishAudio.ViewModel;
+using static AccountRequestFixture;
 using static ContextProxy;
 using static RuntimeOverrideScopes;
 using static TestAssertions;
@@ -214,8 +215,14 @@ internal static class StreamingEntrySuite
 
     internal static async Task IncompleteSpeechIsReportedOnceAsync()
     {
-        using var network = OverrideNetworkAvailability(false);
+        using var network = OverrideNetworkAvailability(true);
         var (service, http) = TestHttpServiceProxy.Create();
+        http.GetAsyncHandler = (url, _, _) => Task.FromResult(url switch
+        {
+            SelfUrl => ScopedWithBilling,
+            WalletUrl => """{"credit":"1.00"}""",
+            _ => throw new InvalidOperationException("Unexpected startup GET"),
+        });
         var snackbar = new TestSnackbar();
         var session = new StreamingSessionDouble
         {
@@ -223,15 +230,16 @@ internal static class StreamingEntrySuite
             Handler = (_, _, _) => throw new InvalidDataException("private response"),
         };
         using var plugin = CreatePlugin(() => session);
-        plugin.Init(CreateContext(settings: CreateTtsSettings(FishAudioModelPolicy.S3ProModel),
-            httpService: service, snackbar: snackbar));
+        var settings = new Settings { ApiKey = AppliedKey, SelectedModel = FishAudioModelPolicy.S3ProModel };
+        plugin.Init(CreateContext(settings: settings, httpService: service, snackbar: snackbar));
         await plugin.PendingStartupTask.WaitAsync(RegressionExecution.Timeout);
-        _ = plugin.GetOrCreateSettingsViewModel();
-        network.Set(true);
+        var vm = plugin.GetOrCreateSettingsViewModel();
+        AssertEqual("1.00", vm.UserCredit, "Startup established a billing grant before the failed reading");
         await plugin.PlayAudioAsync("Offline example.");
         AssertEqual("STranslate_Plugin_Tts_FishAudio_Streaming_Incomplete", snackbar.LastError, "Explain incomplete speech");
         AssertEqual(1, session.Calls, "No implicit second synthesis");
-        AssertEqual(0, http.GetCallCount, "Incomplete speech must not trigger a success credit refresh");
+        AssertEnumerableEqual(new[] { SelfUrl, WalletUrl }, http.GetUrls,
+            "Incomplete speech must skip a success credit refresh even with permission");
     }
 
     internal static async Task TransportFailuresDoNotExposeCredentialsAsync()

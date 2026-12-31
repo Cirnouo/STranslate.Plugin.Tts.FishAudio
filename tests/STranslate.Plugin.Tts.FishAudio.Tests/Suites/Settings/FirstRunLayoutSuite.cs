@@ -9,6 +9,7 @@ using STranslate.Plugin.Tts.FishAudio;
 using STranslate.Plugin.Tts.FishAudio.Configuration;
 using STranslate.Plugin.Tts.FishAudio.View;
 using STranslate.Plugin.Tts.FishAudio.ViewModel;
+using static AccountRequestFixture;
 using static ContextProxy;
 using static RuntimeOverrideScopes;
 using static StaTestHost;
@@ -87,7 +88,9 @@ internal static class FirstRunLayoutSuite
     {
         using var network = OverrideNetworkAvailability(true);
         var (service, http) = TestHttpServiceProxy.Create();
-        http.GetResponseJson = "{\"credit\":\"0\"}";
+        http.GetAsyncHandler = (url, _, _) => url == SelfUrl
+            ? Task.FromResult(ScopedWithoutBilling)
+            : throw new InvalidOperationException("Guide validation should only check the key");
         using var plugin = new Main();
         plugin.Init(CreateContext(settings: new Settings(), httpService: service));
         var view = (SettingsView)plugin.GetSettingUI();
@@ -238,7 +241,9 @@ internal static class FirstRunLayoutSuite
             InvokeButton("GuideBack");
             CheckStep(1);
             vm.ApiKey = AppliedKey;
-            await vm.RefreshCreditCommand.ExecuteAsync(null);
+            await vm.ValidateApiKeyCommand.ExecuteAsync(null);
+            AssertEqual(true, vm.IsApiKeyVerified, "Guide validation succeeds independently of wallet permissions");
+            AssertEnumerableEqual(new[] { SelfUrl }, http.GetUrls, "The account guide checks the key without fetching credit");
             vm.GuideNextCommand.Execute(null);
             CheckStep(2);
             var voice = new VoiceSearchItem { Id = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", Title = "Voice" };

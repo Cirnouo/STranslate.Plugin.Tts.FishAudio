@@ -17,9 +17,9 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Currency">Доллары США (USD)</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_GetApiKey">Получить API Key</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validate">Проверить</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Description">Проверяет ключ API и обновляет баланс, если ключ действителен</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Description">Проверка ключа API. Доступные функции зависят от его прав.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Success">Успешно</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Failed">Не удалось проверить API Key. Сервис не вернул баланс. Повторите попытку позже.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Failed">Не удалось получить сведения о ключе. Повторите проверку позже.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Error">Ошибка</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_ApiKey">Ключ API</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_ApiKey_Placeholder">Введите ключ API Fish Audio</sys:String>
@@ -173,7 +173,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Expand">Показать подсказку</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Collapse">Скрыть подсказку</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Site">Сайт Fish Audio</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountHint">Зарегистрируйтесь и получите ключ API. Вставьте его и нажмите «Проверить». Если ключ действителен, вы увидите баланс.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountHint">Вставьте и проверьте ключ API. Баланс обновляется отдельно.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceListen">Если язык не распознан или для него нет настройки, используется этот голос. Нажмите × для случайного выбора. Найдите голос и нажмите на аватар, чтобы послушать.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceApply">Применить голос.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceLike">Отметить «Нравится».</sys:String>
@@ -218,7 +218,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Voice_LookupTimeout">Нет ответа на запрос голоса за 15 секунд. Проверьте сеть и повторите поиск.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Unverified">Не проверено</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Timeout">Проверка API Key не завершилась за 15 секунд. Проверьте сеть и повторите попытку.</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Forbidden">Запрос баланса запрещён (HTTP 403). Проверьте права API Key.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Forbidden">Нет доступа к данным ключа (HTTP 403). Проверьте ограничения аккаунта.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Timeout">Время поиска голосов истекло (15 с). Проверьте сеть и повторите поиск.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Failed">Не удалось загрузить список голосов. Повторите поиск позже.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Retained">Предыдущие результаты и номер страницы сохранены.</sys:String>
@@ -235,4 +235,10 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_FirstPcm">Получение первого звука</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_ResponseBody">Получение аудио</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Device">Вывод звука</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Access">Чтобы видеть баланс, при создании ключа выберите Billing / Wallet Read.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Restricted">Нет доступа</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Refresh">Обновить баланс</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Forbidden">Нет доступа к балансу (HTTP 403). Попросите администратора включить Billing / Wallet Read и снова проверьте ключ.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Timeout">Время запроса баланса истекло (15 с). Проверьте сеть и обновите баланс.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Failed">Не удалось получить баланс. Повторите позже.</sys:String>
 </ResourceDictionary>

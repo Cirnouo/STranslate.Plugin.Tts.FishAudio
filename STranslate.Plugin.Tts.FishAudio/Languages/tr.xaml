@@ -17,9 +17,9 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Currency">ABD doları (USD)</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_GetApiKey">API Key al</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validate">Doğrula</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Description">API anahtarını kontrol eder ve geçerliyse hesap bakiyesini günceller</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Description">API anahtarını doğrulayın. Kullanılabilir özellikler izinlere bağlıdır.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Success">Doğrulandı</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Failed">Bakiye alınamadığından API Key doğrulanamadı. Daha sonra tekrar deneyin.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Failed">Anahtar bilgisi alınamadı. Daha sonra tekrar doğrulayın.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Error">Hata</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_ApiKey">API anahtarı</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_ApiKey_Placeholder">Fish Audio API anahtarını girin</sys:String>
@@ -173,7 +173,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Expand">İpucunu göster</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Collapse">İpucunu gizle</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Site">Fish Audio sitesi</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountHint">Kaydolup API anahtarınızı alın. Anahtarı yapıştırıp Doğrula’ya tıklayın. Anahtar geçerliyse hesap bakiyeniz görünür.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountHint">API anahtarınızı yapıştırıp doğrulayın. Bakiyeyi ayrıca yenileyebilirsiniz.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceListen">Dil tanınmazsa veya ön ayarı yoksa bu ses kullanılır. Rastgele seçim için × düğmesine basın. Bir ses arayın ve dinlemek için avatara tıklayın.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceApply">Sesi uygulayın.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceLike">Beğenilere ekleyin.</sys:String>
@@ -218,7 +218,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Voice_LookupTimeout">Ses sorgusu 15 saniye içinde yanıtlanmadı. Bağlantıyı kontrol edip tekrar deneyin.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Unverified">Doğrulanamadı</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Timeout">API Key doğrulaması 15 saniyede zaman aşımına uğradı. Bağlantıyı kontrol edip tekrar deneyin.</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Forbidden">Bakiye erişimi reddedildi (HTTP 403). API Key izinlerini kontrol edin.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_Forbidden">Anahtar bilgisine erişilemiyor (HTTP 403). Hesap kısıtlamalarını kontrol edin.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Timeout">Ses araması 15 saniyede zaman aşımına uğradı. Bağlantıyı kontrol edip tekrar arayın.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Failed">Ses listesi yüklenemedi. Daha sonra tekrar arayın.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Search_Retained">Önceki sonuçlar ve sayfa korundu.</sys:String>
@@ -235,4 +235,10 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_FirstPcm">İlk ses</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_ResponseBody">Ses alımı</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Device">Ses çıkışı</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Access">Bakiyeyi görmek için anahtar oluştururken Billing / Wallet Read seçin.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Restricted">Yetki yok</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Refresh">Bakiyeyi yenile</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Forbidden">Bakiye erişimi reddedildi (HTTP 403). Yöneticiden Billing / Wallet Read izni isteyin ve anahtarı yeniden doğrulayın.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Timeout">Bakiye isteği zaman aşımına uğradı (15 sn). Bağlantıyı kontrol edip yenileyin.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Failed">Bakiye alınamadı. Daha sonra yenileyin.</sys:String>
 </ResourceDictionary>
