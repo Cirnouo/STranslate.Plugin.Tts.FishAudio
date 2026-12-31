@@ -163,6 +163,7 @@ internal sealed class SharedSettingsBackingStore
         Latency = settings.Latency,
         Normalize = settings.Normalize,
         Mp3Bitrate = settings.Mp3Bitrate,
+        OpusBitrate = settings.OpusBitrate,
         AudioFormat = settings.AudioFormat,
         ConditionOnPreviousChunks = settings.ConditionOnPreviousChunks,
         CachedVoice = settings.CachedVoice is null
