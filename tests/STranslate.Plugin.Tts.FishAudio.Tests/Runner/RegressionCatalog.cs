@@ -93,6 +93,8 @@ internal static class RegressionCatalog
         Add("settings.guide/manual-validation", "core", () => FirstRunGuideSuite.ManualValidationAsync());
         Add("settings.guide/favorite-page", "core", () => FirstRunGuideSuite.FavoritePageAsync());
         AddSync("settings.storage/restore-failed-edit", "core", SettingsRollbackSuite.RestoreFailedEdit);
+        AddSync("preview.ownership/device-lifecycle", "core", PreviewDeviceSuite.DeviceLifecycle);
+        AddSync("preview.ownership/reject-invalid-audio", "core", PreviewDeviceSuite.RejectInvalidInput);
         AddSync("settings.storage/diagnostic-redaction", "core", DiagnosticSuite.RedactedStatusAndLevels);
         AddSync("settings.storage/diagnose-clipboard-failures", "core", DiagnosticSuite.ClipboardFailures);
         AddSync("settings.storage/ambiguous-routes", "core", SettingsStorageSuite.MissingOrAmbiguousRoutesStayUnselected);
