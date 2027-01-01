@@ -175,6 +175,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Collapse">설명 접기</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountHint">API Key 받기에서 Text to Speech를 켜고 키를 붙여넣어 확인하세요. 잔액을 조회하려면 Billing / Wallet Read도 선택하세요.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountReady">키가 확인됐습니다. 잔액 옆의 새로 고침 버튼으로 잔액을 확인하거나 다음 단계로 진행하세요.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountRetry">잔액 조회 인증에 실패했습니다. API Key를 다시 확인하세요.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountNoBilling">읽기를 사용할 수 있습니다. 잔액 조회는 선택 사항입니다. 권한 옆의 정보 아이콘에서 설정 방법을 확인하거나 다음으로 진행하세요.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountNoSpeech">읽기에는 Text to Speech가 필요합니다. 정보 아이콘에서 안내를 확인하고 키 권한을 저장한 뒤 다시 확인하세요.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceListen">이름을 입력하고 Enter 키나 돋보기로 검색하세요. 프로필 사진을 누르면 미리 들을 수 있습니다. 언어 프리셋이 없으면 기본 음성을 사용합니다. 선택한 음성의 ×를 누르면 무작위로 돌아갑니다.</sys:String>

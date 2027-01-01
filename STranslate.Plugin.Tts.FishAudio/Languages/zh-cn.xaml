@@ -186,6 +186,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Collapse">收起说明</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountHint">点「获取 API Key」创建密钥，开启 Text to Speech。粘贴密钥后点「校验」。如需查询余额，另选 Billing / Wallet Read</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountReady">密钥已通过校验。点余额右侧的刷新按钮可单独查询余额，也可以直接进入下一步</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountRetry">余额查询未通过身份验证。请重新校验 API Key</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountNoBilling">语音合成已授权。查询余额为可选权限，点未授权项右侧的信息图标查看授权步骤，或直接进入下一步</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountNoSpeech">朗读需要 Text to Speech。点第一行右侧的信息图标查看授权步骤，保存权限后重新校验</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceListen">输入声音名称，按回车或点放大镜搜索。点头像试听。没有匹配的语言预设时使用默认声音，点已选声音的 × 可恢复随机</sys:String>

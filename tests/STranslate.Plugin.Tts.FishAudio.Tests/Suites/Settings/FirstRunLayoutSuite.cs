@@ -89,9 +89,12 @@ internal static class FirstRunLayoutSuite
         using var network = OverrideNetworkAvailability(true);
         var (service, http) = TestHttpServiceProxy.Create();
         var keyResponse = ScopedWithoutBilling;
-        http.GetAsyncHandler = (url, _, _) => url == SelfUrl
-            ? Task.FromResult(keyResponse)
-            : throw new InvalidOperationException("Guide validation should only check the key");
+        http.GetAsyncHandler = (url, _, _) => url switch
+        {
+            SelfUrl => Task.FromResult(keyResponse),
+            WalletUrl => throw new System.Net.Http.HttpRequestException("rejected", null, System.Net.HttpStatusCode.Unauthorized),
+            _ => throw new InvalidOperationException("Unexpected guide request"),
+        };
         using var plugin = new Main();
         plugin.Init(CreateContext(settings: new Settings(), httpService: service));
         var view = (SettingsView)plugin.GetSettingUI();
@@ -276,6 +279,14 @@ internal static class FirstRunLayoutSuite
             Layout();
             AssertEqual(Label("AccountReady"), accountHint.Text, "A verified key can refresh credit separately");
             AssertEnumerableEqual(Enumerable.Repeat(SelfUrl, 3), http.GetUrls, "The account guide checks only the key on each click");
+            await vm.RefreshCreditCommand.ExecuteAsync(null);
+            Layout();
+            AssertEqual(Label("AccountRetry"), accountHint.Text, "Wallet authentication failure hides the refresh suggestion");
+            await vm.ValidateApiKeyCommand.ExecuteAsync(null);
+            Layout();
+            AssertEqual(Label("AccountReady"), accountHint.Text, "Revalidation restores the balance action");
+            AssertEnumerableEqual(new[] { SelfUrl, SelfUrl, SelfUrl, WalletUrl, SelfUrl }, http.GetUrls,
+                "Only the explicit refresh requests the wallet");
             vm.GuideNextCommand.Execute(null);
             CheckStep(2);
             var voice = new VoiceSearchItem { Id = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", Title = "Voice" };

@@ -107,8 +107,15 @@
                                         <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_AccountHint}" />
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding IsApiKeyVerified}" Value="True">
-                                                <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_AccountReady}" />
+                                                <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_AccountRetry}" />
                                             </DataTrigger>
+                                            <MultiDataTrigger>
+                                                <MultiDataTrigger.Conditions>
+                                                    <Condition Binding="{Binding IsApiKeyVerified}" Value="True" />
+                                                    <Condition Binding="{Binding IsBillingRestricted}" Value="False" />
+                                                </MultiDataTrigger.Conditions>
+                                                <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_AccountReady}" />
+                                            </MultiDataTrigger>
                                             <MultiDataTrigger>
                                                 <MultiDataTrigger.Conditions>
                                                     <Condition Binding="{Binding IsApiKeyVerified}" Value="True" />
