@@ -2,7 +2,7 @@ name: CodeQL
 
 on:
   push:
-    branches: [main]
+    branches: [dev, main]
   pull_request:
     branches: [main]
   schedule:
@@ -12,7 +12,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: codeql-${{ github.ref }}
+  group: codeql-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -22,6 +22,7 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
+      actions: read
       security-events: write
     strategy:
       fail-fast: false
@@ -37,28 +38,74 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Prepare the pinned mise and project SDK
-        if: matrix.language == 'csharp'
+      - name: Prepare mise and the C# SDK when needed
         uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5
         with:
           version: '2026.12.10'
           cache: false
-          install: true
+          install: ${{ matrix.language == 'csharp' }}
+      - name: Resolve the matching dev analysis on main
+        id: source
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          ARTIFACT_KIND: ${{ matrix.language }}
+        run: mise run ci:route
       - name: Initialize CodeQL
+        if: steps.source.outputs.mode != 'reuse'
         uses: github/codeql-action/init@2892aa5e19bbd11bc0cff5427e3b750a04d9e3c2 # reviewed v4
         with:
           languages: ${{ matrix.language }}
           build-mode: ${{ matrix.build-mode }}
           db-location: ${{ runner.temp }}/fish-codeql
       - name: Build maintained C# projects for extraction
-        if: matrix.language == 'csharp'
+        if: steps.source.outputs.mode != 'reuse' && matrix.language == 'csharp'
         run: mise run ci:codeql-build
       - name: Analyze maintained code
+        id: analysis
+        if: steps.source.outputs.mode != 'reuse'
         uses: github/codeql-action/analyze@2892aa5e19bbd11bc0cff5427e3b750a04d9e3c2 # reviewed v4
         with:
           category: /language:${{ matrix.language }}
+          wait-for-processing: true
       - name: Verify plugin and tool source extraction
-        if: matrix.language == 'csharp'
+        if: steps.source.outputs.mode != 'reuse' && matrix.language == 'csharp'
         env:
           CODEQL_DATABASE_ROOT: ${{ runner.temp }}/fish-codeql
         run: mise run ci:codeql-verify
+      - name: Download the matching dev SARIF
+        if: steps.source.outputs.mode == 'reuse'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ steps.source.outputs.artifact }}
+          run-id: ${{ steps.source.outputs.run }}
+          github-token: ${{ github.token }}
+          digest-mismatch: error
+          merge-multiple: true
+          path: ${{ runner.temp }}/promoted-sarif
+      - name: Associate the original analysis with main
+        id: promoted
+        if: steps.source.outputs.mode == 'reuse'
+        uses: github/codeql-action/upload-sarif@2892aa5e19bbd11bc0cff5427e3b750a04d9e3c2 # reviewed v4
+        with:
+          sarif_file: ${{ runner.temp }}/promoted-sarif/${{ matrix.language }}.sarif
+          category: /language:${{ matrix.language }}
+          ref: ${{ github.ref }}
+          sha: ${{ github.sha }}
+          wait-for-processing: true
+      - name: Require this scan and check open security alerts
+        if: github.event_name == 'push'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          LANGUAGE_ID: ${{ matrix.language }}
+          SARIF_ID: ${{ steps.promoted.outputs.sarif-id || steps.analysis.outputs.sarif-id }}
+        run: mise run ci:scan
+      - name: Keep the validated analysis for fast-forward
+        if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sarif-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.language }}
+          path: ${{ steps.analysis.outputs.sarif-output }}/*.sarif
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: false
