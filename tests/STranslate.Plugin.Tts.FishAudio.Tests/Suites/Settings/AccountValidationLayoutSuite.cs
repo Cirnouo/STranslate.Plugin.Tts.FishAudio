@@ -39,6 +39,7 @@ internal static class AccountValidationLayoutSuite
         var amount = (TextBlock)view.FindName("CreditValue");
         var placeholder = (TextBlock)view.FindName("CreditPlaceholder");
         var refresh = (Button)view.FindName("RefreshCreditButton");
+        var arrow = (Grid)view.FindName("CreditRefreshIcon");
         SettingsLayoutSuite.Layout(view);
         var label = (string)view.FindResource("STranslate_Plugin_Tts_FishAudio_Credit");
         AssertEqual(view.FindResource("STranslate_Plugin_Tts_FishAudio_AccountInfo"), card.Header, "Localize the account title");
@@ -49,9 +50,9 @@ internal static class AccountValidationLayoutSuite
             "Show the localized placeholder without a currency symbol");
         AssertEqual(Visibility.Collapsed, amount.Visibility, "Do not imply zero before a balance arrives");
 
-        vm.UserCredit = "24.46082500";
         foreach (var width in new[] { 600d, 320d, 475d, 476d })
         {
+            vm.UserCredit = "24.46082500";
             SettingsLayoutSuite.Layout(view, width);
             card.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));
             SettingsLayoutSuite.Layout(view, width);
@@ -64,6 +65,8 @@ internal static class AccountValidationLayoutSuite
             var caption = amount.Inlines.OfType<Run>().First();
             var currency = amount.Inlines.OfType<Run>().Single(run => run.Text.Trim() == "$");
             var digits = amount.Inlines.OfType<Run>().Last();
+            AssertEqual(BaselineAlignment.Center, caption.BaselineAlignment, "Center the smaller label beside the digits");
+            AssertEqual(BaselineAlignment.Center, currency.BaselineAlignment, "Center the currency sign beside the digits");
             AssertEqual(12d, caption.FontSize, "Use the small balance label");
             AssertEqual(14d, currency.FontSize, "Keep the dollar sign smaller than the digits");
             AssertEqual(FontWeights.Normal, currency.FontWeight, "Use regular weight for the dollar sign");
@@ -75,14 +78,29 @@ internal static class AccountValidationLayoutSuite
             var refreshBounds = Bounds(refresh, card);
             AssertEqual(true, value.X + amount.ActualWidth <= refreshBounds.Left + .1 && refreshBounds.Right <= card.ActualWidth + 1,
                 $"The refresh icon stays after the amount and inside the card at {width} DIP");
+            var center = new Point(refreshBounds.Left + refreshBounds.Width / 2, refreshBounds.Top + refreshBounds.Height / 2);
+            var pivot = arrow.TranslatePoint(new Point(arrow.ActualWidth / 2, arrow.ActualHeight / 2), card);
+            AssertEqual(true, Math.Abs(arrow.ActualWidth - 14) <= 1 && Math.Abs(arrow.ActualHeight - 14) <= 1,
+                $"The arrow matches the scale of the balance digits at {width} DIP");
+            AssertEqual(true, Math.Abs(refreshBounds.Width - 28) <= 1 && Math.Abs(refreshBounds.Height - 28) <= 1
+                && Math.Abs(pivot.X - center.X) <= 1 && Math.Abs(pivot.Y - center.Y) <= 1,
+                $"The arrow rotates about the center of its unchanged click target at {width} DIP");
             if (width >= 476)
                 AssertEqual(true, value.X > title.X + header.ActualWidth && value.Y < title.Y + header.ActualHeight,
                     $"Balance shares the title row on the right at {width} DIP");
             else
                 AssertEqual(true, value.Y >= title.Y + header.ActualHeight && Math.Abs(value.X - title.X) <= 1,
                     $"Balance sits below the title at {width} DIP");
+
+            foreach (var credit in new[] { "0", "" })
+            {
+                vm.UserCredit = credit;
+                SettingsLayoutSuite.Layout(view, width);
+                var updated = Bounds(refresh, card);
+                AssertEqual(true, Math.Abs(updated.Top - refreshBounds.Top) <= 1 && Math.Abs(updated.Right - refreshBounds.Right) <= 1,
+                    $"Unknown, zero and full balances keep the refresh target in place at {width} DIP");
+            }
         }
-        vm.UserCredit = "";
     }
 
     private static Rect Bounds(FrameworkElement element, FrameworkElement parent) =>
