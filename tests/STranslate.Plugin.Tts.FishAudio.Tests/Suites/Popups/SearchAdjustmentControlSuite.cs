@@ -878,7 +878,10 @@ internal static class SearchAdjustmentControlSuite
             Drain();
         }
 
-        AssertEqual(11d, clear.FontSize, "Clear uses the count size and retains its full target");
+        var clearLabel = Part<TextBlock>(view, "SearchResultsClearLabel");
+        AssertEqual(true, clearLabel.IsVisible && clearLabel.FontSize == 10.5 && clearLabel.FontSize < count.FontSize
+            && clear.ActualHeight is >= 21 and <= 23 && clearLabel.ActualHeight <= clear.ActualHeight,
+            "The compact Clear caption fits in a shorter button and is smaller than the total");
         AssertEqual(true, info.IsVisible && !hint.IsVisible && count.TranslatePoint(default, summary).X
             < info.TranslatePoint(default, summary).X && info.TranslatePoint(default, summary).X < clear.TranslatePoint(default, summary).X,
             "Only a small information action separates an uncertain total and Clear");
