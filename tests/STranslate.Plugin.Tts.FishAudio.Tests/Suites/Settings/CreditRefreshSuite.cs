@@ -186,6 +186,35 @@ internal static class CreditRefreshSuite
         AssertEnumerableEqual(Enumerable.Repeat(SelfUrl, 5), http.GetUrls, "Manual checks cancel debounce and disposal stops it");
     }
 
+    internal static async Task DeferredPageCheckCannotCancelManualFeedbackAsync()
+    {
+        using var network = OverrideNetworkAvailability(true);
+        var settings = new Settings { ApiKey = AppliedKey };
+        var clock = new ManualStreamingTimeProvider();
+        var (service, http) = TestHttpServiceProxy.Create();
+        using var vm = new SettingsViewModel(CreateContext(settings: settings, httpService: service), settings, null, null,
+            creditTimeProvider: clock);
+        var queued = new List<Action>();
+        var previous = SettingsViewModel.UiThreadInvokerOverride;
+        try
+        {
+            SettingsViewModel.UiThreadInvokerOverride = queued.Add;
+            http.GetResponseJson = BillingWithoutTts;
+            await vm.CheckOnOpenAsync();
+        }
+        finally { SettingsViewModel.UiThreadInvokerOverride = previous; }
+
+        var response = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        http.GetAsyncHandler = (_, _, _) => response.Task;
+        var manual = vm.ValidateApiKeyCommand.ExecuteAsync(null);
+        AssertEqual(true, queued.Count > 0 && vm.IsValidatingApiKey, "Page result waits behind a newer explicit request");
+        foreach (var publish in queued) publish();
+        AssertEqual(true, vm.IsValidatingApiKey, "The pending explicit check owns its feedback");
+        response.SetResult(ScopedWithBilling);
+        await manual.WaitAsync(RegressionExecution.Timeout);
+        AssertEqual(true, vm.ShowValidationSuccess && !vm.HasMissingPermissions, "Manual grant wins after the delayed callback");
+    }
+
     internal static async Task ValidationFeedbackTracksCurrentRequestAsync()
     {
         using var network = OverrideNetworkAvailability(true);

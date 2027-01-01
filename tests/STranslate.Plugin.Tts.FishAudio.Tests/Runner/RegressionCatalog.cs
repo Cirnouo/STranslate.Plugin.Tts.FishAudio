@@ -226,6 +226,7 @@ internal static class RegressionCatalog
         Add("streaming.tts/legacy-free-model-requires-successful-migration-before-playback", "core", () => TtsSuite.LegacyFreeModelRequiresSuccessfulMigrationBeforePlaybackAsync());
         Add("streaming.tts/play-audio-with-formatted-key-streams-without-credit-validation", "core", () => TtsSuite.PlayAudioWithFormattedKeyStreamsWithoutCreditValidationAsync());
         Add("streaming.tts/play-audio-timeout-shows-localized-error-and-logs", "core", () => TtsSuite.PlayAudioTimeoutShowsLocalizedErrorAndLogsAsync());
+        Add("settings.credit/deferred-page-result", "core", CreditRefreshSuite.DeferredPageCheckCannotCancelManualFeedbackAsync);
         Add("settings.credit/automatic-key-checks", "core", CreditRefreshSuite.AutomaticChecksRespectCredentialAndTimeAsync);
         Add("settings.credit/effective-permissions", "core", CreditRefreshSuite.EffectivePermissionsGateWalletAsync);
         Add("settings.credit/overlapping-responses", "core", () => CreditRefreshSuite.OverlappingChecksPreserveLatestSuccessfulBalanceAsync());

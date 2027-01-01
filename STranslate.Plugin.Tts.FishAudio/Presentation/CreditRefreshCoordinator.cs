@@ -32,6 +32,7 @@ internal sealed class CreditRefreshCoordinator : IDisposable
     private ITimer? _hideTimer;
     private ITimer? _editTimer;
     private long _feedbackVersion;
+    private long _interactiveRevision;
     private long _requestSequence;
     private long _lastBalanceSequence = -1;
     // A grant belongs only to the current in-memory credential generation, even for A → B → A.
@@ -102,7 +103,7 @@ internal sealed class CreditRefreshCoordinator : IDisposable
     internal void PublishInspection(CredentialIdentity credential, long revision, bool refreshBalance)
     {
         bool Current() => !_isDisposed() && ReferenceEquals(credential, _settings.CredentialIdentity)
-            && revision == credential.AccessRevision;
+            && revision == credential.AccessRevision && revision >= _interactiveRevision;
         _runOnUiThread(() =>
         {
             if (!Current()) return;
@@ -131,6 +132,7 @@ internal sealed class CreditRefreshCoordinator : IDisposable
     internal void OnCredentialsChanged()
     {
         CancelEditCheck();
+        _interactiveRevision = 0;
         Volatile.Write(ref _billingGrant, null);
         InvalidateStartupCreditRefresh();
         RetireRequests(replace: true);
@@ -254,6 +256,7 @@ internal sealed class CreditRefreshCoordinator : IDisposable
             if (validation)
             {
                 Volatile.Write(ref _billingGrant, null);
+                _interactiveRevision = revision;
                 validationVersion = ClearFeedback();
                 if (!IsCurrent()) return;
                 _setVerified(false);
