@@ -42,9 +42,9 @@ internal static class WorkflowTests
         SelfTest.Equal(true, gate[upload..].Contains("uses: actions/upload-artifact@", StringComparison.Ordinal));
         SelfTest.Equal(true, Position(gate, "Require every validation prerequisite to succeed") < Position(gate, "Checkout exact validation commit"));
         SelfTest.Equal(true, Position(gate, "run: mise run ci:verify-reports") < Position(gate, "run: mise run build:release"));
-        foreach (var job in new[] { "supply-chain-security", "commit-messages", "regression" })
+        foreach (var job in new[] { "route", "supply-chain-security", "commit-messages", "regression" })
             SelfTest.Equal(true, gate.Contains($"needs.{job}.result != 'success'", StringComparison.Ordinal));
-        SelfTest.Equal(true, gate.Contains("needs: [supply-chain-security, commit-messages, regression]", StringComparison.Ordinal));
+        SelfTest.Equal(true, gate.Contains("needs: [supply-chain-security, commit-messages, regression, route]", StringComparison.Ordinal));
         SelfTest.Equal(true, gate.Contains("actions: read", StringComparison.Ordinal));
         SelfTest.Equal(true, gate.Contains("github-token: ${{ github.token }}", StringComparison.Ordinal) &&
             gate.Contains("run-id: ${{ github.run_id }}", StringComparison.Ordinal) && gate.Contains("merge-multiple: false", StringComparison.Ordinal));

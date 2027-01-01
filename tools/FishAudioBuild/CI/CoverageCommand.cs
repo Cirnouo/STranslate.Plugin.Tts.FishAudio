@@ -8,7 +8,8 @@ internal static class CoverageCommand
     internal const string ReportName = "coverage.cobertura.xml";
     internal static readonly string[] BuildProperties = ["-p:DebugType=portable", "-p:DebugSymbols=true", "-p:EnableAutoPackage=false"];
 
-    internal static bool IsMainPush() => Environment.GetEnvironmentVariable("GITHUB_REF") == "refs/heads/main" &&
+    internal static bool CollectOnPush() =>
+        Environment.GetEnvironmentVariable("GITHUB_REF") is ("refs/heads/main" or "refs/heads/dev") &&
         Environment.GetEnvironmentVariable("GITHUB_EVENT_NAME") == "push";
 
     internal static async Task<int> RunAsync(RepositoryLayout repo, IProcessRunner processes)

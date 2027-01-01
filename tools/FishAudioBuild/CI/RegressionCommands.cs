@@ -14,15 +14,15 @@ internal static class RegressionCommands
             return 0;
         }
 
-        var mainPush = CoverageCommand.IsMainPush();
-        var instrument = command == "ci:regression" && mainPush;
+        var collectCoverage = CoverageCommand.CollectOnPush();
+        var instrument = command == "ci:regression" && collectCoverage;
         string? reportDirectory = null;
         string? evidenceDirectory = null;
         string[] arguments;
         if (command == "ci:verify-reports")
         {
             arguments = ["--verify-reports", Path.Combine(temp, "regression-reports"), "--job-attempts", history];
-            if (mainPush) arguments = [.. arguments, "--coverage-output", Path.Combine(temp, "verified-coverage")];
+            if (collectCoverage) arguments = [.. arguments, "--coverage-output", Path.Combine(temp, "verified-coverage")];
         }
         else
         {
@@ -50,7 +50,7 @@ internal static class RegressionCommands
             return await CoverageCommand.RunPartitionAsync(repo, processes, project, arguments, reportDirectory!);
 
         var result = await processes.RunAsync("dotnet", ["run", "--project", project, "-c", "Release", "--no-build", "--", .. arguments]);
-        if (result.ExitCode == 0 && command == "ci:collect-evidence" && mainPush)
+        if (result.ExitCode == 0 && command == "ci:collect-evidence" && collectCoverage)
         {
             var coverage = Path.Combine(reportDirectory!, CoverageCommand.ReportName);
             if (File.Exists(coverage)) File.Copy(coverage, Path.Combine(evidenceDirectory!, CoverageCommand.ReportName));
