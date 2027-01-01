@@ -126,7 +126,7 @@ internal static class PopupHeadingSuite
     {
         var surface = new Border { Width = 140, Height = 100 };
         surface.Resources["Heading"] = "Existing heading";
-        surface.Resources["FlyoutPresenterBackground"] = Brushes.White;
+        surface.Resources["SolidBackgroundFillColorBaseBrush"] = Brushes.White;
         var input = new Button { Content = "Input" }; surface.Child = input;
         using var owner = Attach(new Border());
         var popup = new Popup { Child = surface, PlacementTarget = owner.RootVisual as UIElement, StaysOpen = true };

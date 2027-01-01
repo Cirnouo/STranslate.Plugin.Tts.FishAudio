@@ -908,6 +908,9 @@ internal static class SearchAdjustmentControlSuite
             "Only a small information action separates an uncertain total and Clear");
         var before = body.TranslatePoint(default, view).Y;
         Activate(info);
+        var popupBrush = (SolidColorBrush)view.FindResource("SolidBackgroundFillColorBaseBrush");
+        AssertEqual(popupBrush, hint.Background, "The count explanation uses the menu base");
+        AssertEqual(popupBrush, view.SearchCountPointer.Fill, "The count pointer matches its surface");
         AssertEqual(true, hint is MenuSurface && hint.BorderBrush is SolidColorBrush { Color.A: > 0 } hintOutline
             && view.SearchCountPointer.Stroke is SolidColorBrush stroke && stroke.Color == hintOutline.Color
             && view.MenuPointer.Stroke is SolidColorBrush menuStroke && menuStroke.Color == stroke.Color,
@@ -1000,7 +1003,8 @@ internal static class SearchAdjustmentControlSuite
             surface.Background = Brushes.Transparent;
             Drain();
             AssertEqual(true, view.MenuPointer.Fill is DrawingBrush, "Only an accepted backdrop uses a shaded pointer");
-            var theme = ((SolidColorBrush)view.FindResource("SolidBackgroundFillColorBaseBrush")).Color;
+            var menuBase = (SolidColorBrush)view.FindResource("SolidBackgroundFillColorBaseBrush");
+            var theme = menuBase.Color;
             var flyout = (SolidColorBrush)view.FindResource("FlyoutPresenterBackground");
             var fill = new DrawingVisual();
             using (var dc = fill.RenderOpen())
@@ -1014,7 +1018,7 @@ internal static class SearchAdjustmentControlSuite
                 && Math.Abs(pixels[top + 2] - theme.R) <= 3
                 && Math.Abs(pixels[bottom + 2] - (theme.R + flyout.Color.R) / 2) <= 3,
                 "The tip uses the theme base and eases toward the flyout under the shadow");
-            surface.Background = flyout;
+            surface.Background = menuBase;
             Drain();
             AssertEqual(surface.Background, view.MenuPointer.Fill, "The opaque fallback and its pointer use the same fill");
         }

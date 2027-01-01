@@ -75,6 +75,7 @@ internal sealed class NativePopupBackdropApi : IPopupBackdropApi
 internal sealed class PopupMaterial(Popup popup, Border surface, IPopupBackdropApi? api = null,
     string? headingResourceKey = null, IPopupWindowTextApi? textApi = null)
 {
+    private const string BackgroundResource = "SolidBackgroundFillColorBaseBrush";
     private static readonly DependencyProperty OwnerProperty = DependencyProperty.RegisterAttached(
         "Owner", typeof(PopupMaterial), typeof(PopupMaterial));
     private static readonly DependencyProperty NativeBrushProperty = DependencyProperty.RegisterAttached(
@@ -104,7 +105,7 @@ internal sealed class PopupMaterial(Popup popup, Border surface, IPopupBackdropA
         // second expression during Freeze can detach its still-pending callback.
         surface.ClearValue(Border.BackgroundProperty);
         surface.SetValue(OwnerProperty, this);
-        surface.SetResourceReference(NativeBrushProperty, "FlyoutPresenterBackground");
+        surface.SetResourceReference(NativeBrushProperty, BackgroundResource);
         _heading?.Begin();
         popup.Opened += Opened;
         popup.Closed += Closed;
@@ -126,7 +127,7 @@ internal sealed class PopupMaterial(Popup popup, Border surface, IPopupBackdropA
             _heading?.End();
             surface.ClearValue(OwnerProperty);
             surface.ClearValue(NativeBrushProperty);
-            surface.SetResourceReference(Border.BackgroundProperty, "FlyoutPresenterBackground");
+            surface.SetResourceReference(Border.BackgroundProperty, BackgroundResource);
         }
     }
 

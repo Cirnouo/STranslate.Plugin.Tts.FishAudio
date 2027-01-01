@@ -94,6 +94,9 @@ internal static class GuideInputFlowSuite
         var first = (Button)view.FindName("SearchSubmitButton");
         var last = Descendants(view).OfType<Button>().Single(button => button.IsVisible
             && ReferenceEquals(button.Command, vm.SelectVoiceCommand) && ReferenceEquals(button.CommandParameter, vm.SearchResults[^1]));
+        var popupBrush = (SolidColorBrush)view.FindResource("SolidBackgroundFillColorBaseBrush");
+        AssertEqual(popupBrush, guide.Surface.Background, "The guide uses the menu base");
+        AssertEqual(popupBrush, guide.Pointer.Fill, "The guide pointer matches its surface");
         AssertEqual(true, vm.IsDefaultVoiceStep && guide.IsVisible && host.ScrollableHeight > 0,
             "The voice step has a scrollable result list");
         var start = host.VerticalOffset;

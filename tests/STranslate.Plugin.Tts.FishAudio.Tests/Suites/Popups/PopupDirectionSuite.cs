@@ -303,7 +303,7 @@ internal static class PopupDirectionSuite
         var drawing = new DrawingVisual();
         using (var context = drawing.RenderOpen())
         {
-            context.DrawRectangle((Brush)surface.FindResource("FlyoutPresenterBackground"), null, new Rect(surface.RenderSize));
+            context.DrawRectangle((Brush)surface.FindResource("SolidBackgroundFillColorBaseBrush"), null, new Rect(surface.RenderSize));
             context.DrawRectangle(new VisualBrush(surface), null, new Rect(surface.RenderSize));
         }
         bitmap.Render(drawing);

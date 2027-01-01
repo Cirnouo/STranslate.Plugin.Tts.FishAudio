@@ -19,12 +19,12 @@
         </Style>
     </UserControl.Resources>
     <Grid>
-        <Border CornerRadius="10" Background="{DynamicResource FlyoutPresenterBackground}" IsHitTestVisible="False">
+        <Border CornerRadius="10" Background="{DynamicResource SolidBackgroundFillColorBaseBrush}" IsHitTestVisible="False">
             <Border.Effect>
                 <DropShadowEffect BlurRadius="16" ShadowDepth="4" Direction="270" Opacity="0.24" />
             </Border.Effect>
         </Border>
-        <Border x:Name="Surface" CornerRadius="10" Padding="14,10" Background="{DynamicResource FlyoutPresenterBackground}"
+        <Border x:Name="Surface" CornerRadius="10" Padding="14,10" Background="{DynamicResource SolidBackgroundFillColorBaseBrush}"
                 BorderBrush="{DynamicResource FlyoutBorderThemeBrush}" BorderThickness="1">
             <Grid>
                 <Grid x:Name="GuideNavigation">
@@ -272,6 +272,6 @@
         </Border>
         <Path x:Name="Pointer" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="30,-7,0,0"
               Data="M0,8 L8,0 L16,8" Stroke="{DynamicResource FlyoutBorderThemeBrush}"
-              Fill="{DynamicResource FlyoutPresenterBackground}" RenderTransformOrigin="0.5,0.5" IsHitTestVisible="False" />
+              Fill="{DynamicResource SolidBackgroundFillColorBaseBrush}" RenderTransformOrigin="0.5,0.5" IsHitTestVisible="False" />
     </Grid>
 </UserControl>

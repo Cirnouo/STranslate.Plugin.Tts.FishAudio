@@ -66,7 +66,7 @@
                StaysOpen="True" AllowsTransparency="True">
             <view:MenuSurface x:Name="PopupSurface" view:ActionCursor.IsScope="True" Padding="5" Width="302"
                     CornerRadius="{DynamicResource OverlayCornerRadius}" BorderThickness="{DynamicResource FlyoutBorderThemeThickness}"
-                    Background="{DynamicResource FlyoutPresenterBackground}" BorderBrush="{DynamicResource ControlStrokeColorSecondaryBrush}"
+                    Background="{DynamicResource SolidBackgroundFillColorBaseBrush}" BorderBrush="{DynamicResource ControlStrokeColorSecondaryBrush}"
                     TextElement.FontFamily="{DynamicResource ContentControlThemeFontFamily}"
                     TextElement.Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                     KeyboardNavigation.TabNavigation="Cycle" PreviewKeyDown="Popup_KeyDown">

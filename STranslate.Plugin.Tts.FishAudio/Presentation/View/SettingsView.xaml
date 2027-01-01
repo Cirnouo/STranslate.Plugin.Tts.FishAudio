@@ -625,7 +625,7 @@
             <Setter Property="Margin" Value="7"/>
             <Setter Property="Padding" Value="12,9"/>
             <Setter Property="CornerRadius" Value="{DynamicResource OverlayCornerRadius}"/>
-            <Setter Property="Background" Value="{DynamicResource FlyoutPresenterBackground}"/>
+            <Setter Property="Background" Value="{DynamicResource SolidBackgroundFillColorBaseBrush}"/>
             <Setter Property="BorderThickness" Value="{DynamicResource FlyoutBorderThemeThickness}"/>
             <Setter Property="BorderBrush" Value="{DynamicResource ControlStrokeColorSecondaryBrush}"/>
             <Setter Property="TextElement.Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
@@ -659,7 +659,7 @@
         </DrawingBrush>
         <Style x:Key="InfoPointer" TargetType="Path">
             <Setter Property="Data" Value="M0,7 L6,0 L12,7"/>
-            <Setter Property="Fill" Value="{DynamicResource FlyoutPresenterBackground}"/>
+            <Setter Property="Fill" Value="{DynamicResource SolidBackgroundFillColorBaseBrush}"/>
             <Setter Property="Stroke" Value="{DynamicResource ControlStrokeColorSecondaryBrush}"/>
             <Setter Property="StrokeLineJoin" Value="Round"/>
         </Style>

@@ -80,13 +80,13 @@ internal static class VoiceProfileMaterialSuite
             AssertEqual(accepted ? (byte)0 : (byte)255, ((SolidColorBrush)surface.Background).Color.A, "Accepted Mica clears the shell. Every fallback stays explicitly opaque");
             AssertEqual(supported ? 1 : 0, api.Applied.Count, "Unsupported platforms never attempt native material");
             if (supported) AssertEqual(first.Handle, api.Applied.Single(), "Only the first popup receives the initial material request");
-            surface.Resources["FlyoutPresenterBackground"] = Brushes.Black; Drain();
+            surface.Resources["SolidBackgroundFillColorBaseBrush"] = Brushes.Black; Drain();
             AssertEqual(accepted ? (byte)0 : (byte)255, ((SolidColorBrush)surface.Background).Color.A, "Live theme replacement preserves the accepted/opaque decision");
             if (supported) AssertEqual((first.Handle, true), api.Chrome[^1], "Theme updates target only the live popup source with the new dark state");
             Click(picker.ProfileTrigger);
             AssertEqual(IntPtr.Zero, material.Handle, "Closed popup retires material ownership");
             var calls = api.Chrome.Count;
-            surface.Resources["FlyoutPresenterBackground"] = Brushes.Red; Drain();
+            surface.Resources["SolidBackgroundFillColorBaseBrush"] = Brushes.Red; Drain();
             AssertEqual(calls, api.Chrome.Count, "Retired theme callbacks cannot update stale sources");
             Click(picker.ProfileTrigger);
             var second = (HwndSource)PresentationSource.FromVisual(surface);
@@ -95,7 +95,7 @@ internal static class VoiceProfileMaterialSuite
             AssertEqual(supported ? 2 : 0, api.Applied.Count, "Each supported popup source receives its own material request");
             if (supported) AssertEqual(second.Handle, api.Applied[^1], "Reopen targets the fresh popup source");
             AssertEqual(false, api.Applied.Contains(ownerSource.Handle), "No fallback or application may target the owner HWND");
-            surface.Resources["FlyoutPresenterBackground"] = Brushes.White; Drain();
+            surface.Resources["SolidBackgroundFillColorBaseBrush"] = Brushes.White; Drain();
             if (supported) AssertEqual((second.Handle, false), api.Chrome[^1], "Reopened theme changes target the new live source only");
             AssertEqual(false, api.Chrome.Any(call => call.Handle == ownerSource.Handle), "Native theme updates never target the owner HWND");
         }
@@ -104,7 +104,7 @@ internal static class VoiceProfileMaterialSuite
 
     internal static Task FallbackBrushLifetimeAsync(bool language) => RunOnStaThreadAsync(() =>
     {
-        const string brushKey = "FlyoutPresenterBackground";
+        const string brushKey = "SolidBackgroundFillColorBaseBrush";
         var api = new TestPopupBackdropApi
         {
             IsSupported = true,
@@ -130,7 +130,7 @@ internal static class VoiceProfileMaterialSuite
             AssertEqual(source.Handle, api.Applied.Single(), "The fallback belongs to the popup HWND");
             AssertEqual(brush, surface.Background, "Opaque fallback must retain the theme brush");
 
-            // The language pill template can freeze the resource during creation.
+            // A shared theme resource may freeze while the menu is open.
             if (!brush.IsFrozen) brush.Freeze();
             AssertEqual(brush.Color, source.CompositionTarget.BackgroundColor, "Freezing preserves the opaque composition background");
             var replacement = new SolidColorBrush(Colors.White);

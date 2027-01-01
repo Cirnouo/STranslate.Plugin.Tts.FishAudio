@@ -32,8 +32,8 @@ internal static class Artwork
         var bounds = new Rect(popup.RenderSize);
         var radius = popup.CornerRadius.TopLeft;
         // A native Mica backdrop is composed outside WPF and absent from a VisualBrush.
-        // Supply the theme's flyout fill behind the menu without changing the live control.
-        var fill = (Brush)popup.FindResource("FlyoutPresenterBackground");
+        // Supply the theme's base fill behind the menu without changing the live control.
+        var fill = (Brush)popup.FindResource("SolidBackgroundFillColorBaseBrush");
         return Draw(bounds.Size, dc =>
         {
             dc.DrawRoundedRectangle(fill, null, bounds, radius, radius);

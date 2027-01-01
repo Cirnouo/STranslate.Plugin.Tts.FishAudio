@@ -373,6 +373,9 @@ internal static class AccountValidationLayoutSuite
         void CheckSteps(bool needsSpeech, bool needsWallet)
         {
             AssertEqual(true, popup.IsOpen, "Open the common authorization instructions");
+            var popupBrush = (SolidColorBrush)view.FindResource("SolidBackgroundFillColorBaseBrush");
+            AssertEqual(popupBrush, view.PermissionHelp.Background, "Authorization instructions use the menu base");
+            AssertEqual(popupBrush, view.PermissionPointer.Fill, "The authorization pointer matches its surface");
             AssertEqual(true, view.PermissionHelp.BorderBrush is SolidColorBrush { Color.A: > 0 } outline
                 && view.PermissionPointer.Stroke is SolidColorBrush tip && tip.Color == outline.Color
                 && view.MenuPointer.Stroke is SolidColorBrush menu && menu.Color == outline.Color,

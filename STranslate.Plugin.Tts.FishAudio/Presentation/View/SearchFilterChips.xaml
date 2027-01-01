@@ -124,7 +124,7 @@
                StaysOpen="True" AllowsTransparency="True" Focusable="False">
             <view:MenuSurface x:Name="PopupSurface" view:ActionCursor.IsScope="True" MaxWidth="312" Padding="12" CornerRadius="{DynamicResource OverlayCornerRadius}" BorderThickness="{DynamicResource FlyoutBorderThemeThickness}"
                     BorderBrush="{DynamicResource ControlStrokeColorSecondaryBrush}"
-                    Background="{DynamicResource FlyoutPresenterBackground}"
+                    Background="{DynamicResource SolidBackgroundFillColorBaseBrush}"
                     TextElement.FontFamily="{DynamicResource ContentControlThemeFontFamily}"
                     TextElement.Foreground="{DynamicResource TextFillColorPrimaryBrush}">
                 <Grid>
