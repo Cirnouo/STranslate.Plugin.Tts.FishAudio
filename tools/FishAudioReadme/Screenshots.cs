@@ -56,6 +56,8 @@ internal static class Screenshots
             var cards = vm.SearchResults.Select(item => (FrameworkElement)list.ItemContainerGenerator.ContainerFromItem(item)).ToArray();
             if (cards.Length != 6 || cards.Any(card => card is null || !HasPortrait(card)) || !HasPortrait(view.SelectedVoiceCard))
                 throw new InvalidDataException();
+            CheckMarker(view.SelectedVoiceCard, vm.CachedVoiceTag);
+            for (var i = 0; i < cards.Length; i++) CheckMarker(cards[i], vm.SearchResults[i].VoiceTag);
             var header = (FrameworkElement)view.VoiceSection.Children[0];
             var firstThree = Section(view, header, cards[2]);
             var suffix = night ? "-dark" : "";
@@ -122,6 +124,16 @@ internal static class Screenshots
     private static bool HasPortrait(DependencyObject root) => Descendants<Ellipse>(root)
         .Any(e => e.IsVisible && e.Fill is ImageBrush { ImageSource: BitmapSource { PixelWidth: > 0 } });
 
+    private static VoiceTagIcon TitleMarker(FrameworkElement card) =>
+        Descendants<VoiceTagIcon>(card).Single(icon => icon.Name == "VoiceTagMarker");
+
+    private static void CheckMarker(FrameworkElement card, string? tag)
+    {
+        var marker = TitleMarker(card);
+        if (marker.IsVisible != (tag is not null) || marker.VoiceTag != tag)
+            throw new InvalidDataException("The rendered voice marker does not match the voice metadata.");
+    }
+
     private static Rect Bounds(FrameworkElement element, FrameworkElement owner) =>
         element.TransformToAncestor(owner).TransformBounds(new Rect(element.RenderSize));
 
@@ -162,6 +174,10 @@ internal static class Screenshots
         var surface = Descendants<Border>(card).Single(b => b.Name == "VoiceCard");
         var ring = Descendants<Ellipse>(card).Single(e => e.Name == "SArc");
         var label = Descendants<TextBlock>(card).Single(t => t.Name == "CardTitleText");
+        // Capture the native title and any provider marker together, excluding the copy button glyph.
+        var title = Bounds(label, view);
+        var marker = TitleMarker(card);
+        if (marker.IsVisible) title.Union(Bounds(marker, view));
         var language = Descendants<VoiceLanguageTags>(card).Single();
         var pill = Descendants<Border>(language.InlinePanel).First(b => b.IsVisible);
         if (!ring.IsVisible || !label.IsVisible || !pill.IsVisible) throw new InvalidDataException();
@@ -169,7 +185,8 @@ internal static class Screenshots
         {
             dc.DrawRectangle(surface.Background, null, new Rect(0, 0, 318, 150));
             dc.Paint(view, Bounds(ring, view), new Rect(25, 25, 100, 100));
-            dc.Paint(label, new Rect(label.RenderSize), new Rect(142, 37, label.ActualWidth * 1.8, label.ActualHeight * 1.8));
+            var scale = Math.Min(1.8, (318 - 142 - 12) / title.Width);
+            dc.Paint(view, title, new Rect(142, 37, title.Width * scale, title.Height * scale));
             dc.Paint(pill, new Rect(pill.RenderSize), new Rect(142, 82, pill.ActualWidth * 1.4, pill.ActualHeight * 1.4));
         });
     }

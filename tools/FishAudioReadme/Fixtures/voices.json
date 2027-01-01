@@ -11,8 +11,19 @@
       "ja",
       "zh"
     ],
+    "tags": [
+      "female",
+      "young",
+      "character-voice",
+      "high",
+      "bright",
+      "cheerful",
+      "enthusiastic",
+      "anime",
+      "Japanese"
+    ],
     "created_at": "2024-07-20T16:32:30.108Z",
-    "task_count": 3388
+    "task_count": 3396
   },
   "Shiroko": {
     "_id": "fbe3801050654edfa0ac10aae49fc2dc",
@@ -26,8 +37,19 @@
       "ja",
       "en"
     ],
+    "tags": [
+      "neutral",
+      "young",
+      "educational",
+      "soft",
+      "calm",
+      "gentle",
+      "professional",
+      "Mandarin",
+      "Soft-spoken"
+    ],
     "created_at": "2024-07-24T05:56:36.834Z",
-    "task_count": 916
+    "task_count": 949
   },
   "FurinaZh": {
     "_id": "1929ea04f2c141e0bd5625610f95a150",
@@ -39,8 +61,19 @@
     "languages": [
       "zh"
     ],
+    "tags": [
+      "female",
+      "young",
+      "entertainment",
+      "announcer",
+      "smooth",
+      "professional",
+      "confident",
+      "Mandarin",
+      "Chinese"
+    ],
     "created_at": "2024-07-05T14:42:50.282Z",
-    "task_count": 9227
+    "task_count": 9646
   },
   "Miku": {
     "_id": "c382e8ca42b147c0937332d6072e1510",
@@ -53,8 +86,25 @@
       "en",
       "ja"
     ],
+    "tags": [
+      "neutral",
+      "young",
+      "entertainment",
+      "character-voice",
+      "social-media",
+      "high",
+      "bright",
+      "energetic",
+      "cheerful",
+      "playful",
+      "expressive",
+      "animated",
+      "character",
+      "clear",
+      "crisp"
+    ],
     "created_at": "2026-06-30T05:21:13.074Z",
-    "task_count": 2748
+    "task_count": 3094
   },
   "Ai": {
     "_id": "688dcd7980914225a9e68e5779f6137c",
@@ -66,8 +116,18 @@
     "languages": [
       "ja"
     ],
+    "tags": [
+      "female",
+      "young",
+      "character-voice",
+      "bright",
+      "cheerful",
+      "enthusiastic",
+      "anime",
+      "Japanese"
+    ],
     "created_at": "2024-07-08T12:51:29.962Z",
-    "task_count": 1929
+    "task_count": 1976
   },
   "Kurisu": {
     "_id": "bca27d0c73514e7187f5e98f016c0233",
@@ -80,8 +140,24 @@
       "zh",
       "ja"
     ],
+    "tags": [
+      "female",
+      "young",
+      "conversational",
+      "social-media",
+      "character-voice",
+      "bright",
+      "clear",
+      "expressive",
+      "friendly",
+      "energetic",
+      "animated",
+      "smooth",
+      "medium",
+      "high"
+    ],
     "created_at": "2026-08-19T06:44:43.776Z",
-    "task_count": 439
+    "task_count": 541
   },
   "Rin": {
     "_id": "70f4bab034954cc186cab3a69fe3fd2a",
@@ -94,8 +170,23 @@
       "ja",
       "en"
     ],
+    "tags": [
+      "male",
+      "young",
+      "character-voice",
+      "entertainment",
+      "deep",
+      "husky",
+      "energetic",
+      "confident",
+      "authoritative",
+      "dramatic",
+      "serious",
+      "expressive",
+      "character"
+    ],
     "created_at": "2026-03-26T21:32:08.283Z",
-    "task_count": 18750
+    "task_count": 21875
   },
   "Jinx": {
     "_id": "57e78bcdc2c74b1a92ae73ebb9ef4e34",
@@ -108,8 +199,19 @@
       "en",
       "es"
     ],
+    "tags": [
+      "female",
+      "young",
+      "character-voice",
+      "entertainment",
+      "energetic",
+      "playful",
+      "animated",
+      "expressive",
+      "Spanish"
+    ],
     "created_at": "2025-12-01T16:16:05.231Z",
-    "task_count": 17056
+    "task_count": 17498
   },
   "FurinaEn": {
     "_id": "25d0790c4c7a4064b67cff578d05c872",
@@ -121,8 +223,18 @@
     "languages": [
       "en"
     ],
+    "tags": [
+      "female",
+      "middle-aged",
+      "character-voice",
+      "energetic",
+      "dramatic",
+      "expressive",
+      "playful",
+      "Theatrical"
+    ],
     "created_at": "2026-02-28T05:51:39.163Z",
-    "task_count": 11492
+    "task_count": 12049
   },
   "Gojo": {
     "_id": "1f77c768ee8b4606b5bd35fd041c63a6",
@@ -135,8 +247,19 @@
       "ja",
       "ar"
     ],
+    "tags": [
+      "male",
+      "middle-aged",
+      "character-voice",
+      "deep",
+      "dramatic",
+      "authoritative",
+      "Japanese",
+      "anime",
+      "gaming"
+    ],
     "created_at": "2025-06-23T14:04:57.127Z",
-    "task_count": 26276
+    "task_count": 31273
   },
   "FurinaJa": {
     "_id": "3fd70bbcdb6342df8c0c4143b958944b",
@@ -148,7 +271,19 @@
     "languages": [
       "ja"
     ],
+    "tags": [
+      "female",
+      "young",
+      "gaming",
+      "anime",
+      "character-voice",
+      "entertainment",
+      "bright",
+      "smooth",
+      "confident",
+      "expressive"
+    ],
     "created_at": "2026-01-05T02:23:32.864Z",
-    "task_count": 5525
+    "task_count": 5799
   }
 }
