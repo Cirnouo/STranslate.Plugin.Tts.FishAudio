@@ -69,11 +69,6 @@ internal sealed class DemoVoices
             AutoSelectVoice = true,
             VoiceId = selected.VoiceId,
             CachedVoice = selected.ToCachedVoice(),
-            LanguageVoices =
-            {
-                [sample.Languages.Single()] = new VoiceProfile { VoiceId = sample.VoiceId, CachedVoice = sample.ToCachedVoice() },
-                ["fr"] = new VoiceProfile()
-            },
             FavoriteVoiceIds = [sample.VoiceId, _voices[^1].VoiceId],
             Speed = 0.9,
             Volume = 1.5,

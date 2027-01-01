@@ -74,15 +74,6 @@ Windows 版 STranslate の **設定 → プラグイン → マーケット** �
 
 <table>
   <thead>
-    <tr><th width="100%">言語別プリセット</th></tr>
-  </thead>
-  <tbody>
-    <tr><td align="center">「ボイス」欄の右上にある「既定の音声」を開き、「言語を追加」で言語ごとにボイスを設定します。<br><br><a href="../docs/assets/ja/language-presets.png#gh-light-mode-only"><img src="../docs/assets/ja/language-presets.png" alt="既定の音声、日本語の Furina、フランス語のランダムボイス、「言語を追加」が並ぶボイスメニュー。" width="100%" /></a><a href="../docs/assets/ja/language-presets-dark.png#gh-dark-mode-only"><img src="../docs/assets/ja/language-presets-dark.png" alt="既定の音声、日本語の Furina、フランス語のランダムボイス、「言語を追加」が並ぶボイスメニュー。" width="100%" /></a></td></tr>
-  </tbody>
-</table>
-
-<table>
-  <thead>
     <tr><th width="44%">ID で指定</th><th width="56%">生成パラメータ</th></tr>
   </thead>
   <tbody>
@@ -123,11 +114,10 @@ Windows 版 STranslate の **設定 → プラグイン → マーケット** �
 1. **アカウント** に [Fish Audio API Key](https://fish.audio/app/developers/api-keys/) を貼り付けると自動的に確認されます。すぐに確認するには **確認** を押します。<br>
    読み上げには **Text to Speech** が必要です。残高照会と音声の取得は任意です。
 2. **ボイス** で使いたい声のチェックマークを押して適用します。試聴といいねは任意です。
-3. **言語別プリセット** で **言語で音声を自動選択** をオンにすると、**既定の音声** → **言語を追加** から言語ごとに音声を指定できます。
-4. **合成モデル** を選び、[利用条件と料金](../docs/user-guide/README.ja.md#playback-and-cost)を確認します。有料モデルには十分な API 残高が必要です。
-5. **音声出力** の既定は MP3 128 kbps です。非圧縮音声には PCM を選びます。Opus では初期設定のビットレートは自動です。
-6. **韻律** で必要に応じて速度と音量を調整します。
-7. **生成パラメータ** でレイテンシモードなどを確認し、**完了** を押します。
+3. **合成モデル** を選び、[利用条件と料金](../docs/user-guide/README.ja.md#playback-and-cost)を確認します。有料モデルには十分な API 残高が必要です。
+4. **音声出力** の既定は MP3 128 kbps です。非圧縮音声には PCM を選びます。Opus では初期設定のビットレートは自動です。
+5. **韻律** で必要に応じて速度と音量を調整します。
+6. **生成パラメータ** でレイテンシモードなどを確認し、**完了** を押します。
 
 STranslate で **Fish Audio TTS** を選び、原文や訳文を読み上げます。設定は自動保存され、次の読み上げから反映されます。
 

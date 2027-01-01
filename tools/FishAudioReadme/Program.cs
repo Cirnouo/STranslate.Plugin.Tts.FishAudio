@@ -14,7 +14,7 @@ internal static class Program
     [
         "discover", "discover-narrow", "discover-dark", "discover-narrow-dark",
         "voices", "voices-dark", "by-name", "by-name-dark", "by-id", "by-id-dark",
-        "sample", "sample-dark", "actions", "actions-dark", "language-presets", "language-presets-dark",
+        "sample", "sample-dark", "actions", "actions-dark",
         "pace", "pace-dark", "generation", "generation-dark"
     ];
 
@@ -79,7 +79,6 @@ internal static class Program
             "pace" => dimensions is (904 or 976, > 250 and < 800),
             "by-id" => dimensions is (1048 or 1172, > 350 and < 800),
             "generation" => dimensions is (1048 or 1172, > 700 and < 1700),
-            "language-presets" => dimensions is (1332, >= 420 and < 1000),
             _ => false
         };
         if (!valid) throw new InvalidDataException();

@@ -64,7 +64,6 @@ internal static class Screenshots
             images.Add("voices" + suffix, Section(view, header, cards[^1]));
             images.Add("sample" + suffix, Preview(view, cards[1]));
             images.Add("actions" + suffix, Actions(view, vm, cards[1]));
-            images.Add("language-presets" + suffix, Presets(view, sample));
 
             vm.SearchQuery = vm.SearchResults[0].Title;
             Layout(view, 630);
@@ -198,70 +197,5 @@ internal static class Screenshots
             dc.Paint(view, title, new Rect(142, 37, title.Width * scale, title.Height * scale));
             dc.Paint(pill, new Rect(pill.RenderSize), new Rect(142, 82, pill.ActualWidth * 1.4, pill.ActualHeight * 1.4));
         });
-    }
-
-    private static bool Fits(TextBlock text, FrameworkElement surface)
-    {
-        if (string.IsNullOrWhiteSpace(text.Text) || !new Rect(surface.RenderSize).Contains(Bounds(text, surface)))
-            return false;
-        var copy = new TextBlock
-        {
-            Text = text.Text, FontFamily = text.FontFamily, FontSize = text.FontSize,
-            FontWeight = text.FontWeight, TextWrapping = text.TextWrapping
-        };
-        var width = text.TextWrapping == TextWrapping.NoWrap ? double.PositiveInfinity : text.ActualWidth;
-        copy.Measure(new Size(width, double.PositiveInfinity));
-        return copy.DesiredSize.Width <= text.ActualWidth + 1 && copy.DesiredSize.Height <= text.ActualHeight + 1;
-    }
-
-    private static BitmapSource Presets(SettingsView view, VoiceSearchItem sample)
-    {
-        var picker = view.VoiceProfilePicker;
-        try
-        {
-            picker.OpenPopup();
-            view.Dispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);
-            var popup = picker.PopupSurface;
-            if (PresentationSource.FromVisual(popup)?.RootVisual is Visual popupRoot)
-                VisualTreeHelper.SetRootDpi(popupRoot, CaptureDpi);
-            popup.UpdateLayout();
-            if (!picker.ProfilePopup.IsOpen || !popup.IsVisible || PresentationSource.FromVisual(popup) is null
-                || !picker.AddLanguageButton.IsVisible || picker.PopupScroll.ScrollableHeight > 0)
-                throw new InvalidDataException();
-
-            var rows = Descendants<Button>(picker.ProfileRows).Where(b => b.Name == "SelectProfileButton")
-                .ToDictionary(b => (string)b.Tag);
-            var fixedRow = rows[sample.Languages.Single()];
-            var shuffle = Descendants<RandomVoiceAvatar>(rows["fr"]).Single();
-            var selected = rows[""];
-            var visible = new Rect(popup.RenderSize);
-            var texts = Descendants<TextBlock>(popup).Where(text => text.IsVisible).ToArray();
-            if (rows.Count != 3 || !HasPortrait(selected) || !HasPortrait(fixedRow) || !shuffle.IsVisible
-                || !Descendants<TextBlock>(fixedRow).Any(t => t.Text == sample.Title)
-                || !Descendants<TextBlock>(selected).Any(t => t.Text == view.SelectedTitleText.Text)
-                || selected.Background == fixedRow.Background
-                || Descendants<LanguageFlagImage>(picker.ProfileRows).Count(f => f.IsVisible && f.Source is not null) != 2
-                || rows.Values.Append(picker.AddLanguageButton).Any(b => !visible.Contains(Bounds(b, popup)))
-                || !texts.Any(t => t.Text == (string)view.FindResource("STranslate_Plugin_Tts_FishAudio_Profile_Add"))
-                || !texts.Any(t => t.Text == (string)view.FindResource("STranslate_Plugin_Tts_FishAudio_RandomVoice"))
-                || texts.Any(t => !Fits(t, popup)))
-                throw new InvalidDataException();
-
-            // Popup has its own HWND. Convert both corners through the screen so
-            // the popup and owner may have different per-monitor DPI scales.
-            var placement = new Rect(view.PointFromScreen(popup.PointToScreen(default)),
-                view.PointFromScreen(popup.PointToScreen(visible.BottomRight)));
-            var menu = Artwork.Menu(popup);
-            var top = Bounds((FrameworkElement)view.VoiceSection.Children[0], view).Top;
-            var bottom = Bounds(view.VoiceSearchInput, view).Bottom;
-            var crop = new Rect(0, top, view.ActualWidth, bottom - top);
-            if (!crop.Contains(placement) || placement.Top < Bounds(picker.ProfileTrigger, view).Bottom)
-                throw new InvalidDataException();
-            return Artwork.Section(view, crop, view.Background, menu, placement);
-        }
-        finally
-        {
-            picker.ClosePopup();
-        }
     }
 }

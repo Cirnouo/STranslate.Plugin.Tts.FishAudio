@@ -74,15 +74,6 @@ Download `STranslate.Plugin.Tts.FishAudio.spkg` from [Releases](https://github.c
 
 <table>
   <thead>
-    <tr><th width="100%">Language presets</th></tr>
-  </thead>
-  <tbody>
-    <tr><td align="center">At the top right of “Voice”, select “Default voice”, then “Add language”. Choose a voice for each language.<br><br><a href="../docs/assets/en/language-presets.png#gh-light-mode-only"><img src="../docs/assets/en/language-presets.png" alt="Open voice menu with the default voice, Furina for English, a random voice for French and Add language." width="100%" /></a><a href="../docs/assets/en/language-presets-dark.png#gh-dark-mode-only"><img src="../docs/assets/en/language-presets-dark.png" alt="Open voice menu with the default voice, Furina for English, a random voice for French and Add language." width="100%" /></a></td></tr>
-  </tbody>
-</table>
-
-<table>
-  <thead>
     <tr><th width="44%">Look up an ID</th><th width="56%">Generation</th></tr>
   </thead>
   <tbody>
@@ -123,11 +114,10 @@ You can move between steps and finish without a key or voice. Close settings to 
 1. Paste your [Fish Audio API Key](https://fish.audio/app/developers/api-keys/) under **Account**. Wait for automatic validation or select **Validate** to check immediately.<br>
    Speech requires **Text to Speech**. Balance and voice access are optional.
 2. Under **Voice**, select the check mark to apply a voice. Previewing and liking it are optional.
-3. Under **Language presets**, you can turn on **Auto-select voice** and choose **Default voice** → **Add language** to assign a voice to a language.
-4. Choose a **Synthesis Model** and check [model access and costs](../docs/user-guide/README.en.md#playback-and-cost). Paid models require sufficient API credits.
-5. **Audio Output** defaults to MP3 at 128 kbps. Choose PCM for uncompressed audio. Opus starts with automatic bitrate selection.
-6. Under **Prosody**, adjust speed and volume if needed.
-7. Review latency mode and other options under **Generation**, then select **Finish**.
+3. Choose a **Synthesis Model** and check [model access and costs](../docs/user-guide/README.en.md#playback-and-cost). Paid models require sufficient API credits.
+4. **Audio Output** defaults to MP3 at 128 kbps. Choose PCM for uncompressed audio. Opus starts with automatic bitrate selection.
+5. Under **Prosody**, adjust speed and volume if needed.
+6. Review latency mode and other options under **Generation**, then select **Finish**.
 
 Choose **Fish Audio TTS** in STranslate to read the original or the translation. Settings are saved automatically and apply to the next reading.
 

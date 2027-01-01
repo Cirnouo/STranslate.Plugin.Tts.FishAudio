@@ -1,6 +1,5 @@
 using System.IO;
 using System.Windows;
-using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
@@ -27,22 +26,7 @@ internal static class Artwork
         dc.DrawRectangle(brush, null, target);
     }
 
-    internal static BitmapSource Menu(Border popup)
-    {
-        var bounds = new Rect(popup.RenderSize);
-        var radius = popup.CornerRadius.TopLeft;
-        // A native Mica backdrop is composed outside WPF and absent from a VisualBrush.
-        // Supply the theme's base fill behind the menu without changing the live control.
-        var fill = (Brush)popup.FindResource("SolidBackgroundFillColorBaseBrush");
-        return Draw(bounds.Size, dc =>
-        {
-            dc.DrawRoundedRectangle(fill, null, bounds, radius, radius);
-            dc.Paint(popup, bounds, bounds);
-        });
-    }
-
-    internal static BitmapSource Section(FrameworkElement view, Rect crop, Brush background,
-        BitmapSource? popup = null, Rect placement = default)
+    internal static BitmapSource Section(FrameworkElement view, Rect crop, Brush background)
     {
         const double inset = 18;
         var size = new Size(crop.Width + 2 * inset, crop.Height + 2 * inset);
@@ -50,9 +34,6 @@ internal static class Artwork
         {
             dc.DrawRoundedRectangle(background, null, new Rect(size), 14, 14);
             dc.Paint(view, crop, new Rect(inset, inset, crop.Width, crop.Height));
-            if (popup is null) return;
-            placement.Offset(inset - crop.X, inset - crop.Y);
-            dc.DrawImage(popup, placement);
         });
     }
 

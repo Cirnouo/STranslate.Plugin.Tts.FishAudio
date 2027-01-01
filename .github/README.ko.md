@@ -74,15 +74,6 @@ Windows용 STranslate에서 **설정 → 플러그인 → 마켓** 을 열고 **
 
 <table>
   <thead>
-    <tr><th width="100%">언어별 프리셋</th></tr>
-  </thead>
-  <tbody>
-    <tr><td align="center">‘보이스’ 오른쪽 위에서 ‘기본 보이스’를 누르고 ‘언어 추가’를 선택해 언어별로 보이스를 지정하세요.<br><br><a href="../docs/assets/ko/language-presets.png#gh-light-mode-only"><img src="../docs/assets/ko/language-presets.png" alt="기본 보이스, 영어용 Furina, 프랑스어용 무작위 보이스와 언어 추가 버튼이 보이는 보이스 메뉴." width="100%" /></a><a href="../docs/assets/ko/language-presets-dark.png#gh-dark-mode-only"><img src="../docs/assets/ko/language-presets-dark.png" alt="기본 보이스, 영어용 Furina, 프랑스어용 무작위 보이스와 언어 추가 버튼이 보이는 보이스 메뉴." width="100%" /></a></td></tr>
-  </tbody>
-</table>
-
-<table>
-  <thead>
     <tr><th width="44%">ID로 지정</th><th width="56%">생성 매개변수</th></tr>
   </thead>
   <tbody>
@@ -123,11 +114,10 @@ Fish Audio 커뮤니티의 실제 보이스 카드를 골라 배치한 예시입
 1. **계정**에 [Fish Audio API Key](https://fish.audio/app/developers/api-keys/)를 붙여 넣으면 자동으로 확인됩니다. 바로 확인하려면 **확인**을 누르세요.<br>
    읽으려면 **Text to Speech** 권한이 필요합니다. 잔액 조회와 음성 조회 권한은 선택 사항입니다.
 2. **보이스**에서 원하는 목소리의 체크 표시를 눌러 적용하세요. 미리 듣기와 좋아요는 선택 사항입니다.
-3. **언어별 프리셋**에서 **언어별 음성 자동 선택**을 켜면 **기본 보이스** → **언어 추가**에서 언어마다 보이스를 지정할 수 있습니다.
-4. **합성 모델**을 선택하고 [모델 권한 및 비용](../docs/user-guide/README.ko.md#playback-and-cost)을 확인하세요. 유료 모델에는 충분한 API 잔액이 필요합니다.
-5. **오디오 출력**의 기본값은 MP3 128 kbps입니다. 비압축 오디오는 PCM을 선택하세요. Opus의 초기 비트레이트 설정은 자동입니다.
-6. **운율**에서 필요에 따라 속도와 음량을 조절하세요.
-7. **생성 매개변수**에서 지연 모드 등을 확인하고 **안내 완료**를 누르세요.
+3. **합성 모델**을 선택하고 [모델 권한 및 비용](../docs/user-guide/README.ko.md#playback-and-cost)을 확인하세요. 유료 모델에는 충분한 API 잔액이 필요합니다.
+4. **오디오 출력**의 기본값은 MP3 128 kbps입니다. 비압축 오디오는 PCM을 선택하세요. Opus의 초기 비트레이트 설정은 자동입니다.
+5. **운율**에서 필요에 따라 속도와 음량을 조절하세요.
+6. **생성 매개변수**에서 지연 모드 등을 확인하고 **안내 완료**를 누르세요.
 
 STranslate에서 **Fish Audio TTS**를 선택해 원문이나 번역문을 읽습니다. 설정은 자동 저장되며 다음 낭독부터 적용됩니다.
 

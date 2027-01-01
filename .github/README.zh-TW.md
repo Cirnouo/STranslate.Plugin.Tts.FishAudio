@@ -74,15 +74,6 @@
 
 <table>
   <thead>
-    <tr><th width="100%">語言預設</th></tr>
-  </thead>
-  <tbody>
-    <tr><td align="center">在「聲音」右上角點選「預設聲音」，選擇「新增語言」，為每種語言選好聲音<br><br><a href="../docs/assets/zh-TW/language-presets.png#gh-light-mode-only"><img src="../docs/assets/zh-TW/language-presets.png" alt="聲音選單中的預設聲音、中文固定聲音、法文隨機聲音和「新增語言」入口" width="100%" /></a><a href="../docs/assets/zh-TW/language-presets-dark.png#gh-dark-mode-only"><img src="../docs/assets/zh-TW/language-presets-dark.png" alt="聲音選單中的預設聲音、中文固定聲音、法文隨機聲音和「新增語言」入口" width="100%" /></a></td></tr>
-  </tbody>
-</table>
-
-<table>
-  <thead>
     <tr><th width="44%">透過 ID 查詢</th><th width="56%">生成參數</th></tr>
   </thead>
   <tbody>
@@ -123,11 +114,10 @@
 1. 在 **帳戶** 中貼上 [Fish Audio API Key](https://fish.audio/app/developers/api-keys/)，等候自動驗證，或按 **驗證** 立即檢查<br>
    朗讀需要 **Text to Speech** 權限，查詢餘額和聲音取得皆為選用權限
 2. 在 **聲音** 中點選勾號套用想用的聲音，試聽和加入喜歡均可選
-3. 在 **語言預設** 中，可開啟 **智慧選聲**，從 **預設聲音** 選單選擇 **新增語言**，為不同語言分別選擇聲音
-4. 選擇 **合成模型**，確認[模型權限與費用](../docs/user-guide/README.zh-TW.md#playback-and-cost)，付費模型需要足夠的 API 餘額
-5. **音訊輸出** 預設使用 MP3 128 kbps，需要未壓縮音訊時可選 PCM。也可選 Opus，首次使用時由伺服器自動選擇位元率
-6. 在 **韻律** 中視需要調整語速與音量
-7. 在 **生成參數** 中確認延遲模式等選項，按 **完成引導**
+3. 選擇 **合成模型**，確認[模型權限與費用](../docs/user-guide/README.zh-TW.md#playback-and-cost)，付費模型需要足夠的 API 餘額
+4. **音訊輸出** 預設使用 MP3 128 kbps，需要未壓縮音訊時可選 PCM。也可選 Opus，首次使用時由伺服器自動選擇位元率
+5. 在 **韻律** 中視需要調整語速與音量
+6. 在 **生成參數** 中確認延遲模式等選項，按 **完成引導**
 
 回到 STranslate，選用 **Fish Audio TTS** 朗讀原文或譯文，設定會自動儲存，於下次朗讀時生效
 
