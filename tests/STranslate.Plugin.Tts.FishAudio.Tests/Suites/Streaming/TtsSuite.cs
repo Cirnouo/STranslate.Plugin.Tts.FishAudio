@@ -374,7 +374,8 @@ internal static class TtsSuite
         http.GetAsyncHandler = (url, _, _) => Task.FromResult(url == SelfUrl ? response : """{"credit":"2"}""");
         var snackbar = new TestSnackbar();
         using var plugin = StreamingEntrySuite.CreatePlugin(() => new StreamingSessionDouble());
-        plugin.Init(CreateContext(snackbar, CreateTtsSettings("s2-pro"), service));
+        // An assigned voice would also fetch its metadata at startup.
+        plugin.Init(CreateContext(snackbar, new Settings { ApiKey = AppliedKey }, service));
         await plugin.PendingStartupTask.WaitAsync(RegressionExecution.Timeout);
         response = TtsOnly;
         await plugin.PlayAudioAsync("before the page exists");
