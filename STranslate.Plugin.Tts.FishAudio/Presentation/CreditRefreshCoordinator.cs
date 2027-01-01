@@ -277,9 +277,9 @@ internal sealed class CreditRefreshCoordinator : IDisposable
             {
                 SetFeedback(ValidationFeedback.Checking);
                 if (!IsCurrent()) return;
-                var permissions = await FishAudioApi.ReadPermissionsAsync(_context, apiKey, token);
+                var (permissions, keyType) = await FishAudioApi.ReadPermissionsAsync(_context, apiKey, token);
                 if (!IsCurrent()) { log.Cancelled(); return; }
-                if (!credential.CompleteCheck(revision, _clock, permissions)) return;
+                if (!credential.CompleteCheck(revision, _clock, permissions, keyType: keyType)) return;
                 log.Completed();
                 _runOnUiThread(() =>
                 {

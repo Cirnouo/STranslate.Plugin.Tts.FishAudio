@@ -48,6 +48,8 @@ internal static class RegressionCatalog
         AddSync("settings.api-key/api-key-format-accepts-legacy-and-prefixed-keys", "core", () => ApiKeyCompatibilitySuite.ApiKeyFormatAcceptsLegacyAndPrefixedKeys());
         AddSync("settings.api-key/api-key-format-rejects-malformed-keys", "core", () => ApiKeyCompatibilitySuite.ApiKeyFormatRejectsMalformedKeys());
         AddSync("settings.api-key/voice-id-format-remains-legacy-only", "core", () => ApiKeyCompatibilitySuite.VoiceIdFormatRemainsLegacyOnly());
+        Add("settings.api-key/classic-generation", "core", ApiKeyCompatibilitySuite.ClassicChecksAreBoundToOneInitializationAsync);
+        Add("settings.api-key/classic-expiry", "core", ApiKeyCompatibilitySuite.ClassicManualChecksAndWalletDenialAsync);
         Add("settings.api-key/request-paths-preserve-preflight-and-bearer", "core", () => ApiKeyCompatibilitySuite.RequestPathsPreservePreflightAndBearerAsync());
         AddSync("repository.contract/ui-locales-have-complete-resources-and-metadata", "core", () => RepositoryContractSuite.UiLocalesHaveCompleteResourcesAndMetadata());
         AddSync("repository.contract/release112-metadata-is-complete", "core", () => RepositoryContractSuite.Release112MetadataIsComplete());

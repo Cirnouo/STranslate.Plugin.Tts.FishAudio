@@ -289,21 +289,29 @@ internal sealed class PluginInitializationCoordinator : IDisposable
         var credential = operation.Settings.CredentialIdentity;
         var token = operation.LifetimeToken;
         Settings settings;
+        SettingsViewModel? model;
         lock (_stateGate)
         {
             if (token.IsCancellationRequested || _initializationState is not { } state
                 || !ReferenceEquals(credential, state.Settings.CredentialIdentity)) return;
             settings = state.Settings;
+            model = state.ViewModel;
         }
 
         try
         {
+            if (credential.IsClassic)
+            {
+                // Reuse the effective grant, including any later wallet denial.
+                if (successful && model is not null)
+                    await model.RefreshCreditSilentlyAsync(credential).ConfigureAwait(false);
+                return;
+            }
             var revision = credential.BeginCheck(TimeProvider.System);
             if (revision == 0) return;
             var permissions = await KeyInspection.CheckSilentlyAsync(
                 operation.Context, settings, credential, revision, TimeProvider.System, token, InspectionTrigger.AfterSpeech).ConfigureAwait(false);
             if (permissions is null && !credential.IsRejected) return;
-            SettingsViewModel? model;
             lock (_stateGate)
             {
                 if (token.IsCancellationRequested || _initializationState is not { } state

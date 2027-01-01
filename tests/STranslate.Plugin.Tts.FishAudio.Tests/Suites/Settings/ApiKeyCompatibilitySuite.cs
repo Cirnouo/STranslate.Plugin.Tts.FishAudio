@@ -66,6 +66,76 @@ internal static class ApiKeyCompatibilitySuite
             "Supporting prefixed API Keys should not broaden Voice ID validation");
     }
 
+    internal static async Task ClassicChecksAreBoundToOneInitializationAsync()
+    {
+        using var network = OverrideNetworkAvailability(true);
+        var (service, http) = TestHttpServiceProxy.Create();
+        var settings = new Settings { ApiKey = PrefixedKey };
+        var context = CreateContext(settings: settings, httpService: service);
+        var report = ClassicWithBilling;
+        http.GetAsyncHandler = (url, _, _) => Task.FromResult(url == SelfUrl ? report : """{"credit":"5"}""");
+        using var plugin = StreamingEntrySuite.CreatePlugin(() => new StreamingSessionDouble());
+        plugin.Init(context);
+        await plugin.PendingStartupTask.WaitAsync(RegressionExecution.Timeout);
+        var vm = plugin.GetOrCreateSettingsViewModel();
+        await plugin.PlayAudioAsync("first");
+        await plugin.PlayAudioAsync("second");
+        AssertEnumerableEqual(new[] { SelfUrl, WalletUrl, WalletUrl, WalletUrl }, http.GetUrls,
+            "A confirmed Classic key skips automatic permission probes while keeping balance reads");
+        await vm.ValidateApiKeyCommand.ExecuteAsync(null);
+        AssertEqual(SelfUrl, http.GetUrls.Last(), "Explicit validation always asks the provider");
+
+        vm.ApiKey = DraftKey;
+        vm.ApiKey = PrefixedKey;
+        report = ScopedWithoutBilling;
+        await plugin.PlayAudioAsync("after rotation");
+        AssertEqual(true, vm.NeedsBillingPermission, "A return to the same key cannot reuse a retired type");
+        AssertEqual(6, http.GetCallCount, "The new generation is inspected without using the earlier billing grant");
+        report = ScopedWithBilling;
+        await plugin.PlayAudioAsync("restored");
+        AssertEnumerableEqual(new[] { SelfUrl, WalletUrl }, http.GetUrls.TakeLast(2), "Scoped permission changes are still detected");
+
+        report = ClassicWithBilling;
+        await vm.ValidateApiKeyCommand.ExecuteAsync(null);
+        var before = http.GetCallCount;
+        var persisted = System.Text.Json.JsonSerializer.Serialize(settings);
+        AssertEqual(false, persisted.Contains("ApiKeyType", StringComparison.Ordinal)
+            || persisted.Contains("classic", StringComparison.Ordinal), "The bound type stays in memory");
+        plugin.Init(context);
+        await plugin.PendingStartupTask.WaitAsync(RegressionExecution.Timeout);
+        AssertEnumerableEqual(new[] { SelfUrl, WalletUrl }, http.GetUrls.Skip(before),
+            "Even Classic is checked again on every initialization");
+    }
+
+    internal static async Task ClassicManualChecksAndWalletDenialAsync()
+    {
+        using var network = OverrideNetworkAvailability(true);
+        var (service, http) = TestHttpServiceProxy.Create();
+        var settings = new Settings { ApiKey = AppliedKey };
+        var clock = new ManualStreamingTimeProvider();
+        using var vm = new SettingsViewModel(CreateContext(settings: settings, httpService: service),
+            settings, null, null, creditTimeProvider: clock);
+        http.GetResponseJson = ClassicWithBilling;
+        await vm.CheckOnOpenAsync();
+        clock.Advance(TimeSpan.FromDays(2));
+        await vm.CheckOnOpenAsync();
+        AssertEqual(SelfUrl, http.GetUrls.Single(), "A confirmed Classic key skips age-based renewal");
+        http.GetException = new HttpRequestException(WalletScopeDenial, null, System.Net.HttpStatusCode.Forbidden);
+        await vm.RefreshCreditCommand.ExecuteAsync(null);
+        await vm.RefreshCreditSilentlyAsync();
+        AssertEqual(true, vm.NeedsBillingPermission, "A live denial still overrides the known key type");
+        AssertEqual(2, http.GetCallCount, "Do not retry a denied wallet");
+        http.GetException = new HttpRequestException("Denied", null, System.Net.HttpStatusCode.Unauthorized);
+        await vm.ValidateApiKeyCommand.ExecuteAsync(null);
+        AssertEqual(true, vm.IsKeyRejected, "A key type cannot override explicit authentication rejection");
+        http.GetException = null;
+        http.GetResponseJson = ScopedWithBilling;
+        clock.Advance(TimeSpan.FromDays(2));
+        await vm.CheckOnOpenAsync();
+        AssertEqual(true, vm.IsApiKeyVerified && !vm.IsKeyRejected, "A definitive rejection invalidates the shortcut");
+        AssertEqual(4, http.GetCallCount, "Unknown credentials may be inspected again when due");
+    }
+
     internal static async Task RequestPathsPreservePreflightAndBearerAsync()
     {
         (string Key, bool Online, string? Error)[] cases =

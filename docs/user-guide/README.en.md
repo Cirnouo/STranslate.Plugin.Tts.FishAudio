@@ -42,6 +42,8 @@ The **API Key** card lists each missing permission on a separate row. Speech syn
 
 The plugin checks a correctly formatted key one second after you stop typing. Select **Validate** to check immediately. Success appears for four seconds. Opening settings checks the key silently if no result is available or the last result is at least 24 hours old. After an inconclusive check, wait one minute before reopening settings to retry.
 
+The plugin checks every key at startup. Once it recognizes a Classic key, it skips permission checks when opening settings or finishing speech until the key changes or the service restarts. Manual validation remains available.
+
 Use the refresh icon beside the balance to query it separately. Automatic balance checks at startup and after successful speech require a confirmed `billing:read` grant. Verify the key again after changing permissions.
 
 The amount starts with `$` for US dollars (USD) and keeps the decimal places returned by Fish Audio, even for zero. The **Validate** button sits on the right in wide panels and below the description in narrow panels.

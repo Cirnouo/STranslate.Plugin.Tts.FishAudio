@@ -30,8 +30,8 @@ internal static class KeyInspection
                     context, key, trigger == InspectionTrigger.Startup ? "Startup credit refresh" : operation,
                     showError: false, out _))
             {
-                var permissions = await FishAudioApi.ReadPermissionsAsync(context, key, token).ConfigureAwait(false);
-                if (Current() && credential.CompleteCheck(revision, clock, permissions))
+                var (permissions, keyType) = await FishAudioApi.ReadPermissionsAsync(context, key, token).ConfigureAwait(false);
+                if (Current() && credential.CompleteCheck(revision, clock, permissions, keyType: keyType))
                 {
                     HostLog.Write(context, log => log.LogDebug(
                         "Fish Audio key check [trigger:{Trigger}] speech={Speech} billing={Billing} anonymousVoices={Anonymous}",

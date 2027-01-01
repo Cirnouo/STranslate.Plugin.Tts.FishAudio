@@ -17,7 +17,7 @@ internal static class FishAudioApi
 
     // Introspection works for both key types, including keys with no wallet or inference access.
     // Never retain the returned key or any account metadata.
-    internal static async Task<KeyPermissions> ReadPermissionsAsync(
+    internal static async Task<(KeyPermissions Permissions, string Type)> ReadPermissionsAsync(
         IPluginContext context, string apiKey, CancellationToken ct)
     {
         var json = await context.HttpService.GetAsync($"{ApiBase}/apikey/self", AccountOptions(apiKey), ct);
@@ -40,7 +40,7 @@ internal static class FishAudioApi
             canReadModels |= scope.ValueEquals("models:read");
             canReadBilling |= scope.ValueEquals("billing:read");
         }
-        return new KeyPermissions(canSynthesize, canReadModels, canReadBilling);
+        return (new KeyPermissions(canSynthesize, canReadModels, canReadBilling), type.GetString()!);
     }
 
     private static Options AccountOptions(string apiKey) => new()

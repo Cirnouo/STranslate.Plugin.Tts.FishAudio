@@ -1,15 +1,18 @@
 namespace STranslate.Plugin.Tts.FishAudio.Configuration;
 
-// Only the effective capabilities used by this plugin outlive an introspection response.
+// Only the key type and capabilities used by the plugin outlive introspection.
 internal sealed record KeyPermissions(bool CanSynthesize, bool CanReadModels, bool CanReadBilling);
 
 internal sealed class CredentialIdentity
 {
     private enum WalletDenial { None, Authentication, Permission }
 
-    private sealed record Access(KeyPermissions? Permissions, bool Rejected, WalletDenial Wallet = WalletDenial.None);
+    private sealed record Access(KeyPermissions? Permissions, bool Rejected, WalletDenial Wallet = WalletDenial.None,
+        string? KeyType = null);
     private volatile Access _access = new(null, false);
 
+    // Never infer the key type from its prefix, the available scopes or a settings file.
+    internal bool IsClassic => _access.KeyType == "classic";
     internal KeyPermissions? Permissions => _access.Permissions;
     internal bool IsRejected => _access.Rejected;
     internal bool IsBillingRestricted => _access is { Wallet: not WalletDenial.None } or { Permissions.CanReadBilling: false };
@@ -32,7 +35,7 @@ internal sealed class CredentialIdentity
     {
         lock (_gate)
         {
-            if (_checking && _interactive && !interactive) return 0;
+            if (!interactive && (IsClassic || _checking && _interactive)) return 0;
             if (onOpen && (_checking || clock.GetUtcNow() < _nextCheck)) return 0;
             _checking = true;
             _interactive = interactive;
@@ -40,7 +43,8 @@ internal sealed class CredentialIdentity
         }
     }
 
-    internal bool CompleteCheck(long revision, TimeProvider clock, KeyPermissions? permissions, bool rejected = false)
+    internal bool CompleteCheck(long revision, TimeProvider clock, KeyPermissions? permissions, bool rejected = false,
+        string? keyType = null)
     {
         lock (_gate)
         {
@@ -49,7 +53,7 @@ internal sealed class CredentialIdentity
             _nextCheck = clock.GetUtcNow() + (permissions is not null || rejected
                 ? TimeSpan.FromHours(24) : TimeSpan.FromMinutes(1));
             if (permissions is not null || rejected) _accessRevision = revision;
-            if (permissions is not null) _access = new(permissions, false);
+            if (permissions is not null) _access = new(permissions, false, KeyType: keyType);
             else if (rejected) _access = new(null, true);
             return true;
         }
