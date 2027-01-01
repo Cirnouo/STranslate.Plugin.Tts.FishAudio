@@ -124,7 +124,7 @@
 无需填写密钥或选择声音即可前后切换并完成引导，中途关闭后可继续，也可确认后跳过<br>正式朗读需要有效的 API Key
 
 > [!TIP]
-> 创建密钥时，建议选择 **Scoped**，开启 **Text to Speech**。如需查询余额，请团队所有者或管理员在 **Customize → Billing & Compliance** 下勾选 [**Billing / Wallet Read**](https://docs.fish.audio/developer-guide/getting-started/api-keys-and-scopes)。也可以创建权限更广的 **Classic** 密钥
+> 建议创建 **Scoped** 密钥，同时开启 **Text to Speech** 和 [**Billing / Wallet Read**](https://docs.fish.audio/developer-guide/getting-started/api-keys-and-scopes)。团队所有者或管理员可在 **Customize → Billing & Compliance** 中勾选余额权限。也可以创建权限更广的 **Classic** 密钥
 
 1. 在 **账户** 中粘贴 [Fish Audio API Key](https://fish.audio/app/developers/api-keys/)，点击 **校验** 检查密钥是否有效<br>
    朗读需要 **Text to Speech** 权限，查询余额可选

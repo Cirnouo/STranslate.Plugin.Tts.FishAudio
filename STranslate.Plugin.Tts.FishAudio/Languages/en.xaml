@@ -173,10 +173,10 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Finish">Finish</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Expand">Show tips</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Collapse">Hide tips</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountHint">Select Get API Key and enable Text to Speech. Paste the key and click Validate. Add Billing / Wallet Read to check your balance.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountHint">Select Get API Key. We recommend a Scoped key with both Text to Speech and Billing / Wallet Read enabled. You can also create a Classic key. Paste the key and select Validate.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountReady">Key verified. Use the refresh button beside the balance to check it, or continue to the next step.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountRetry">Balance authentication failed. Validate your API key again.</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountNoBilling">Speech is available. Balance access is optional. Open the info icon beside the missing permission for instructions, or continue.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountNoBilling">Speech is authorized. We recommend enabling balance checks as well. Select the info icon for instructions. Speech still works without balance access.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountNoSpeech">Speech requires Text to Speech. Open the info icon beside the missing permissions, save the changes to your key and verify again.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceListen">Enter a name and press Enter or click the magnifier. Click an avatar to listen. The default voice is used when no language preset matches. Click × on the selected voice to return to random.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceFilters">After changing language, tag or sort order, click the magnifier to search again. Use × to remove a filter. Clearing results keeps the filters.</sys:String>

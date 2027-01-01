@@ -173,10 +173,10 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Finish">完了</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Expand">説明を展開</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Collapse">説明を折りたたむ</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountHint">「API Key を取得」で Text to Speech を有効にし、キーを貼り付けて「確認」を押します。残高の確認には Billing / Wallet Read も必要です。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountHint">「API Key を取得」を押します。Scoped キーでは Text to Speech と Billing / Wallet Read の両方を有効にすることをおすすめします。Classic キーも新規作成できます。キーを貼り付けて「確認」を押します。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountReady">キーを検証しました。残高の横の更新ボタンで残高を確認するか、次へ進みます。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountRetry">残高の照会で認証に失敗しました。API Key をもう一度確認してください。</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountNoBilling">読み上げは利用できます。残高の確認は任意です。未許可の項目の右にある情報アイコンで設定方法を確認するか、次へ進みます。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountNoBilling">読み上げは許可されています。残高の確認も有効にすることをおすすめします。右の情報アイコンで手順を確認できます。設定しなくても読み上げは利用できます。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountNoSpeech">読み上げには Text to Speech が必要です。情報アイコンで手順を確認し、キーの権限を保存してから再度検証します。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceListen">名前を入力し、Enter キーか虫眼鏡で検索します。アイコンを押すと試聴できます。言語プリセットがない場合は既定の音声を使用します。選択中の音声の × でランダムに戻ります。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceFilters">言語、タグ、並び順の変更後は虫眼鏡で再検索します。× で条件を外せます。結果をクリアしても条件は残ります。</sys:String>

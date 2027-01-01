@@ -36,7 +36,7 @@
 
 朗讀需要 **Text to Speech** 權限，查詢餘額為選用功能
 
-建立金鑰時，建議選擇 **Scoped**，啟用 **Text to Speech**。如需查詢餘額，請團隊擁有者或管理員在 **Customize → Billing & Compliance** 下勾選 [**Billing / Wallet Read**](https://docs.fish.audio/developer-guide/getting-started/api-keys-and-scopes)。也可以建立權限更廣的 **Classic** 金鑰
+建議建立 **Scoped** 金鑰，同時啟用 **Text to Speech** 和 [**Billing / Wallet Read**](https://docs.fish.audio/developer-guide/getting-started/api-keys-and-scopes)。團隊擁有者或管理員可在 **Customize → Billing & Compliance** 中勾選餘額權限。也可以建立權限更廣的 **Classic** 金鑰
 
 在 [API Keys](https://fish.audio/app/developers/api-keys/) 編輯目前的 **Scoped** 金鑰，展開 **Customize**，在 **Billing & Compliance** 勾選 **Billing / Wallet Read** 並儲存
 

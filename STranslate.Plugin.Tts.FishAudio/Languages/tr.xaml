@@ -173,10 +173,10 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Finish">Tamamla</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Expand">İpucunu göster</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Collapse">İpucunu gizle</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountHint">API Key al seçeneğiyle Text to Speech iznini açın. Anahtarı yapıştırıp doğrulayın. Bakiye için Billing / Wallet Read iznini de seçin.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountHint">API Key al seçeneğine tıklayın. Text to Speech ve Billing / Wallet Read izinlerinin ikisi de açık olan bir Scoped anahtar öneririz. Classic anahtar da oluşturabilirsiniz. Anahtarı yapıştırıp Doğrula’ya tıklayın.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountReady">Anahtar doğrulandı. Bakiyenin yanındaki yenile düğmesine basın veya sonraki adıma geçin.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountRetry">Bakiye sorgusunda kimlik doğrulaması başarısız oldu. API Key’i yeniden doğrulayın.</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountNoBilling">Seslendirme kullanılabilir. Bakiye izni isteğe bağlıdır. İzin adımları için sağdaki bilgi simgesini seçin veya devam edin.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountNoBilling">Seslendirme izni verildi. Bakiye sorgulamayı da açmanızı öneririz. Adımlar için sağdaki bilgi simgesine tıklayın. Bu izin olmadan da seslendirme yapabilirsiniz.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountNoSpeech">Seslendirme için Text to Speech gerekir. Bilgi simgesinden adımları inceleyin, izinleri kaydedip anahtarı yeniden doğrulayın.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceListen">Adı yazıp Enter tuşuna veya büyütece basın. Dinlemek için avatara tıklayın. Eşleşen dil ayarı yoksa varsayılan ses kullanılır. Seçili sesteki × ile rastgele sese dönün.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceFilters">Dil, etiket veya sıralamayı değiştirdikten sonra büyüteçle yeniden arayın. × filtreyi kaldırır. Sonuçları silmek filtreleri korur.</sys:String>

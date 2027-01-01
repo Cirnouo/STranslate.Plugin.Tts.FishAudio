@@ -34,7 +34,7 @@ STranslate로 돌아가 **Fish Audio TTS**를 선택하고 짧은 문장을 읽�
 
 읽으려면 **Text to Speech** 권한이 필요합니다. 잔액 조회는 선택 사항입니다.
 
-**Scoped** 키를 만들고 **Text to Speech**를 켜세요. 잔액을 조회하려면 팀 소유자나 관리자가 **Customize → Billing & Compliance**에서 [**Billing / Wallet Read**](https://docs.fish.audio/developer-guide/getting-started/api-keys-and-scopes)를 선택해야 합니다. 권한 범위가 더 넓은 **Classic** 키를 만들어도 됩니다.
+**Scoped** 키를 만들 때 **Text to Speech**와 [**Billing / Wallet Read**](https://docs.fish.audio/developer-guide/getting-started/api-keys-and-scopes) 권한을 모두 켜는 것을 권장합니다. 팀 소유자나 관리자는 **Customize → Billing & Compliance**에서 잔액 조회를 허용할 수 있습니다. 권한 범위가 더 넓은 **Classic** 키를 만들어도 됩니다.
 
 [API Keys](https://fish.audio/app/developers/api-keys/)에서 현재 **Scoped** 키를 편집하세요. **Customize → Billing & Compliance**에서 **Billing / Wallet Read**를 선택하고 저장하세요.
 

@@ -173,10 +173,10 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Finish">Готово</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Expand">Показать подсказку</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Collapse">Скрыть подсказку</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountHint">Нажмите «Получить API Key» и включите Text to Speech. Вставьте ключ и проверьте его. Для просмотра баланса добавьте Billing / Wallet Read.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountHint">Нажмите «Получить API Key». Рекомендуем создать ключ Scoped с обоими разрешениями — Text to Speech и Billing / Wallet Read. Можно также создать ключ Classic. Вставьте ключ и нажмите «Проверить».</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountReady">Ключ проверен. Нажмите кнопку обновления рядом с балансом или перейдите к следующему шагу.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountRetry">Не удалось подтвердить доступ к балансу. Проверьте API Key ещё раз.</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountNoBilling">Озвучивание доступно. Доступ к балансу необязателен. Нажмите значок информации справа от разрешения или перейдите дальше.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountNoBilling">Озвучивание разрешено. Рекомендуем также включить просмотр баланса. Инструкции доступны по значку информации справа. Без этого разрешения озвучивание по-прежнему доступно.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountNoSpeech">Для озвучивания требуется Text to Speech. Нажмите значок информации, измените права ключа, сохраните их и повторите проверку.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceListen">Введите имя и нажмите Enter или лупу. Для прослушивания нажмите на аватар. Без подходящей языковой настройки используется голос по умолчанию. Нажмите × на выбранном голосе для случайного выбора.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceFilters">Изменив язык, тег или сортировку, нажмите лупу для повторного поиска. Крестик × снимает условие. Очистка результатов сохраняет фильтры.</sys:String>

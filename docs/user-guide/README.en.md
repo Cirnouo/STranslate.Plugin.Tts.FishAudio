@@ -34,7 +34,7 @@ Each service saves its settings and guide progress separately. If you close sett
 
 Speech requires **Text to Speech**. Balance access is optional.
 
-Create a **Scoped** key with **Text to Speech**. For balance checks, have a team owner or admin select [**Billing / Wallet Read**](https://docs.fish.audio/developer-guide/getting-started/api-keys-and-scopes) under **Customize → Billing & Compliance**. You can also create a **Classic** key with broader access.
+We recommend creating a **Scoped** key with both **Text to Speech** and [**Billing / Wallet Read**](https://docs.fish.audio/developer-guide/getting-started/api-keys-and-scopes) enabled. A team owner or admin can enable balance access under **Customize → Billing & Compliance**. You can also create a **Classic** key with broader access.
 
 To update an existing **Scoped** key, edit it in [API Keys](https://fish.audio/app/developers/api-keys/). Open **Customize → Billing & Compliance**, select **Billing / Wallet Read** and save.
 
