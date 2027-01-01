@@ -24,6 +24,10 @@ internal interface IPopupBackdropApi
 
 internal sealed class NativePopupBackdropApi : IPopupBackdropApi
 {
+    private const int DwmBorderColor = 34;
+    private const uint NoBorder = 0xFFFFFFFE;
+    private const uint DefaultBorder = 0xFFFFFFFF;
+
     public bool IsSupported => OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22621);
     public PopupBackdropResult Apply(IntPtr handle, bool dark)
     {
@@ -43,16 +47,24 @@ internal sealed class NativePopupBackdropApi : IPopupBackdropApi
         if (dark) BackdropHelper.ApplyDarkMode(handle);
         else BackdropHelper.RemoveDarkMode(handle);
         CornerHelper.SetWindowCorners(handle, WindowCornerStyle.Round);
+        // A second, uninterrupted system stroke would cross the pointer base.
+        // This cosmetic preference is independent of backdrop availability.
+        SetBorderColor(handle, NoBorder);
     }
 
     public void Remove(IntPtr handle)
     {
+        SetBorderColor(handle, DefaultBorder);
         BackdropHelper.Remove(handle);
         var margins = new FrameMargins();
         DwmExtendFrameIntoClientArea(handle, ref margins);
         CornerHelper.SetWindowCorners(handle, WindowCornerStyle.Default);
     }
 
+    private static void SetBorderColor(IntPtr handle, uint color) =>
+        _ = DwmSetWindowAttribute(handle, DwmBorderColor, ref color, sizeof(uint));
+
+    [DllImport("dwmapi.dll")] private static extern int DwmSetWindowAttribute(IntPtr handle, int attribute, ref uint value, int size);
     [StructLayout(LayoutKind.Sequential)] private struct FrameMargins { public int Left, Right, Top, Bottom; }
     [DllImport("dwmapi.dll")] private static extern int DwmExtendFrameIntoClientArea(IntPtr handle, ref FrameMargins margins);
     [DllImport("dwmapi.dll")] private static extern int DwmGetWindowAttribute(IntPtr handle, int attribute, out int value, int size);

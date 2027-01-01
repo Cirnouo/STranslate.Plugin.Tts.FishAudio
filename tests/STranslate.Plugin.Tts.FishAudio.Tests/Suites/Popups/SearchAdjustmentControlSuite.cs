@@ -965,6 +965,9 @@ internal static class SearchAdjustmentControlSuite
         Drain();
         AssertEqual(true, view.MenuPointer.IsVisible && !view.MenuPointer.IsHitTestVisible,
             "The overflow pointer is visible without intercepting clicks");
+        AssertEqual(true, surface is MenuSurface && surface.BorderBrush is SolidColorBrush { Color.A: > 0 } edge
+            && view.MenuPointer.Stroke is SolidColorBrush pointerStroke && edge.Color == pointerStroke.Color,
+            "Selected filters and their pointer resolve the same theme outline");
         var tip = view.MenuPointer.TranslatePoint(new Point(6, 0), view);
         var center = more.TranslatePoint(new Point(more.ActualWidth / 2, 0), view);
         AssertEqual(true, Math.Abs(tip.X - center.X) < 2, "The pointer follows the overflow trigger");

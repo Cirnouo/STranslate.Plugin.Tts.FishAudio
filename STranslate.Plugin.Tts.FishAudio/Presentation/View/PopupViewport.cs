@@ -124,7 +124,9 @@ internal static class PopupViewport
         }
     }
 
-    internal static CustomPopupPlacement[] Place(FrameworkElement anchor, FrameworkElement? owner,
+    internal const double PointerWidth = 12;
+
+    internal static CustomPopupPlacement[] Place(FrameworkElement anchor, MenuSurface surface, FrameworkElement? owner,
         IEnumerable<ScrollViewer> ancestors, Size popupSize, Size targetSize, bool alignRight)
     {
         var bounds = VisibleBounds(anchor, owner, ancestors);
@@ -140,9 +142,11 @@ internal static class PopupViewport
                 var topLeft = origin + (Vector)placements[0].Point;
                 Rect LocalBounds(Point start, Size extent) => new(layer.PointFromScreen(start),
                     layer.PointFromScreen(start + new Vector(extent.Width, extent.Height)));
-                var matrix = MenuPointerTransform(LocalBounds(origin, targetSize), LocalBounds(topLeft, popupSize));
+                var menu = LocalBounds(topLeft, popupSize);
+                var matrix = MenuPointerTransform(LocalBounds(origin, targetSize), menu);
                 if (matrix is { } transform)
                 {
+                    surface.AlignPointer(transform, menu);
                     if (pointer.RenderTransform.Value != transform) pointer.RenderTransform = new MatrixTransform(transform);
                     pointer.Visibility = Visibility.Visible;
                     return placements;
@@ -150,13 +154,14 @@ internal static class PopupViewport
             }
             pointer.Visibility = Visibility.Hidden;
         }
+        surface.AlignPointer(null, Rect.Empty);
         return placements;
     }
 
     internal static Matrix? MenuPointerTransform(Rect trigger, Rect menu)
     {
         // The compact fallback can span the trigger. There is no exposed edge to point from then.
-        const double inset = 19, height = 7, halfWidth = 6;
+        const double inset = 19, height = 7, halfWidth = PointerWidth / 2;
         if (menu.Width < 2 * inset || menu.IsEmpty || trigger.IsEmpty) return null;
         var above = menu.Bottom <= trigger.Top - height;
         if (!above && menu.Top < trigger.Bottom + height) return null;

@@ -30,6 +30,41 @@ internal static class PopupDirectionSuite
         }
     }
 
+    private static void CheckOutline(Rect menu, Matrix? down, Matrix? up, int scale)
+    {
+        var size = menu.Size;
+        var surface = new MenuSurface
+        {
+            Background = scale == 1 ? Brushes.White : Brushes.Transparent,
+            BorderBrush = Brushes.Red, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(8),
+        };
+        var w = (int)size.Width * scale;
+        var h = (int)size.Height * scale;
+        void Render(Matrix? pointer, bool openTop, bool openBottom)
+        {
+            surface.AlignPointer(pointer, menu);
+            surface.Measure(size);
+            surface.Arrange(new Rect(size));
+            surface.UpdateLayout();
+            var bitmap = new RenderTargetBitmap(w, h, 96 * scale, 96 * scale, PixelFormats.Pbgra32);
+            bitmap.Render(surface);
+            var pixels = new byte[w * h * 4];
+            bitmap.CopyPixels(pixels, w * 4, 0);
+            bool Stroke(int x, int y)
+            {
+                var index = 4 * (y * w + x * scale);
+                return pixels[index + 2] > 180 && pixels[index + 1] < 50;
+            }
+            AssertEqual(!openTop, Stroke(19, 0), "The top border stops at a downward menu's pointer");
+            AssertEqual(!openBottom, Stroke(161, h - 1), "The bottom border stops at an upward menu's pointer");
+            AssertEqual(true, Stroke(11, 0) && Stroke(27, 0) && Stroke(153, h - 1) && Stroke(169, h - 1),
+                "The outline continues on either side of the pointed opening");
+        }
+        Render(down, true, false);
+        Render(up, false, true);
+        Render(null, false, false);
+    }
+
     private static void NaturalSides(bool language, string? directory, Action<string> stage)
     {
         var menu = new Rect(20, 100, 180, 90);
@@ -40,8 +75,11 @@ internal static class PopupDirectionSuite
         AssertEqual(null, PopupViewport.MenuPointerTransform(new Rect(50, 112, 20, 22), menu),
             "Omit the tip when the only useful placement crosses the trigger");
 
+        CheckOutline(menu, down, up, language ? 2 : 1);
+
         stage("compiled source construction");
         using var fixture = new Fixture(language);
+        AssertEqual(true, fixture.Surface is MenuSurface, "Both profile and language menus join the pointer to their outline");
         fixture.Position(12);
         fixture.Open();
         fixture.AssertCompleteNatural();

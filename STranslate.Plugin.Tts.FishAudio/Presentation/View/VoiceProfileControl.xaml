@@ -64,9 +64,9 @@
         </Button>
         <Popup x:Name="ProfilePopup" PlacementTarget="{Binding ElementName=ProfileTrigger}" Placement="Custom"
                StaysOpen="True" AllowsTransparency="True">
-            <Border x:Name="PopupSurface" view:ActionCursor.IsScope="True" Padding="5" Width="302"
+            <view:MenuSurface x:Name="PopupSurface" view:ActionCursor.IsScope="True" Padding="5" Width="302"
                     CornerRadius="{DynamicResource OverlayCornerRadius}" BorderThickness="{DynamicResource FlyoutBorderThemeThickness}"
-                    Background="{DynamicResource FlyoutPresenterBackground}" BorderBrush="{DynamicResource FlyoutBorderThemeBrush}"
+                    Background="{DynamicResource FlyoutPresenterBackground}" BorderBrush="{DynamicResource ControlStrokeColorSecondaryBrush}"
                     TextElement.FontFamily="{DynamicResource ContentControlThemeFontFamily}"
                     TextElement.Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                     KeyboardNavigation.TabNavigation="Cycle" PreviewKeyDown="Popup_KeyDown">
@@ -216,7 +216,7 @@
                         </StackPanel>
                     </ScrollViewer>
                 </DockPanel>
-            </Border>
+            </view:MenuSurface>
         </Popup>
     </Grid>
 </UserControl>

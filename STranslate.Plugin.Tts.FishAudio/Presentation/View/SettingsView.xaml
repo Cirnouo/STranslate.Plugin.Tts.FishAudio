@@ -2192,7 +2192,7 @@
         </ikw:SimpleStackPanel>
         <!-- Keep the native menu HWND rectangular. Its pointer occupies the existing gap on the host. -->
         <Canvas x:Name="MenuPointerLayer" ClipToBounds="True" IsHitTestVisible="False">
-            <Path x:Name="MenuPointer" Style="{StaticResource InfoPointer}" Visibility="Hidden" />
+            <Path x:Name="MenuPointer" Style="{StaticResource InfoPointer}" Stroke="{DynamicResource ControlStrokeColorSecondaryBrush}" Visibility="Hidden" />
         </Canvas>
         <Canvas x:Name="GuideLayer" ClipToBounds="True"
                 Visibility="{Binding IsGuiding, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}">

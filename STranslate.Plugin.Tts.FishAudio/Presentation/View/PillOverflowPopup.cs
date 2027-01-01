@@ -13,7 +13,7 @@ internal sealed class PillOverflowPopup
     private readonly LanguageMoreButton _trigger;
     private readonly TextBlock _label;
     private readonly Popup _popup;
-    private readonly Border _surface;
+    private readonly MenuSurface _surface;
     private readonly ScrollViewer _scroll;
     private readonly TextBlock _count;
     private readonly Func<bool> _canOpen;
@@ -26,7 +26,7 @@ internal sealed class PillOverflowPopup
     private bool _ownsPopupInput;
     private readonly List<ScrollViewer> _scrollOwners = [];
 
-    internal PillOverflowPopup(FrameworkElement host, LanguageMoreButton trigger, Popup popup, Border surface,
+    internal PillOverflowPopup(FrameworkElement host, LanguageMoreButton trigger, Popup popup, MenuSurface surface,
         ScrollViewer scroll, TextBlock count, string headingKey, Func<bool> canOpen, IPopupBackdropApi? backdropApi = null)
     {
         _host = host;
@@ -191,5 +191,5 @@ internal sealed class PillOverflowPopup
     }
 
     private CustomPopupPlacement[] PlacePopup(Size popupSize, Size targetSize, Point offset) =>
-        PopupViewport.Place(_trigger, _owner, _scrollOwners, popupSize, targetSize, alignRight: false);
+        PopupViewport.Place(_trigger, _surface, _owner, _scrollOwners, popupSize, targetSize, alignRight: false);
 }

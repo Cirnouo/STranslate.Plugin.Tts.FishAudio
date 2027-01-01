@@ -57,7 +57,7 @@ public partial class VoiceProfileControl : UserControl
         _scrollbar = new PopupScrollbarLane(PopupScroll);
         Material = new PopupMaterial(ProfilePopup, PopupSurface, backdropApi, ResourcePrefix + "Switch");
         ProfilePopup.CustomPopupPlacementCallback = (size, target, _) =>
-            PopupViewport.Place(ProfileTrigger, _owner, _scrollOwners, size, target, alignRight: true);
+            PopupViewport.Place(ProfileTrigger, PopupSurface, _owner, _scrollOwners, size, target, alignRight: true);
         ProfilePopup.Closed += (_, _) => ReleaseOwnership();
         DataContextChanged += (_, _) => ClosePopup();
         Unloaded += (_, _) => ClosePopup();

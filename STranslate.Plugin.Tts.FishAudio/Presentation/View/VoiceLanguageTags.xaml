@@ -54,8 +54,8 @@
         </StackPanel>
         <Popup x:Name="LanguagePopup" PlacementTarget="{Binding ElementName=MoreButton}" Placement="Custom"
                StaysOpen="True" AllowsTransparency="True" Focusable="False">
-            <Border x:Name="PopupSurface" view:ActionCursor.IsScope="True" MaxWidth="290" Padding="12" CornerRadius="{DynamicResource OverlayCornerRadius}" BorderThickness="{DynamicResource FlyoutBorderThemeThickness}"
-                    BorderBrush="{DynamicResource FlyoutBorderThemeBrush}"
+            <view:MenuSurface x:Name="PopupSurface" view:ActionCursor.IsScope="True" MaxWidth="290" Padding="12" CornerRadius="{DynamicResource OverlayCornerRadius}" BorderThickness="{DynamicResource FlyoutBorderThemeThickness}"
+                    BorderBrush="{DynamicResource ControlStrokeColorSecondaryBrush}"
                     Background="{DynamicResource FlyoutPresenterBackground}"
                     TextElement.FontFamily="{DynamicResource ContentControlThemeFontFamily}"
                     TextElement.Foreground="{DynamicResource TextFillColorPrimaryBrush}">
@@ -72,7 +72,7 @@
                         <view:LanguageWrapPanel x:Name="PopupPanel" HorizontalGap="6" VerticalGap="7"/>
                     </ScrollViewer>
                 </Grid>
-            </Border>
+            </view:MenuSurface>
         </Popup>
     </Grid>
 </UserControl>
