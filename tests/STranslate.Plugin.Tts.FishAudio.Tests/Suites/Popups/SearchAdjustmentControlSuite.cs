@@ -951,16 +951,25 @@ internal static class SearchAdjustmentControlSuite
 
         SetLocale(view, "zh-cn");
         vm.EditSearchOptions(["zh", "ko", "ru", "pt", "hi", "id", "tr"], "task_count");
-        var previousVisible = 4;
+        // Narrower font metrics can leave room for all three labels at 440 DIP.
+        // Use the rendered ends of the wide row as an independent fit measurement.
+        double[] prefixWidths = [];
         foreach (var width in new[] { 670, 440, 320 })
         {
             view.Width = width;
             SettingsLayoutSuite.Layout(view, width);
             Drain();
             var visible = InlineFilters(chips);
-            AssertEqual(true, visible.Length < previousVisible && visible.Length <= 3, $"A narrower settings page admits fewer chips at {width}");
-            if (width == 670) AssertEqual(3, visible.Length, "The widest view still reserves the rest behind +N");
-            previousVisible = visible.Length;
+            if (width == 670)
+            {
+                AssertEqual(3, visible.Length, "The widest view still reserves the rest behind +N");
+                prefixWidths = visible.Select(chip =>
+                    chip.TranslatePoint(new Point(chip.ActualWidth, 0), summary).X + 4).ToArray();
+            }
+            var gap = summary.ActualWidth <= 350 ? 3 : 7;
+            var room = actions.TranslatePoint(default, summary).X - gap - more.ActualWidth;
+            AssertEqual(prefixWidths.Count(end => end <= room + .01), visible.Length,
+                $"Show the longest complete prefix beside the overflow button and actions at {width} DIP");
             AssertEqual(true, visible.All(button => button.Height == 20.5 && button.FontSize == 11
                 && ((Border)button.Template.FindName("Surface", button)).CornerRadius == new CornerRadius(10.25)),
                 "Inline removal actions use the voice language capsule dimensions");
@@ -973,6 +982,17 @@ internal static class SearchAdjustmentControlSuite
                 && more.TranslatePoint(new Point(more.ActualWidth, 0), summary).X <= actions.TranslatePoint(default, summary).X,
                 "The single row leaves count and actions unobstructed");
             AssertEqual("1002 个结果", ResultCaption(count), "The number stays beside its localized suffix while resizing");
+
+            if (width != 670) continue;
+            // Exercise both transitions even when two fixed viewports fit the same prefix.
+            foreach (var length in new[] { 2, 1 })
+            {
+                summary.Width = prefixWidths[length - 1] + more.ActualWidth + actions.DesiredSize.Width + 8;
+                Drain();
+                AssertEqual(length, InlineFilters(chips).Length, "Shrinking the row moves one more full chip into overflow");
+                AssertEqual($"+{8 - length}", ((TextBlock)more.Content).Text, "The overflow count follows the fitted prefix");
+            }
+            summary.ClearValue(FrameworkElement.WidthProperty);
         }
 
         // Leave less than the width of the trigger after the natural action row.
@@ -1109,9 +1129,28 @@ internal static class SearchAdjustmentControlSuite
         var overflow = Overflow();
         AssertEqual(312d, surface.ActualWidth, "Widening the viewport restores the search popup width");
         AssertEqual(4, overflow.Length, "Only the four hidden languages appear");
-        var rows = overflow.Select(button => button.TranslatePoint(default, surface).Y).ToArray();
-        AssertEqual(true, rows[0] == rows[1] && rows[1] == rows[2] && rows[3] > rows[2],
-            "Portuguese, Hindi and Turkish fit on the first row, followed by Vietnamese");
+        var panel = Part<LanguageWrapPanel>(chips, "PopupPanel");
+        var fullRow = panel.Children.Cast<ContentControl>().Sum(chip => chip.DesiredSize.Width)
+            + (overflow.Length - 1) * panel.HorizontalGap;
+        var fitsAll = fullRow <= panel.ActualWidth;
+        try
+        {
+            if (fitsAll)
+            {
+                AssertEqual(1, overflow.Select(button => button.TranslatePoint(default, surface).Y).Distinct().Count(),
+                    "All four filters share a row when their complete labels fit");
+                // Keep exercising the three-plus-one boundary even with narrow fallback glyphs.
+                panel.Width = Math.Floor(fullRow) - 1;
+                Drain();
+            }
+            var rows = overflow.Select(button => button.TranslatePoint(default, surface).Y).ToArray();
+            AssertEqual(true, rows[0] == rows[1] && rows[1] == rows[2] && rows[3] > rows[2],
+                "Portuguese, Hindi and Turkish fit on the first row, followed by Vietnamese");
+        }
+        finally
+        {
+            if (fitsAll) panel.ClearValue(FrameworkElement.WidthProperty);
+        }
         provider.Collapse();
         Drain();
 
