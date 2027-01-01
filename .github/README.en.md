@@ -126,10 +126,11 @@ You can move between steps and finish without a key or voice. Close settings to 
 1. Paste your [Fish Audio API Key](https://fish.audio/app/developers/api-keys/) under **Account** and select **Validate** to check the key.<br>
    Speech requires **Text to Speech**. Balance access is optional.
 2. Under **Voice**, select the check mark to apply a voice. Previewing and liking it are optional.
-3. Choose a **Synthesis Model** and check [model access and costs](../docs/user-guide/README.en.md#playback-and-cost). Paid models require sufficient API credits.
-4. **Audio Output** defaults to MP3 at 128 kbps. Choose PCM for uncompressed audio. Opus starts with automatic bitrate selection.
-5. Under **Prosody**, adjust speed and volume if needed.
-6. Review latency mode and other options under **Generation**, then select **Finish**.
+3. Under **Language presets**, you can turn on **Auto-select voice** and choose **Default voice** → **Add language** to assign a voice to a language.
+4. Choose a **Synthesis Model** and check [model access and costs](../docs/user-guide/README.en.md#playback-and-cost). Paid models require sufficient API credits.
+5. **Audio Output** defaults to MP3 at 128 kbps. Choose PCM for uncompressed audio. Opus starts with automatic bitrate selection.
+6. Under **Prosody**, adjust speed and volume if needed.
+7. Review latency mode and other options under **Generation**, then select **Finish**.
 
 Choose **Fish Audio TTS** in STranslate to read the original or the translation. Settings are saved automatically and apply to the next reading.
 
