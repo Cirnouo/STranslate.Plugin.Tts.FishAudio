@@ -62,6 +62,27 @@ internal static class ProjectRepositoryLinkSuite
         AssertEqual(false, Logical(card).OfType<System.Windows.Controls.Primitives.ButtonBase>().Any(), "Support must have no text-containing button or button chrome");
         var providerLink = Visuals(view).OfType<HyperlinkButton>().Single(button => button.NavigateUri?.AbsoluteUri == "https://fish.audio/app/developers/api-keys/");
         AssertEqual(view.FindResource("STranslate_Plugin_Tts_FishAudio_GetApiKey"), providerLink.Content, "The API Key card must expose a localized link");
+        vm.HasSearched = true;
+        SettingsLayoutSuite.Layout(view);
+        var pricing = Visuals(view).OfType<HyperlinkButton>().Single(button => button.NavigateUri?.Host == "docs.fish.audio");
+        var clear = (Button)view.FindName("SearchResultsClearButton");
+        foreach (var action in new Control[] { providerLink, pricing, clear })
+        {
+            var size = action.RenderSize;
+            AssertEqual(true, action.Focusable && action.IsEnabled && size.Width > 0 && size.Height > 0,
+                "Text actions must be available to keyboard and pointer users");
+            AvatarPreviewSuite.SetHover(action, true);
+            SettingsLayoutSuite.Layout(view);
+            AssertEqual(size, action.RenderSize, "Hovering a text action keeps its target size");
+            foreach (var part in Visuals(action).OfType<FrameworkElement>())
+            {
+                var fill = part switch { Border border => border.Background, Panel panel => panel.Background, _ => null };
+                AssertEqual(true, fill is null or SolidColorBrush { Color.A: 0 } || fill.Opacity == 0,
+                    $"{action.Name}/{action.GetType().Name} should not paint a hover background on {part.Name} ({fill})");
+            }
+            AvatarPreviewSuite.SetHover(action, false);
+        }
+        vm.HasSearched = false;
         var referenceInput = Logical(view).OfType<ComboBox>().Single(input => BindingOperations.GetBinding(input, ComboBox.SelectedItemProperty)?.Path.Path == "EffectiveLatency");
         var reference = Ancestor<SettingsCard>(referenceInput);
         foreach (var width in new[] { 400d, 600d })
@@ -100,6 +121,8 @@ internal static class ProjectRepositoryLinkSuite
         AssertEqual<ProcessStartInfo?>(null, opened, "An unexpected routed URI must never reach the shell boundary");
         var keys = (Hyperlink)view.FindName("PermissionKeysLink");
         var caption = (string)view.FindResource("STranslate_Plugin_Tts_FishAudio_Credit_KeysPage");
+        AssertEqual(true, keys.Background is SolidColorBrush { Color.A: 0 } && (keys.TextDecorations?.Count ?? 0) == 0,
+            "The inline permission link has no background or underline");
         AssertEqual(true, keys.Focusable && keys.NavigateUri == providerLink.NavigateUri, "The help link points to the same key manager");
         AssertEqual(caption, keys.Inlines.OfType<Run>().Single().Text, "Only the localized API Keys label is a hyperlink");
         keys.RaiseEvent(new RequestNavigateEventArgs(keys.NavigateUri, "") { RoutedEvent = Hyperlink.RequestNavigateEvent });

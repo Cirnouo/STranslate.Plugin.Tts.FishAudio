@@ -118,6 +118,8 @@ The [display suite](../../tests/STranslate.Plugin.Tts.FishAudio.Tests/Suites/Num
 
 ## Project support link
 
+The API Key and pricing links, the key manager link in the authorization popover, and Clear results keep a transparent background on hover. Their native activation and keyboard focus behavior remain in place.
+
 The native Support card links to [this repository](https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio) using ordinary keyboard-focusable hyperlink text preceded by the GitHub Octocat vector mark. It uses the same native card content/header layout as the other settings cards. The API Key card retains its Fish Audio link; the Support card does not duplicate it or add an About/update feature.
 
 Navigation opens only that fixed HTTPS repository URI through the default browser. A shell launch failure produces localized transient feedback with default-browser recovery guidance and no raw exception text. The [Octicons mark](https://github.com/primer/octicons/blob/ad7dcd0ec8659f89fc1972dc6c65c571f99c950e/icons/mark-github-16.svg) retains its complete MIT notice in `Assets/Licenses/Octicons.LICENSE.txt` in the plugin package; Git attributes preserve the copied notice bytes. Compiled-control tests use a fake launcher; those checks do not establish actual browser launch on an installed host.
