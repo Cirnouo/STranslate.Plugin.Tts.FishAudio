@@ -12,12 +12,17 @@ Current STranslate 2.0.10 upgrades require `System.Version.TryParse` and an inco
 
 ## Changelog editing workflow
 
-Before editing `CHANGELOG.md`:
+Maintain [Unreleased](../../CHANGELOG.md#unreleased) during development. Include user-visible additions, changes, deprecations, removals, fixes and security improvements in the same change that delivers them. Revise the existing entry as the feature evolves. Internal refactoring, test changes and documentation edits with no user impact usually need no entry.
+
+Before editing `CHANGELOG.md` or reviewing a candidate for delivery:
 
 1. Verify the latest **published stable/full release** using authoritative GitHub Releases records or the releases API. Inspect enough history to establish the baseline, excluding drafts and prereleases. Local tags, commits and dated changelog entries alone do not prove publication. Resolve uncertain status before choosing categories.
 2. Compare the final delivered behavior against that baseline. `Unreleased` records cumulative **net changes**, not individual commits, the previous experiment or the previous prerelease. Consolidate repeated work on one capability into its final behavior. If an unreleased capability is withdrawn, remove its entry rather than adding `Removed`.
 3. Use the applicable canonical English headings, in this order: `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`. Omit empty categories. Write the entries in Chinese. Do not use translated category names or an `Engineering` category. Keep `Unreleased` first, followed by dated releases newest first, with valid ISO calendar dates, following [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/).
-4. Record the verified baseline, evidence inspected, category reasoning and remaining limits in the PR's `Verification` section. Passing tests do not establish this semantic judgment.
+
+Review the whole candidate against `Unreleased` before presenting it for acceptance and again immediately before pushing to `dev`. For a pull request, check before opening it and on each update. Add missing entries, correct outdated ones and remove withdrawn changes. Reassess the net changes if the published baseline advances.
+
+Record the baseline, evidence, category choices and remaining limits in the batch verification summary or the PR's `Verification` section. If no entry is needed, briefly explain why. Passing tests alone cannot confirm completeness.
 
 `Fixed` describes a defect present in the published baseline. Correcting a feature introduced during the same unreleased cycle belongs in that feature's final `Added` or `Changed` entry. Do not list abandoned approaches, temporary dependency repairs, test-race fixes, repeated visual tuning, commit narratives or internal directory cleanup merely because they appear in development history. Commits, ADRs and evidence retain that history. A lasting developer capability can be a meaningful project change; describe the delivered capability rather than its repair sequence.
 
@@ -25,7 +30,7 @@ Preserve already-published sections and their original categories, dates, wordin
 
 ## Preparing a stable release PR
 
-Maintain the curated Unreleased entries in contributing PRs under the changelog editing workflow. When the entries for a release are ready, run [Prepare release](../../.github/workflows/prepare-release.yml) manually on main and supply the exact stable version and changelog date. The workflow checks the version against the latest published stable release, uses the selected main SHA, and archives only the existing entries. It keeps the changelog history and updates only the manifest version.
+At release preparation, give the [curated entries](#changelog-editing-workflow) a final review and confirm the version and date for archival. Run [Prepare release](../../.github/workflows/prepare-release.yml) manually on main and supply the exact stable version and changelog date. The workflow checks the version against the latest published stable release, uses the selected main SHA, and archives only the existing entries. It keeps the changelog history and updates only the manifest version.
 
 The workflow creates a single GitHub-verified commit and opens or recovers a matching PR as `github-actions[bot]` using the built-in token. It requires the repository setting **Allow GitHub Actions to create and approve pull requests**, with read-only workflow defaults and job-specific contents and pull request write permissions. A maintainer with write access approves the native Validation and CodeQL workflows from the PR's **Approve workflows to run** control. Review the diff and require the existing main gates before merging. Treat a different branch head or a closed or mismatched PR as a conflict. Rerun with the same inputs on the same main SHA to recover an already-created matching branch, commit or PR. If main has advanced, review the candidate against the new baseline before resolving any existing branch or PR.
 

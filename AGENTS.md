@@ -22,7 +22,8 @@ Use meaningful behavior/compatibility regressions at fake network, clock, storag
 | Calling real Fish Audio APIs, handling keys or publishing response evidence | [API evidence policy](docs/policies/api-evidence.md). |
 | Editing README, guides, maintenance docs or moving their assets | [Documentation policy](docs/policies/documentation.md) for README languages, punctuation, user guides and maintenance documentation. |
 | Editing AGENTS/Skill instructions, instruction references or loading/layout rules | [Instruction progressive disclosure](docs/policies/documentation.md#instruction-progressive-disclosure). |
-| Editing CHANGELOG, preparing a release, tagging or publishing | [Release policy](docs/policies/releases.md), including the published stable baseline and net-change workflow. |
+| Implementing a user-visible change, editing CHANGELOG, presenting a batch for acceptance, pushing to `dev`, or creating/editing a PR | [Changelog editing workflow](docs/policies/releases.md#changelog-editing-workflow) for the stable baseline and cumulative net changes. |
+| Preparing a release, tagging or publishing | [Release policy](docs/policies/releases.md). |
 | Creating/editing a PR or preparing its squash message | [PR template](.github/PULL_REQUEST_TEMPLATE.md) and [repository governance](docs/policies/repository-governance.md). |
 | Changing workflow checks, branch protections or rulesets | [Repository governance](docs/policies/repository-governance.md); verify actual successful check contexts before requiring them. |
 
