@@ -103,27 +103,27 @@ run = "--collect"
 
 [tasks."test:promotion"]
 description = "Exercise offline promotion and scan checks"
-shell = "node"
+shell = "node --test"
 raw_args = true
-run = "--test tools/ci/promotion.test.mjs"
+run = "tools/ci/promotion.test.mjs"
 
 [tasks."ci:route"]
 description = "Resolve the development base or matching promotion evidence"
-shell = "node"
+shell = "node tools/ci/promotion.mjs"
 raw_args = true
-run = "tools/ci/promotion.mjs route"
+run = "route"
 
 [tasks."ci:scan"]
 description = "Confirm the uploaded analysis and check open security alerts"
-shell = "node"
+shell = "node tools/ci/promotion.mjs"
 raw_args = true
-run = "tools/ci/promotion.mjs scan"
+run = "scan"
 
 [tasks."ci:coverage"]
 description = "Check the promoted coverage file set"
-shell = "node"
+shell = "node tools/ci/promotion.mjs"
 raw_args = true
-run = "tools/ci/promotion.mjs coverage"
+run = "coverage"
 
 [tasks."ci:prepare"]
 description = "Build the isolated CI command host"
