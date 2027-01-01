@@ -270,6 +270,12 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        <Style x:Key="VoiceResultCountStyle" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="{Binding FontFamily, RelativeSource={RelativeSource AncestorType=view:SettingsView}}" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
         <Style x:Key="ResultToggleStyle" TargetType="ToggleButton" BasedOn="{StaticResource {x:Type ToggleButton}}">
             <!-- WPF displays FocusVisualStyle for keyboard navigation only.
                  IsKeyboardFocused also remains true after a mouse click. -->
@@ -1581,9 +1587,7 @@
                                                       Visibility="{Binding SearchHasUncertainExtent, Converter={StaticResource BtvConverter}}"
                                                       AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_CountInfo}"
                                                       AutomationProperties.HelpText="{DynamicResource STranslate_Plugin_Tts_FishAudio_SearchWindowHint}"/>
-                                        <TextBlock x:Name="SearchCount" TextTrimming="CharacterEllipsis" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="0,0,1,0" FontSize="11"
-                                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                                   FontFamily="{Binding FontFamily, RelativeSource={RelativeSource AncestorType=view:SettingsView}}">
+                                        <TextBlock x:Name="SearchCount" Style="{StaticResource VoiceResultCountStyle}" TextTrimming="CharacterEllipsis" Margin="0,0,1,0">
                                             <Run Text="{Binding DisplayedSearchCount, Mode=OneWay}"/><Run Text=" "/><Run Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_ResultCount}"/>
                                         </TextBlock>
                                     </DockPanel>
@@ -1740,9 +1744,8 @@
                                 </ToggleButton.Style>
                                 <Path Style="{StaticResource ResultToggleChevronStyle}" />
                             </ToggleButton>
-                            <TextBlock VerticalAlignment="Center" FontSize="11" Foreground="{DynamicResource TextFillColorTertiaryBrush}" FontFamily="Consolas">
-                                <Run Text="{Binding FavoriteCount, Mode=OneWay}" />
-                                <Run Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_ResultCount}" />
+                            <TextBlock x:Name="FavoritesCount" Style="{StaticResource VoiceResultCountStyle}">
+                                <Run Text="{Binding FavoriteCount, Mode=OneWay}"/><Run Text=" "/><Run Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_ResultCount}"/>
                             </TextBlock>
                         </DockPanel>
                             <TextBlock Text="{Binding FavoritesError}" FontSize="12" TextWrapping="Wrap"

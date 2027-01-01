@@ -167,6 +167,11 @@ internal static class SettingsLayoutSuite
         Layout(view);
         var countRow = (DockPanel)LogicalTreeHelper.GetParent(search);
         var count = (TextBlock)view.FindName("SearchCount");
+        var favoritesCount = (TextBlock)view.FindName("FavoritesCount");
+        AssertEqual((count.FontFamily, count.FontSize, count.FontWeight, count.Foreground),
+            (favoritesCount.FontFamily, favoritesCount.FontSize, favoritesCount.FontWeight, favoritesCount.Foreground),
+            "Favorite and search totals use the settings font and the same size, weight and theme color");
+        AssertEqual(view.FontFamily, count.FontFamily, "Result totals follow the settings font");
         AssertEqual(true, countRow.IsAncestorOf(count), "The count must share the row with the fold control");
         AssertEqual(true, search.Content is System.Windows.Shapes.Path, "The fold control must contain an icon without a visible label");
         AssertEqual(true, search.TranslatePoint(new Point(), countRow).X > count.TranslatePoint(new Point(), countRow).X,
