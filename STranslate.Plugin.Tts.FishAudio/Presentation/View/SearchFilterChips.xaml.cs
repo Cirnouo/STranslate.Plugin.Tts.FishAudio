@@ -95,13 +95,12 @@ public partial class SearchFilterChips : UserControl
             Chips.Children.Insert(Chips.Children.Count - 1, CreateChip(option, "FilterChip"));
     }
 
-    private Button CreateChip(SearchFilterOption option, string style)
+    private ContentControl CreateChip(SearchFilterOption option, string style)
     {
         var action = string.Format(TryFindResource(ResourcePrefix + "Remove") as string ?? "{0}", option.Name);
-        var button = new Button { Style = (Style)FindResource(style), Content = option, ToolTip = action };
-        AutomationProperties.SetName(button, action);
-        button.Click += Remove;
-        return button;
+        var chip = new ContentControl { Style = (Style)FindResource(style), Content = option, Tag = action };
+        chip.AddHandler(Button.ClickEvent, new RoutedEventHandler(Remove));
+        return chip;
     }
 
     protected override void OnDpiChanged(DpiScale oldDpi, DpiScale newDpi)
@@ -141,7 +140,7 @@ public partial class SearchFilterChips : UserControl
             var scale = VisualTreeHelper.GetDpi(this).DpiScaleX;
             for (var i = 0; i < _naturalWidths.Length; i++)
             {
-                var chip = (Button)Chips.Children[i];
+                var chip = (ContentControl)Chips.Children[i];
                 chip.Visibility = Visibility.Visible;
                 chip.Width = double.NaN;
                 chip.Margin = default;
@@ -166,7 +165,7 @@ public partial class SearchFilterChips : UserControl
         var remaining = _options.Count - count;
         for (var i = 0; i < _naturalWidths.Length; i++)
         {
-            var chip = (Button)Chips.Children[i];
+            var chip = (ContentControl)Chips.Children[i];
             chip.Width = _naturalWidths[i];
             chip.Margin = new Thickness(0, 0, i < _options.Count - 1 ? 4 : 0, 0);
             chip.Visibility = i < count ? Visibility.Visible : Visibility.Collapsed;
@@ -176,8 +175,8 @@ public partial class SearchFilterChips : UserControl
         if (_inlineCount == count) return;
         // A resize keeps the focused condition. A draft edit rebuilds the list
         // and the removal handler chooses its new neighbor after layout.
-        var focused = _inlineCount < 0 ? null : PopupPanel.Children.OfType<Button>()
-            .FirstOrDefault(button => button.IsKeyboardFocused);
+        var focused = _inlineCount < 0 ? null : PopupPanel.Children.OfType<ContentControl>()
+            .FirstOrDefault(chip => chip.IsKeyboardFocusWithin);
         var focusIndex = focused is null ? -1 : _inlineCount + PopupPanel.Children.IndexOf(focused);
         _inlineCount = count;
         var caption = TryFindResource(ResourcePrefix + "ShowMoreFilters") as string ?? "{0}";
@@ -198,15 +197,23 @@ public partial class SearchFilterChips : UserControl
     private void QueuePopupFocus(int index) => Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() =>
     {
         if (IsExpanded && PopupPanel.Children.Count > 0)
-            PopupPanel.Children[Math.Min(index, PopupPanel.Children.Count - 1)].Focus();
+            FocusAction(PopupPanel.Children[Math.Min(index, PopupPanel.Children.Count - 1)]);
     }));
+
+    private static void FocusAction(UIElement target)
+    {
+        if (target is LanguageMoreButton more) more.Focus();
+        else if (target is ContentControl chip && chip.Template.FindName("RemoveFilter", chip) is Button remove)
+            remove.Focus();
+    }
 
     private void Remove(object sender, RoutedEventArgs e)
     {
-        if (sender is not Button { Content: SearchFilterOption option } button
+        if (sender is not ContentControl { Content: SearchFilterOption option } chip
+            || e.OriginalSource is not Button { Name: "RemoveFilter" } remove || !ReferenceEquals(remove.TemplatedParent, chip)
             || DataContext is not SettingsViewModel vm) return;
-        var index = Chips.Children.IndexOf(button);
-        var popupIndex = PopupPanel.Children.IndexOf(button);
+        var index = Chips.Children.IndexOf(chip);
+        var popupIndex = PopupPanel.Children.IndexOf(chip);
         if (index < 0 && (popupIndex < 0 || !IsExpanded)) return;
 
         if (option.Code is { } language)
@@ -221,12 +228,12 @@ public partial class SearchFilterChips : UserControl
             if (!ReferenceEquals(DataContext, vm) || !vm.IsSearchMode) return;
             if (popupIndex >= 0 && IsExpanded && PopupPanel.Children.Count > 0)
             {
-                PopupPanel.Children[Math.Min(popupIndex, PopupPanel.Children.Count - 1)].Focus();
+                FocusAction(PopupPanel.Children[Math.Min(popupIndex, PopupPanel.Children.Count - 1)]);
                 return;
             }
             var remaining = Chips.Children.Cast<UIElement>().Where(child => child.IsVisible).ToArray();
             if (remaining.Length > 0)
-                remaining[popupIndex >= 0 ? remaining.Length - 1 : Math.Min(index, remaining.Length - 1)].Focus();
+                FocusAction(remaining[popupIndex >= 0 ? remaining.Length - 1 : Math.Min(index, remaining.Length - 1)]);
             else if (AdjustmentButton is { IsVisible: true } trigger)
                 trigger.Focus();
         }));

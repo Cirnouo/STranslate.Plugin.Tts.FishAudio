@@ -841,9 +841,30 @@ internal static class SearchAdjustmentControlSuite
         return string.Join(" ", parts);
     }
 
-    private static Button[] InlineFilters(SearchFilterChips chips) =>
-        Part<StackPanel>(chips, "Chips").Children.OfType<Button>()
-            .Where(button => button.IsVisible && button is not LanguageMoreButton).ToArray();
+    private static ContentControl[] InlineFilters(SearchFilterChips chips) =>
+        Part<StackPanel>(chips, "Chips").Children.OfType<ContentControl>()
+            .Where(chip => chip.IsVisible && chip.Content is SearchFilterOption).ToArray();
+
+    private static Button RemoveAction(ContentControl chip) => (Button)chip.Template.FindName("RemoveFilter", chip);
+
+    private static void CheckRemovalTarget(ContentControl chip)
+    {
+        var remove = RemoveAction(chip);
+        var label = Visuals(chip).OfType<TextBlock>().Single(text => text.Name == "Label");
+        bool HitsRemove(FrameworkElement part)
+        {
+            var center = part.TranslatePoint(new Point(part.ActualWidth / 2, part.ActualHeight / 2), chip);
+            var hit = chip.InputHitTest(center) as DependencyObject;
+            AssertEqual(true, hit is not null, "The target is present in the native visual tree");
+            return SettingsOverlayOwnership.IsWithin(hit!, remove);
+        }
+        AssertEqual(true, chip is not Button && !chip.Focusable && !HitsRemove(label),
+            "The caption and capsule cannot invoke removal");
+        foreach (var flag in Visuals(chip).OfType<LanguageFlagImage>().Where(flag => flag.IsVisible))
+            AssertEqual(false, HitsRemove(flag), "The flag cannot invoke removal");
+        AssertEqual(true, remove.Focusable && HitsRemove(remove) && remove.ActualWidth >= 16,
+            "Only the trailing cross has a mouse and keyboard action");
+    }
 
     private static void CheckCompactSummary(SettingsView view, SettingsViewModel vm)
     {
@@ -855,7 +876,7 @@ internal static class SearchAdjustmentControlSuite
         var surface = Part<Border>(chips, "PopupSurface");
         var popup = Part<Popup>(chips, "FilterPopup");
         var remaining = Part<TextBlock>(chips, "RemainingCount");
-        Button[] Overflow() => Part<Panel>(chips, "PopupPanel").Children.OfType<Button>().ToArray();
+        Button[] Overflow() => Part<Panel>(chips, "PopupPanel").Children.OfType<ContentControl>().Select(RemoveAction).ToArray();
         static void Invoke(Button button)
         {
             ((IInvokeProvider)UIElementAutomationPeer.CreatePeerForElement(button)!.GetPattern(PatternInterface.Invoke)!).Invoke();
@@ -992,6 +1013,7 @@ internal static class SearchAdjustmentControlSuite
         AssertEnumerableEqual(expected, Overflow().Select(button => AutomationProperties.GetName(button)),
             "Only omitted languages and sort appear, in draft order, with removal names");
         AssertEqual(true, Overflow()[0].IsKeyboardFocused, "Opening puts keyboard focus on the first hidden choice");
+        CheckRemovalTarget((ContentControl)Overflow()[0].TemplatedParent);
         Invoke(Overflow()[^1]);
         AssertEqual("score", vm.SearchSort, "Removing the hidden sort restores relevance");
         AssertEqual(7, vm.SearchLanguages.Count, "Removing sort leaves every language intact");
@@ -1205,7 +1227,7 @@ internal static class SearchAdjustmentControlSuite
         using var source = Attach(view, 440);
         var control = Control(view);
         var panel = Part<SearchFilterChips>(view, "SearchChips");
-        Button[] Chips() => InlineFilters(panel);
+        ContentControl[] Chips() => InlineFilters(panel);
         void Select(string name)
         {
             var choice = Part<RadioButton>(control, name);
@@ -1216,7 +1238,7 @@ internal static class SearchAdjustmentControlSuite
         }
         void Remove(int index)
         {
-            var peer = UIElementAutomationPeer.CreatePeerForElement(Chips()[index])!;
+            var peer = UIElementAutomationPeer.CreatePeerForElement(RemoveAction(Chips()[index]))!;
             ((IInvokeProvider)peer.GetPattern(PatternInterface.Invoke)!).Invoke();
             Drain();
         }
@@ -1235,8 +1257,9 @@ internal static class SearchAdjustmentControlSuite
         AssertEqual("ja", options[0].Code, "Languages precede the tag");
         AssertEqual("female", options[1].VoiceTag, "The tag is the second choice");
         AssertEqual("Newest first", options[2].Name, "Sort follows the tag");
+        foreach (var chip in Chips()) CheckRemovalTarget(chip);
         var icon = Visuals(Chips()[1]).OfType<VoiceTagIcon>().Single();
-        AssertEqual(true, icon.IsVisible && !icon.IsHitTestVisible, "The chip icon lets the removal button receive presses");
+        AssertEqual(true, icon.IsVisible && !icon.IsHitTestVisible, "The tag icon is decorative");
         Remove(1);
         AssertEqual<string?>(null, vm.SearchTag, "Removing the tag restores All");
         AssertEqual(("ja", "created_at"), (vm.SearchLanguages.Single(), vm.SearchSort), "The other choices survive");
@@ -1273,10 +1296,10 @@ internal static class SearchAdjustmentControlSuite
         var summary = Part<Grid>(view, "SearchSummary");
         var count = Part<TextBlock>(view, "SearchCount");
         var panel = Part<SearchFilterChips>(view, "SearchChips");
-        Button[] Chips() => InlineFilters(panel);
+        ContentControl[] Chips() => InlineFilters(panel);
         void RemoveAt(int index)
         {
-            var button = Chips()[index];
+            var button = RemoveAction(Chips()[index]);
             AssertEqual(button.ToolTip as string, AutomationProperties.GetName(button), "Removal has the same name for hover and automation");
             ((IInvokeProvider)UIElementAutomationPeer.CreatePeerForElement(button)!.GetPattern(PatternInterface.Invoke)!).Invoke();
             Drain();
@@ -1292,7 +1315,7 @@ internal static class SearchAdjustmentControlSuite
         AssertEqual(3, Chips().Length, "Two languages and a nondefault sort have separate actions");
         RemoveAt(0);
         AssertEqual("ja", vm.SearchLanguages.Single(), "Chips follow preset order regardless of edit order");
-        AssertEqual(true, Chips()[0].IsKeyboardFocused, "Removing an option focuses the next chip");
+        AssertEqual(true, RemoveAction(Chips()[0]).IsKeyboardFocused, "Removing an option focuses the next chip");
         RemoveAt(1);
         AssertEqual("score", vm.SearchSort, "Removing sort restores relevance");
         RemoveAt(0);
