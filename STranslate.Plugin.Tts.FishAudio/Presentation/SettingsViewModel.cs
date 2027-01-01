@@ -618,6 +618,11 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     [RelayCommand(CanExecute = nameof(CanQueryBalance))]
     private Task RefreshCreditAsync() => _creditRefreshCoordinator.RefreshCreditAsync();
 
+    internal Task CheckOnOpenAsync() => _creditRefreshCoordinator.CheckOnOpenAsync();
+
+    internal void PublishInspection(CredentialIdentity credential, long revision, bool refreshBalance) =>
+        _creditRefreshCoordinator.PublishInspection(credential, revision, refreshBalance);
+
     internal Task RefreshCreditSilentlyAsync(CredentialIdentity? expected = null) => _creditRefreshCoordinator.RefreshCreditSilentlyAsync(expected);
 
     internal void BeginApiKeyOperation()

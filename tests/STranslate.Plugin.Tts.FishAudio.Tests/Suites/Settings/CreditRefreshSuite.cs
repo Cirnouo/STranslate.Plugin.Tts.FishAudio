@@ -128,6 +128,64 @@ internal static class CreditRefreshSuite
         AssertEqual(true, logger.Contains(LogLevel.Error, "Credit failed"), "Silent credit refresh timeout should be logged");
     }
 
+    internal static async Task AutomaticChecksRespectCredentialAndTimeAsync()
+    {
+        using var network = OverrideNetworkAvailability(true);
+        var settings = new Settings();
+        var clock = new ManualStreamingTimeProvider();
+        var (service, http) = TestHttpServiceProxy.Create();
+        var snackbar = new TestSnackbar();
+        using var vm = new SettingsViewModel(CreateContext(snackbar, settings, service), settings, null, null,
+            creditTimeProvider: clock);
+        http.GetResponseJson = TtsOnly;
+        vm.ApiKey = "bad";
+        clock.Advance(TimeSpan.FromSeconds(2));
+        await vm.CheckOnOpenAsync();
+        vm.ApiKey = AppliedKey;
+        clock.Advance(TimeSpan.FromMilliseconds(900));
+        vm.ApiKey = DraftKey;
+        await vm.CheckOnOpenAsync();
+        clock.Advance(TimeSpan.FromMilliseconds(999));
+        AssertEqual(0, http.GetCallCount, "Invalid keys and interrupted edits do not start requests");
+        clock.Advance(TimeSpan.FromMilliseconds(1));
+        AssertEqual(true, vm.ShowValidationSuccess && vm.NeedsBillingPermission, "A settled edit verifies once");
+        AssertEqual("Bearer " + DraftKey, http.LastGetOptions!.Headers!["Authorization"], "Check the saved replacement");
+        clock.Advance(TimeSpan.FromHours(24) - TimeSpan.FromTicks(1));
+        await vm.CheckOnOpenAsync();
+        AssertEqual(1, http.GetCallCount, "The positive result is valid for 24 hours");
+        clock.Advance(TimeSpan.FromTicks(1));
+        AssertEqual(1, http.GetCallCount, "No periodic refresh");
+        http.GetResponseJson = "{}";
+        await vm.CheckOnOpenAsync();
+        clock.Advance(TimeSpan.FromSeconds(59));
+        await vm.CheckOnOpenAsync();
+        AssertEqual(2, http.GetCallCount, "A failed refresh backs off without discarding restrictions");
+        AssertEqual(true, vm.NeedsBillingPermission && snackbar.ErrorCount == 0, "Page checks are silent");
+        clock.Advance(TimeSpan.FromSeconds(1));
+        var pending = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        http.GetAsyncHandler = (_, _, _) => pending.Task;
+        var check = vm.CheckOnOpenAsync();
+        await vm.CheckOnOpenAsync();
+        AssertEqual(3, http.GetCallCount, "Concurrent visibility notifications coalesce");
+        http.GetAsyncHandler = null;
+        http.GetResponseJson = ScopedWithBilling;
+        await vm.ValidateApiKeyCommand.ExecuteAsync(null);
+        pending.SetResult(BillingWithoutTts);
+        await check.WaitAsync(RegressionExecution.Timeout);
+        AssertEqual(true, vm.ShowValidationSuccess && !vm.HasMissingPermissions, "Late page result loses to explicit verification");
+
+        vm.ApiKey = AppliedKey;
+        http.GetResponseJson = BillingWithoutTts;
+        await vm.ValidateApiKeyCommand.ExecuteAsync(null);
+        clock.Advance(TimeSpan.FromMinutes(2));
+        await vm.CheckOnOpenAsync();
+        AssertEqual(true, vm.IsSpeechRestricted && vm.IsValidationRejected, "Definitive refusal is cached too");
+        vm.ApiKey = DraftKey;
+        vm.Dispose();
+        clock.Advance(TimeSpan.FromSeconds(1));
+        AssertEnumerableEqual(Enumerable.Repeat(SelfUrl, 5), http.GetUrls, "Manual checks cancel debounce and disposal stops it");
+    }
+
     internal static async Task ValidationFeedbackTracksCurrentRequestAsync()
     {
         using var network = OverrideNetworkAvailability(true);

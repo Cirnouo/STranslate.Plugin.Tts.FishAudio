@@ -154,8 +154,7 @@ public class Main : ITtsPlugin
             finally { partialPlayback = session.PartialPlayback || session is HttpStreamingTtsSession { PlaybackStarted: true }; }
 
             cancellation.Token.ThrowIfCancellationRequested();
-            if (operation.ViewModel is not null)
-                _ = operation.ViewModel.RefreshCreditSilentlyAsync(credential);
+            _ = _initializationCoordinator.RecheckAfterSynthesisAsync(operation, successful: true);
         }
         catch (Exception ex) when (cancellation.IsCancellationRequested)
         {
@@ -173,6 +172,8 @@ public class Main : ITtsPlugin
             // Transport exceptions can contain proxy addresses or credentials.
             // Publish a fixed localized message and only a safe exception type.
             log.Failed(ex);
+            if (!partialPlayback && FishAudioRequestPolicy.Status(ex) == System.Net.HttpStatusCode.Forbidden)
+                _ = _initializationCoordinator.RecheckAfterSynthesisAsync(operation, successful: false);
             operation.Context.Snackbar.ShowError(
                 FishAudioRequestPolicy.SynthesisFailure(operation.Context, ex, partialPlayback));
         }

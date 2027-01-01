@@ -70,6 +70,7 @@ internal sealed class PluginInitializationCoordinator : IDisposable
             if (settingUi is null)
             {
                 var candidate = new SettingsView();
+                candidate.EnablePageChecks();
                 lock (_stateGate)
                 {
                     _settingUi ??= candidate;
@@ -280,6 +281,40 @@ internal sealed class PluginInitializationCoordinator : IDisposable
             }
 
             throw;
+        }
+    }
+
+    internal async Task RecheckAfterSynthesisAsync(OperationSnapshot operation, bool successful)
+    {
+        var credential = operation.Settings.CredentialIdentity;
+        var token = operation.LifetimeToken;
+        Settings settings;
+        lock (_stateGate)
+        {
+            if (token.IsCancellationRequested || _initializationState is not { } state
+                || !ReferenceEquals(credential, state.Settings.CredentialIdentity)) return;
+            settings = state.Settings;
+        }
+
+        try
+        {
+            var revision = credential.BeginCheck(TimeProvider.System);
+            if (revision == 0) return;
+            var permissions = await KeyInspection.CheckSilentlyAsync(
+                operation.Context, settings, credential, revision, TimeProvider.System, token).ConfigureAwait(false);
+            if (permissions is null && !credential.IsRejected) return;
+            SettingsViewModel? model;
+            lock (_stateGate)
+            {
+                if (token.IsCancellationRequested || _initializationState is not { } state
+                    || !ReferenceEquals(credential, state.Settings.CredentialIdentity)) return;
+                model = state.ViewModel;
+            }
+            model?.PublishInspection(credential, revision, successful && permissions is not null);
+        }
+        catch (Exception ex)
+        {
+            HostLog.Write(operation.Context, log => log.LogWarning("Post-playback check failed: {Type}", ex.GetType().Name));
         }
     }
 

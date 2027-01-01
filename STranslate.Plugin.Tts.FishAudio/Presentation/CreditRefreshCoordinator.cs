@@ -19,17 +19,24 @@ internal sealed class CreditRefreshCoordinator : IDisposable
     private StartupCreditRefreshCycle? _startupCreditRefreshCycle;
     private readonly Action<bool> _setVerified;
     private readonly Action<bool> _setBillingRestricted;
-    private readonly Action<ValidationFeedback> _setFeedback;
+    private readonly Action<ValidationFeedback> _publishFeedback;
+    private ValidationFeedback _feedback;
+    private void SetFeedback(ValidationFeedback value)
+    {
+        _feedback = value;
+        _publishFeedback(value);
+    }
     private readonly Action<KeyPermissions?> _setPermissions;
     private readonly TimeProvider _clock;
     private CancellationTokenSource? _credentialLifetime = new();
     private ITimer? _hideTimer;
+    private ITimer? _editTimer;
     private long _feedbackVersion;
     private long _requestSequence;
     private long _lastBalanceSequence = -1;
     // A grant belongs only to the current in-memory credential generation, even for A → B → A.
     private CredentialIdentity? _billingGrant;
-    private enum Request { Validate, Balance, AutomaticBalance }
+    private enum Request { Validate, EditedKey, Balance, AutomaticBalance }
 
     internal CreditRefreshCoordinator(
         IPluginContext context,
@@ -52,7 +59,7 @@ internal sealed class CreditRefreshCoordinator : IDisposable
         _isDisposed = isDisposed;
         _setVerified = setVerified;
         _setBillingRestricted = setBillingRestricted;
-        _setFeedback = setFeedback;
+        _publishFeedback = setFeedback;
         _setPermissions = setPermissions;
         _clock = clock ?? TimeProvider.System;
         _apiKeyOperationState = new OperationActivityCounter(
@@ -65,7 +72,55 @@ internal sealed class CreditRefreshCoordinator : IDisposable
             runOnUiThread);
     }
 
-    internal Task ValidateApiKeyAsync() => RequestAsync(Request.Validate);
+    internal Task ValidateApiKeyAsync()
+    {
+        CancelEditCheck();
+        return RequestAsync(Request.Validate);
+    }
+
+    private void CancelEditCheck() => Interlocked.Exchange(ref _editTimer, null)?.Dispose();
+
+    internal async Task CheckOnOpenAsync()
+    {
+        var credential = _settings.CredentialIdentity;
+        CancellationToken token;
+        lock (_operationStateGate)
+        {
+            if (_isDisposed() || _credentialLifetime is null || _editTimer is not null
+                || !SettingsValidation.IsValidApiKeyFormat(_settings.ApiKey)) return;
+            token = _credentialLifetime.Token;
+        }
+
+        var revision = credential.BeginCheck(_clock, onOpen: true);
+        if (revision == 0) return;
+        var permissions = await KeyInspection.CheckSilentlyAsync(_context, _settings, credential, revision, _clock, token);
+        if (permissions is not null || credential.IsRejected)
+            PublishInspection(credential, revision, refreshBalance: false);
+    }
+
+    internal void PublishInspection(CredentialIdentity credential, long revision, bool refreshBalance)
+    {
+        bool Current() => !_isDisposed() && ReferenceEquals(credential, _settings.CredentialIdentity)
+            && revision == credential.AccessRevision;
+        _runOnUiThread(() =>
+        {
+            if (!Current()) return;
+            var permissions = credential.Permissions;
+            var allowed = !credential.IsRejected && permissions is { CanSynthesize: true };
+            var billing = allowed && !credential.IsBillingRestricted;
+            Volatile.Write(ref _billingGrant, billing ? credential : null);
+            if (_feedback == ValidationFeedback.Checking
+                || (_feedback == ValidationFeedback.Success && !allowed)
+                || (_feedback is ValidationFeedback.Rejected or ValidationFeedback.Unverified && allowed))
+                ClearFeedback();
+            if (Current()) _setVerified(allowed);
+            if (Current()) _setBillingRestricted(credential.IsBillingRestricted);
+            if (Current()) _setPermissions(permissions);
+            if (!Current()) return;
+            if (!billing) _setUserCredit("");
+            else if (refreshBalance && revision == credential.Revision) _ = RefreshCreditSilentlyAsync(credential);
+        });
+    }
 
     internal Task RefreshCreditAsync() => RequestAsync(Request.Balance);
 
@@ -74,6 +129,7 @@ internal sealed class CreditRefreshCoordinator : IDisposable
 
     internal void OnCredentialsChanged()
     {
+        CancelEditCheck();
         Volatile.Write(ref _billingGrant, null);
         InvalidateStartupCreditRefresh();
         RetireRequests(replace: true);
@@ -82,6 +138,22 @@ internal sealed class CreditRefreshCoordinator : IDisposable
         _setBillingRestricted(false);
         _setPermissions(null);
         _setUserCredit("");
+
+        var credential = _settings.CredentialIdentity;
+        if (!SettingsValidation.IsValidApiKeyFormat(_settings.ApiKey)) return;
+        lock (_operationStateGate)
+        {
+            if (_isDisposed() || _credentialLifetime is null) return;
+            ITimer? timer = null;
+            timer = _clock.CreateTimer(_ => _runOnUiThread(() =>
+            {
+                if (_isDisposed() || !ReferenceEquals(credential, _settings.CredentialIdentity)
+                    || !ReferenceEquals(Interlocked.CompareExchange(ref _editTimer, null, timer), timer)) return;
+                timer?.Dispose();
+                _ = RequestAsync(Request.EditedKey, credential);
+            }), null, TimeSpan.FromSeconds(1), Timeout.InfiniteTimeSpan);
+            _editTimer = timer;
+        }
     }
 
     private void RetireRequests(bool replace)
@@ -112,6 +184,18 @@ internal sealed class CreditRefreshCoordinator : IDisposable
     internal void AttachStartupCreditRefresh(StartupCreditRefreshCycle startupCreditRefreshCycle)
     {
         _startupCreditRefreshCycle = startupCreditRefreshCycle;
+        var identity = _settings.CredentialIdentity;
+        if (!startupCreditRefreshCycle.IsCurrent(_settings))
+        {
+            // Speech can refresh permissions before a settings page exists.
+            if (identity.Permissions is not null || identity.IsRejected)
+                PublishInspection(identity, identity.AccessRevision, refreshBalance: false);
+            if (startupCreditRefreshCycle.Owns(_settings) && !identity.IsRejected && !identity.IsBillingRestricted && identity.Permissions is { CanSynthesize: true }
+                && startupCreditRefreshCycle.Completion.IsCompletedSuccessfully
+                && startupCreditRefreshCycle.Completion.Result?.Balance is { } balance)
+                PublishBalance(0, balance.Credit);
+            return;
+        }
         if (startupCreditRefreshCycle.Completion.IsCompletedSuccessfully)
         {
             ApplyStartupCreditResult(
@@ -133,7 +217,7 @@ internal sealed class CreditRefreshCoordinator : IDisposable
     private async Task RequestAsync(Request request, CredentialIdentity? expected = null)
     {
         var manual = request != Request.AutomaticBalance;
-        var validation = request == Request.Validate;
+        var validation = request is Request.Validate or Request.EditedKey;
         var credential = _settings.CredentialIdentity;
         var key = _settings.ApiKey;
         if (expected is not null && !ReferenceEquals(credential, expected)) return;
@@ -146,7 +230,7 @@ internal sealed class CreditRefreshCoordinator : IDisposable
             token = _credentialLifetime.Token;
         }
 
-        if (!_creditOperationState.Begin() && manual)
+        if (!_creditOperationState.Begin() && manual && request != Request.EditedKey)
         {
             EndCreditOperation();
             return;
@@ -156,7 +240,9 @@ internal sealed class CreditRefreshCoordinator : IDisposable
         log.Started();
         // A finished request can still have a UI callback queued when the same key is verified again.
         long? validationVersion = null;
+        var revision = validation ? credential.BeginCheck(_clock, interactive: true) : credential.Revision;
         bool IsCurrent() => !_isDisposed() && !token.IsCancellationRequested
+            && credential.AccessRevision <= revision
             && (validationVersion is null || validationVersion == Volatile.Read(ref _feedbackVersion))
             && ReferenceEquals(_settings.CredentialIdentity, credential)
             && string.Equals(key, _settings.ApiKey, StringComparison.Ordinal);
@@ -178,36 +264,39 @@ internal sealed class CreditRefreshCoordinator : IDisposable
             if (!FishAudioRequestPolicy.TryPreflightApiKey(_context, key, validation ? "API key validation" : "Credit refresh", manual, out var apiKey))
             {
                 if (validation && IsCurrent())
-                    _setFeedback(FishAudioRequestPolicy.IsNetworkAvailable() && !SettingsValidation.IsValidApiKeyFormat(key)
+                    SetFeedback(FishAudioRequestPolicy.IsNetworkAvailable() && !SettingsValidation.IsValidApiKeyFormat(key)
                         ? ValidationFeedback.Rejected : ValidationFeedback.Unverified);
                 return;
             }
 
             if (validation)
             {
-                _setFeedback(ValidationFeedback.Checking);
+                SetFeedback(ValidationFeedback.Checking);
                 if (!IsCurrent()) return;
                 var permissions = await FishAudioApi.ReadPermissionsAsync(_context, apiKey, token);
                 if (!IsCurrent()) { log.Cancelled(); return; }
-                credential.Confirm(permissions);
+                if (!credential.CompleteCheck(revision, _clock, permissions)) return;
                 log.Completed();
                 _runOnUiThread(() =>
                 {
                     if (!IsCurrent()) return;
                     if (!ReferenceEquals(credential.Permissions, permissions))
                     {
-                        _setFeedback(ValidationFeedback.None);
+                        SetFeedback(ValidationFeedback.None);
                         return;
                     }
                     if (permissions.CanSynthesize && permissions.CanReadBilling)
                         Volatile.Write(ref _billingGrant, credential);
+                    if (!permissions.CanSynthesize || !permissions.CanReadBilling)
+                        _setUserCredit("");
+                    if (!IsCurrent()) return;
                     _setBillingRestricted(!permissions.CanReadBilling);
                     if (!IsCurrent()) return;
                     _setPermissions(permissions);
                     if (!IsCurrent()) return;
                     if (!permissions.CanSynthesize)
                     {
-                        _setFeedback(ValidationFeedback.Rejected);
+                        SetFeedback(ValidationFeedback.Rejected);
                         if (IsCurrent())
                             _context.Snackbar.ShowError(_context.GetTranslation(FishAudioRequestPolicy.TtsRequiredKey));
                         return;
@@ -245,11 +334,12 @@ internal sealed class CreditRefreshCoordinator : IDisposable
             if (!IsCurrent()) { log.Cancelled(); return; }
             log.Failed(ex);
             var status = FishAudioRequestPolicy.Status(ex);
-            if (validation && status == System.Net.HttpStatusCode.Unauthorized) credential.Reject();
+            if (validation)
+                credential.CompleteCheck(revision, _clock, null, status == System.Net.HttpStatusCode.Unauthorized);
             if (!validation && status is System.Net.HttpStatusCode.Unauthorized or System.Net.HttpStatusCode.Forbidden)
             {
+                if (!credential.RevokeBilling(revision, authenticationFailed: status == System.Net.HttpStatusCode.Unauthorized)) return;
                 Interlocked.CompareExchange(ref _billingGrant, null, credential);
-                credential.RevokeBilling(authenticationFailed: status == System.Net.HttpStatusCode.Unauthorized);
                 _runOnUiThread(() =>
                 {
                     if (!IsCurrent() || !credential.IsBillingRestricted) return;
@@ -276,7 +366,7 @@ internal sealed class CreditRefreshCoordinator : IDisposable
                     if (status == System.Net.HttpStatusCode.Unauthorized)
                         _setPermissions(credential.Permissions);
                     if (!IsCurrent()) return;
-                    _setFeedback(status == System.Net.HttpStatusCode.Unauthorized
+                    SetFeedback(status == System.Net.HttpStatusCode.Unauthorized
                         ? ValidationFeedback.Rejected : ValidationFeedback.Unverified);
                     if (!IsCurrent()) return;
                     var message = status switch
@@ -291,6 +381,7 @@ internal sealed class CreditRefreshCoordinator : IDisposable
         }
         finally
         {
+            if (validation) credential.CompleteCheck(revision, _clock, null);
             EndCreditOperation();
             EndApiKeyOperation();
         }
@@ -319,14 +410,14 @@ internal sealed class CreditRefreshCoordinator : IDisposable
     {
         var version = Interlocked.Increment(ref _feedbackVersion);
         Interlocked.Exchange(ref _hideTimer, null)?.Dispose();
-        _setFeedback(ValidationFeedback.None);
+        SetFeedback(ValidationFeedback.None);
         return version;
     }
 
     private void ShowFeedback()
     {
         var version = Volatile.Read(ref _feedbackVersion);
-        _setFeedback(ValidationFeedback.Success);
+        SetFeedback(ValidationFeedback.Success);
 
         // A tick already posted to the dispatcher cannot clear a newer result.
         lock (_operationStateGate)
@@ -396,6 +487,7 @@ internal sealed class CreditRefreshCoordinator : IDisposable
     {
         _startupCreditRefreshCycle = null;
         RetireRequests(replace: false);
+        CancelEditCheck();
         Interlocked.Increment(ref _feedbackVersion);
         Interlocked.Exchange(ref _hideTimer, null)?.Dispose();
     }

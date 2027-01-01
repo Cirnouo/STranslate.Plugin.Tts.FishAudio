@@ -15,17 +15,58 @@ internal sealed class CredentialIdentity
     internal bool IsBillingRestricted => _access is { Wallet: not WalletDenial.None } or { Permissions.CanReadBilling: false };
     internal bool WalletAuthenticationFailed => _access.Wallet == WalletDenial.Authentication;
 
-    internal void Confirm(KeyPermissions permissions) => _access = new(permissions, false);
+    private readonly object _gate = new();
+    private long _revision;
+    private long _accessRevision;
+    private bool _checking;
+    private bool _interactive;
+    private DateTimeOffset _nextCheck;
 
-    internal void Reject() => _access = _access with { Rejected = true };
+    // Starting a check cannot invalidate an earlier wallet response or UI publication.
+    internal long AccessRevision { get { lock (_gate) return _accessRevision; } }
+    internal long Revision { get { lock (_gate) return _revision; } }
 
-    internal void RevokeBilling(bool authenticationFailed)
+    // Only page-open checks use the cache. A background request must never
+    // replace interactive validation while the user is waiting for feedback.
+    internal long BeginCheck(TimeProvider clock, bool onOpen = false, bool interactive = false)
     {
-        var previous = _access;
-        _access = previous with
+        lock (_gate)
         {
-            Wallet = authenticationFailed ? WalletDenial.Authentication : WalletDenial.Permission,
-            Permissions = previous.Permissions is { } permissions ? permissions with { CanReadBilling = false } : null,
-        };
+            if (_checking && _interactive && !interactive) return 0;
+            if (onOpen && (_checking || clock.GetUtcNow() < _nextCheck)) return 0;
+            _checking = true;
+            _interactive = interactive;
+            return ++_revision;
+        }
+    }
+
+    internal bool CompleteCheck(long revision, TimeProvider clock, KeyPermissions? permissions, bool rejected = false)
+    {
+        lock (_gate)
+        {
+            if (revision != _revision || !_checking) return false;
+            _checking = false;
+            _nextCheck = clock.GetUtcNow() + (permissions is not null || rejected
+                ? TimeSpan.FromHours(24) : TimeSpan.FromMinutes(1));
+            if (permissions is not null || rejected) _accessRevision = revision;
+            if (permissions is not null) _access = new(permissions, false);
+            else if (rejected) _access = new(null, true);
+            return true;
+        }
+    }
+
+    internal bool RevokeBilling(long revision, bool authenticationFailed)
+    {
+        lock (_gate)
+        {
+            if (_accessRevision > revision) return false;
+            var previous = _access;
+            _access = previous with
+            {
+                Wallet = authenticationFailed ? WalletDenial.Authentication : WalletDenial.Permission,
+                Permissions = previous.Permissions is { } permissions ? permissions with { CanReadBilling = false } : null,
+            };
+            return true;
+        }
     }
 }

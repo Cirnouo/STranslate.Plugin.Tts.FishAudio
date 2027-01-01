@@ -103,6 +103,8 @@ internal static class FishAudioRequestPolicy
             return incomplete ? message + " " + context.GetTranslation(stream + "Incomplete") : message;
         }
         if (incomplete) return context.GetTranslation(stream + "Incomplete");
+        if (exception is SynthesisHttpException { Code: SynthesisErrorCode.MissingSpeech })
+            return context.GetTranslation(TtsRequiredKey);
         var key = exception switch
         {
             SynthesisHttpException { Code: SynthesisErrorCode.InsufficientBalance } => "Balance",

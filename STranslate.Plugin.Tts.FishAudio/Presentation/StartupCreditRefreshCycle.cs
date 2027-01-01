@@ -12,13 +12,15 @@ internal sealed record StartupAccount(KeyPermissions Permissions, WalletCreditRe
 internal sealed class StartupCreditRefreshCycle
 {
     private readonly CredentialIdentity _credential;
+    private readonly long _revision;
     private int _isActive = 1;
 
     private StartupCreditRefreshCycle(IPluginContext context, Settings settings, CancellationToken token)
     {
         _credential = settings.CredentialIdentity;
         var apiKey = settings.ApiKey;
-        var check = CheckKeyAsync(context, settings, apiKey, token);
+        _revision = _credential.BeginCheck(TimeProvider.System);
+        var check = KeyInspection.CheckSilentlyAsync(context, settings, _credential, _revision, TimeProvider.System, token);
         SelfCompletion = check;
         Completion = FetchBalanceAsync(context, settings, apiKey, check, token);
     }
@@ -27,8 +29,10 @@ internal sealed class StartupCreditRefreshCycle
     internal Task SelfCompletion { get; }
     internal Task<StartupAccount?> Completion { get; }
 
-    internal bool IsCurrent(Settings settings) =>
+    internal bool Owns(Settings settings) =>
         Volatile.Read(ref _isActive) != 0 && ReferenceEquals(_credential, settings.CredentialIdentity);
+
+    internal bool IsCurrent(Settings settings) => Owns(settings) && _credential.AccessRevision <= _revision;
 
     internal void Invalidate() => Interlocked.Exchange(ref _isActive, 0);
 
@@ -36,33 +40,6 @@ internal sealed class StartupCreditRefreshCycle
         IPluginContext context,
         Settings settings,
         CancellationToken cancellationToken) => new(context, settings, cancellationToken);
-
-    private async Task<KeyPermissions?> CheckKeyAsync(
-        IPluginContext context, Settings settings, string apiKey, CancellationToken token)
-    {
-        if (token.IsCancellationRequested || !FishAudioRequestPolicy.TryPreflightApiKey(
-                context, apiKey, "Startup credit refresh", showError: false, out _))
-            return null;
-
-        bool Current() => !token.IsCancellationRequested && IsCurrent(settings)
-            && string.Equals(settings.ApiKey, apiKey, StringComparison.Ordinal);
-        try
-        {
-            var permissions = await FishAudioApi.ReadPermissionsAsync(context, apiKey, token);
-            if (!Current()) return null;
-            // Formal playback may run without ever opening a settings view.
-            _credential.Confirm(permissions);
-            return permissions;
-        }
-        catch (Exception ex)
-        {
-            if (!Current()) return null;
-            if (FishAudioRequestPolicy.Status(ex) == HttpStatusCode.Unauthorized)
-                _credential.Reject();
-            HostLog.Write(context, log => log.LogWarning("Startup key check failed: {ExceptionType}", ex.GetType().Name));
-            return null;
-        }
-    }
 
     private async Task<StartupAccount?> FetchBalanceAsync(
         IPluginContext context, Settings settings, string apiKey, Task<KeyPermissions?> check, CancellationToken token)
@@ -84,7 +61,7 @@ internal sealed class StartupCreditRefreshCycle
             if (!Current()) return null;
             var status = FishAudioRequestPolicy.Status(ex);
             if (status is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
-                _credential.RevokeBilling(authenticationFailed: status == HttpStatusCode.Unauthorized);
+                _credential.RevokeBilling(_revision, authenticationFailed: status == HttpStatusCode.Unauthorized);
             HostLog.Write(context, log => log.LogError(
                 "Startup credit refresh failed: {ExceptionType}", ex.GetType().Name));
             return new StartupAccount(_credential.Permissions!, null);

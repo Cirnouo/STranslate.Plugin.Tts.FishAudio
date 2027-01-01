@@ -630,7 +630,7 @@ internal static class FirstRunGuideSuite
             await reading.WaitAsync(RegressionExecution.Timeout);
         }
         await WaitUntilAsync(() => !vm.IsLoadingCredit, "post-playback wallet completion");
-        AssertEnumerableEqual(new[] { SelfUrl, WalletUrl, WalletUrl }, http.GetUrls,
+        AssertEnumerableEqual(new[] { SelfUrl, WalletUrl, SelfUrl, WalletUrl }, http.GetUrls,
             "Startup verifies once and only a completed playback refreshes the balance");
         AssertEqual(false, host.CancellationObserved, "Leaving and finishing do not cancel formal reading");
         AssertEqual(1, host.Calls, "Only the explicit host call synthesizes");

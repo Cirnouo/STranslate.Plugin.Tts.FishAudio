@@ -30,6 +30,19 @@ public partial class SettingsView : UserControl
         InitializeGuideLayer();
     }
 
+    internal void EnablePageChecks()
+    {
+        Loaded += (_, _) => CheckVisiblePage();
+        IsVisibleChanged += (_, _) => CheckVisiblePage();
+        DataContextChanged += (_, _) => CheckVisiblePage();
+    }
+
+    private void CheckVisiblePage()
+    {
+        if (IsLoaded && IsVisible && DataContext is ViewModel.SettingsViewModel model)
+            _ = model.CheckOnOpenAsync();
+    }
+
     internal void FitPermissionHelp(bool compact)
     {
         // Spend horizontal padding and list indent before downscaling the paths.

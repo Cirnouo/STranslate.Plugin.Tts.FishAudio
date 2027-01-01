@@ -1,4 +1,5 @@
 using STranslate.Plugin.Tts.FishAudio.Configuration;
+using STranslate.Plugin.Tts.FishAudio.FishAudio;
 using Microsoft.Extensions.Logging;
 using static AsyncTestWait;
 using static AccountRequestFixture;
@@ -173,7 +174,7 @@ internal static class TtsSuite
             AssertEqual(0, creations, "Even a successful check does not synthesize");
             await plugin.PlayAudioAsync("permitted");
             AssertEqual(1, creations, "A fresh effective speech grant restores playback");
-            AssertEnumerableEqual(new[] { SelfUrl, SelfUrl }, http.GetUrls, "TTS-only keys never trigger wallet requests");
+            AssertEnumerableEqual(new[] { SelfUrl, SelfUrl, SelfUrl }, http.GetUrls, "TTS-only keys never trigger wallet requests");
         }
     }
 
@@ -339,29 +340,99 @@ internal static class TtsSuite
         var vm = plugin.GetOrCreateSettingsViewModel();
         network.Set(true);
         await plugin.PlayAudioAsync("hello");
-        AssertEqual(0, http.GetCallCount, "Unverified playback cannot start account requests");
+        AssertEqual(SelfUrl, http.GetUrls.Single(), "The first account check follows playback");
         AssertEqual(AppliedKey, sessions.Single().Request!.ApiKey, "The session must receive the full key unchanged");
 
         await vm.ValidateApiKeyCommand.ExecuteAsync(null);
         AssertEqual(true, vm.IsApiKeyVerified, "A key without billing access is still verified");
         await plugin.PlayAudioAsync("hello");
-        AssertEnumerableEqual(new[] { SelfUrl }, http.GetUrls, "Playback without a billing grant omits the wallet");
+        AssertEnumerableEqual(Enumerable.Repeat(SelfUrl, 3), http.GetUrls, "Playback without a billing grant omits the wallet");
 
         permission = ScopedWithBilling;
         await vm.ValidateApiKeyCommand.ExecuteAsync(null);
-        AssertEnumerableEqual(new[] { SelfUrl, SelfUrl }, http.GetUrls, "Validation alone never reads the wallet");
+        AssertEnumerableEqual(Enumerable.Repeat(SelfUrl, 4), http.GetUrls, "Validation alone never reads the wallet");
         await plugin.PlayAudioAsync("hello");
         await WaitUntilAsync(() => vm.UserCredit == "4.56" && !vm.IsLoadingCredit, "permitted post-playback balance");
-        AssertEnumerableEqual(new[] { SelfUrl, SelfUrl, WalletUrl }, http.GetUrls, "A permitted playback adds exactly one wallet GET");
+        AssertEnumerableEqual(Enumerable.Repeat(SelfUrl, 5).Append(WalletUrl), http.GetUrls, "A permitted playback adds exactly one wallet GET");
 
         vm.ApiKey = DraftKey;
+        permission = ScopedWithoutBilling;
         await plugin.PlayAudioAsync("hello");
         AssertEqual(DraftKey, sessions.Last().Request!.ApiKey, "The edited key reaches the next speech request");
-        AssertEqual(false, vm.IsApiKeyVerified, "Changing credentials discards the previous key check");
+        AssertEqual(true, vm.IsApiKeyVerified && vm.NeedsBillingPermission, "The replacement key gets its own permissions");
         AssertEqual("", vm.UserCredit, "Changing credentials clears the previous balance");
-        AssertEqual(3, http.GetCallCount, "The replacement key cannot inherit the previous grant");
+        AssertEqual(7, http.GetCallCount, "The replacement key cannot inherit the previous grant");
         AssertEqual(4, sessions.Count, "Every explicit reading acquires one session");
         AssertEqual(true, sessions.All(s => s.Calls == 1 && s.DisposeCount == 1), "Each owned session submits once and retires");
+    }
+
+    internal static async Task SpeechRechecksAccessBeforeBalanceAsync()
+    {
+        using var network = OverrideNetworkAvailability(true);
+        var (service, http) = TestHttpServiceProxy.Create();
+        var response = ScopedWithBilling;
+        http.GetAsyncHandler = (url, _, _) => Task.FromResult(url == SelfUrl ? response : """{"credit":"2"}""");
+        var snackbar = new TestSnackbar();
+        using var plugin = StreamingEntrySuite.CreatePlugin(() => new StreamingSessionDouble());
+        plugin.Init(CreateContext(snackbar, CreateTtsSettings("s2-pro"), service));
+        await plugin.PendingStartupTask.WaitAsync(RegressionExecution.Timeout);
+        response = TtsOnly;
+        await plugin.PlayAudioAsync("before the page exists");
+        var vm = plugin.GetOrCreateSettingsViewModel();
+        AssertEqual(true, vm.NeedsBillingPermission && vm.IsApiKeyVerified, "Attach the headless recheck instead of the startup grant");
+        response = ScopedWithBilling;
+        await plugin.PlayAudioAsync("restored");
+        AssertEqual("2", vm.UserCredit, "A new grant permits one wallet read");
+        response = "{}";
+        await plugin.PlayAudioAsync("unknown");
+        AssertEqual("2", vm.UserCredit, "No new balance on an inconclusive check");
+        response = ScopedWithoutBilling;
+        await plugin.PlayAudioAsync("revoked");
+        AssertEqual(true, vm.NeedsBillingPermission && vm.UserCredit == "", "Revocation hides the prior balance");
+        AssertEnumerableEqual(new[] { SelfUrl, WalletUrl, SelfUrl, SelfUrl, WalletUrl, SelfUrl, SelfUrl },
+            http.GetUrls, "Every completed reading checks before refreshing any balance");
+        AssertEqual(0, snackbar.ErrorCount, "A background account failure cannot turn successful speech into an error");
+    }
+
+    internal static async Task ForbiddenSpeechRequiresExactScopeEvidenceAsync()
+    {
+        using var network = OverrideNetworkAvailability(false);
+        foreach (var (code, scopes, confirmed) in new[]
+        {
+            ("insufficient_scope", new[] { "tts:write" }, true),
+            ("insufficient_scope", new[] { "billing:read" }, false),
+            ("insufficient_scope", new[] { "tts:write", "tts:write" }, false),
+            ("origin_not_allowed", new[] { "tts:write" }, false),
+            ("insufficient_scope", Array.Empty<string>(), false),
+        })
+        {
+            network.Set(false);
+            var (service, http) = TestHttpServiceProxy.Create();
+            http.GetResponseJson = confirmed ? BillingWithoutTts : ScopedWithBilling;
+            using var response = new System.Net.Http.HttpResponseMessage(System.Net.HttpStatusCode.Forbidden);
+            response.Headers.TryAddWithoutValidation("x-fish-error-code", code);
+            response.Headers.TryAddWithoutValidation("x-fish-required-scope", scopes);
+            var session = new StreamingSessionDouble
+            {
+                Handler = (_, _, _) =>
+                {
+                    SynthesisHttp.ValidateResponse(response, "mp3");
+                    return Task.CompletedTask;
+                },
+            };
+            var snackbar = new TestSnackbar();
+            using var plugin = StreamingEntrySuite.CreatePlugin(() => session);
+            plugin.Init(CreateContext(snackbar, CreateTtsSettings("s2-pro"), service));
+            await plugin.PendingStartupTask.WaitAsync(RegressionExecution.Timeout);
+            var vm = plugin.GetOrCreateSettingsViewModel();
+            network.Set(true);
+            await plugin.PlayAudioAsync("forbidden");
+            AssertEqual(confirmed ? FishAudioRequestPolicy.TtsRequiredKey : "STranslate_Plugin_Tts_FishAudio_Request_Forbidden",
+                snackbar.LastError, "Only matching inference headers diagnose the original failure");
+            AssertEqual(confirmed, vm.IsSpeechRestricted, "Current effective scopes update the account independently");
+            AssertEqual(SelfUrl, http.GetUrls.Single(), "No balance request on failure");
+            AssertEqual(1, session.Calls, "No speech retry");
+        }
     }
 
     internal static async Task PlayAudioTimeoutShowsLocalizedErrorAndLogsAsync()

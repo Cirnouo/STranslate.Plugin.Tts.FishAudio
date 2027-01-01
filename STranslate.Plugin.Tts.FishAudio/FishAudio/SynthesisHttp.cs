@@ -88,6 +88,9 @@ internal static class SynthesisHttp
                 && values.ToArray() is [var value] ? value : null;
             throw new SynthesisHttpException(response.StatusCode, (response.StatusCode, code) switch
             {
+                (HttpStatusCode.Forbidden, "insufficient_scope")
+                    when response.Headers.TryGetValues("x-fish-required-scope", out var scopes)
+                        && scopes.ToArray() is ["tts:write"] => SynthesisErrorCode.MissingSpeech,
                 (HttpStatusCode.PaymentRequired, "insufficient_balance") => SynthesisErrorCode.InsufficientBalance,
                 (HttpStatusCode.PaymentRequired, "api_key_spend_limit_exceeded") => SynthesisErrorCode.SpendLimit,
                 (HttpStatusCode.TooManyRequests, "concurrency_exceeded") => SynthesisErrorCode.Concurrency,
@@ -108,7 +111,7 @@ internal static class SynthesisHttp
     }
 }
 
-internal enum SynthesisErrorCode { Unknown, InsufficientBalance, SpendLimit, Concurrency }
+internal enum SynthesisErrorCode { Unknown, MissingSpeech, InsufficientBalance, SpendLimit, Concurrency }
 
 internal sealed class SynthesisHttpException(HttpStatusCode status, SynthesisErrorCode code)
     : HttpRequestException("Fish Audio rejected the synthesis request.", null, status)

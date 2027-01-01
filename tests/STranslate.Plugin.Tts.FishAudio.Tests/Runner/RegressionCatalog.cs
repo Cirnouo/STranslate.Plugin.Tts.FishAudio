@@ -218,12 +218,15 @@ internal static class RegressionCatalog
         Add("streaming.tts/play-audio-uses-initialization-snapshot-across-reinit", "core", () => TtsSuite.PlayAudioUsesInitializationSnapshotAcrossReinitAsync());
         Add("streaming.tts/play-audio-preflight-stops-before-request-for-missing-network", "core", () => TtsSuite.PlayAudioPreflightStopsBeforeRequestForMissingNetworkAsync());
         Add("streaming.tts/play-audio-preflight-stops-before-request-for-empty-and-malformed-keys", "core", () => TtsSuite.PlayAudioPreflightStopsBeforeRequestForEmptyAndMalformedKeysAsync());
+        Add("streaming.tts/recheck-before-wallet", "core", TtsSuite.SpeechRechecksAccessBeforeBalanceAsync);
+        Add("streaming.tts/forbidden-scope-evidence", "core", TtsSuite.ForbiddenSpeechRequiresExactScopeEvidenceAsync);
         Add("streaming.tts/known-permissions-before-synthesis", "core", TtsSuite.PermissionChecksGateSynthesisWithoutAProbeAsync);
         Add("streaming.tts/permissions-during-retirement", "core", TtsSuite.PermissionChangesDuringRetirementStopPendingSynthesisAsync);
         Add("streaming.tts/credential-bound-wallet", "core", TtsSuite.SuccessfulPlaybackCannotRefreshAnEditedCredentialAsync);
         Add("streaming.tts/legacy-free-model-requires-successful-migration-before-playback", "core", () => TtsSuite.LegacyFreeModelRequiresSuccessfulMigrationBeforePlaybackAsync());
         Add("streaming.tts/play-audio-with-formatted-key-streams-without-credit-validation", "core", () => TtsSuite.PlayAudioWithFormattedKeyStreamsWithoutCreditValidationAsync());
         Add("streaming.tts/play-audio-timeout-shows-localized-error-and-logs", "core", () => TtsSuite.PlayAudioTimeoutShowsLocalizedErrorAndLogsAsync());
+        Add("settings.credit/automatic-key-checks", "core", CreditRefreshSuite.AutomaticChecksRespectCredentialAndTimeAsync);
         Add("settings.credit/effective-permissions", "core", CreditRefreshSuite.EffectivePermissionsGateWalletAsync);
         Add("settings.credit/overlapping-responses", "core", () => CreditRefreshSuite.OverlappingChecksPreserveLatestSuccessfulBalanceAsync());
         Add("settings.credit/validation-feedback", "core", () => CreditRefreshSuite.ValidationFeedbackTracksCurrentRequestAsync());
