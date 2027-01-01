@@ -5,21 +5,30 @@ using System.Net;
 
 namespace STranslate.Plugin.Tts.FishAudio.Presentation;
 
+internal enum InspectionTrigger { Startup, PageOpen, AfterSpeech }
+
 internal static class KeyInspection
 {
     // Inconclusive checks retain existing restrictions, but cannot authorize a wallet read.
     internal static async Task<KeyPermissions?> CheckSilentlyAsync(
         IPluginContext context, Settings settings, CredentialIdentity credential,
-        long revision, TimeProvider clock, CancellationToken token)
+        long revision, TimeProvider clock, CancellationToken token, InspectionTrigger trigger)
     {
         var key = settings.ApiKey;
+        var operation = trigger switch
+        {
+            InspectionTrigger.Startup => "Startup",
+            InspectionTrigger.PageOpen => "Settings page",
+            _ => "Post-playback",
+        };
         bool Current() => !token.IsCancellationRequested && credential.Revision == revision
             && ReferenceEquals(settings.CredentialIdentity, credential)
             && string.Equals(settings.ApiKey, key, StringComparison.Ordinal);
         try
         {
             if (Current() && FishAudioRequestPolicy.TryPreflightApiKey(
-                    context, key, "Key check", showError: false, out _))
+                    context, key, trigger == InspectionTrigger.Startup ? "Startup credit refresh" : operation,
+                    showError: false, out _))
             {
                 var permissions = await FishAudioApi.ReadPermissionsAsync(context, key, token).ConfigureAwait(false);
                 if (Current() && credential.CompleteCheck(revision, clock, permissions)) return permissions;
@@ -31,7 +40,7 @@ internal static class KeyInspection
             {
                 credential.CompleteCheck(revision, clock, null,
                     FishAudioRequestPolicy.Status(ex) == HttpStatusCode.Unauthorized);
-                HostLog.Write(context, log => log.LogWarning("Key check failed: {ExceptionType}", ex.GetType().Name));
+                HostLog.Write(context, log => log.LogWarning("{Operation} key check failed: {ExceptionType}", operation, ex.GetType().Name));
             }
         }
         finally

@@ -20,7 +20,8 @@ internal sealed class StartupCreditRefreshCycle
         _credential = settings.CredentialIdentity;
         var apiKey = settings.ApiKey;
         _revision = _credential.BeginCheck(TimeProvider.System);
-        var check = KeyInspection.CheckSilentlyAsync(context, settings, _credential, _revision, TimeProvider.System, token);
+        var check = KeyInspection.CheckSilentlyAsync(context, settings, _credential, _revision,
+            TimeProvider.System, token, InspectionTrigger.Startup);
         SelfCompletion = check;
         Completion = FetchBalanceAsync(context, settings, apiKey, check, token);
     }

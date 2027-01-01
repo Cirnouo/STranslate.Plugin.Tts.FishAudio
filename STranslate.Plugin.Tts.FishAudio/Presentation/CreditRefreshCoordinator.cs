@@ -93,7 +93,8 @@ internal sealed class CreditRefreshCoordinator : IDisposable
 
         var revision = credential.BeginCheck(_clock, onOpen: true);
         if (revision == 0) return;
-        var permissions = await KeyInspection.CheckSilentlyAsync(_context, _settings, credential, revision, _clock, token);
+        var permissions = await KeyInspection.CheckSilentlyAsync(_context, _settings, credential, revision,
+            _clock, token, InspectionTrigger.PageOpen);
         if (permissions is not null || credential.IsRejected)
             PublishInspection(credential, revision, refreshBalance: false);
     }

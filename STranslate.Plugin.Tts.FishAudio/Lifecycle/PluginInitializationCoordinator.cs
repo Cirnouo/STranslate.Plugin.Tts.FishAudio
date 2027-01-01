@@ -301,7 +301,7 @@ internal sealed class PluginInitializationCoordinator : IDisposable
             var revision = credential.BeginCheck(TimeProvider.System);
             if (revision == 0) return;
             var permissions = await KeyInspection.CheckSilentlyAsync(
-                operation.Context, settings, credential, revision, TimeProvider.System, token).ConfigureAwait(false);
+                operation.Context, settings, credential, revision, TimeProvider.System, token, InspectionTrigger.AfterSpeech).ConfigureAwait(false);
             if (permissions is null && !credential.IsRejected) return;
             SettingsViewModel? model;
             lock (_stateGate)
