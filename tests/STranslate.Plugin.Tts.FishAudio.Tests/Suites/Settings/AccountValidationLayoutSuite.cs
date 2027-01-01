@@ -251,7 +251,12 @@ internal static class AccountValidationLayoutSuite
         AssertEqual(view.FindResource("STranslate_Plugin_Tts_FishAudio_Credit_Refresh"), refresh.ToolTip,
             "The refresh icon has a localized hint");
         var refreshIcon = (Grid)view.FindName("CreditRefreshIcon");
-        RotateTransform RefreshTransform() => (RotateTransform)refreshIcon.RenderTransform;
+        var progress = (Grid)view.FindName("CreditProgress");
+        var searchProgress = (Grid)view.FindName("SearchProgress");
+        AssertEqual(true, ReferenceEquals(progress.Style, searchProgress.Style)
+            && ReferenceEquals(((FrameworkElement)progress.Children[0]).Style, ((FrameworkElement)searchProgress.Children[0]).Style),
+            "Manual refresh and search should render the same progress ring and animation");
+        RotateTransform RefreshTransform() => (RotateTransform)progress.RenderTransform;
         var feedback = (Border)view.FindName("ValidationSuccess");
         var checking = (Border)view.FindName("ValidationChecking");
         var failure = (Border)view.FindName("ValidationFailure");
@@ -419,13 +424,15 @@ internal static class AccountValidationLayoutSuite
         http.GetResponseJson = """{"credit":"0"}""";
         var walletResponse = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
         http.GetAsyncHandler = (_, _, _) => walletResponse.Task;
+        var idleSize = refresh.RenderSize;
         var refreshing = vm.RefreshCreditCommand.ExecuteAsync(null);
         try
         {
             Idle();
-            AssertEqual(true, refreshIcon.IsVisible && !refresh.IsEnabled && RefreshTransform().HasAnimatedProperties,
-                "The visible refresh arrow rotates while its own request is pending");
-            AssertEqual(new Point(.5, .5), refreshIcon.RenderTransformOrigin, "Rotate around the icon center");
+            AssertEqual(true, progress.IsVisible && !refreshIcon.IsVisible && !refresh.IsEnabled && RefreshTransform().HasAnimatedProperties,
+                "The animated ring replaces the arrow during the manual refresh");
+            AssertEqual(idleSize, refresh.RenderSize, "The ring preserves the balance button target");
+            AssertEqual(new Point(.5, .5), progress.RenderTransformOrigin, "Rotate around the ring center");
         }
         finally
         {
@@ -434,8 +441,9 @@ internal static class AccountValidationLayoutSuite
             await refreshing.WaitAsync(RegressionExecution.Timeout);
         }
         Idle();
-        AssertEqual(true, !RefreshTransform().HasAnimatedProperties && RefreshTransform().Angle == 0,
-            "The arrow returns to its idle angle after release");
+        AssertEqual(true, refreshIcon.IsVisible && !progress.IsVisible && !RefreshTransform().HasAnimatedProperties
+            && RefreshTransform().Angle == 0 && refresh.RenderSize == idleSize,
+            "Completion restores the arrow and stops the hidden ring");
         AssertEqual(WalletUrl, http.LastGetUrl, "The icon requests the balance");
         foreach (var (width, geometry) in baseline)
         {

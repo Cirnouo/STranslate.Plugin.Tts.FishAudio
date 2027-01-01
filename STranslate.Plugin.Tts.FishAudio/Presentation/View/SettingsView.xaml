@@ -373,21 +373,10 @@
             <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(RotateTransform.Angle)"
                              From="0" To="360" Duration="0:0:0.9" RepeatBehavior="Forever" />
         </Storyboard>
-        <Style x:Key="ClockwiseRotation" TargetType="Grid">
-            <Style.Triggers>
-                <MultiDataTrigger>
-                    <MultiDataTrigger.Conditions>
-                        <Condition Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="True" />
-                        <Condition Binding="{Binding IsVisible, RelativeSource={RelativeSource Self}}" Value="True" />
-                    </MultiDataTrigger.Conditions>
-                    <MultiDataTrigger.EnterActions>
-                        <BeginStoryboard Name="ClockwiseStoryboard" Storyboard="{StaticResource ClockwiseTurn}" />
-                    </MultiDataTrigger.EnterActions>
-                    <MultiDataTrigger.ExitActions>
-                        <RemoveStoryboard BeginStoryboardName="ClockwiseStoryboard" />
-                    </MultiDataTrigger.ExitActions>
-                </MultiDataTrigger>
-            </Style.Triggers>
+        <Style x:Key="ActionProgressRing" TargetType="Ellipse" BasedOn="{StaticResource AvatarPreparingRingStyle}">
+            <Setter Property="StrokeThickness" Value="1.6" />
+            <Setter Property="StrokeDashCap" Value="Round" />
+            <Setter Property="Stroke" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
         </Style>
         <Style x:Key="BusySpinner" TargetType="Grid">
             <Setter Property="Visibility" Value="{Binding Tag, RelativeSource={RelativeSource Self}, Converter={StaticResource BtvConverter}}" />
@@ -748,12 +737,26 @@
                                         VerticalAlignment="Center" Background="Transparent" BorderThickness="0"
                                         ToolTip="{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit_Refresh}"
                                         AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit_Refresh}">
-                                    <Grid x:Name="CreditRefreshIcon" Width="14" Height="14" RenderTransformOrigin="0.5,0.5"
-                                          Style="{StaticResource ClockwiseRotation}" Tag="{Binding RefreshCreditCommand.IsRunning}">
-                                        <Grid.RenderTransform><RotateTransform /></Grid.RenderTransform>
-                                        <Path Stretch="Uniform" Data="M13.5,6 A5.75,5.75 0 1 0 13.6,10 M13.5,2.2 V6 H9.7"
-                                              Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
-                                              StrokeThickness="1.4" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                    <Grid Width="16" Height="16">
+                                        <Grid x:Name="CreditRefreshIcon" Width="14" Height="14">
+                                            <Grid.Style>
+                                                <Style TargetType="Grid">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding RefreshCreditCommand.IsRunning}" Value="True">
+                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Grid.Style>
+                                            <Path Stretch="Uniform" Data="M13.5,6 A5.75,5.75 0 1 0 13.6,10 M13.5,2.2 V6 H9.7"
+                                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                                  StrokeThickness="1.4" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                        </Grid>
+                                        <Grid x:Name="CreditProgress" Style="{StaticResource BusySpinner}" Tag="{Binding RefreshCreditCommand.IsRunning}"
+                                              RenderTransformOrigin="0.5,0.5" IsHitTestVisible="False">
+                                            <Grid.RenderTransform><RotateTransform /></Grid.RenderTransform>
+                                            <Ellipse Style="{StaticResource ActionProgressRing}" />
+                                        </Grid>
                                     </Grid>
                                 </Button>
                             </Grid>
@@ -1475,8 +1478,7 @@
                                     <Grid x:Name="SearchProgress" Style="{StaticResource BusySpinner}" Tag="{Binding IsSearching}"
                                           RenderTransformOrigin="0.5,0.5" IsHitTestVisible="False">
                                         <Grid.RenderTransform><RotateTransform /></Grid.RenderTransform>
-                                        <Ellipse Style="{StaticResource AvatarPreparingRingStyle}" StrokeThickness="1.6" StrokeDashCap="Round"
-                                                 Stroke="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                                        <Ellipse Style="{StaticResource ActionProgressRing}" />
                                     </Grid>
                                 </Grid>
                             </Button>
