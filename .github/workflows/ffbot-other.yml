@@ -1,0 +1,63 @@
+name: FF bot lab other
+on:
+  push:
+    branches: [ci/ffbot-01a2cb64-other]
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    name: Inspect signed fixture other
+    if: github.repository_id == '1222466183' && github.actor == 'Cirnouo'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    outputs:
+      predecessor: ${{ steps.check.outputs.predecessor }}
+    steps:
+      - id: check
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd
+        with:
+          script: |
+            const repo = context.repo
+            const target = 'heads/ci/ffbot-01a2cb64-main'
+            const before = (await github.rest.git.getRef({...repo,ref:target})).data.object.sha
+            const {data: commit} = await github.rest.repos.getCommit({...repo,ref:context.sha})
+            const {data: changes} = await github.rest.repos.compareCommitsWithBasehead({...repo,basehead:before+'...'+context.sha})
+            if (changes.status !== 'ahead' || !commit.commit.verification.verified ||
+                changes.files?.length !== 1 || changes.files[0].filename !== '.github/ffbot-case.txt' ||
+                !commit.commit.message.startsWith('test(ci): exercise temporary bot ')) throw Error('Wrong candidate')
+            core.info('ELIGIBLE sha='+context.sha+' before='+before+' ahead='+changes.ahead_by)
+            core.setOutput('predecessor', before)
+  observe:
+    name: Test update other
+    needs: inspect
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd
+        env:
+          BEFORE: ${{ needs.inspect.outputs.predecessor }}
+        with:
+          script: |
+            const repo = context.repo
+            const ref = 'heads/ci/ffbot-01a2cb64-main'
+            const head = async name => (await github.rest.git.getRef({...repo,ref:name})).data.object.sha
+            if (repo.owner !== 'Cirnouo' || repo.repo !== 'STranslate.Plugin.Tts.FishAudio' ||
+                context.ref !== 'refs/heads/ci/ffbot-01a2cb64-other' || context.payload.deleted ||
+                await head('heads/ci/ffbot-01a2cb64-other') !== context.sha ||
+                await head(ref) !== process.env.BEFORE) throw Error('Ref check failed')
+            core.info('PROBE source='+context.ref+' target='+ref+' original='+process.env.BEFORE+' sha='+context.sha)
+            try {
+              const result = await github.rest.git.updateRef({...repo,ref,sha:context.sha,force:false})
+              if (result.data.object.sha !== context.sha || await head(ref) !== context.sha) throw Error('Tip mismatch')
+              core.notice('VERDICT allowed HTTP '+result.status+' tip='+result.data.object.sha)
+            } catch (error) {
+              const reason = String(error.response?.data?.message || '').replace(/[\r\n]+/g,' ').slice(0,400)
+              core.info('REFUSAL HTTP '+error.status+' '+reason)
+              if (![403,409,422].includes(error.status) || !/GH013|rule violations|protected branch|restricted|update.*ref/i.test(reason) ||
+                  await head(ref) !== process.env.BEFORE) throw Error('Unexpected API failure')
+              core.notice('VERDICT blocked HTTP '+error.status+' tip='+process.env.BEFORE)
+            }

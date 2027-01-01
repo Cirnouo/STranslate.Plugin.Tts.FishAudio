@@ -1,0 +1,18 @@
+name: FF bot lab target
+on:
+  push:
+    branches: [ci/ffbot-01a2cb64-main]
+
+permissions:
+  contents: read
+
+jobs:
+  observe:
+    name: Observe lab target push
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd
+        with:
+          script: |
+            core.notice('PUSH actor='+context.actor+' tip='+context.sha)
