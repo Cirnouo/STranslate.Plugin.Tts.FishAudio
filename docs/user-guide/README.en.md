@@ -94,7 +94,7 @@ Open **Search adjustments** and choose one or more languages. Select **All** or 
 
 Under **Tag**, choose **Male** or **Female** to have Fish Audio filter voices before paging. **All** is the default. This filter leaves By ID and Likes unchanged.
 
-When search options are collapsed, chips beside the funnel icon show your selections. Select **+N** to see the remaining conditions in a pop-up without moving the results. Select a chip in either place to remove it. Results stay unchanged until you search again.
+When search options are collapsed, chips beside the funnel icon show your selections. Select **+N** to see the remaining conditions in a pop-up without moving the results. To remove a filter, click the **×** on the right side of its chip below the search box or in the pop-up. Results stay unchanged until you search again.
 
 Changing languages, tags or sort order keeps the current results. Click the magnifier or press Enter in the search field to search from page one with your latest choices. Click **Search adjustments** again or press Esc to collapse the options. Your choices last for this settings session. If the search fails, the previous list and page stay in place. Paging always uses the last successful search.
 
