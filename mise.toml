@@ -5,7 +5,7 @@ idiomatic_version_file_enable_tools = ["dotnet"]
 
 [vars]
 # Keep the running host separate from each checkout's cleanable bin and obj.
-build_host = 'dotnet run --project tools/FishAudioBuild -c Release --artifacts-path "{{ env.TEMP | replace(from="\\", to="/") }}/fish-build-{{ config_root | hash(len=16) }}" --'
+build_host = 'dotnet run --project tools/FishAudioBuild -c Release --artifacts-path "{{ env.TEMP | default(value="/tmp") | replace(from="\\", to="/") }}/fish-build-{{ config_root | hash(len=16) }}" --'
 
 [tasks."setup"]
 description = "Validate Git and the Windows SDK and restore all maintained projects"
@@ -100,6 +100,30 @@ description = "Capture live evidence only with explicit output and group"
 shell = "dotnet run --project tools/FishAudioProbe -c Release --"
 raw_args = true
 run = "--collect"
+
+[tasks."test:promotion"]
+description = "Exercise offline promotion and scan checks"
+shell = "node"
+raw_args = true
+run = "--test tools/ci/promotion.test.mjs"
+
+[tasks."ci:route"]
+description = "Resolve the development base or matching promotion evidence"
+shell = "node"
+raw_args = true
+run = "tools/ci/promotion.mjs route"
+
+[tasks."ci:scan"]
+description = "Confirm the uploaded analysis and check open security alerts"
+shell = "node"
+raw_args = true
+run = "tools/ci/promotion.mjs scan"
+
+[tasks."ci:coverage"]
+description = "Check the promoted coverage file set"
+shell = "node"
+raw_args = true
+run = "tools/ci/promotion.mjs coverage"
 
 [tasks."ci:prepare"]
 description = "Build the isolated CI command host"
