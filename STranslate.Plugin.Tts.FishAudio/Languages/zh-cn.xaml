@@ -184,7 +184,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Finish">完成引导</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Expand">展开说明</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Collapse">收起说明</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountHint">点「获取 API Key」。建议新建 Scoped 密钥，同时开启 Text to Speech 和 Billing / Wallet Read。也可新建 Classic 密钥。粘贴密钥后点「校验」</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountHint">点「获取 API Key」，推荐 Scoped，勾选 Text to Speech 和 Billing / Wallet Read。也可新建 Classic。粘贴后点「校验」</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountReady">密钥已通过校验。点余额右侧的刷新按钮可单独查询余额，也可以直接进入下一步</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountRetry">余额查询未通过身份验证。请重新校验 API Key</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountNoBilling">语音合成已授权。建议一并开启余额查询，点右侧的信息图标查看授权步骤。暂不开启也可继续朗读</sys:String>
