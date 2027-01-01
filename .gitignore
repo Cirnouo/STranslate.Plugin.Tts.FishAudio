@@ -18,7 +18,6 @@ target/
 .artifacts/
 *.spkg
 
-.claude/
 CLAUDE.md
 AGENTS.md
 !/AGENTS.md
