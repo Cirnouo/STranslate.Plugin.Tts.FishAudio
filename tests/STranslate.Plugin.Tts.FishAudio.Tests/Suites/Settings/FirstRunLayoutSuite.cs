@@ -336,7 +336,13 @@ internal static class FirstRunLayoutSuite
             vm.AudioFormat = "pcm";
             InvokeButton("GuideNext");
             CheckLanguages(6);
-            AssertEqual(Label("LoudnessHint"), ((System.Windows.Documents.Run)bubble.FindName("LoudnessHint")).Text, "S3 Pro offers loudness normalization");
+            vm.SelectedAvailableModel = FishAudioModelPolicy.Drama3Model;
+            Layout();
+            AssertEqual(Visibility.Collapsed, Part("LoudnessHint").Visibility, "Drama-3 leaves no empty loudness row");
+            vm.SelectedAvailableModel = FishAudioModelPolicy.S3ProModel;
+            Layout();
+            AssertEqual(true, Part("LoudnessHint").IsVisible, "The loudness row returns with a supported model");
+            AssertEqual(Label("LoudnessHint"), ((TextBlock)Part("LoudnessHint")).Text, "S3 Pro offers loudness normalization");
             InvokeButton("GuideNext");
             CheckLanguages(7);
             AssertEqual(Label("AutoSamplingHint"), ((System.Windows.Documents.Run)bubble.FindName("SamplingHint")).Text,
@@ -361,7 +367,7 @@ internal static class FirstRunLayoutSuite
                 InvokeButton("GuideNext");
                 CheckStep(step);
                 if (step == 6)
-                    AssertEqual(Label("LoudnessHint"), ((System.Windows.Documents.Run)bubble.FindName("LoudnessHint")).Text,
+                    AssertEqual(Label("LoudnessHint"), ((TextBlock)Part("LoudnessHint")).Text,
                         "S2 explains loudness normalization");
             }
             AssertEqual(Label("SamplingHint"), ((System.Windows.Documents.Run)bubble.FindName("SamplingHint")).Text,

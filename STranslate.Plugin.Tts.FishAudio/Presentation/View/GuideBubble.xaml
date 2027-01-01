@@ -214,19 +214,12 @@
                                     </Style>
                                 </TextBlock.Style>
                             </TextBlock>
-                            <TextBlock Visibility="{Binding IsProsodyStep, Converter={StaticResource VisibleWhen}}" TextWrapping="Wrap">
-                                <Run Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_ProsodyHint}" /><LineBreak /><Run x:Name="LoudnessHint">
-                                    <Run.Style>
-                                        <Style TargetType="Run">
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding IsNormalizeLoudnessEnabled}" Value="True">
-                                                    <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_LoudnessHint}" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </Run.Style>
-                                </Run>
-                            </TextBlock>
+                            <StackPanel Visibility="{Binding IsProsodyStep, Converter={StaticResource VisibleWhen}}">
+                                <TextBlock TextWrapping="Wrap" Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_ProsodyHint}" />
+                                <TextBlock x:Name="LoudnessHint" TextWrapping="Wrap"
+                                           Visibility="{Binding IsNormalizeLoudnessEnabled, Converter={StaticResource VisibleWhen}}"
+                                           Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_LoudnessHint}" />
+                            </StackPanel>
                             <TextBlock Visibility="{Binding IsGenerationStep, Converter={StaticResource VisibleWhen}}" TextWrapping="Wrap">
                                 <Run x:Name="SamplingHint">
                                     <Run.Style>
