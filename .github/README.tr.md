@@ -65,7 +65,7 @@ Windows için STranslate ayarlarından eklenti mağazasını açın. **Fish Audi
       <td valign="top">Kalp simgesi sesi Beğeniler listesine ekler. Onay işareti sesi seçer ve üstteki kartı günceller.</td>
     </tr>
     <tr>
-      <td><a href="../docs/assets/tr/voices.png#gh-light-mode-only"><img src="../docs/assets/tr/by-name.png" alt="Arama ve filtreleme" width="100%" /></a><a href="../docs/assets/tr/voices-dark.png#gh-dark-mode-only"><img src="../docs/assets/tr/by-name-dark.png" alt="Arama ve filtreleme" width="100%" /></a></td>
+      <td><a href="../docs/assets/tr/voices.png#gh-light-mode-only"><img src="../docs/assets/tr/by-name.png" alt="Çince ve Japonca seçili, arama seçenekleri kapalıyken ada göre ses arama." width="100%" /></a><a href="../docs/assets/tr/voices-dark.png#gh-dark-mode-only"><img src="../docs/assets/tr/by-name-dark.png" alt="Çince ve Japonca seçili, arama seçenekleri kapalıyken ada göre ses arama." width="100%" /></a></td>
       <td><a href="../docs/assets/tr/voices.png#gh-light-mode-only"><img src="../docs/assets/tr/sample.png" alt="Örneği dinleme · Furina" width="100%" /></a><a href="../docs/assets/tr/voices-dark.png#gh-dark-mode-only"><img src="../docs/assets/tr/sample-dark.png" alt="Örneği dinleme · Furina" width="100%" /></a></td>
       <td><a href="../docs/assets/tr/voices.png#gh-light-mode-only"><img src="../docs/assets/tr/actions.png" alt="Beğenme ve seçme" width="100%" /></a><a href="../docs/assets/tr/voices-dark.png#gh-dark-mode-only"><img src="../docs/assets/tr/actions-dark.png" alt="Beğenme ve seçme" width="100%" /></a></td>
     </tr>

@@ -65,7 +65,7 @@ Windows용 STranslate에서 **설정 → 플러그인 → 마켓** 을 열고 **
       <td valign="top">하트를 누르면 좋아요에 저장됩니다. 체크 표시를 누르면 적용되고 상단 카드가 바뀝니다.</td>
     </tr>
     <tr>
-      <td><a href="../docs/assets/ko/voices.png#gh-light-mode-only"><img src="../docs/assets/ko/by-name.png" alt="검색 및 필터" width="100%" /></a><a href="../docs/assets/ko/voices-dark.png#gh-dark-mode-only"><img src="../docs/assets/ko/by-name-dark.png" alt="검색 및 필터" width="100%" /></a></td>
+      <td><a href="../docs/assets/ko/voices.png#gh-light-mode-only"><img src="../docs/assets/ko/by-name.png" alt="중국어와 일본어를 선택하고 검색 옵션을 접은 상태의 목소리 검색" width="100%" /></a><a href="../docs/assets/ko/voices-dark.png#gh-dark-mode-only"><img src="../docs/assets/ko/by-name-dark.png" alt="중국어와 일본어를 선택하고 검색 옵션을 접은 상태의 목소리 검색" width="100%" /></a></td>
       <td><a href="../docs/assets/ko/voices.png#gh-light-mode-only"><img src="../docs/assets/ko/sample.png" alt="샘플 미리 듣기 · Furina" width="100%" /></a><a href="../docs/assets/ko/voices-dark.png#gh-dark-mode-only"><img src="../docs/assets/ko/sample-dark.png" alt="샘플 미리 듣기 · Furina" width="100%" /></a></td>
       <td><a href="../docs/assets/ko/voices.png#gh-light-mode-only"><img src="../docs/assets/ko/actions.png" alt="좋아요 및 적용" width="100%" /></a><a href="../docs/assets/ko/voices-dark.png#gh-dark-mode-only"><img src="../docs/assets/ko/actions-dark.png" alt="좋아요 및 적용" width="100%" /></a></td>
     </tr>

@@ -65,7 +65,7 @@ Windows 版 STranslate の **設定 → プラグイン → マーケット** �
       <td valign="top">ハートで「いいね」に保存します。チェックを押すと適用され、上部のカードが更新されます。</td>
     </tr>
     <tr>
-      <td><a href="../docs/assets/ja/voices.png#gh-light-mode-only"><img src="../docs/assets/ja/by-name.png" alt="検索と絞り込み" width="100%" /></a><a href="../docs/assets/ja/voices-dark.png#gh-dark-mode-only"><img src="../docs/assets/ja/by-name-dark.png" alt="検索と絞り込み" width="100%" /></a></td>
+      <td><a href="../docs/assets/ja/voices.png#gh-light-mode-only"><img src="../docs/assets/ja/by-name.png" alt="中国語と日本語を選び、検索オプションを閉じた状態の音声検索" width="100%" /></a><a href="../docs/assets/ja/voices-dark.png#gh-dark-mode-only"><img src="../docs/assets/ja/by-name-dark.png" alt="中国語と日本語を選び、検索オプションを閉じた状態の音声検索" width="100%" /></a></td>
       <td><a href="../docs/assets/ja/voices.png#gh-light-mode-only"><img src="../docs/assets/ja/sample.png" alt="サンプルの試聴 · Furina" width="100%" /></a><a href="../docs/assets/ja/voices-dark.png#gh-dark-mode-only"><img src="../docs/assets/ja/sample-dark.png" alt="サンプルの試聴 · Furina" width="100%" /></a></td>
       <td><a href="../docs/assets/ja/voices.png#gh-light-mode-only"><img src="../docs/assets/ja/actions.png" alt="いいねと適用" width="100%" /></a><a href="../docs/assets/ja/voices-dark.png#gh-dark-mode-only"><img src="../docs/assets/ja/actions-dark.png" alt="いいねと適用" width="100%" /></a></td>
     </tr>

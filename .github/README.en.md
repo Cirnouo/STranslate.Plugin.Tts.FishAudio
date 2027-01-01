@@ -65,7 +65,7 @@ Download `STranslate.Plugin.Tts.FishAudio.spkg` from [Releases](https://github.c
       <td valign="top">Click the heart to save a voice. Click the check mark to apply it and update the top card.</td>
     </tr>
     <tr>
-      <td><a href="../docs/assets/en/voices.png#gh-light-mode-only"><img src="../docs/assets/en/by-name.png" alt="Search and filter" width="100%" /></a><a href="../docs/assets/en/voices-dark.png#gh-dark-mode-only"><img src="../docs/assets/en/by-name-dark.png" alt="Search and filter" width="100%" /></a></td>
+      <td><a href="../docs/assets/en/voices.png#gh-light-mode-only"><img src="../docs/assets/en/by-name.png" alt="Voice search with Chinese and Japanese selected and the search options collapsed." width="100%" /></a><a href="../docs/assets/en/voices-dark.png#gh-dark-mode-only"><img src="../docs/assets/en/by-name-dark.png" alt="Voice search with Chinese and Japanese selected and the search options collapsed." width="100%" /></a></td>
       <td><a href="../docs/assets/en/voices.png#gh-light-mode-only"><img src="../docs/assets/en/sample.png" alt="Preview a sample · Furina" width="100%" /></a><a href="../docs/assets/en/voices-dark.png#gh-dark-mode-only"><img src="../docs/assets/en/sample-dark.png" alt="Preview a sample · Furina" width="100%" /></a></td>
       <td><a href="../docs/assets/en/voices.png#gh-light-mode-only"><img src="../docs/assets/en/actions.png" alt="Like and apply" width="100%" /></a><a href="../docs/assets/en/voices-dark.png#gh-dark-mode-only"><img src="../docs/assets/en/actions-dark.png" alt="Like and apply" width="100%" /></a></td>
     </tr>

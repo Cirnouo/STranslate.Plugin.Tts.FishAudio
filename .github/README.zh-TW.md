@@ -65,7 +65,7 @@
       <td valign="top">點愛心加入「喜歡」，點勾號套用，頂端卡片會顯示新聲音</td>
     </tr>
     <tr>
-      <td><a href="../docs/assets/zh-TW/voices.png#gh-light-mode-only"><img src="../docs/assets/zh-TW/by-name.png" alt="搜尋與篩選" width="100%" /></a><a href="../docs/assets/zh-TW/voices-dark.png#gh-dark-mode-only"><img src="../docs/assets/zh-TW/by-name-dark.png" alt="搜尋與篩選" width="100%" /></a></td>
+      <td><a href="../docs/assets/zh-TW/voices.png#gh-light-mode-only"><img src="../docs/assets/zh-TW/by-name.png" alt="依名稱搜尋聲音，已選中文和日文，搜尋選項已收合" width="100%" /></a><a href="../docs/assets/zh-TW/voices-dark.png#gh-dark-mode-only"><img src="../docs/assets/zh-TW/by-name-dark.png" alt="依名稱搜尋聲音，已選中文和日文，搜尋選項已收合" width="100%" /></a></td>
       <td><a href="../docs/assets/zh-TW/voices.png#gh-light-mode-only"><img src="../docs/assets/zh-TW/sample.png" alt="試聽樣本 · 芙宁娜" width="100%" /></a><a href="../docs/assets/zh-TW/voices-dark.png#gh-dark-mode-only"><img src="../docs/assets/zh-TW/sample-dark.png" alt="試聽樣本 · 芙宁娜" width="100%" /></a></td>
       <td><a href="../docs/assets/zh-TW/voices.png#gh-light-mode-only"><img src="../docs/assets/zh-TW/actions.png" alt="收藏與套用" width="100%" /></a><a href="../docs/assets/zh-TW/voices-dark.png#gh-dark-mode-only"><img src="../docs/assets/zh-TW/actions-dark.png" alt="收藏與套用" width="100%" /></a></td>
     </tr>

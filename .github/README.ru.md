@@ -65,7 +65,7 @@
       <td valign="top">Сердечко сохраняет голос в списке «Нравится». Галочка применяет его и обновляет верхнюю карточку.</td>
     </tr>
     <tr>
-      <td><a href="../docs/assets/ru/voices.png#gh-light-mode-only"><img src="../docs/assets/ru/by-name.png" alt="Поиск и фильтры" width="100%" /></a><a href="../docs/assets/ru/voices-dark.png#gh-dark-mode-only"><img src="../docs/assets/ru/by-name-dark.png" alt="Поиск и фильтры" width="100%" /></a></td>
+      <td><a href="../docs/assets/ru/voices.png#gh-light-mode-only"><img src="../docs/assets/ru/by-name.png" alt="Поиск голосов по имени. Выбраны китайский и японский языки, параметры поиска свёрнуты." width="100%" /></a><a href="../docs/assets/ru/voices-dark.png#gh-dark-mode-only"><img src="../docs/assets/ru/by-name-dark.png" alt="Поиск голосов по имени. Выбраны китайский и японский языки, параметры поиска свёрнуты." width="100%" /></a></td>
       <td><a href="../docs/assets/ru/voices.png#gh-light-mode-only"><img src="../docs/assets/ru/sample.png" alt="Прослушивание · Furina" width="100%" /></a><a href="../docs/assets/ru/voices-dark.png#gh-dark-mode-only"><img src="../docs/assets/ru/sample-dark.png" alt="Прослушивание · Furina" width="100%" /></a></td>
       <td><a href="../docs/assets/ru/voices.png#gh-light-mode-only"><img src="../docs/assets/ru/actions.png" alt="Выбор голоса" width="100%" /></a><a href="../docs/assets/ru/voices-dark.png#gh-dark-mode-only"><img src="../docs/assets/ru/actions-dark.png" alt="Выбор голоса" width="100%" /></a></td>
     </tr>

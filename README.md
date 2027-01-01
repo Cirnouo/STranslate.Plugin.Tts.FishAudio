@@ -68,7 +68,7 @@
       <td valign="top">点爱心加入「喜欢」，点勾号应用，顶部卡片会换成新声音</td>
     </tr>
     <tr>
-      <td><a href="docs/assets/zh-CN/voices.png#gh-light-mode-only"><img src="docs/assets/zh-CN/by-name.png" alt="搜索与筛选" width="100%" /></a><a href="docs/assets/zh-CN/voices-dark.png#gh-dark-mode-only"><img src="docs/assets/zh-CN/by-name-dark.png" alt="搜索与筛选" width="100%" /></a></td>
+      <td><a href="docs/assets/zh-CN/voices.png#gh-light-mode-only"><img src="docs/assets/zh-CN/by-name.png" alt="按名称搜索声音，已选中文和日语，搜索选项已收起" width="100%" /></a><a href="docs/assets/zh-CN/voices-dark.png#gh-dark-mode-only"><img src="docs/assets/zh-CN/by-name-dark.png" alt="按名称搜索声音，已选中文和日语，搜索选项已收起" width="100%" /></a></td>
       <td><a href="docs/assets/zh-CN/voices.png#gh-light-mode-only"><img src="docs/assets/zh-CN/sample.png" alt="试听样本 · 芙宁娜" width="100%" /></a><a href="docs/assets/zh-CN/voices-dark.png#gh-dark-mode-only"><img src="docs/assets/zh-CN/sample-dark.png" alt="试听样本 · 芙宁娜" width="100%" /></a></td>
       <td><a href="docs/assets/zh-CN/voices.png#gh-light-mode-only"><img src="docs/assets/zh-CN/actions.png" alt="收藏与应用" width="100%" /></a><a href="docs/assets/zh-CN/voices-dark.png#gh-dark-mode-only"><img src="docs/assets/zh-CN/actions-dark.png" alt="收藏与应用" width="100%" /></a></td>
     </tr>

@@ -17,7 +17,7 @@ The staging command writes to `.scratch/readme/<tag>/`. Compare the affected sce
 
 ## Examples and output
 
-[The catalog](Fixtures/voices.json) stores public display data for the community entries linked in the overviews. The 2027-01-01 UTC snapshot includes the tags and task counts returned by the public Fish Audio model detail endpoint. Keep tags tied to each Voice ID. The plugin displays a marker for an unambiguous male or female tag and leaves neutral voices unmarked. [Local portraits](Fixtures/cover_images/) use each Voice ID as the filename. The selection, search order, likes and playback indicator are staged for illustration. The demo keeps **Auto-select voice** on.
+[The catalog](Fixtures/voices.json) stores public display data for the community entries linked in the overviews. The 2027-01-01 UTC snapshot includes the tags and task counts returned by the public Fish Audio model detail endpoint. Keep tags tied to each Voice ID. The plugin displays a marker for an unambiguous male or female tag and leaves neutral voices unmarked. [Local portraits](Fixtures/cover_images/) use each Voice ID as the filename. The selection, search order, likes and playback indicator are staged for illustration. The demo keeps **Auto-select voice** on. It selects Chinese and Japanese in the collapsed search options and leaves relevance sorting unchanged. The banners and full panel keep the existing example results visible while the filters are being edited. The search detail shows the same filters before submission.
 
 Each of `zh-CN`, `zh-TW`, `en`, `ja`, `ko`, `ru` and `tr` receives these eighteen PNG files. Every scene has a light and a dark version.
 
@@ -30,7 +30,7 @@ Each of `zh-CN`, `zh-TW`, `en`, `ja`, `ko`, `ru` and `tr` receives these eightee
 
 Light versions use `<name>.png`. Dark versions use `<name>-dark.png`. Both banner backgrounds frame the same split-theme voice panel.
 
-The tool checks the local portraits and voice markers, then encodes and decodes all 126 images and checks their dimensions before replacing any file. Each output is replaced individually. The shared icon, static SVG galleries and files outside this list are untouched.
+The tool checks the local portraits, voice markers and visibility of both language chips, then encodes and decodes all 126 images and checks their dimensions before replacing any file. Each output is replaced individually. The shared icon, static SVG galleries and files outside this list are untouched.
 
 ## Review and recovery
 

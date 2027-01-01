@@ -38,6 +38,7 @@ internal static class Screenshots
                 Source = new Uri(Path.Combine(AppContext.BaseDirectory, "Languages", locale.ToLowerInvariant() + ".xaml"))
             };
             using var vm = data.Create(language);
+            vm.EditSearchOptions(["zh", "ja"], "score");
             var view = CreateView(vm, night, language);
             using var source = new HwndSource(new HwndSourceParameters("Fish Audio README")
             {
@@ -58,6 +59,7 @@ internal static class Screenshots
                 throw new InvalidDataException();
             CheckMarker(view.SelectedVoiceCard, vm.CachedVoiceTag);
             for (var i = 0; i < cards.Length; i++) CheckMarker(cards[i], vm.SearchResults[i].VoiceTag);
+            CheckSearchChips(view);
             var header = (FrameworkElement)view.VoiceSection.Children[0];
             var firstThree = Section(view, header, cards[2]);
             var suffix = night ? "-dark" : "";
@@ -65,8 +67,10 @@ internal static class Screenshots
             images.Add("sample" + suffix, Preview(view, cards[1]));
             images.Add("actions" + suffix, Actions(view, vm, cards[1]));
 
+            vm.HasSearched = false;
             vm.SearchQuery = vm.SearchResults[0].Title;
-            Layout(view, 630);
+            Layout(view, Math.Max(302, Math.Ceiling(Bounds(view.FavoritesTabButton, view).Right + 6)));
+            CheckSearchChips(view);
             images.Add("by-name" + suffix, Search(view));
             vm.SearchQuery = "";
 
@@ -145,16 +149,27 @@ internal static class Screenshots
         return Artwork.Section(view, new Rect(0, top, view.ActualWidth, bottom - top), view.Background);
     }
 
+    private static void CheckSearchChips(SettingsView view)
+    {
+        var filters = view.SearchChips;
+        var visible = filters.Chips.Children.OfType<ContentControl>().Where(chip => chip.IsVisible)
+            .Select(chip => chip.Content).OfType<SearchFilterOption>().ToArray();
+        if (view.SearchAdjustments.Visibility != Visibility.Collapsed || !filters.IsVisible ||
+            filters.MoreFilters.IsVisible || !visible.Select(option => option.Code).SequenceEqual(["zh", "ja"]) ||
+            visible.Any(option => option.Flag is null || string.IsNullOrWhiteSpace(option.Name)))
+            throw new InvalidDataException("Expected two visible Chinese and Japanese language chips with options closed.");
+    }
+
     private static BitmapSource Search(SettingsView view)
     {
-        var first = Bounds(view.SearchTabButton, view);
-        var last = Bounds(view.FavoritesTabButton, view);
-        var input = Bounds(view.VoiceSearchInput, view);
-        var width = Math.Max(247, last.Right - first.Left + 24);
-        var height = input.Bottom - first.Top + 19;
-        var crop = new Rect(first.Left - 12, first.Top - 10, width, height);
-        var scaled = height * 318 / width;
-        return Artwork.Detail(view.Background, dc => dc.Paint(view, crop, new Rect(0, (150 - scaled) / 2, 318, scaled)));
+        var top = Bounds(view.SearchTabButton, view).Top;
+        var bottom = Bounds(view.SearchSummary, view).Bottom;
+        var crop = new Rect(0, top, view.ActualWidth, bottom - top);
+        var scale = Math.Min(298 / crop.Width, 134 / crop.Height);
+        var width = crop.Width * scale;
+        var height = crop.Height * scale;
+        var target = new Rect((318 - width) / 2, (150 - height) / 2, width, height);
+        return Artwork.Detail(view.Background, dc => dc.Paint(view, crop, target));
     }
 
     private static BitmapSource Actions(SettingsView view, SettingsViewModel vm, FrameworkElement card)
