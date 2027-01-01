@@ -1076,20 +1076,31 @@ internal static class SearchAdjustmentControlSuite
         var initialCenter = CenterBelowInput();
         AssertEqual(true, indicator.IsVisible && initialCenter > 0, "The draft appears below the input before searching");
         vm.EditSearchOptions(null, "score");
-        var progress = Part<Border>(view, "SearchProgress");
+        var progress = Part<Grid>(view, "SearchProgress");
+        var magnifier = Part<Grid>(view, "SearchMagnifier");
+        var submit = Part<Button>(view, "SearchSubmitButton");
+        Drain();
+        var buttonSize = submit.RenderSize;
+        AssertEqual(true, magnifier.IsVisible && !progress.IsVisible, "Only the magnifier is visible before submission");
         var info = Part<ToggleButton>(view, "SearchCountInfo");
         var empty = Part<TextBlock>(view, "SearchEmptyMessage");
         var first = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
         http.GetAsyncHandler = (_, _, _) => first.Task;
         var search = vm.SearchVoicesCommand.ExecuteAsync(null);
         Drain();
-        AssertEqual(true, summary.IsVisible && progress.IsVisible && !empty.IsVisible && !count.IsVisible
-            && !info.IsVisible && !clear.IsVisible && !fold.IsVisible, "The first search shows progress without a false empty result or actions");
+        AssertEqual(true, !summary.IsVisible && progress.IsVisible && !empty.IsVisible && !count.IsVisible
+            && !info.IsVisible && !clear.IsVisible && !fold.IsVisible, "The first search needs no extra status row");
+        AssertEqual(true, !magnifier.IsVisible && ((RotateTransform)progress.RenderTransform).HasAnimatedProperties
+            && submit.IsAncestorOf(progress) && buttonSize == submit.RenderSize, "A spinner replaces the magnifier in place");
+        AssertEqual(view.FindResource("STranslate_Plugin_Tts_FishAudio_Search_InProgress"), AutomationProperties.GetName(submit),
+            "Search progress remains accessible without a text label");
         first.SetResult(http.GetResponseJson);
         await search.WaitAsync(RegressionExecution.Timeout);
         http.GetAsyncHandler = null;
         Drain();
-        AssertEqual(true, !progress.IsVisible && count.IsVisible && info.IsVisible, "Completion replaces progress with the total and help");
+        AssertEqual(true, !progress.IsVisible && magnifier.IsVisible && count.IsVisible && info.IsVisible
+            && !((RotateTransform)progress.RenderTransform).HasAnimatedProperties && submit.RenderSize == buttonSize,
+            "Completion restores the magnifier, total and help without leaving an animation behind");
         AssertEqual(true, ResultCaption(count) == "1002 results" && vm.SearchHasUncertainExtent,
             "The visible count stays numeric while the separate hint explains provider limits");
         ToggleOptions(control);
@@ -1163,7 +1174,7 @@ internal static class SearchAdjustmentControlSuite
         Drain();
         AssertEqual(true, progress.IsVisible && !count.IsVisible && !info.IsVisible && clear.IsVisible && fold.IsVisible
             && indicator.IsVisible && ReferenceEquals(previous, vm.SearchResults.Single()),
-            "Paging replaces the count while retaining the old card, filters and actions");
+            "Paging hides the count while retaining the old card, filters and actions");
         AssertEqual(true, Math.Abs(rowTop - body.TranslatePoint(default, view).Y) < .5, "Progress keeps the first card in place");
         vm.ClearSearchResultsCommand.Execute(null);
         Drain();

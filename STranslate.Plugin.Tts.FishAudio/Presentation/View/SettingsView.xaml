@@ -373,7 +373,7 @@
                 </MultiDataTrigger>
             </Style.Triggers>
         </Style>
-        <Style x:Key="PreviewPreparingSpinner" TargetType="Grid" BasedOn="{StaticResource ClockwiseRotation}">
+        <Style x:Key="BusySpinner" TargetType="Grid" BasedOn="{StaticResource ClockwiseRotation}">
             <Setter Property="Visibility" Value="{Binding Tag, RelativeSource={RelativeSource Self}, Converter={StaticResource BtvConverter}}" />
         </Style>
         <DataTemplate x:Key="VoiceCardTemplate">
@@ -416,7 +416,7 @@
                                     <RotateTransform Angle="-90"/>
                                 </Ellipse.RenderTransform>
                             </Ellipse>
-                            <Grid Style="{StaticResource PreviewPreparingSpinner}" Tag="{Binding IsPreparingPreview}"
+                            <Grid Style="{StaticResource BusySpinner}" Tag="{Binding IsPreparingPreview}"
                                   IsHitTestVisible="False" RenderTransformOrigin="0.5,0.5">
                                 <Grid.RenderTransform><RotateTransform /></Grid.RenderTransform>
                                 <Ellipse Style="{StaticResource AvatarPreparingRingStyle}"
@@ -537,7 +537,7 @@
                         <StackPanel Orientation="Horizontal" Margin="0,2,0,0"
                                     Visibility="{Binding IsLoadingMetadata, Converter={StaticResource BtvConverter}}">
                             <Grid Width="12" Height="12" Margin="0,0,4,0" IsHitTestVisible="False"
-                                  Style="{StaticResource PreviewPreparingSpinner}" Tag="{Binding IsLoadingMetadata}"
+                                  Style="{StaticResource BusySpinner}" Tag="{Binding IsLoadingMetadata}"
                                   RenderTransformOrigin="0.5,0.5">
                                 <Grid.RenderTransform><RotateTransform /></Grid.RenderTransform>
                                 <Ellipse Stroke="{DynamicResource TextFillColorSecondaryBrush}" StrokeThickness="1.5"
@@ -1081,7 +1081,7 @@
                                         <RotateTransform Angle="-90"/>
                                     </Ellipse.RenderTransform>
                                 </Ellipse>
-                                <Grid Style="{StaticResource PreviewPreparingSpinner}" Tag="{Binding IsDisplayVoicePreparing}"
+                                <Grid Style="{StaticResource BusySpinner}" Tag="{Binding IsDisplayVoicePreparing}"
                                       IsHitTestVisible="False" RenderTransformOrigin="0.5,0.5">
                                     <Grid.RenderTransform><RotateTransform /></Grid.RenderTransform>
                                     <Ellipse Style="{StaticResource AvatarPreparingRingStyle}"
@@ -1424,10 +1424,33 @@
                                             <DataTrigger Binding="{Binding HasUnsubmittedSearch}" Value="True">
                                                 <Setter Property="AutomationProperties.Name" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_Submit}"/>
                                             </DataTrigger>
+                                            <DataTrigger Binding="{Binding IsSearching}" Value="True">
+                                                <Setter Property="AutomationProperties.Name" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_InProgress}"/>
+                                                <Setter Property="AutomationProperties.LiveSetting" Value="Polite"/>
+                                            </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
                                 </Button.Style>
-                                <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Search_24_Regular}" FontSize="16" />
+                                <Grid Width="16" Height="16">
+                                    <Grid x:Name="SearchMagnifier">
+                                        <Grid.Style>
+                                            <Style TargetType="Grid">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsSearching}" Value="True">
+                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Grid.Style>
+                                        <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Search_24_Regular}" FontSize="16" />
+                                    </Grid>
+                                    <Grid x:Name="SearchProgress" Style="{StaticResource BusySpinner}" Tag="{Binding IsSearching}"
+                                          RenderTransformOrigin="0.5,0.5" IsHitTestVisible="False">
+                                        <Grid.RenderTransform><RotateTransform /></Grid.RenderTransform>
+                                        <Ellipse Style="{StaticResource AvatarPreparingRingStyle}" StrokeThickness="1.6" StrokeDashCap="Round"
+                                                 Stroke="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                                    </Grid>
+                                </Grid>
                             </Button>
                             <Grid>
                                 <TextBox x:Name="VoiceSearchInput" helpers:TextBoxHelper.IsDeleteButtonVisible="False" Padding="10,5,68,6"
@@ -1476,7 +1499,7 @@
                                 <Style TargetType="Grid">
                                     <Setter Property="Visibility" Value="Collapsed"/>
                                     <Style.Triggers>
-                                        <DataTrigger Binding="{Binding ShowSearchStatus}" Value="True">
+                                        <DataTrigger Binding="{Binding HasSearched}" Value="True">
                                             <Setter Property="Visibility" Value="Visible"/>
                                         </DataTrigger>
                                         <MultiDataTrigger>
@@ -1506,7 +1529,7 @@
                                     </view:SearchFilterChips.Style>
                                 </view:SearchFilterChips>
                                 <DockPanel x:Name="SearchResultActions" LastChildFill="True"
-                                           Visibility="{Binding ShowSearchStatus, Converter={StaticResource BtvConverter}}">
+                                           Visibility="{Binding HasSearched, Converter={StaticResource BtvConverter}}">
                                     <ToggleButton x:Name="VoiceSearchResultsToggle" DockPanel.Dock="Right" IsChecked="True" IsThreeState="False"
                                                   Visibility="{Binding HasSearched, Converter={StaticResource BtvConverter}}"
                                                   Width="24" Padding="5" Foreground="{DynamicResource TextFillColorSecondaryBrush}">
@@ -1543,23 +1566,12 @@
                                                 </Style.Triggers>
                                             </Style>
                                         </Grid.Style>
-                                        <Border x:Name="SearchProgress" Padding="6,3" CornerRadius="4" VerticalAlignment="Center"
-                                                Background="{DynamicResource ControlFillColorSecondaryBrush}"
-                                                Visibility="{Binding IsSearching, Converter={StaticResource BtvConverter}}">
-                                            <DockPanel>
-                                                <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Timer_24_Regular}" FontSize="14" Margin="0,0,4,0"
-                                                             Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
-                                                <TextBlock FontSize="11" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"
-                                                           Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                                           Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_InProgress}"/>
-                                            </DockPanel>
-                                        </Border>
                                         <DockPanel>
                                             <DockPanel.Style>
                                                 <Style TargetType="DockPanel">
                                                     <Style.Triggers>
                                                         <DataTrigger Binding="{Binding IsSearching}" Value="True">
-                                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                                            <Setter Property="Visibility" Value="Hidden"/>
                                                         </DataTrigger>
                                                     </Style.Triggers>
                                                 </Style>
