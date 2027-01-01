@@ -194,12 +194,15 @@ internal static class FirstRunLayoutSuite
                         $"A complete action phrase fits in {context}");
             }
         }
-        void CheckLanguages(int step)
+        void CheckLanguages(int step, string? expectedHint = null)
         {
             foreach (var language in languages)
             {
                 scroll.Resources.MergedDictionaries[languageIndex] = language;
                 CheckStep(step);
+                if (expectedHint is not null)
+                    AssertEqual(Label(expectedHint), ((TextBlock)Part("GuideAccountHint")).Text,
+                        "The account hint follows both grants and language");
             }
         }
         try
@@ -270,22 +273,35 @@ internal static class FirstRunLayoutSuite
             AssertEqual(true, vm.IsApiKeyVerified, "Guide validation succeeds independently of wallet permissions");
             Layout();
             AssertEqual(Label("AccountNoBilling"), accountHint.Text, "A missing wallet scope does not block speech");
-            keyResponse = BillingWithoutTts;
-            await vm.ValidateApiKeyCommand.ExecuteAsync(null);
-            Layout();
-            AssertEqual(Label("AccountNoSpeech"), accountHint.Text, "Missing speech permission needs a new validation");
+            foreach (var (payload, hint) in new[]
+            {
+                (TtsOnly, "AccountSpeechOnly"),
+                ("""{"key_type":"scoped","effective_scopes":["tts:write","billing:read"]}""", "AccountNoVoice"),
+                (BillingWithoutTts, "AccountNoSpeech"),
+                ("""{"key_type":"scoped","effective_scopes":[]}""", "AccountNoSpeech"),
+            })
+            {
+                keyResponse = payload;
+                await vm.ValidateApiKeyCommand.ExecuteAsync(null);
+                if (hint == "AccountNoSpeech")
+                {
+                    CheckStep(1);
+                    AssertEqual(Label(hint), accountHint.Text, "Speech denial takes precedence over optional grants");
+                }
+                else CheckLanguages(1, hint);
+            }
             keyResponse = ScopedWithBilling;
             await vm.ValidateApiKeyCommand.ExecuteAsync(null);
             Layout();
             AssertEqual(Label("AccountReady"), accountHint.Text, "A verified key can refresh credit separately");
-            AssertEnumerableEqual(Enumerable.Repeat(SelfUrl, 3), http.GetUrls, "The account guide checks only the key on each click");
+            AssertEnumerableEqual(Enumerable.Repeat(SelfUrl, 6), http.GetUrls, "The account guide checks only the key on each click");
             await vm.RefreshCreditCommand.ExecuteAsync(null);
             Layout();
             AssertEqual(Label("AccountRetry"), accountHint.Text, "Wallet authentication failure hides the refresh suggestion");
             await vm.ValidateApiKeyCommand.ExecuteAsync(null);
             Layout();
             AssertEqual(Label("AccountReady"), accountHint.Text, "Revalidation restores the balance action");
-            AssertEnumerableEqual(new[] { SelfUrl, SelfUrl, SelfUrl, WalletUrl, SelfUrl }, http.GetUrls,
+            AssertEnumerableEqual(Enumerable.Repeat(SelfUrl, 6).Append(WalletUrl).Append(SelfUrl), http.GetUrls,
                 "Only the explicit refresh requests the wallet");
             vm.GuideNextCommand.Execute(null);
             CheckStep(2);

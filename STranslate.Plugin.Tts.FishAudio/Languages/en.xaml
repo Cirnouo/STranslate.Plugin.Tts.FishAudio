@@ -176,7 +176,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountHint">Select Get API Key. We recommend a Scoped key with Text to Speech, Billing / Wallet Read and Voice Models → Read. You can also create a Classic key. Pasted keys are checked automatically.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountReady">Key verified. Use the refresh button beside the balance to check it, or continue to the next step.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountRetry">Balance authentication failed. Validate your API key again.</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountNoBilling">Speech is authorized. We recommend enabling balance checks as well. Select the info icon for instructions. Speech still works without balance access.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountNoBilling">Speech is ready. We recommend enabling balance checks. Select the info icon on the right for instructions.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountNoSpeech">Speech requires Text to Speech. Open the info icon beside the missing permissions, save the changes to your key and verify again.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceListen">Enter a name and press Enter or click the magnifier. Click an avatar to listen. The default voice is used when no language preset matches. Click × on the selected voice to return to random.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceFilters">After changing language, tag or sort order, click the magnifier to search again. Use × to remove a filter. Clearing results keeps the filters.</sys:String>
@@ -260,4 +260,6 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Voice_AnonymousDenied">Anonymous voice access was denied. Use an API Key with Voice Models → Read.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Voice">Voice access</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_VoiceHint">Without voice access, the plugin retrieves public voices anonymously. Rate limits may be stricter.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountNoVoice">Speech is ready. You can browse public voices anonymously. We recommend enabling voice access. Select the info icon on the right for instructions.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountSpeechOnly">Speech is ready. We recommend enabling balance checks and voice access. Select the info icon at the end of the first row for instructions.</sys:String>
 </ResourceDictionary>

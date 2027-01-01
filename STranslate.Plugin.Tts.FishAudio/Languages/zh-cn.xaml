@@ -187,7 +187,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountHint">点「获取 API Key」，推荐为 Scoped 开启 Text to Speech、Billing / Wallet Read 和 Voice Models → Read。也可新建 Classic。粘贴后自动校验</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountReady">密钥已通过校验。点余额右侧的刷新按钮可单独查询余额，也可以直接进入下一步</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountRetry">余额查询未通过身份验证。请重新校验 API Key</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountNoBilling">语音合成已授权。建议一并开启余额查询，点右侧的信息图标查看授权步骤。暂不开启也可继续朗读</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountNoBilling">语音合成已授权，可继续朗读。建议开启「查询余额」，点右侧的信息图标查看授权步骤</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountNoSpeech">朗读需要 Text to Speech。点第一行右侧的信息图标查看授权步骤，保存权限后重新校验</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceListen">输入声音名称，按回车或点放大镜搜索。点头像试听。没有匹配的语言预设时使用默认声音，点已选声音的 × 可恢复随机</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceFilters">修改语言、标签或排序后，点放大镜重新搜索。点气泡的 × 可移除条件，清除结果会保留条件</sys:String>
@@ -271,4 +271,6 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Voice_AnonymousDenied">无法匿名访问这些声音，请使用已授权 Voice Models → Read 的 API Key</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Voice">声音获取</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_VoiceHint">未授权「声音获取」时，插件将匿名获取公开声音，可能更容易触发限流</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountNoVoice">语音合成已授权，可继续朗读。当前仅能匿名获取公开声音。建议开启「声音获取」，点右侧的信息图标查看授权步骤</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountSpeechOnly">语音合成已授权，可继续朗读。建议开启「查询余额」和「声音获取」，点第一行右侧的信息图标查看授权步骤</sys:String>
 </ResourceDictionary>

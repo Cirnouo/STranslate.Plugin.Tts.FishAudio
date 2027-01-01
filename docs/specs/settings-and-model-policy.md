@@ -25,7 +25,7 @@ The active write lease verifies the saved source version, switch, all language k
 <a id="first-setup"></a>
 ## New services and updates
 
-The account step explains how to create and validate a key. The guide recommends granting speech, balance and voice access. Only speech is required. A verified key with wallet access can refresh the balance separately. The default voice step follows the active tab and explains explicit search, removable filters and clearing results when filters are set. These hints read existing editor state, issue no requests and preserve the seven progress keys.
+The account step explains how to create and validate a key. The guide recommends granting speech, balance and voice access. Only speech is required. A missing speech grant takes priority in the guide. Once speech is available, the hint identifies missing balance access, voice access or both. It directs the user to the information icon on the first missing row and preserves the next step. Wallet authentication failure keeps the prompt to recheck the key. A verified key with both optional grants can refresh the balance separately. The default voice step follows the active tab and explains explicit search, removable filters and clearing results when filters are set. These hints read existing editor state, issue no requests and preserve the seven progress keys.
 
 Language presets is one progress item with two views. When disabled, it explains how to reveal the menu and where to find the setting later. When enabled, it teaches adding, assigning, clearing and deleting presets. Toggling the switch updates the instructions and highlighted section in place. It does not advance the guide or require opting in.
 

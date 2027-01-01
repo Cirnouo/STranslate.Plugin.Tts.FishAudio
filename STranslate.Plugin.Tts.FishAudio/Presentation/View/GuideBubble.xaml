@@ -118,6 +118,22 @@
                                                 </MultiDataTrigger.Conditions>
                                                 <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_AccountNoBilling}" />
                                             </MultiDataTrigger>
+                                            <MultiDataTrigger>
+                                                <MultiDataTrigger.Conditions>
+                                                    <Condition Binding="{Binding IsApiKeyVerified}" Value="True" />
+                                                    <Condition Binding="{Binding IsBillingRestricted}" Value="False" />
+                                                    <Condition Binding="{Binding NeedsVoicePermission}" Value="True" />
+                                                </MultiDataTrigger.Conditions>
+                                                <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_AccountNoVoice}" />
+                                            </MultiDataTrigger>
+                                            <MultiDataTrigger>
+                                                <MultiDataTrigger.Conditions>
+                                                    <Condition Binding="{Binding IsApiKeyVerified}" Value="True" />
+                                                    <Condition Binding="{Binding NeedsBillingPermission}" Value="True" />
+                                                    <Condition Binding="{Binding NeedsVoicePermission}" Value="True" />
+                                                </MultiDataTrigger.Conditions>
+                                                <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_AccountSpeechOnly}" />
+                                            </MultiDataTrigger>
                                             <DataTrigger Binding="{Binding IsSpeechRestricted}" Value="True">
                                                 <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_AccountNoSpeech}" />
                                             </DataTrigger>
