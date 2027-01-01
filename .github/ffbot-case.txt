@@ -1,1 +1,1 @@
-Temporary GitHub Actions permission check: baseline
+Temporary GitHub Actions permission check: first
