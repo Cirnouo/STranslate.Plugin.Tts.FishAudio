@@ -102,7 +102,7 @@ Expanding the options restores the current session's language, tag and sort choi
 
 Editing the options, including choosing All, issues no GET and schedules no delayed work. Keyboard activation of option controls follows the same rule. Adjust toggles the panel. Escape inside the search section collapses it and returns focus to Adjust. To restore defaults, choose All for both languages and tags and select Relevance first. Only a new submission, navigation or owner retirement supersedes a pending request. Invalid options and disposed owners accept no new intent. Rebuilding the settings view model restores the defaults without writing settings. See [DD-048](../adr/current/DD-048.md#manual-search-submission).
 
-With search options open, the result count and its optional information button align left. Clear and the results toggle stay on the right. Closing the options restores the right-aligned count.
+The result count and its optional information button align left whenever the editor is open or no filter chips are visible. Only a visible filter summary moves the count to the right. Clear and the results toggle stay on the right.
 
 The inline options remain visible while editing the query, scrolling, changing focus or opening a language or voice profile menu. Leaving Search, hiding the section, rebinding or unloading collapses the options. The language, voice profile and hidden filter menus share per-view overlay ownership. Moving focus from a pending page edit directly into the filter popup discards the page draft without submitting a request.
 

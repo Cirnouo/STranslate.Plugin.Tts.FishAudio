@@ -1567,38 +1567,26 @@
                                         <TextBlock x:Name="SearchResultsClearLabel" FontSize="10.5" VerticalAlignment="Center"
                                                    Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_ClearResults}" />
                                     </Button>
-                                    <Grid>
-                                        <Grid.Style>
-                                            <Style TargetType="Grid">
-                                                <Setter Property="HorizontalAlignment" Value="Right"/>
+                                    <DockPanel HorizontalAlignment="Left">
+                                        <DockPanel.Style>
+                                            <Style TargetType="DockPanel">
                                                 <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding Visibility, ElementName=SearchAdjustments}" Value="Visible">
-                                                        <Setter Property="HorizontalAlignment" Value="Left"/>
+                                                    <DataTrigger Binding="{Binding IsSearching}" Value="True">
+                                                        <Setter Property="Visibility" Value="Hidden"/>
                                                     </DataTrigger>
                                                 </Style.Triggers>
                                             </Style>
-                                        </Grid.Style>
-                                        <DockPanel>
-                                            <DockPanel.Style>
-                                                <Style TargetType="DockPanel">
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding IsSearching}" Value="True">
-                                                            <Setter Property="Visibility" Value="Hidden"/>
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </DockPanel.Style>
-                                            <ToggleButton x:Name="SearchCountInfo" DockPanel.Dock="Right" Style="{StaticResource InfoToggle}" Content="i"
-                                                          Visibility="{Binding SearchHasUncertainExtent, Converter={StaticResource BtvConverter}}"
-                                                          AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_CountInfo}"
-                                                          AutomationProperties.HelpText="{DynamicResource STranslate_Plugin_Tts_FishAudio_SearchWindowHint}"/>
-                                            <TextBlock x:Name="SearchCount" TextTrimming="CharacterEllipsis" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="0,0,1,0" FontSize="11"
-                                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                                       FontFamily="{Binding FontFamily, RelativeSource={RelativeSource AncestorType=view:SettingsView}}">
-                                                <Run Text="{Binding DisplayedSearchCount, Mode=OneWay}"/><Run Text=" "/><Run Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_ResultCount}"/>
-                                            </TextBlock>
-                                        </DockPanel>
-                                    </Grid>
+                                        </DockPanel.Style>
+                                        <ToggleButton x:Name="SearchCountInfo" DockPanel.Dock="Right" Style="{StaticResource InfoToggle}" Content="i"
+                                                      Visibility="{Binding SearchHasUncertainExtent, Converter={StaticResource BtvConverter}}"
+                                                      AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_CountInfo}"
+                                                      AutomationProperties.HelpText="{DynamicResource STranslate_Plugin_Tts_FishAudio_SearchWindowHint}"/>
+                                        <TextBlock x:Name="SearchCount" TextTrimming="CharacterEllipsis" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="0,0,1,0" FontSize="11"
+                                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                   FontFamily="{Binding FontFamily, RelativeSource={RelativeSource AncestorType=view:SettingsView}}">
+                                            <Run Text="{Binding DisplayedSearchCount, Mode=OneWay}"/><Run Text=" "/><Run Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_ResultCount}"/>
+                                        </TextBlock>
+                                    </DockPanel>
                                 </DockPanel>
                             </view:SearchSummaryPanel>
                             <Popup x:Name="SearchCountPopup" Placement="Custom" PlacementTarget="{Binding ElementName=SearchCountInfo}"

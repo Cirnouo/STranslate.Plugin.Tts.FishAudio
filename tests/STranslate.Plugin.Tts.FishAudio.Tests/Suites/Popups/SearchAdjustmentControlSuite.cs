@@ -1135,11 +1135,19 @@ internal static class SearchAdjustmentControlSuite
             "Completion restores the magnifier, total and help without leaving an animation behind");
         AssertEqual(true, ResultCaption(count) == "1002 results" && vm.SearchHasUncertainExtent,
             "The visible count stays numeric while the separate hint explains provider limits");
+        var clearWithoutFilters = clear.TranslatePoint(default, summary).X;
+        AssertEqual(true, !Part<SearchFilterChips>(view, "SearchChips").IsVisible && !control.IsVisible
+            && Math.Abs(count.TranslatePoint(default, summary).X) <= 1
+            && Math.Abs(count.TranslatePoint(new Point(count.ActualWidth, 0), summary).X
+                - info.TranslatePoint(default, summary).X) <= 2,
+            "With no applied filters, the count and its information button start at the left edge");
         ToggleOptions(control);
         Toggle(control, "de");
         ToggleOptions(control);
         AssertEqual(true, count.TranslatePoint(default, summary).X < clear.TranslatePoint(default, summary).X
-            && clear.TranslatePoint(default, summary).X < fold.TranslatePoint(default, summary).X, "Count, clear and fold retain their order");
+            && Math.Abs(clearWithoutFilters - clear.TranslatePoint(default, summary).X) <= 1
+            && clear.TranslatePoint(default, summary).X < fold.TranslatePoint(default, summary).X,
+            "Adding a filter moves the count without shifting Clear and Fold");
         AssertEqual(true, Math.Abs(initialCenter - CenterBelowInput()) < .5,
             "Result actions keep the filter row centered at the same distance below the input");
         CheckCompactSummary(view, vm);
@@ -1360,8 +1368,9 @@ internal static class SearchAdjustmentControlSuite
         Drain();
         AssertEqual(original, (ResultCaption(count), count.Foreground), "Failed submissions leave the original count untouched");
         RemoveAt(0);
-        AssertEqual(true, count.IsVisible && !panel.IsVisible && !Part<ContentControl>(panel, "FilterIndicator").IsVisible,
-            "The result header survives the last chip without an empty filter indicator");
+        AssertEqual(true, count.IsVisible && !panel.IsVisible && !Part<ContentControl>(panel, "FilterIndicator").IsVisible
+            && Math.Abs(count.TranslatePoint(default, summary).X) <= 1,
+            "Removing the final filter returns the surviving count to the left edge");
         AssertEqual(2, http.GetCallCount, "Editing after failure does not retry it");
     }
 
