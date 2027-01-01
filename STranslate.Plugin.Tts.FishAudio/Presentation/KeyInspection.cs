@@ -31,7 +31,13 @@ internal static class KeyInspection
                     showError: false, out _))
             {
                 var permissions = await FishAudioApi.ReadPermissionsAsync(context, key, token).ConfigureAwait(false);
-                if (Current() && credential.CompleteCheck(revision, clock, permissions)) return permissions;
+                if (Current() && credential.CompleteCheck(revision, clock, permissions))
+                {
+                    HostLog.Write(context, log => log.LogDebug(
+                        "Fish Audio key check [trigger:{Trigger}] speech={Speech} billing={Billing} anonymousVoices={Anonymous}",
+                        trigger, permissions.CanSynthesize, permissions.CanReadBilling, !permissions.CanReadModels));
+                    return permissions;
+                }
             }
         }
         catch (Exception ex)

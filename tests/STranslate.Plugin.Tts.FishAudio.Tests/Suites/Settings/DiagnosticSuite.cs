@@ -74,6 +74,8 @@ internal static class DiagnosticSuite
         await vm.RefreshCreditCommand.ExecuteAsync(null);
         AssertEqual(prefix + "Credit_Forbidden", snackbar.LastError, "The same evidence applies to the wallet");
         AssertEqual(true, vm.NeedsBillingPermission && !vm.IsSpeechRestricted, "Only wallet access is retired");
+        AssertEqual(true, logger.Contains(LogLevel.Debug, "reason=Billing") && logger.Contains(LogLevel.Debug, "reason=Unspecified"),
+            "A fixed reason distinguishes a confirmed denial from an ambiguous 403");
 
         async Task ExpectDenialAsync(Func<Task> send, string expected)
         {
@@ -100,7 +102,12 @@ internal static class DiagnosticSuite
         await ExpectDenialAsync(() => Lookup("dummy"), "Voice_AnonymousDenied");
         http.GetException = new HttpRequestException(host + model, null, HttpStatusCode.Unauthorized);
         await ExpectDenialAsync(() => Lookup("dummy"), "Voice_AnonymousDenied");
-        AssertEqual(false, logger.Contains("private-response"), "No raw provider messages reach the plugin logger");
+        http.GetException = new HttpRequestException(host + model, null, HttpStatusCode.Forbidden);
+        vm.SearchQuery = "sample";
+        await vm.SearchVoicesCommand.ExecuteAsync(null);
+        AssertEqual(prefix + "Voice_ModelPermission", snackbar.LastError, "Search reports the missing model permission");
+        AssertEqual(true, logger.Contains(LogLevel.Debug, "reason=Models"), "Search diagnostics use the known reason");
+        AssertEqual(false, logger.Contains("private-response") || logger.Contains(AppliedKey), "No raw provider messages reach the plugin logger");
     }
 
     internal static void RedactedStatusAndLevels()

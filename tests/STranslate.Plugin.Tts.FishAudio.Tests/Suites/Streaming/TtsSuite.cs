@@ -373,9 +373,10 @@ internal static class TtsSuite
         var response = ScopedWithBilling;
         http.GetAsyncHandler = (url, _, _) => Task.FromResult(url == SelfUrl ? response : """{"credit":"2"}""");
         var snackbar = new TestSnackbar();
+        var logger = new TestLogger();
         using var plugin = StreamingEntrySuite.CreatePlugin(() => new StreamingSessionDouble());
         // An assigned voice would also fetch its metadata at startup.
-        plugin.Init(CreateContext(snackbar, new Settings { ApiKey = AppliedKey }, service));
+        plugin.Init(CreateContext(snackbar, new Settings { ApiKey = AppliedKey }, service, logger: logger));
         await plugin.PendingStartupTask.WaitAsync(RegressionExecution.Timeout);
         response = TtsOnly;
         await plugin.PlayAudioAsync("before the page exists");
@@ -393,6 +394,9 @@ internal static class TtsSuite
         AssertEnumerableEqual(new[] { SelfUrl, WalletUrl, SelfUrl, SelfUrl, WalletUrl, SelfUrl, SelfUrl },
             http.GetUrls, "Every completed reading checks before refreshing any balance");
         AssertEqual(0, snackbar.ErrorCount, "A background account failure cannot turn successful speech into an error");
+        AssertEqual(true, logger.Contains(LogLevel.Debug, "[trigger:AfterSpeech] speech=True billing=False"),
+            "Show why the wallet was skipped in diagnostic mode");
+        AssertEqual(false, logger.Contains(AppliedKey) || logger.Contains("effective_scopes"), "No key or raw reply in logs");
     }
 
     internal static async Task ForbiddenSpeechRequiresExactScopeEvidenceAsync()

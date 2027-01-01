@@ -30,6 +30,8 @@ internal readonly struct OperationLog(IPluginContext context, AudioOperation ope
                 "Fish Audio {Operation} {Phase} [op:{Id}] elapsed={ElapsedMs}ms status={Status} error={ErrorType}",
                 operation, phase, _id, (long)Stopwatch.GetElapsedTime(_started).TotalMilliseconds,
                 error is null ? null : (int?)FishAudioRequestPolicy.Status(error), error?.GetType().Name);
+            if (error is PlatformAccessException denial && logger.IsEnabled(LogLevel.Debug))
+                logger.LogDebug("Fish Audio {Operation} denied [op:{Id}] reason={Reason}", operation, _id, denial.Reason);
         }
         catch { /* A host logger must never change the user-visible outcome. */ }
     }
