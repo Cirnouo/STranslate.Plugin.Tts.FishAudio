@@ -631,7 +631,8 @@
             <Setter Property="TextElement.Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
         </Style>
         <Style x:Key="InfoShadow" TargetType="Border" BasedOn="{StaticResource InfoSurface}">
-            <Setter Property="BorderBrush" Value="Transparent"/>
+            <!-- The opaque base must extend under the translucent outline, including over the guide mask. -->
+            <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="IsHitTestVisible" Value="False"/>
             <Setter Property="Effect">
                 <Setter.Value>

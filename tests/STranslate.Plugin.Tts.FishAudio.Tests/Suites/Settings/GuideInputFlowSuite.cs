@@ -100,6 +100,10 @@ internal static class GuideInputFlowSuite
         var popupBrush = (SolidColorBrush)view.FindResource("SolidBackgroundFillColorBaseBrush");
         AssertEqual(popupBrush, guide.Surface.Background, "The guide uses the menu base");
         AssertEqual(popupBrush, guide.Pointer.Fill, "The guide pointer matches its surface");
+        var backing = ((Grid)guide.Surface.Parent).Children.OfType<Border>().Single(border => border != guide.Surface);
+        AssertEqual(popupBrush, backing.Background, "The guide outline is backed by the theme base");
+        AssertEqual(guide.Surface.RenderSize, backing.RenderSize, "The backing reaches all four edges");
+        AssertEqual(new Thickness(0), backing.BorderThickness, "The dimmed editor cannot show through the translucent stroke");
         AssertEqual(true, guide.Surface.BorderBrush is SolidColorBrush { Color.A: > 0 } outline
             && view.MenuPointer.Stroke is SolidColorBrush menu && menu.Color == outline.Color
             && guide.Pointer.Stroke is SolidColorBrush tip && tip.Color == outline.Color,
