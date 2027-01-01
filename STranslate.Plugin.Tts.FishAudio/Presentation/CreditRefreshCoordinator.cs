@@ -385,7 +385,16 @@ internal sealed class CreditRefreshCoordinator : IDisposable
         }
         finally
         {
-            if (validation) credential.CompleteCheck(revision, _clock, null);
+            if (validation)
+            {
+                credential.CompleteCheck(revision, _clock, null);
+                // An inconclusive manual check cannot permanently disable the
+                // wallet for a type that skips all later automatic checks.
+                if (IsCurrent() && credential.AccessRevision < revision && credential.IsClassic
+                    && credential.Permissions is { CanSynthesize: true, CanReadBilling: true }
+                    && !credential.IsBillingRestricted)
+                    Volatile.Write(ref _billingGrant, credential);
+            }
             EndCreditOperation();
             EndApiKeyOperation();
         }

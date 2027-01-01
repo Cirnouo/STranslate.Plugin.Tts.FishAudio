@@ -120,11 +120,18 @@ internal static class ApiKeyCompatibilitySuite
         clock.Advance(TimeSpan.FromDays(2));
         await vm.CheckOnOpenAsync();
         AssertEqual(SelfUrl, http.GetUrls.Single(), "A confirmed Classic key skips age-based renewal");
+        network.Set(false);
+        await vm.ValidateApiKeyCommand.ExecuteAsync(null);
+        AssertEqual(true, vm.IsValidationUnverified, "Offline validation remains inconclusive");
+        network.Set(true);
+        http.GetResponseJson = """{"credit":"4.75"}""";
+        await vm.RefreshCreditSilentlyAsync();
+        AssertEqual("4.75", vm.UserCredit, "Connectivity loss does not retire a confirmed Classic wallet grant");
         http.GetException = new HttpRequestException(WalletScopeDenial, null, System.Net.HttpStatusCode.Forbidden);
         await vm.RefreshCreditCommand.ExecuteAsync(null);
         await vm.RefreshCreditSilentlyAsync();
         AssertEqual(true, vm.NeedsBillingPermission, "A live denial still overrides the known key type");
-        AssertEqual(2, http.GetCallCount, "Do not retry a denied wallet");
+        AssertEqual(3, http.GetCallCount, "Do not retry a denied wallet");
         http.GetException = new HttpRequestException("Denied", null, System.Net.HttpStatusCode.Unauthorized);
         await vm.ValidateApiKeyCommand.ExecuteAsync(null);
         AssertEqual(true, vm.IsKeyRejected, "A key type cannot override explicit authentication rejection");
@@ -133,7 +140,7 @@ internal static class ApiKeyCompatibilitySuite
         clock.Advance(TimeSpan.FromDays(2));
         await vm.CheckOnOpenAsync();
         AssertEqual(true, vm.IsApiKeyVerified && !vm.IsKeyRejected, "A definitive rejection invalidates the shortcut");
-        AssertEqual(4, http.GetCallCount, "Unknown credentials may be inspected again when due");
+        AssertEqual(5, http.GetCallCount, "Unknown credentials may be inspected again when due");
     }
 
     internal static async Task RequestPathsPreservePreflightAndBearerAsync()
