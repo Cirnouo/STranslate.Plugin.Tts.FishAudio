@@ -123,7 +123,7 @@ You can move between steps and finish without a key or voice. Close settings to 
 > [!TIP]
 > We recommend creating a **Scoped** key with both **Text to Speech** and [**Billing / Wallet Read**](https://docs.fish.audio/developer-guide/getting-started/api-keys-and-scopes) enabled. A team owner or admin can enable balance access under **Customize → Billing & Compliance**. You can also create a **Classic** key with broader access.
 
-1. Paste your [Fish Audio API Key](https://fish.audio/app/developers/api-keys/) under **Account** and select **Validate** to check the key.<br>
+1. Paste your [Fish Audio API Key](https://fish.audio/app/developers/api-keys/) under **Account**. Wait for automatic validation or select **Validate** to check immediately.<br>
    Speech requires **Text to Speech**. Balance access is optional.
 2. Under **Voice**, select the check mark to apply a voice. Previewing and liking it are optional.
 3. Under **Language presets**, you can turn on **Auto-select voice** and choose **Default voice** → **Add language** to assign a voice to a language.

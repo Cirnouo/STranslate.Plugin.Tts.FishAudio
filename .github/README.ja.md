@@ -123,7 +123,7 @@ Windows 版 STranslate の **設定 → プラグイン → マーケット** �
 > [!TIP]
 > **Scoped** キーの作成時には、**Text to Speech** と [**Billing / Wallet Read**](https://docs.fish.audio/developer-guide/getting-started/api-keys-and-scopes) の両方を有効にすることをおすすめします。チームの所有者または管理者は **Customize → Billing & Compliance** で残高の確認を許可できます。より広い権限を持つ **Classic** キーも作成できます。
 
-1. **アカウント** に [Fish Audio API Key](https://fish.audio/app/developers/api-keys/) を貼り付け、**確認** を押します。<br>
+1. **アカウント** に [Fish Audio API Key](https://fish.audio/app/developers/api-keys/) を貼り付けると自動的に確認されます。すぐに確認するには **確認** を押します。<br>
    読み上げには **Text to Speech** が必要です。残高の照会は任意です。
 2. **ボイス** で使いたい声のチェックマークを押して適用します。試聴といいねは任意です。
 3. **言語別プリセット** で **言語で音声を自動選択** をオンにすると、**既定の音声** → **言語を追加** から言語ごとに音声を指定できます。

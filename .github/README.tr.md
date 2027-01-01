@@ -123,7 +123,7 @@ Anahtar girmeden veya ses seçmeden adımlar arasında gezinebilir ve rehberi bi
 > [!TIP]
 > **Scoped** anahtar oluştururken hem **Text to Speech** hem de [**Billing / Wallet Read**](https://docs.fish.audio/developer-guide/getting-started/api-keys-and-scopes) izinlerini açmanızı öneririz. Ekip sahibi veya yöneticisi **Customize → Billing & Compliance** altında bakiye erişimini etkinleştirebilir. Daha geniş yetkilere sahip bir **Classic** anahtar da oluşturabilirsiniz.
 
-1. [Fish Audio API Key](https://fish.audio/app/developers/api-keys/) değerini **Hesap** bölümüne yapıştırın ve **Doğrula** düğmesine basın.<br>
+1. [Fish Audio API Key](https://fish.audio/app/developers/api-keys/) değerini **Hesap** bölümüne yapıştırın. Otomatik doğrulamayı bekleyin veya hemen kontrol etmek için **Doğrula** düğmesine basın.<br>
    Seslendirme için **Text to Speech** gerekir. Bakiye sorgulama isteğe bağlıdır.
 2. **Ses** bölümünde istediğiniz sesi uygulamak için onay işaretine tıklayın. Ön dinleme ve beğenme isteğe bağlıdır.
 3. **Dil ön ayarları** adımında **Otomatik ses seçimi** özelliğini açıp **Varsayılan ses** → **Dil ekle** yoluyla her dile ayrı bir ses atayabilirsiniz.

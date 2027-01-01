@@ -123,7 +123,7 @@ Fish Audio 커뮤니티의 실제 보이스 카드를 골라 배치한 예시입
 > [!TIP]
 > **Scoped** 키를 만들 때 **Text to Speech**와 [**Billing / Wallet Read**](https://docs.fish.audio/developer-guide/getting-started/api-keys-and-scopes) 권한을 모두 켜는 것을 권장합니다. 팀 소유자나 관리자는 **Customize → Billing & Compliance**에서 잔액 조회를 허용할 수 있습니다. 권한 범위가 더 넓은 **Classic** 키를 만들어도 됩니다.
 
-1. **계정**에 [Fish Audio API Key](https://fish.audio/app/developers/api-keys/)를 붙여 넣고 **확인**을 눌러 키를 확인합니다.<br>
+1. **계정**에 [Fish Audio API Key](https://fish.audio/app/developers/api-keys/)를 붙여 넣으면 자동으로 확인됩니다. 바로 확인하려면 **확인**을 누르세요.<br>
    읽으려면 **Text to Speech** 권한이 필요합니다. 잔액 조회는 선택 사항입니다.
 2. **보이스**에서 원하는 목소리의 체크 표시를 눌러 적용하세요. 미리 듣기와 좋아요는 선택 사항입니다.
 3. **언어별 프리셋**에서 **언어별 음성 자동 선택**을 켜면 **기본 보이스** → **언어 추가**에서 언어마다 보이스를 지정할 수 있습니다.

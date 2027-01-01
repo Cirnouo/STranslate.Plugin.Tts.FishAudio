@@ -40,7 +40,9 @@ To update an existing **Scoped** key, edit it in [API Keys](https://fish.audio/a
 
 The **API Key** card lists each missing permission on a separate row. Speech synthesis is required for validation. Balance checks are optional. Select the information icon at the right end of the first row for instructions covering the missing permissions. Follow the **API Keys** link, edit the current key, save and validate it again.
 
-**Validate** checks the current key and its permissions. Success appears for four seconds. Use the refresh icon beside the balance to query it separately. Automatic balance checks at startup and after successful speech require a confirmed `billing:read` grant. Verify the key again after changing permissions.
+The plugin checks a correctly formatted key one second after you stop typing. Select **Validate** to check immediately. Success appears for four seconds. Opening settings checks the key silently if no result is available or the last result is at least 24 hours old. After an inconclusive check, wait one minute before reopening settings to retry.
+
+Use the refresh icon beside the balance to query it separately. Automatic balance checks at startup and after successful speech require a confirmed `billing:read` grant. Verify the key again after changing permissions.
 
 The amount starts with `$` for US dollars (USD) and keeps the decimal places returned by Fish Audio, even for zero. The **Validate** button sits on the right in wide panels and below the description in narrow panels.
 

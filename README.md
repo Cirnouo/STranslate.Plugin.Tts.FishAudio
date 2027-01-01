@@ -126,7 +126,7 @@
 > [!TIP]
 > 建议创建 **Scoped** 密钥，同时开启 **Text to Speech** 和 [**Billing / Wallet Read**](https://docs.fish.audio/developer-guide/getting-started/api-keys-and-scopes)。团队所有者或管理员可在 **Customize → Billing & Compliance** 中勾选余额权限。也可以创建权限更广的 **Classic** 密钥
 
-1. 在 **账户** 中粘贴 [Fish Audio API Key](https://fish.audio/app/developers/api-keys/)，点击 **校验** 检查密钥是否有效<br>
+1. 在 **账户** 中粘贴 [Fish Audio API Key](https://fish.audio/app/developers/api-keys/)，等待自动校验，或点击 **校验** 立即检查<br>
    朗读需要 **Text to Speech** 权限，查询余额可选
 2. 在 **声音** 中点勾号应用想用的声音，试听和加入喜欢均可选
 3. 在 **语言预设** 中，可开启 **智能选声**，从 **默认声音** 菜单选择 **添加语言**，为不同语言分别选声
