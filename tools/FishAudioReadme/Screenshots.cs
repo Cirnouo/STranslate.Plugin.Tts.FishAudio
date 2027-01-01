@@ -74,6 +74,8 @@ internal static class Screenshots
             data.ShowLookup(vm);
             Layout(view, chinese ? 488 : 550);
             images.Add("by-id" + suffix, Section(view, view.SearchTabButton, view.VoiceSection));
+            // Give the longer latency description the same width in every language.
+            if (chinese) Layout(view, 550);
             images.Add("generation" + suffix, Section(view, (FrameworkElement)view.GenerationSection.Children[1], view.GenerationSection));
 
             Layout(view, chinese ? 416 : 452);
