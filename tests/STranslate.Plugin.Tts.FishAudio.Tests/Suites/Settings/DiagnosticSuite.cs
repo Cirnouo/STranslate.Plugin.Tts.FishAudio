@@ -100,7 +100,7 @@ internal static class DiagnosticSuite
         await ExpectDenialAsync(() => Lookup("dummy"), "Voice_AnonymousDenied");
         http.GetException = new HttpRequestException(host + model, null, HttpStatusCode.Unauthorized);
         await ExpectDenialAsync(() => Lookup("dummy"), "Voice_AnonymousDenied");
-        AssertEqual(false, logger.Contains("private-response"), "No raw provider messages reach the host log");
+        AssertEqual(false, logger.Contains("private-response"), "No raw provider messages reach the plugin logger");
     }
 
     internal static void RedactedStatusAndLevels()
