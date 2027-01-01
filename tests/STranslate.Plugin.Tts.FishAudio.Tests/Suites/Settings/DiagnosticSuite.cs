@@ -74,6 +74,13 @@ internal static class DiagnosticSuite
         await vm.RefreshCreditCommand.ExecuteAsync(null);
         AssertEqual(prefix + "Credit_Forbidden", snackbar.LastError, "The same evidence applies to the wallet");
         AssertEqual(true, vm.NeedsBillingPermission && !vm.IsSpeechRestricted, "Only wallet access is retired");
+        http.GetException = null;
+        await vm.ValidateApiKeyCommand.ExecuteAsync(null);
+        AssertEqual(false, vm.NeedsBillingPermission, "A new grant clears the previous wallet restriction");
+        http.GetException = new HttpRequestException(AccountRequestFixture.WalletAccessDenied, null, HttpStatusCode.Forbidden);
+        await vm.RefreshCreditCommand.ExecuteAsync(null);
+        AssertEqual(true, vm.NeedsBillingPermission && !vm.NeedsVoicePermission && vm.IsApiKeyVerified,
+            "Numeric status envelopes preserve endpoint-specific wallet guidance");
         AssertEqual(true, logger.Contains(LogLevel.Debug, "reason=Billing") && logger.Contains(LogLevel.Debug, "reason=Unspecified"),
             "A fixed reason distinguishes a confirmed denial from an ambiguous 403");
 

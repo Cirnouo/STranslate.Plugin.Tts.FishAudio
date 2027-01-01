@@ -29,10 +29,12 @@ internal sealed class PlatformAccessException(PlatformDenial reason, HttpStatusC
 
     private static bool HasRequiredScope(string message, string expected)
     {
-        const string delimiter = ": Forbidden, Details: ";
+        // Callers already verified the HTTP status. The host may render it
+        // as "Forbidden" or "403 (Forbidden)" before the same Details field.
+        const string delimiter = ", Details: ";
         if (message.Length > 4096) return false;
         var index = message.IndexOf(delimiter, StringComparison.Ordinal);
-        if (index < 0) return false;
+        if (index <= 0) return false;
         try
         {
             using var document = JsonDocument.Parse(message.AsMemory(index + delimiter.Length),

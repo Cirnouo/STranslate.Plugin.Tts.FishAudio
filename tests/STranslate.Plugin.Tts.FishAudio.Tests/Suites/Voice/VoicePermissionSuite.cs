@@ -2,9 +2,9 @@ using Microsoft.Extensions.Logging;
 using STranslate.Plugin.Tts.FishAudio;
 using STranslate.Plugin.Tts.FishAudio.Caching;
 using STranslate.Plugin.Tts.FishAudio.FishAudio;
-using System.Net;
 using STranslate.Plugin.Tts.FishAudio.Configuration;
 using STranslate.Plugin.Tts.FishAudio.ViewModel;
+using System.Net;
 using System.Text.Json;
 using static AccountRequestFixture;
 using static ContextProxy;
@@ -154,9 +154,46 @@ internal static class VoicePermissionSuite
         AssertNoModelFeedback(vm, snackbar);
     }
 
-    private static HttpRequestException ModelDenial() => new(
-        """Forbidden: Forbidden, Details: {"code":"api_key_scope_forbidden","required_scope":"models:read"}""",
-        null, HttpStatusCode.Forbidden);
+    private static HttpRequestException ModelDenial() => new(ModelAccessDenied, null, HttpStatusCode.Forbidden);
+
+    internal static async Task RecoverHostDetailsAsync()
+    {
+        using var network = OverrideNetworkAvailability(true);
+        var settings = new Settings { ApiKey = AppliedKey };
+        var (service, http) = TestHttpServiceProxy.Create();
+        var snackbar = new TestSnackbar();
+        var logger = new TestLogger { MinimumLevel = LogLevel.Debug };
+        using var vm = new SettingsViewModel(CreateContext(snackbar, settings, service, logger: logger), settings);
+        const string search = SearchUrl + "&title=fixture&language=zh";
+        http.GetAsyncHandler = (url, options, _) => url switch
+        {
+            SelfUrl => Task.FromResult(ScopedWithoutBilling),
+            search when options?.Headers?["Authorization"] == "Bearer " + AppliedKey => throw ModelDenial(),
+            search when options?.Headers?["Authorization"] == "Bearer dummy" =>
+                Task.FromResult("""{"total":1,"items":[{"title":"Public voice"}]}"""),
+            _ => throw new InvalidOperationException("Unexpected voice lookup"),
+        };
+
+        await vm.ValidateApiKeyCommand.ExecuteAsync(null);
+        AssertEqual(true, vm.IsApiKeyVerified && vm.NeedsBillingPermission && !vm.NeedsVoicePermission,
+            "A key with voice and speech access starts with only billing missing");
+        vm.SearchQuery = "fixture";
+        vm.EditSearchOptions(["zh"], "score");
+        await vm.SearchVoicesCommand.ExecuteAsync(null);
+        AssertGets(http, (SelfUrl, AppliedKey), (search, AppliedKey), (search, "dummy"));
+        AssertEqual("Public voice", vm.SearchResults.Single().Title, "The anonymous result replaces a recoverable denial");
+        AssertEqual(true, vm.IsApiKeyVerified && vm.NeedsBillingPermission && vm.NeedsVoicePermission,
+            "Model denial updates the same key without disturbing speech or the known billing restriction");
+        AssertEqual(false, vm.IsSearching || vm.HasValidationError, "No stuck request or failed validation");
+        AssertEqual(0, snackbar.ErrorCount, "Do not display the first error");
+        AssertEqual(null, snackbar.LastWarning, "No warning after recovery");
+        AssertEqual(true, logger.Contains(LogLevel.Debug, "retry-anonymous") && logger.Contains(LogLevel.Debug, "reason=Models"),
+            "A structured denial is observable without the response body");
+        AssertEqual(false, logger.Contains(LogLevel.Error, "Search") || logger.Contains(AppliedKey)
+            || logger.Contains("private-response"), "The first error and credentials do not leak into logs");
+        await vm.SearchVoicesCommand.ExecuteAsync(null);
+        AssertGets(http, (SelfUrl, AppliedKey), (search, AppliedKey), (search, "dummy"), (search, "dummy"));
+    }
 
     private static HttpRequestException Rejected() => new("private-response", null, HttpStatusCode.Unauthorized);
 
@@ -262,6 +299,12 @@ internal static class VoicePermissionSuite
         {
             new HttpRequestException("models:read", null, HttpStatusCode.Forbidden),
             new HttpRequestException(WalletScopeDenial, null, HttpStatusCode.Forbidden),
+            new HttpRequestException(WalletAccessDenied, null, HttpStatusCode.Forbidden),
+            new HttpRequestException(ModelAccessDenied),
+            new HttpRequestException(ModelAccessDenied, null, HttpStatusCode.BadRequest),
+            new HttpRequestException(ModelAccessDenied + " trailing", null, HttpStatusCode.Forbidden),
+            new HttpRequestException("Forbidden: 403 (Forbidden), Details: " + ModelAccessDenied, null, HttpStatusCode.Forbidden),
+            new HttpRequestException(ModelAccessDenied.Replace("[\"models:read\"]", "[\"billing:read\"]"), null, HttpStatusCode.Forbidden),
             new HttpRequestException("missing", null, HttpStatusCode.NotFound),
             new HttpRequestException("busy", null, HttpStatusCode.TooManyRequests),
             new HttpRequestException("upstream", null, HttpStatusCode.BadGateway),
