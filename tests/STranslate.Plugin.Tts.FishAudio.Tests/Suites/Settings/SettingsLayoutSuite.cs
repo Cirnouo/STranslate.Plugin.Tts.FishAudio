@@ -359,9 +359,9 @@ internal static class SettingsLayoutSuite
         var query = Descendants(view).OfType<Button>().Single(button => ReferenceEquals(button.Command, viewModel.SubmitVoiceIdCommand));
         var search = Descendants(view).OfType<Button>().Single(button => ReferenceEquals(button.Command, viewModel.SearchVoicesCommand));
         AssertEqual(true, query.Content is FontIcon, "By ID lookup must use the native search magnifier");
-        var magnifier = (Grid)view.FindName("SearchMagnifier");
-        AssertEqual(true, search.IsAncestorOf(magnifier), "The idle magnifier belongs to the search button");
-        AssertEqual(magnifier.Children.OfType<FontIcon>().Single().Icon, ((FontIcon)query.Content).Icon,
+        // Search is the inactive tab, so its button template need not have a visual tree yet.
+        var magnifier = Descendants(search).OfType<FontIcon>().Single();
+        AssertEqual(magnifier.Icon, ((FontIcon)query.Content).Icon,
             "By ID lookup must match the existing Search magnifier");
     }
 
