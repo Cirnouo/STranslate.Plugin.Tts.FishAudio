@@ -179,7 +179,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountNoBilling">Speech is available. Balance access is optional. Open the info icon beside the missing permission for instructions, or continue.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountNoSpeech">Speech requires Text to Speech. Open the info icon beside the missing permissions, save the changes to your key and verify again.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceListen">Enter a name and press Enter or click the magnifier. Click an avatar to listen. The default voice is used when no language preset matches. Click × on the selected voice to return to random.</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceFilters">After changing language, tag or sort order, press Enter or click the magnifier to search again. Use × to remove a filter. Clearing results keeps the filters.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceFilters">After changing language, tag or sort order, click the magnifier to search again. Use × to remove a filter. Clearing results keeps the filters.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceId">Paste a voice ID, then press Enter or click the magnifier. Click the avatar to listen.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceLikes">These are your liked voices. Click an avatar to listen or a filled heart to remove a like.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceApply">Apply the voice.</sys:String>

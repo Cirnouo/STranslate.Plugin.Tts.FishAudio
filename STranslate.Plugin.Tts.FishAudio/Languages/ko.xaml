@@ -179,7 +179,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountNoBilling">읽기를 사용할 수 있습니다. 잔액 조회는 선택 사항입니다. 권한 옆의 정보 아이콘에서 설정 방법을 확인하거나 다음으로 진행하세요.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountNoSpeech">읽기에는 Text to Speech가 필요합니다. 정보 아이콘에서 안내를 확인하고 키 권한을 저장한 뒤 다시 확인하세요.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceListen">이름을 입력하고 Enter 키나 돋보기로 검색하세요. 프로필 사진을 누르면 미리 들을 수 있습니다. 언어 프리셋이 없으면 기본 음성을 사용합니다. 선택한 음성의 ×를 누르면 무작위로 돌아갑니다.</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceFilters">언어, 태그, 정렬을 바꾼 뒤 Enter 키나 돋보기로 다시 검색하세요. ×로 조건을 제거할 수 있습니다. 결과를 지워도 조건은 유지됩니다.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceFilters">언어, 태그, 정렬을 바꾼 뒤 돋보기로 다시 검색하세요. ×로 조건을 제거할 수 있습니다. 결과를 지워도 조건은 유지됩니다.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceId">음성 ID를 붙여넣고 Enter 키나 돋보기로 찾으세요. 프로필 사진을 눌러 미리 들어 보세요.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceLikes">좋아요를 누른 음성이 표시됩니다. 프로필 사진으로 미리 듣거나 채워진 하트를 눌러 좋아요를 취소하세요.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceApply">보이스 적용</sys:String>

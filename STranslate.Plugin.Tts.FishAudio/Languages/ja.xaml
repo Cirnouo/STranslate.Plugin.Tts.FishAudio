@@ -179,7 +179,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountNoBilling">読み上げは利用できます。残高の確認は任意です。未許可の項目の右にある情報アイコンで設定方法を確認するか、次へ進みます。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountNoSpeech">読み上げには Text to Speech が必要です。情報アイコンで手順を確認し、キーの権限を保存してから再度検証します。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceListen">名前を入力し、Enter キーか虫眼鏡で検索します。アイコンを押すと試聴できます。言語プリセットがない場合は既定の音声を使用します。選択中の音声の × でランダムに戻ります。</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceFilters">言語、タグ、並び順の変更後は Enter キーか虫眼鏡で再検索します。× で条件を外せます。結果をクリアしても条件は残ります。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceFilters">言語、タグ、並び順の変更後は虫眼鏡で再検索します。× で条件を外せます。結果をクリアしても条件は残ります。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceId">音声 ID を貼り付け、Enter キーか虫眼鏡で検索します。アイコンを押すと試聴できます。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceLikes">いいねした音声の一覧です。アイコンで試聴し、塗りつぶされたハートでいいねを解除します。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceApply">でボイスを適用。</sys:String>

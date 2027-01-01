@@ -179,7 +179,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountNoBilling">Seslendirme kullanılabilir. Bakiye izni isteğe bağlıdır. İzin adımları için sağdaki bilgi simgesini seçin veya devam edin.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountNoSpeech">Seslendirme için Text to Speech gerekir. Bilgi simgesinden adımları inceleyin, izinleri kaydedip anahtarı yeniden doğrulayın.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceListen">Adı yazıp Enter tuşuna veya büyütece basın. Dinlemek için avatara tıklayın. Eşleşen dil ayarı yoksa varsayılan ses kullanılır. Seçili sesteki × ile rastgele sese dönün.</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceFilters">Dil, etiket veya sıralamayı değiştirdikten sonra Enter ya da büyüteçle yeniden arayın. × filtreyi kaldırır. Sonuçları silmek filtreleri korur.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceFilters">Dil, etiket veya sıralamayı değiştirdikten sonra büyüteçle yeniden arayın. × filtreyi kaldırır. Sonuçları silmek filtreleri korur.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceId">Ses kimliğini yapıştırıp Enter tuşuna veya büyütece basın. Dinlemek için avatara tıklayın.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceLikes">Beğendiğiniz sesler burada görünür. Dinlemek için avatara, beğeniyi kaldırmak için dolu kalbe tıklayın.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceApply">Sesi uygulayın.</sys:String>
