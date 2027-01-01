@@ -109,7 +109,7 @@
 無須填入金鑰或選擇聲音即可前後切換並完成引導，中途關閉後可繼續，也可確認後略過<br>正式朗讀需要有效的 API Key
 
 > [!TIP]
-> 建議建立 **Scoped** 金鑰，同時啟用 **Text to Speech**、[**Billing / Wallet Read**](https://docs.fish.audio/developer-guide/getting-started/api-keys-and-scopes) 和 **Voice Models → Read**。團隊擁有者或管理員可在 **Customize → Billing & Compliance** 中勾選餘額權限。也可以建立權限更廣的 **Classic** 金鑰
+> 建議建立 [**Scoped** 金鑰](https://docs.fish.audio/developer-guide/getting-started/api-keys-and-scopes)，同時啟用 **Text to Speech**、**Billing / Wallet Read** 和 **Voice Models → Read**。團隊擁有者或管理員可在 **Customize → Billing & Compliance** 中勾選餘額權限。也可以建立權限更廣的 **Classic** 金鑰
 
 1. 在 **帳戶** 中貼上 [Fish Audio API Key](https://fish.audio/app/developers/api-keys/)，等候自動驗證，或按 **驗證** 立即檢查<br>
    朗讀需要 **Text to Speech** 權限，查詢餘額和聲音取得皆為選用權限

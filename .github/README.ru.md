@@ -109,7 +109,7 @@
 Без ключа и выбранного голоса можно переходить между шагами и завершить просмотр подсказок. Просмотр можно продолжить позже или пропустить после подтверждения. Для чтения вслух нужен действующий ключ API.
 
 > [!TIP]
-> Рекомендуем создать ключ **Scoped** с правами **Text to Speech**, [**Billing / Wallet Read**](https://docs.fish.audio/developer-guide/getting-started/api-keys-and-scopes) и **Voice Models → Read**. Владелец или администратор команды может разрешить просмотр баланса в разделе **Customize → Billing & Compliance**. Также можно создать ключ **Classic** с более широкими правами.
+> Рекомендуем создать [ключ **Scoped**](https://docs.fish.audio/developer-guide/getting-started/api-keys-and-scopes) с правами **Text to Speech**, **Billing / Wallet Read** и **Voice Models → Read**. Владелец или администратор команды может разрешить просмотр баланса в разделе **Customize → Billing & Compliance**. Также можно создать ключ **Classic** с более широкими правами.
 
 1. Вставьте [Fish Audio API Key](https://fish.audio/app/developers/api-keys/) в разделе **Аккаунт**. Дождитесь автоматической проверки или нажмите **Проверить** для немедленной проверки.<br>
    Для озвучивания нужен доступ **Text to Speech**. Доступ к балансу и голосам необязателен.

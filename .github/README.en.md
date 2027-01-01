@@ -109,7 +109,7 @@ New services show the full guide when you first open settings. After an update, 
 You can move between steps and finish without a key or voice. Close settings to resume later, or skip the guide after confirmation. Reading aloud requires a valid API key.
 
 > [!TIP]
-> We recommend a **Scoped** key with **Text to Speech**, [**Billing / Wallet Read**](https://docs.fish.audio/developer-guide/getting-started/api-keys-and-scopes) and **Voice Models → Read** enabled. A team owner or admin can enable balance access under **Customize → Billing & Compliance**. You can also create a **Classic** key with broader access.
+> We recommend a [**Scoped** key](https://docs.fish.audio/developer-guide/getting-started/api-keys-and-scopes) with **Text to Speech**, **Billing / Wallet Read** and **Voice Models → Read** enabled. A team owner or admin can enable balance access under **Customize → Billing & Compliance**. You can also create a **Classic** key with broader access.
 
 1. Paste your [Fish Audio API Key](https://fish.audio/app/developers/api-keys/) under **Account**. Wait for automatic validation or select **Validate** to check immediately.<br>
    Speech requires **Text to Speech**. Balance and voice access are optional.

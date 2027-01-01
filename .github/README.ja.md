@@ -109,7 +109,7 @@ Windows 版 STranslate の **設定 → プラグイン → マーケット** �
 キーやボイスが未設定でも、各ステップを行き来したりガイドを完了したりできます。途中で閉じて後から再開するか、確認してスキップできます。読み上げには有効な API Key が必要です。
 
 > [!TIP]
-> **Scoped** キーでは **Text to Speech**、[**Billing / Wallet Read**](https://docs.fish.audio/developer-guide/getting-started/api-keys-and-scopes)、**Voice Models → Read** を有効にすることをおすすめします。チームの所有者または管理者は **Customize → Billing & Compliance** で残高の確認を許可できます。より広い権限を持つ **Classic** キーも作成できます。
+> [**Scoped** キー](https://docs.fish.audio/developer-guide/getting-started/api-keys-and-scopes)では **Text to Speech**、**Billing / Wallet Read**、**Voice Models → Read** を有効にすることをおすすめします。チームの所有者または管理者は **Customize → Billing & Compliance** で残高の確認を許可できます。より広い権限を持つ **Classic** キーも作成できます。
 
 1. **アカウント** に [Fish Audio API Key](https://fish.audio/app/developers/api-keys/) を貼り付けると自動的に確認されます。すぐに確認するには **確認** を押します。<br>
    読み上げには **Text to Speech** が必要です。残高照会と音声の取得は任意です。

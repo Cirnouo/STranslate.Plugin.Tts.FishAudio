@@ -109,7 +109,7 @@ Yeni bir hizmetin ayarlarını ilk açtığınızda rehberin tamamı gösterilir
 Anahtar girmeden veya ses seçmeden adımlar arasında gezinebilir ve rehberi bitirebilirsiniz. Daha sonra kaldığınız yerden devam edebilir veya onay vererek rehberi atlayabilirsiniz. Sesli okuma için geçerli bir API anahtarı gerekir.
 
 > [!TIP]
-> **Scoped** anahtar oluştururken **Text to Speech**, [**Billing / Wallet Read**](https://docs.fish.audio/developer-guide/getting-started/api-keys-and-scopes) ve **Voice Models → Read** izinlerini açmanızı öneririz. Ekip sahibi veya yöneticisi **Customize → Billing & Compliance** altında bakiye erişimini etkinleştirebilir. Daha geniş yetkilere sahip bir **Classic** anahtar da oluşturabilirsiniz.
+> [**Scoped** anahtar](https://docs.fish.audio/developer-guide/getting-started/api-keys-and-scopes) oluştururken **Text to Speech**, **Billing / Wallet Read** ve **Voice Models → Read** izinlerini açmanızı öneririz. Ekip sahibi veya yöneticisi **Customize → Billing & Compliance** altında bakiye erişimini etkinleştirebilir. Daha geniş yetkilere sahip bir **Classic** anahtar da oluşturabilirsiniz.
 
 1. [Fish Audio API Key](https://fish.audio/app/developers/api-keys/) değerini **Hesap** bölümüne yapıştırın. Otomatik doğrulamayı bekleyin veya hemen kontrol etmek için **Doğrula** düğmesine basın.<br>
    Seslendirme için **Text to Speech** gerekir. Bakiye sorgulama ve seslere erişim isteğe bağlıdır.
