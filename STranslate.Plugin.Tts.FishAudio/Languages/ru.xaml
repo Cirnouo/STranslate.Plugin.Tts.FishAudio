@@ -187,7 +187,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Change">Сменить</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_ModelHint">Для новых сервисов по умолчанию выбран S3 Pro. Озвучивание может быть платным. Перед сменой модели проверьте цены и лимиты.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_PcmHint">PCM передаёт звук без потерь, но расходует больше трафика. При медленном соединении попробуйте MP3 или Opus.</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Mp3Hint">По умолчанию используется MP3 128 кбит/с. Высокий битрейт обычно сохраняет больше деталей звука. При медленном соединении его можно снизить.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Mp3Hint">По умолчанию используется MP3 128 kbps. Высокий битрейт обычно сохраняет больше деталей звука. При медленном соединении его можно снизить.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_OpusHint">Opus экономит трафик. При первом выборе битрейт автоматически задаёт Fish Audio. Изменение этой настройки не влияет на MP3.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_ProsodyHint">1,00 — обычная скорость, 0,80 — медленнее. При 0,00 громкость не меняется. Сдвиньте ползунок вправо, чтобы увеличить её.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_LoudnessHint">Включите нормализацию громкости, чтобы сгладить перепады.</sys:String>
