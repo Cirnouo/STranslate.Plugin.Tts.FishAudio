@@ -173,7 +173,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Finish">完成引導</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Expand">展開說明</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Collapse">收起說明</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountHint">點「取得 API Key」，建議用 Scoped，勾選 Text to Speech 和 Billing / Wallet Read。也可建立 Classic。貼上後自動驗證</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountHint">點「取得 API Key」，建議為 Scoped 開啟 Text to Speech、Billing / Wallet Read 和 Voice Models → Read。也可建立 Classic。貼上後自動驗證</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountReady">金鑰已通過驗證。點餘額右側的重新整理按鈕可單獨查詢餘額，也可以直接進入下一步</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountRetry">餘額查詢未通過身分驗證。請重新驗證 API Key</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountNoBilling">語音合成已授權。建議一併啟用餘額查詢，點右側的資訊圖示查看授權步驟。暫時不啟用也能繼續朗讀</sys:String>
@@ -258,4 +258,6 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Unavailable">暫時無法查詢</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Voice_ModelPermission">缺少 Voice Models → Read 權限，重新驗證 API Key 後即可匿名瀏覽公開聲音</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Voice_AnonymousDenied">無法匿名存取這些聲音，請使用已授權 Voice Models → Read 的 API Key</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Voice">聲音取得</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_VoiceHint">未授權「聲音取得」時，外掛程式將匿名取得公開聲音，可能更容易觸發頻率限制</sys:String>
 </ResourceDictionary>

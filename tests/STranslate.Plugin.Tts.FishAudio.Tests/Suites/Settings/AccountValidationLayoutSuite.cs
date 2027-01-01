@@ -284,6 +284,9 @@ internal static class AccountValidationLayoutSuite
         var popup = (Popup)view.FindName("PermissionPopup");
         var speechStep = (TextBlock)view.FindName("SpeechGrantStep");
         var walletStep = (TextBlock)view.FindName("WalletGrantStep");
+        var models = (Border)view.FindName("VoicePermission");
+        var voiceStep = (TextBlock)view.FindName("VoiceGrantStep");
+        var voiceHint = (TextBlock)view.FindName("VoiceGrantHint");
 
         void CheckUnavailableBalance()
         {
@@ -310,19 +313,20 @@ internal static class AccountValidationLayoutSuite
             }
         }
 
-        void CheckReport(bool? speechAccess, bool? balanceAccess)
+        void CheckReport(bool? speechAccess, bool? balanceAccess, bool showVoice = false)
         {
             var showSpeech = speechAccess == false;
             var showBalance = balanceAccess == false;
             if (showBalance) CheckUnavailableBalance();
             AssertEqual(showSpeech, speech.IsVisible, "Only show speech when denied");
             AssertEqual(showBalance, wallet.IsVisible, "Only show balance when denied");
-            AssertEqual(showSpeech || showBalance, toggle.IsVisible, "Both missing permissions share one help button");
-            AssertEqual(showSpeech || showBalance ? Visibility.Visible : Visibility.Collapsed, permissions.Visibility,
+            AssertEqual(showVoice, models.IsVisible, "Voice access appears only if explicitly missing");
+            AssertEqual(showSpeech || showBalance || showVoice, toggle.IsVisible, "All missing permissions share one help button");
+            AssertEqual(showSpeech || showBalance || showVoice ? Visibility.Visible : Visibility.Collapsed, permissions.Visibility,
                 "No permission row remains when nothing is missing");
             if (!permissions.IsVisible) return;
             var footer = Bounds(permissions, view);
-            var firstPill = Bounds(showSpeech ? speech : wallet, view);
+            var firstPill = Bounds(showSpeech ? speech : showBalance ? wallet : models, view);
             var description = Bounds((FrameworkElement)key.Description, view);
             AssertEqual(new Thickness(0), permissions.BorderThickness, "Permission feedback does not add a divider");
             AssertEqual(true, Math.Abs(firstPill.Left - description.Left) <= 1,
@@ -344,9 +348,16 @@ internal static class AccountValidationLayoutSuite
                     && second.Bottom <= footer.Bottom,
                     $"{locale}/{view.Width}: balance has its own row aligned below speech");
             }
+            if (showVoice && (showSpeech || showBalance))
+            {
+                var last = Bounds(models, view);
+                var preceding = Bounds(showBalance ? wallet : speech, view);
+                AssertEqual(true, last.Top > preceding.Bottom && Math.Abs(firstPill.Left - last.Left) <= 1
+                    && last.Bottom <= footer.Bottom, "Voice access comes last, on a separate aligned row");
+            }
             foreach (var (id, row, visible) in new[]
             {
-                ("Speech", speech, showSpeech), ("Balance", wallet, showBalance),
+                ("Speech", speech, showSpeech), ("Balance", wallet, showBalance), ("Voice", models, showVoice),
             })
             {
                 AssertEqual(visible ? Visibility.Visible : Visibility.Collapsed, row.Visibility, "A granted row occupies no space");
@@ -370,7 +381,7 @@ internal static class AccountValidationLayoutSuite
             }
         }
 
-        void CheckSteps(bool needsSpeech, bool needsWallet)
+        void CheckSteps(bool needsSpeech, bool needsWallet, bool needsVoice = false)
         {
             AssertEqual(true, popup.IsOpen, "Open the common authorization instructions");
             var popupBrush = (SolidColorBrush)view.FindResource("SolidBackgroundFillColorBaseBrush");
@@ -384,7 +395,18 @@ internal static class AccountValidationLayoutSuite
                 "Authorization instructions share the menu outline and pointer brush");
             AssertEqual(needsSpeech, speechStep.IsVisible, "Only mention Text to Speech when needed");
             AssertEqual(needsWallet, walletStep.IsVisible, "Only mention Billing / Wallet Read when needed");
-            foreach (var step in new[] { speechStep, walletStep }.Where(element => element.IsVisible))
+            AssertEqual(needsVoice, voiceStep.IsVisible, "Only show the Voice Models path if needed");
+            AssertEqual(needsVoice, voiceHint.IsVisible, "Only show anonymous limits when model access is missing");
+            if (needsVoice)
+            {
+                AssertEqual("Voice Models → Read", voiceStep.Text, "Use the console label");
+                AssertEqual(view.FindResource("STranslate_Plugin_Tts_FishAudio_Permission_VoiceHint"), voiceHint.Text,
+                    "The note follows the interface language");
+                var hint = Bounds(voiceHint, view.PermissionHelp);
+                AssertEqual(true, hint.Width > 0 && hint.Bottom <= view.PermissionHelp.ActualHeight
+                    && hint.Right <= view.PermissionHelp.ActualWidth + 1, "The anonymous access note fits inside the surface");
+            }
+            foreach (var step in new[] { speechStep, walletStep, voiceStep }.Where(element => element.IsVisible))
             {
                 var rendered = Bounds(step, (FrameworkElement)popup.Child);
                 AssertEqual(true, step.FontSize == 12 && Math.Abs(rendered.Height - step.ActualHeight) < .01,
@@ -407,11 +429,16 @@ internal static class AccountValidationLayoutSuite
                         && Math.Abs(letter.Top - path.Top) <= 1, "The b. prefix and billing path share one line");
                 }
             }
-            foreach (var (name, prefix) in new[] { ("SpeechGrantPrefix", "a."), ("WalletGrantPrefix", "b.") })
+            var index = 0;
+            var count = (needsSpeech ? 1 : 0) + (needsWallet ? 1 : 0) + (needsVoice ? 1 : 0);
+            foreach (var (name, needed) in new[]
+            {
+                ("SpeechGrantPrefix", needsSpeech), ("WalletGrantPrefix", needsWallet), ("VoiceGrantPrefix", needsVoice),
+            })
             {
                 var letter = (TextBlock)view.FindName(name);
-                AssertEqual(needsSpeech && needsWallet, letter.IsVisible, "Lettered steps are only used for both permissions");
-                AssertEqual(prefix, letter.Text, "Speech precedes billing in the authorization instructions");
+                AssertEqual(needed && count > 1, letter.IsVisible, "Only multiple paths have prefixes");
+                if (letter.IsVisible) AssertEqual("abc"[index++] + ".", letter.Text, "No skipped letters");
             }
             AssertEqual(true, ReferenceEquals(toggle, popup.PlacementTarget), "All instructions point to the same button");
             if (needsSpeech && needsWallet)
@@ -548,21 +575,41 @@ internal static class AccountValidationLayoutSuite
         AssertEqual(view.FindResource("STranslate_Plugin_Tts_FishAudio_Validation_Description"),
             ((TextBlock)card.Description).Text, "The validation card does not repeat the missing permission notice");
 
+        foreach (var (grants, speechAccess, balanceAccess, voiceAccess) in new[]
+        {
+            ("""{"key_type":"scoped","effective_scopes":["tts:write","billing:read"]}""", true, true, false),
+            ("""{"key_type":"scoped","effective_scopes":["billing:read"]}""", false, true, false),
+            ("""{"key_type":"scoped","effective_scopes":["models:read"]}""", false, false, true),
+            (ScopedWithoutBilling, true, false, true),
+        })
+        {
+            http.GetResponseJson = grants;
+            await vm.ValidateApiKeyCommand.ExecuteAsync(null);
+            Measure(320);
+            CheckReport(speechAccess, balanceAccess, !voiceAccess);
+            toggle.IsChecked = true;
+            Idle();
+            CheckSteps(!speechAccess, !balanceAccess, !voiceAccess);
+            toggle.IsChecked = false;
+            Idle();
+            AssertEqual(speechAccess, vm.IsApiKeyVerified, "Only synthesis is required");
+        }
+
         http.GetResponseJson = """{"key_type":"scoped","effective_scopes":[]}""";
         await vm.ValidateApiKeyCommand.ExecuteAsync(null);
         foreach (var width in baseline.Keys)
         {
             Measure(width);
-            CheckReport(false, false);
+            CheckReport(false, false, true);
         }
-        AssertEqual(true, vm.IsValidationRejected, "Missing both permissions fails the speech requirement");
+        AssertEqual(true, vm.IsValidationRejected, "Missing all permissions fails the speech requirement");
         var help = (Border)view.FindName("PermissionHelp");
         foreach (var width in new[] { 320d, 600d, 320d })
         {
             Measure(width);
             toggle.IsChecked = true;
             Idle();
-            CheckSteps(true, true);
+            CheckSteps(true, true, true);
             AssertEqual(width == 320 ? 6d : 12d, help.Padding.Left, "Reopening restores the appropriate gutter");
             toggle.IsChecked = false;
             Idle();
@@ -570,7 +617,7 @@ internal static class AccountValidationLayoutSuite
         http.GetResponseJson = TtsOnly;
         await vm.ValidateApiKeyCommand.ExecuteAsync(null);
         Measure(320);
-        CheckReport(true, false);
+        CheckReport(true, false, true);
         AssertEqual(true, vm.IsApiKeyVerified && !vm.IsValidationRejected, "A billing grant is optional");
         var line = (Grid)view.FindName("BalanceLine");
         AssertEqual(Visibility.Collapsed, line.Visibility, "No stale balance or refresh icon for an unprivileged key");
@@ -593,7 +640,7 @@ internal static class AccountValidationLayoutSuite
             Idle();
             AssertEqual(true, popup.IsOpen && help.IsVisible && ReferenceEquals(toggle, popup.PlacementTarget),
                 $"{locale}/{width}: the instructions open beside the missing grant");
-            CheckSteps(false, true);
+            CheckSteps(false, true, true);
             AssertEqual(next, Bounds(key, view), "The popover never moves the API Key card");
             AssertEqual(instruction, DisplayText(edit), "The localized sentence retains its word order and spaces");
             var steps = AvatarPreviewSuite.Visuals(help).OfType<TextBlock>().ToArray();
@@ -630,10 +677,10 @@ internal static class AccountValidationLayoutSuite
         toggle.IsChecked = true;
         Idle();
         AssertEqual(false, vm.RefreshCreditCommand.CanExecute(null), "Do not query a known missing grant");
-        CheckReport(true, false);
+        CheckReport(true, false, true);
         var labels = AvatarPreviewSuite.Visuals(permissions).OfType<TextBlock>().Select(t => t.Text);
         AssertEqual(false, labels.Any(t => t.Contains("models:read", StringComparison.Ordinal) || t.Contains("Voice Models", StringComparison.Ordinal)),
-            "Anonymous model lookup is not a permission row");
+            "Permission pills use localized names rather than scope identifiers");
 
         http.GetResponseJson = ScopedWithBilling;
         await vm.ValidateApiKeyCommand.ExecuteAsync(null);

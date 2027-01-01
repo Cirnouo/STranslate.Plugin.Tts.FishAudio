@@ -24,7 +24,7 @@ internal static class RepositoryContractSuite
         {
             var root = System.Xml.Linq.XDocument.Load(FindRepoFile($"STranslate.Plugin.Tts.FishAudio/Languages/{locale}.xaml")).Root!;
             var entries = root.Elements().ToArray();
-            AssertEqual(240, entries.Length, $"{locale} must define the full resource set without fallback");
+            AssertEqual(242, entries.Length, $"{locale} must define the full resource set without fallback");
             AssertEqual(true, entries.All(entry => entry.Name.LocalName == "String"
                 && ((string?)entry.Attribute(keyName))?.StartsWith(prefix, StringComparison.Ordinal) == true
                 && !string.IsNullOrWhiteSpace(entry.Value)), $"{locale} must have nonempty keyed string resources");
@@ -55,7 +55,7 @@ internal static class RepositoryContractSuite
             foreach (var key in new[] { "AccountReady", "AccountRetry", "AccountNoSpeech", "AccountNoBilling",
                 "VoiceFilters", "VoiceId", "VoiceLikes" })
                 AssertEqual(true, resources.ContainsKey(prefix + "Guide_" + key), $"{locale} explains the active setup state {key}");
-            foreach (var key in new[] { "Speech", "Balance", "Missing" })
+            foreach (var key in new[] { "Speech", "Balance", "Voice", "VoiceHint", "Missing" })
                 AssertEqual(true, resources.ContainsKey(prefix + "Permission_" + key), $"{locale} identifies the missing permission");
             foreach (var key in new[] { "Show", "Granted", "Unknown", "Required", "Optional" })
                 AssertEqual(false, resources.ContainsKey(prefix + "Permission_" + key),

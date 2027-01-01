@@ -173,7 +173,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Finish">Finish</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Expand">Show tips</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Collapse">Hide tips</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountHint">Select Get API Key. We recommend a Scoped key with both Text to Speech and Billing / Wallet Read enabled. You can also create a Classic key. Pasted keys are checked automatically.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountHint">Select Get API Key. We recommend a Scoped key with Text to Speech, Billing / Wallet Read and Voice Models → Read. You can also create a Classic key. Pasted keys are checked automatically.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountReady">Key verified. Use the refresh button beside the balance to check it, or continue to the next step.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountRetry">Balance authentication failed. Validate your API key again.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountNoBilling">Speech is authorized. We recommend enabling balance checks as well. Select the info icon for instructions. Speech still works without balance access.</sys:String>
@@ -258,4 +258,6 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Unavailable">Unavailable</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Voice_ModelPermission">Voice Models → Read is missing. Validate the API Key again to browse public voices anonymously.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Voice_AnonymousDenied">Anonymous voice access was denied. Use an API Key with Voice Models → Read.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Voice">Voice access</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_VoiceHint">Without voice access, the plugin retrieves public voices anonymously. Rate limits may be stricter.</sys:String>
 </ResourceDictionary>

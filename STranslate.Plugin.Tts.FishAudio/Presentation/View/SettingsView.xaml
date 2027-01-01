@@ -854,6 +854,21 @@
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
+                            <Style x:Key="VoicePermissionPill" TargetType="Border" BasedOn="{StaticResource BalancePermissionPill}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding NeedsBillingPermission}" Value="True">
+                                        <Setter Property="Grid.Row" Value="1" />
+                                        <Setter Property="Margin" Value="0,6,6,0" />
+                                    </DataTrigger>
+                                    <MultiDataTrigger>
+                                        <MultiDataTrigger.Conditions>
+                                            <Condition Binding="{Binding IsSpeechRestricted}" Value="True" />
+                                            <Condition Binding="{Binding NeedsBillingPermission}" Value="True" />
+                                        </MultiDataTrigger.Conditions>
+                                        <Setter Property="Grid.Row" Value="2" />
+                                    </MultiDataTrigger>
+                                </Style.Triggers>
+                            </Style>
                             <Style x:Key="PermissionMark" TargetType="Path">
                                 <Setter Property="Margin" Value="0,0,5,0" />
                                 <Setter Property="VerticalAlignment" Value="Center" />
@@ -863,6 +878,7 @@
                         </Border.Resources>
                         <Grid>
                             <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
@@ -902,6 +918,20 @@
                                     </WrapPanel>
                                 </DockPanel>
                             </Border>
+                            <Border x:Name="VoicePermission" Style="{StaticResource VoicePermissionPill}"
+                                    Visibility="{Binding NeedsVoicePermission, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}">
+                                <DockPanel VerticalAlignment="Center">
+                                    <Path Style="{StaticResource PermissionMark}" Data="M14,7.5 A6.5,6.5 0 1 1 1,7.5 A6.5,6.5 0 1 1 14,7.5 M4.5,7.5 H10.5" />
+                                    <WrapPanel VerticalAlignment="Center">
+                                        <TextBlock x:Name="VoiceLabel" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center"
+                                                   Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Permission_Voice}" />
+                                        <TextBlock x:Name="VoiceStatus" Margin="6,0,0,0" FontSize="11" TextWrapping="Wrap"
+                                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" VerticalAlignment="Center"
+                                                   AutomationProperties.LiveSetting="Polite"
+                                                   Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Permission_Missing}" />
+                                    </WrapPanel>
+                                </DockPanel>
+                            </Border>
                         </Grid>
                     </Border>
                     <Popup x:Name="PermissionPopup" Placement="Custom" PlacementTarget="{Binding ElementName=PermissionHelpToggle}"
@@ -932,15 +962,49 @@
                                             <TextBlock FontSize="12" TextWrapping="Wrap" Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit_Customize}" />
                                             <Viewbox HorizontalAlignment="Left" Stretch="Uniform" StretchDirection="DownOnly">
                                                 <StackPanel>
+                                                    <StackPanel.Resources>
+                                                        <Style x:Key="GrantPrefix" TargetType="TextBlock">
+                                                            <Setter Property="FontSize" Value="12" />
+                                                            <Setter Property="Visibility" Value="{Binding HasMultipleMissingPermissions, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}" />
+                                                        </Style>
+                                                    </StackPanel.Resources>
                                                     <DockPanel Margin="0,3,0,0" Visibility="{Binding IsSpeechRestricted, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}">
-                                                        <TextBlock x:Name="SpeechGrantPrefix" FontSize="12" Text="a."
-                                                                   Visibility="{Binding NeedsBillingPermission, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}" />
+                                                        <TextBlock x:Name="SpeechGrantPrefix" Style="{StaticResource GrantPrefix}" Text="a." />
                                                         <TextBlock x:Name="SpeechGrantStep" FontSize="12" Text="Inference → Text to Speech" />
                                                     </DockPanel>
                                                     <DockPanel Margin="0,3,0,0" Visibility="{Binding NeedsBillingPermission, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}">
-                                                        <TextBlock x:Name="WalletGrantPrefix" FontSize="12" Text="b."
-                                                                   Visibility="{Binding IsSpeechRestricted, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}" />
+                                                        <TextBlock x:Name="WalletGrantPrefix">
+                                                            <TextBlock.Style>
+                                                                <Style TargetType="TextBlock" BasedOn="{StaticResource GrantPrefix}">
+                                                                    <Setter Property="Text" Value="a." />
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding IsSpeechRestricted}" Value="True">
+                                                                            <Setter Property="Text" Value="b." />
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </TextBlock.Style>
+                                                        </TextBlock>
                                                         <TextBlock x:Name="WalletGrantStep" FontSize="12" Text="Billing &amp; Compliance → Billing / Wallet Read" />
+                                                    </DockPanel>
+                                                    <DockPanel Margin="0,3,0,0" Visibility="{Binding NeedsVoicePermission, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}">
+                                                        <TextBlock x:Name="VoiceGrantPrefix">
+                                                            <TextBlock.Style>
+                                                                <Style TargetType="TextBlock" BasedOn="{StaticResource GrantPrefix}">
+                                                                    <Setter Property="Text" Value="b." />
+                                                                    <Style.Triggers>
+                                                                        <MultiDataTrigger>
+                                                                            <MultiDataTrigger.Conditions>
+                                                                                <Condition Binding="{Binding IsSpeechRestricted}" Value="True" />
+                                                                                <Condition Binding="{Binding NeedsBillingPermission}" Value="True" />
+                                                                            </MultiDataTrigger.Conditions>
+                                                                            <Setter Property="Text" Value="c." />
+                                                                        </MultiDataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </TextBlock.Style>
+                                                        </TextBlock>
+                                                        <TextBlock x:Name="VoiceGrantStep" FontSize="12" Text="Voice Models → Read" />
                                                     </DockPanel>
                                                 </StackPanel>
                                             </Viewbox>
@@ -950,6 +1014,10 @@
                                         <TextBlock x:Name="SaveKeyNumber" Text="3" FontSize="12" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
                                         <TextBlock FontSize="12" TextWrapping="Wrap" Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit_Enable}" />
                                     </DockPanel>
+                                    <TextBlock x:Name="VoiceGrantHint" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"
+                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                               Visibility="{Binding NeedsVoicePermission, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}"
+                                               Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Permission_VoiceHint}" />
                                 </ikw:SimpleStackPanel>
                             </view:MenuSurface>
                             <Canvas IsHitTestVisible="False">

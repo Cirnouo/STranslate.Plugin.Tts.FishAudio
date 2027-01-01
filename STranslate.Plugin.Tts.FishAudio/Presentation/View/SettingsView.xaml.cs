@@ -49,7 +49,7 @@ public partial class SettingsView : UserControl
         var padding = compact ? 6 : 12;
         PermissionHelp.Padding = new Thickness(padding, 9, padding, 9);
         EditKeyNumber.Width = CustomizeNumber.Width = SaveKeyNumber.Width = compact ? 16 : 22;
-        SpeechGrantPrefix.Width = WalletGrantPrefix.Width = compact ? 14 : 17;
+        SpeechGrantPrefix.Width = WalletGrantPrefix.Width = VoiceGrantPrefix.Width = compact ? 14 : 17;
     }
 
     private void SettingsCard_Initialized(object sender, EventArgs e) =>

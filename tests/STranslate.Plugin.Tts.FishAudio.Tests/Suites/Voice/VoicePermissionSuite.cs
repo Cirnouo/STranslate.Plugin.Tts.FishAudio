@@ -149,7 +149,8 @@ internal static class VoicePermissionSuite
         var vm = plugin.GetOrCreateSettingsViewModel();
         AssertEqual("Public selected voice", vm.CachedVoiceTitle, "Startup publishes the selected voice from the anonymous request");
         AssertEqual("3.45", vm.UserCredit, "Voice routing does not change wallet authorization");
-        AssertEqual(false, vm.HasMissingPermissions || vm.ShowValidationSuccess, "Startup does not publish manual validation feedback");
+        AssertEqual(true, vm.HasMissingPermissions && vm.NeedsVoicePermission, "Startup reports missing voice access");
+        AssertEqual(false, vm.ShowValidationSuccess, "Startup does not publish manual validation feedback");
         AssertNoModelFeedback(vm, snackbar);
     }
 
@@ -204,12 +205,14 @@ internal static class VoicePermissionSuite
         AssertEqual(false, cache.TryGet(Other, out _, VoiceMetadataCache.CredentialScope(AppliedKey)), "No account cache pollution");
         AssertEqual(new KeyPermissions(true, false, true), settings.CredentialIdentity.Permissions, "Do not revoke unrelated permissions");
         AssertNoModelFeedback(vm, snackbar);
+        AssertEqual(true, vm.NeedsVoicePermission && vm.HasMissingPermissions, "Confirmed 403 adds model guidance immediately");
         AssertEqual(true, logger.Contains(LogLevel.Debug, "retry-anonymous"), "The retry is visible at Debug");
         AssertEqual(false, logger.Contains(LogLevel.Error, "Search") || logger.Contains(AppliedKey), "Recovered search produces no error or secret");
         vm.VoiceIdInput = Selected;
         await vm.SubmitVoiceIdCommand.ExecuteAsync(null);
         await vm.ValidateApiKeyCommand.ExecuteAsync(null);
         await vm.SubmitVoiceIdCommand.ExecuteAsync(null);
+        AssertEqual(false, vm.NeedsVoicePermission || vm.HasMissingPermissions, "Revalidation clears restored access");
         AssertGets(http, (SelfUrl, AppliedKey), (http.GetUrls[1], AppliedKey), (http.GetUrls[2], AppliedKey),
             (http.GetUrls[2], "dummy"), (ModelUrl + Selected, "dummy"), (SelfUrl, AppliedKey), (ModelUrl + Selected, AppliedKey));
     }
@@ -238,6 +241,7 @@ internal static class VoicePermissionSuite
         await vm.SubmitVoiceIdCommand.ExecuteAsync(null);
         AssertEqual("Public", vm.ByIdResults.Single().Title, "Lookup survives credential revocation");
         AssertEqual(true, vm.IsKeyRejected && !vm.IsApiKeyVerified && !vm.ShowValidationSuccess, "401 invalidates previous key success");
+        AssertEqual(false, vm.NeedsVoicePermission || vm.HasMissingPermissions, "401 does not establish a scope denial");
         AssertEqual("", vm.UserCredit, "401 clears the previous balance");
         AssertEqual(false, vm.RefreshCreditCommand.CanExecute(null) || settings.CredentialIdentity.IsClassic, "No stale Classic or wallet grant");
         await vm.RefreshCreditSilentlyAsync();
@@ -401,6 +405,7 @@ internal static class VoicePermissionSuite
             AssertEqual("Public", vm.CachedVoiceTitle, "The selected voice refresh uses the retry");
             AssertEqual(unauthorized ? "" : "3.45", vm.UserCredit, "Only a 401 invalidates the pending wallet");
             AssertEqual(unauthorized, vm.IsKeyRejected, "Late-created settings sees the current credential state");
+            AssertEqual(!unauthorized, vm.NeedsVoicePermission, "Only a scoped denial shows the voice access row");
             AssertGets(http, (SelfUrl, AppliedKey), (WalletUrl, AppliedKey), (ModelUrl + Selected, AppliedKey),
                 (ModelUrl + Selected, "dummy"));
         }
@@ -413,7 +418,7 @@ internal static class VoicePermissionSuite
     {
         AssertEqual(true, vm.IsApiKeyVerified, "Missing model listing access does not invalidate speech");
         AssertEqual(false, vm.HasValidationError || vm.IsSpeechRestricted || vm.IsBillingRestricted,
-            "Missing model listing access does not add an error or a missing permission to the comparison");
+            "Optional model access does not restrict speech or billing");
         AssertEqual(0, snackbar.ErrorCount, "Anonymous routing does not raise an error");
         AssertEqual(null, snackbar.LastWarning, "Anonymous routing does not raise a warning");
     }

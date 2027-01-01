@@ -35,6 +35,7 @@ internal sealed class CredentialIdentity
     internal long Revision { get { lock (_gate) return _revision; } }
 
     internal bool UsesAnonymousVoices => _access.Anonymous;
+    internal bool IsModelAccessDenied => _access is { Rejected: false, Anonymous: true };
 
     internal (bool Anonymous, long Route, long Revision) CaptureVoiceAccess()
     {

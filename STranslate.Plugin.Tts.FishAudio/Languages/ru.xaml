@@ -173,7 +173,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Finish">Готово</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Expand">Показать подсказку</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Collapse">Скрыть подсказку</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountHint">Нажмите «Получить API Key». Рекомендуем создать ключ Scoped с обоими разрешениями — Text to Speech и Billing / Wallet Read. Можно также создать ключ Classic. Вставленный ключ проверяется автоматически.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountHint">Нажмите «Получить API Key». Рекомендуем ключ Scoped с правами Text to Speech, Billing / Wallet Read и Voice Models → Read. Можно создать и ключ Classic. Вставленный ключ проверяется автоматически.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountReady">Ключ проверен. Нажмите кнопку обновления рядом с балансом или перейдите к следующему шагу.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountRetry">Не удалось подтвердить доступ к балансу. Проверьте API Key ещё раз.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountNoBilling">Озвучивание разрешено. Рекомендуем также включить просмотр баланса. Инструкции доступны по значку информации справа. Без этого разрешения озвучивание по-прежнему доступно.</sys:String>
@@ -258,4 +258,6 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Unavailable">Недоступно</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Voice_ModelPermission">Нет разрешения Voice Models → Read. Снова проверьте API Key для анонимного просмотра общедоступных голосов.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Voice_AnonymousDenied">Анонимный доступ к голосам запрещён. Используйте API Key с разрешением Voice Models → Read.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Voice">Доступ к голосам</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_VoiceHint">Без доступа к голосам плагин запрашивает общедоступные голоса анонимно. Ограничения по частоте запросов могут быть строже.</sys:String>
 </ResourceDictionary>

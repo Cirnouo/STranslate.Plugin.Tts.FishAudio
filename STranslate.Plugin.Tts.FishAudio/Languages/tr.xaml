@@ -173,7 +173,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Finish">Tamamla</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Expand">İpucunu göster</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Collapse">İpucunu gizle</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountHint">API Key al seçeneğine tıklayın. Text to Speech ve Billing / Wallet Read izinlerinin ikisi de açık olan bir Scoped anahtar öneririz. Classic anahtar da oluşturabilirsiniz. Yapıştırılan anahtar otomatik doğrulanır.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountHint">API Key al seçeneğine tıklayın. Text to Speech, Billing / Wallet Read ve Voice Models → Read izinlerine sahip bir Scoped anahtar öneririz. Classic anahtar da oluşturabilirsiniz. Yapıştırılan anahtar otomatik doğrulanır.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountReady">Anahtar doğrulandı. Bakiyenin yanındaki yenile düğmesine basın veya sonraki adıma geçin.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountRetry">Bakiye sorgusunda kimlik doğrulaması başarısız oldu. API Key’i yeniden doğrulayın.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountNoBilling">Seslendirme izni verildi. Bakiye sorgulamayı da açmanızı öneririz. Adımlar için sağdaki bilgi simgesine tıklayın. Bu izin olmadan da seslendirme yapabilirsiniz.</sys:String>
@@ -258,4 +258,6 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Unavailable">Kullanılamıyor</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Voice_ModelPermission">Voice Models → Read izni yok. Herkese açık seslere anonim olarak göz atmak için API Key değerini yeniden doğrulayın.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Voice_AnonymousDenied">Anonim ses erişimi reddedildi. Voice Models → Read izni olan bir API Key kullanın.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Voice">Seslere erişim</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_VoiceHint">Seslere erişim izni yoksa herkese açık sesler anonim olarak alınır. İstek sıklığı sınırları daha katı olabilir.</sys:String>
 </ResourceDictionary>

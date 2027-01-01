@@ -70,20 +70,27 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     public partial bool IsBillingRestricted { get; private set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasMissingPermissions))]
+    [NotifyPropertyChangedFor(nameof(HasMissingPermissions), nameof(HasMultipleMissingPermissions))]
     public partial bool NeedsBillingPermission { get; private set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasMissingPermissions), nameof(HasMultipleMissingPermissions))]
+    public partial bool NeedsVoicePermission { get; private set; }
+
+    [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(RefreshCreditCommand))]
-    [NotifyPropertyChangedFor(nameof(HasMissingPermissions))]
+    [NotifyPropertyChangedFor(nameof(HasMissingPermissions), nameof(HasMultipleMissingPermissions))]
     public partial bool IsSpeechRestricted { get; private set; }
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(RefreshCreditCommand))]
-    [NotifyPropertyChangedFor(nameof(HasMissingPermissions))]
+    [NotifyPropertyChangedFor(nameof(HasMissingPermissions), nameof(HasMultipleMissingPermissions))]
     public partial bool IsKeyRejected { get; private set; }
 
-    public bool HasMissingPermissions => !IsKeyRejected && (IsSpeechRestricted || NeedsBillingPermission);
+    public bool HasMissingPermissions => !IsKeyRejected && (IsSpeechRestricted || NeedsBillingPermission || NeedsVoicePermission);
+
+    public bool HasMultipleMissingPermissions => !IsKeyRejected && (IsSpeechRestricted && NeedsBillingPermission
+        || NeedsVoicePermission && (IsSpeechRestricted || NeedsBillingPermission));
 
     private bool _anonymousVoiceAccess;
 
@@ -492,6 +499,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         OpusBitrate = settings.OpusBitrate;
         ConditionOnPreviousChunks = settings.ConditionOnPreviousChunks;
 
+        NeedsVoicePermission = settings.CredentialIdentity.IsModelAccessDenied;
         UserCredit = "";
         SearchQuery = "";
         SearchResults = [];
@@ -599,6 +607,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
             // peers recheck their own route before publishing any metadata.
             _anonymousVoiceAccess = true;
             if (credential.IsRejected) _creditRefreshCoordinator.OnVoiceAuthenticationRejected(credential);
+            else NeedsVoicePermission = credential.IsModelAccessDenied;
         });
     }
 
@@ -607,6 +616,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         var credential = _settings.CredentialIdentity;
         IsKeyRejected = credential.IsRejected;
         NeedsBillingPermission = !IsKeyRejected && credential.IsBillingRestricted && !credential.WalletAuthenticationFailed;
+        NeedsVoicePermission = credential.IsModelAccessDenied;
         IsSpeechRestricted = !IsKeyRejected && permissions is { CanSynthesize: false };
 
         var anonymous = credential.UsesAnonymousVoices;

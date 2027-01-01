@@ -317,8 +317,9 @@ internal static class CreditRefreshSuite
             AssertEqual(expected.CanSynthesize, vm.IsApiKeyVerified, "Verification requires effective synthesis permission");
             AssertEqual(!expected.CanSynthesize, vm.IsSpeechRestricted, "Only show a missing speech grant");
             AssertEqual(!expected.CanReadBilling, vm.NeedsBillingPermission, "Only show a missing billing grant");
-            AssertEqual(!expected.CanSynthesize || !expected.CanReadBilling, vm.HasMissingPermissions,
-                "Only a missing speech or wallet grant needs guidance");
+            AssertEqual(!expected.CanReadModels, vm.NeedsVoicePermission, "Voice model access is optional");
+            AssertEqual(!expected.CanSynthesize || !expected.CanReadBilling || !expected.CanReadModels, vm.HasMissingPermissions,
+                "All missing grants receive guidance");
             AssertEqual(!expected.CanSynthesize, vm.IsValidationRejected, "Missing speech access is a definitive rejection");
             AssertEqual(!expected.CanReadBilling, vm.IsBillingRestricted, "Display wallet permission separately from synthesis");
             AssertEqual(expected.CanReadModels ? AppliedKey : "", settings.VoiceApiKey, "Only authorized model lookups use the real credential");
