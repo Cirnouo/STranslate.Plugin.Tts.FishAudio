@@ -912,6 +912,11 @@ internal static class SearchAdjustmentControlSuite
         AssertEqual(new CornerRadius(10), hint.CornerRadius, "Search count help matches the guide corners");
         AssertEqual(true, view.SearchCountPointer.IsVisible, "The count tip fits inside its shadow margin");
         AssertEqual(new Rect(0, 0, 16, 8), view.SearchCountPointer.Data.Bounds, "The count tip matches the guide pointer");
+        var tipY = view.SearchCountPointer.PointToScreen(new Point(8, 0)).Y;
+        var triggerTop = info.PointToScreen(default).Y;
+        var triggerBottom = info.PointToScreen(new Point(0, info.ActualHeight)).Y;
+        var clearance = Math.Max(triggerTop - tipY, tipY - triggerBottom) / PopupViewport.ScreenScale(info).DpiScaleY;
+        AssertEqual(true, Math.Abs(clearance - 1) <= 1.5, $"The shadow gutter must not double the tip clearance ({clearance:F2} DIP)");
         AssertEqual(popupBrush, hint.Background, "The count explanation uses the menu base");
         AssertEqual(popupBrush, view.SearchCountPointer.Fill, "The count pointer matches its surface");
         AssertEqual(true, hint is MenuSurface && hint.BorderBrush is SolidColorBrush { Color.A: > 0 } hintOutline

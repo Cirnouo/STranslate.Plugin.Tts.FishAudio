@@ -175,7 +175,7 @@ internal static class PopupViewport
     }
 
     internal static CustomPopupPlacement[] PlaceWithinBounds(FrameworkElement anchor, Size popupSize,
-        Size targetSize, bool alignRight, Rect bounds)
+        Size targetSize, bool alignRight, Rect bounds, double anchorGap = AnchorGap)
     {
         if (bounds.IsEmpty) return [];
         var origin = anchor.PointToScreen(new Point());
@@ -183,10 +183,10 @@ internal static class PopupViewport
         // WPF custom-placement sizes/offsets are already in device pixels.
         var left = alignRight ? origin.X + targetSize.Width - popupSize.Width : origin.X - 12 * dpi.DpiScaleX;
         left = Math.Clamp(left, bounds.Left, Math.Max(bounds.Left, bounds.Right - popupSize.Width));
-        var below = bounds.Bottom - origin.Y - targetSize.Height - AnchorGap * dpi.DpiScaleY;
-        var above = origin.Y - AnchorGap * dpi.DpiScaleY - bounds.Top;
+        var below = bounds.Bottom - origin.Y - targetSize.Height - anchorGap * dpi.DpiScaleY;
+        var above = origin.Y - anchorGap * dpi.DpiScaleY - bounds.Top;
         var useAbove = PreferAbove(popupSize.Height, above, below);
-        var top = useAbove ? origin.Y - AnchorGap * dpi.DpiScaleY - popupSize.Height : origin.Y + targetSize.Height + AnchorGap * dpi.DpiScaleY;
+        var top = useAbove ? origin.Y - anchorGap * dpi.DpiScaleY - popupSize.Height : origin.Y + targetSize.Height + anchorGap * dpi.DpiScaleY;
         top = Math.Clamp(top, bounds.Top, Math.Max(bounds.Top, bounds.Bottom - popupSize.Height));
         return [new CustomPopupPlacement(new Point(left - origin.X, top - origin.Y), PopupPrimaryAxis.None)];
     }

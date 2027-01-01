@@ -171,7 +171,8 @@ internal sealed class InfoPopover
     private CustomPopupPlacement[] Place(Size size, Size target, Point offset)
     {
         if (_opening is null || PresentationSource.FromVisual(_trigger) is null) return [];
-        var placements = PopupViewport.PlaceWithinBounds(_trigger, size, target, false, Bounds());
+        // The transparent top/bottom margins already contain the pointer and its clearance.
+        var placements = PopupViewport.PlaceWithinBounds(_trigger, size, target, false, Bounds(), anchorGap: 0);
         if (placements.Length == 0)
         {
             _surface.AlignPointer(null, Rect.Empty);
