@@ -359,7 +359,10 @@ internal static class SettingsLayoutSuite
         var query = Descendants(view).OfType<Button>().Single(button => ReferenceEquals(button.Command, viewModel.SubmitVoiceIdCommand));
         var search = Descendants(view).OfType<Button>().Single(button => ReferenceEquals(button.Command, viewModel.SearchVoicesCommand));
         AssertEqual(true, query.Content is FontIcon, "By ID lookup must use the native search magnifier");
-        AssertEqual(((FontIcon)search.Content).Icon, ((FontIcon)query.Content).Icon, "By ID lookup must match the existing Search magnifier");
+        var magnifier = (Grid)view.FindName("SearchMagnifier");
+        AssertEqual(true, search.IsAncestorOf(magnifier), "The idle magnifier belongs to the search button");
+        AssertEqual(magnifier.Children.OfType<FontIcon>().Single().Icon, ((FontIcon)query.Content).Icon,
+            "By ID lookup must match the existing Search magnifier");
     }
 
     private static void SelectionAndPagingActionsUseBareIcons()

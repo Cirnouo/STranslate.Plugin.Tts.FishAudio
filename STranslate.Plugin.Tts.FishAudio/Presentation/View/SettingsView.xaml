@@ -352,6 +352,10 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        <Storyboard x:Key="ClockwiseTurn">
+            <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(RotateTransform.Angle)"
+                             From="0" To="360" Duration="0:0:0.9" RepeatBehavior="Forever" />
+        </Storyboard>
         <Style x:Key="ClockwiseRotation" TargetType="Grid">
             <Style.Triggers>
                 <MultiDataTrigger>
@@ -360,12 +364,7 @@
                         <Condition Binding="{Binding IsVisible, RelativeSource={RelativeSource Self}}" Value="True" />
                     </MultiDataTrigger.Conditions>
                     <MultiDataTrigger.EnterActions>
-                        <BeginStoryboard Name="ClockwiseStoryboard">
-                            <Storyboard>
-                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(RotateTransform.Angle)"
-                                                 From="0" To="360" Duration="0:0:0.9" RepeatBehavior="Forever" />
-                            </Storyboard>
-                        </BeginStoryboard>
+                        <BeginStoryboard Name="ClockwiseStoryboard" Storyboard="{StaticResource ClockwiseTurn}" />
                     </MultiDataTrigger.EnterActions>
                     <MultiDataTrigger.ExitActions>
                         <RemoveStoryboard BeginStoryboardName="ClockwiseStoryboard" />
@@ -373,8 +372,18 @@
                 </MultiDataTrigger>
             </Style.Triggers>
         </Style>
-        <Style x:Key="BusySpinner" TargetType="Grid" BasedOn="{StaticResource ClockwiseRotation}">
+        <Style x:Key="BusySpinner" TargetType="Grid">
             <Setter Property="Visibility" Value="{Binding Tag, RelativeSource={RelativeSource Self}, Converter={StaticResource BtvConverter}}" />
+            <Style.Triggers>
+                <Trigger Property="IsVisible" Value="True">
+                    <Trigger.EnterActions>
+                        <BeginStoryboard Name="SpinWhileVisible" Storyboard="{StaticResource ClockwiseTurn}" />
+                    </Trigger.EnterActions>
+                    <Trigger.ExitActions>
+                        <RemoveStoryboard BeginStoryboardName="SpinWhileVisible" />
+                    </Trigger.ExitActions>
+                </Trigger>
+            </Style.Triggers>
         </Style>
         <DataTemplate x:Key="VoiceCardTemplate">
             <Border x:Name="VoiceCard" Margin="0,2" Padding="8"
