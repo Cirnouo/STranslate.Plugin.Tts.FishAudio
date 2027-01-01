@@ -46,7 +46,7 @@ internal sealed class StartupCreditRefreshCycle
         IPluginContext context, Settings settings, string apiKey, Task<KeyPermissions?> check, CancellationToken token)
     {
         var permissions = await check;
-        bool Current() => !token.IsCancellationRequested && IsCurrent(settings)
+        bool Current() => !token.IsCancellationRequested && IsCurrent(settings) && !_credential.IsRejected
             && string.Equals(settings.ApiKey, apiKey, StringComparison.Ordinal);
         if (permissions is null || !Current()) return null;
         if (!permissions.CanSynthesize || !permissions.CanReadBilling)
@@ -65,7 +65,7 @@ internal sealed class StartupCreditRefreshCycle
                 _credential.RevokeBilling(_revision, authenticationFailed: status == HttpStatusCode.Unauthorized);
             HostLog.Write(context, log => log.LogError(
                 "Startup credit refresh failed: {ExceptionType}", ex.GetType().Name));
-            return new StartupAccount(_credential.Permissions!, null);
+            return Current() && _credential.Permissions is { } current ? new StartupAccount(current, null) : null;
         }
     }
 }

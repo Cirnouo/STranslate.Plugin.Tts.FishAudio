@@ -49,5 +49,5 @@ public sealed class Settings
     internal long ActiveWriteLease { get; set; }
     // Runtime publication identity, independent of the credential-scoped cache key.
     internal CredentialIdentity CredentialIdentity { get; set; } = new();
-    internal string VoiceApiKey => CredentialIdentity.Permissions is { CanReadModels: false } ? "" : ApiKey;
+    internal string VoiceApiKey => CredentialIdentity.UsesAnonymousVoices ? "" : ApiKey;
 }

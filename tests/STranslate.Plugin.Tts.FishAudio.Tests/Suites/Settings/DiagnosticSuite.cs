@@ -89,7 +89,7 @@ internal static class DiagnosticSuite
             {
                 AssertEqual(prefix + expected, FishAudioRequestPolicy.GetUserFacingError(context, error), "Endpoint-specific guidance");
                 AssertEqual(false, error.ToString().Contains("private-response", StringComparison.Ordinal), "Do not retain raw content");
-                AssertEqual(before + 1, http.GetCallCount, "No credential fallback retry");
+                AssertEqual(before + 1, http.GetCallCount, "The raw platform call sends exactly once");
             }
         }
 
@@ -104,8 +104,10 @@ internal static class DiagnosticSuite
         await ExpectDenialAsync(() => Lookup("dummy"), "Voice_AnonymousDenied");
         http.GetException = new HttpRequestException(host + model, null, HttpStatusCode.Forbidden);
         vm.SearchQuery = "sample";
+        var beforeRetry = http.GetCallCount;
         await vm.SearchVoicesCommand.ExecuteAsync(null);
-        AssertEqual(prefix + "Voice_ModelPermission", snackbar.LastError, "Search reports the missing model permission");
+        AssertEqual(beforeRetry + 2, http.GetCallCount, "Search tries anonymous access only once");
+        AssertEqual(prefix + "Voice_AnonymousDenied", snackbar.LastError, "Search reports the final denial");
         AssertEqual(true, logger.Contains(LogLevel.Debug, "reason=Models"), "Search diagnostics use the known reason");
         AssertEqual(false, logger.Contains("private-response") || logger.Contains(AppliedKey), "No raw provider messages reach the plugin logger");
     }

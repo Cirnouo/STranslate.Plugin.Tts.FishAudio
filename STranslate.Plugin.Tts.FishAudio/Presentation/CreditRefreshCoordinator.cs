@@ -124,6 +124,19 @@ internal sealed class CreditRefreshCoordinator : IDisposable
         });
     }
 
+    internal void OnVoiceAuthenticationRejected(CredentialIdentity credential)
+    {
+        bool Current() => !_isDisposed() && ReferenceEquals(credential, _settings.CredentialIdentity)
+            && credential.IsRejected;
+        if (!Current()) return;
+        Interlocked.CompareExchange(ref _billingGrant, null, credential);
+        if (_feedback == ValidationFeedback.Success) ClearFeedback();
+        if (Current()) _setVerified(false);
+        if (Current()) _setBillingRestricted(false);
+        if (Current()) _setPermissions(null);
+        if (Current()) _setUserCredit("");
+    }
+
     internal Task RefreshCreditAsync() => RequestAsync(Request.Balance);
 
     internal Task RefreshCreditSilentlyAsync(CredentialIdentity? expected = null) =>
@@ -284,7 +297,8 @@ internal sealed class CreditRefreshCoordinator : IDisposable
                 _runOnUiThread(() =>
                 {
                     if (!IsCurrent()) return;
-                    if (!ReferenceEquals(credential.Permissions, permissions))
+                    if (credential.Permissions is not { } current || current.CanSynthesize != permissions.CanSynthesize
+                        || current.CanReadBilling != permissions.CanReadBilling)
                     {
                         SetFeedback(ValidationFeedback.None);
                         return;
@@ -325,17 +339,17 @@ internal sealed class CreditRefreshCoordinator : IDisposable
 
             var sequence = Interlocked.Increment(ref _requestSequence);
             var result = await FishAudioApi.GetCreditAsync(_context, apiKey, token);
-            if (!IsCurrent()) { log.Cancelled(); return; }
+            if (!IsCurrent() || credential.IsRejected) { log.Cancelled(); return; }
             log.Completed();
             _runOnUiThread(() =>
             {
-                if (!IsCurrent()) return;
+                if (!IsCurrent() || credential.IsRejected) return;
                 PublishBalance(sequence, result.Credit);
             });
         }
         catch (Exception ex)
         {
-            if (!IsCurrent()) { log.Cancelled(); return; }
+            if (!IsCurrent() || !validation && credential.IsRejected) { log.Cancelled(); return; }
             log.Failed(ex);
             var status = FishAudioRequestPolicy.Status(ex);
             if (validation)
@@ -479,14 +493,15 @@ internal sealed class CreditRefreshCoordinator : IDisposable
         StartupAccount? result)
     {
         var credential = _settings.CredentialIdentity;
-        bool Current() => IsAttached(startupCreditRefreshCycle);
-        if (!Current()) return;
-        if (result is null)
+        bool Current() => IsAttached(startupCreditRefreshCycle) && !credential.IsRejected;
+        if (!IsAttached(startupCreditRefreshCycle)) return;
+        if (credential.IsRejected)
         {
-            if (credential.IsRejected) _setPermissions(credential.Permissions);
+            OnVoiceAuthenticationRejected(credential);
             return;
         }
 
+        if (result is null) return;
         var permissions = result.Permissions;
         if (permissions.CanSynthesize && permissions.CanReadBilling)
             Volatile.Write(ref _billingGrant, credential);

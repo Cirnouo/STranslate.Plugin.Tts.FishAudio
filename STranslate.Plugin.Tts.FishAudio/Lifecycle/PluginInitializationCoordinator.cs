@@ -454,16 +454,21 @@ internal sealed class PluginInitializationCoordinator : IDisposable
         }
 
         using var favoriteStore = _voiceMetadataCache is null ? null : new FavoriteVoiceStore(context.MetaData?.PluginCacheDirectoryPath, settings);
-        var voiceApiKey = requested.VoiceApiKey;
-        var scope = VoiceMetadataCache.CredentialScope(voiceApiKey);
-        bool SameCredential(Settings candidate) => ReferenceEquals(candidate.CredentialIdentity, requested.CredentialIdentity)
-            && string.Equals(candidate.VoiceApiKey, voiceApiKey, StringComparison.Ordinal);
+        void Notify(CredentialIdentity credential)
+        {
+            if (TryGetCurrentViewModel(identity, out var current)) current?.OnVoiceAccessChanged(credential);
+        }
 
         // Serial requests share one initialization lifetime and never prefetch the
         // favorites list. Recheck each target before starting its own detail lookup.
         foreach (var targets in requests)
         {
             cancellationToken.ThrowIfCancellationRequested();
+            var request = new VoiceRequest(settings, Notify);
+            bool SameCredential(Settings candidate) => request.IsCurrent
+                && ReferenceEquals(request.Identity, requested.CredentialIdentity)
+                && ReferenceEquals(candidate.CredentialIdentity, request.Identity) && candidate.VoiceApiKey == request.ApiKey;
+
             var current = SettingsStore.CaptureSnapshot(settings);
             if (!SameCredential(current)) return;
             if (!targets.Any(target => target.Current(current) is not null)) continue;
@@ -472,14 +477,21 @@ internal sealed class PluginInitializationCoordinator : IDisposable
             var membership = ReadFavoriteMembership(favoriteStore, voiceId);
             try
             {
-                var previous = CurrentObservation(voiceId);
+                long CurrentObservation() =>
+                    _voiceMetadataCache is { } cacheIndex && cacheIndex.TryGetObservation(voiceId, out _, out var observation,
+                        request.Scope, includeExpired: true) ? observation.Sequence : 0;
+                var previous = CurrentObservation();
                 var indexed = voiceId != requested.VoiceId && _voiceMetadataCache is { } index
-                    && index.TryGet(voiceId, out var hit, scope) && hit.VoiceTagChecked ? hit : null;
+                    && index.TryGet(voiceId, out var hit, request.Scope) && hit.VoiceTagChecked ? hit : null;
                 var model = indexed is null
-                    ? await FishAudioApi.GetModelAsync(context, FishAudioApi.MetadataApiKey(voiceApiKey), voiceId, cancellationToken)
+                    ? await request.ExecuteAsync(key =>
+                    {
+                        previous = CurrentObservation();
+                        return FishAudioApi.GetModelAsync(context, key, voiceId, cancellationToken);
+                    }, new OperationLog(context, AudioOperation.Lookup), cancellationToken)
                     : null;
                 cancellationToken.ThrowIfCancellationRequested();
-                if (CurrentObservation(voiceId) != previous) continue;
+                if (CurrentObservation() != previous) continue;
                 if (indexed is null && (model is null || !VoiceDiscoveryCoordinator.MatchesRequestedVoice(model, voiceId)
                     || string.IsNullOrEmpty(model.Id) && string.IsNullOrEmpty(model.Title)))
                     continue;
@@ -494,7 +506,7 @@ internal sealed class PluginInitializationCoordinator : IDisposable
                 if (!TrySaveStartupSettings(identity, settingsRevision, context, settings, settingsWriteLease, candidate =>
                 {
                     if (cancellationToken.IsCancellationRequested || !SameCredential(candidate)
-                        || CurrentObservation(voiceId) != previous)
+                        || CurrentObservation() != previous)
                         return false;
                     foreach (var target in targets)
                     {
@@ -522,12 +534,12 @@ internal sealed class PluginInitializationCoordinator : IDisposable
                                 || !IsCurrentSettingsRevision(identity, settingsRevision, settings, settingsWriteLease))
                                 return;
                             var latest = SettingsStore.CaptureSnapshot(settings);
-                            if (!SameCredential(latest) || CurrentObservation(voiceId) != previous
+                            if (!SameCredential(latest) || CurrentObservation() != previous
                                 || !committed.Any(pair => IsPublished(latest, pair.Key, pair.Value)))
                                 return;
 
                             var metadata = VoiceMetadata.FromModel(model);
-                            var observation = cache.Put(metadata, scope, notify: false);
+                            var observation = cache.Put(metadata, request.Scope, notify: false);
                             if (membership is not null)
                                 UpdateFavoriteSnapshot(favoriteStore!, metadata, membership, observation);
                         });
@@ -536,7 +548,7 @@ internal sealed class PluginInitializationCoordinator : IDisposable
 
                 if (TryGetCurrentViewModel(identity, out var viewModel) && viewModel is not null)
                     foreach (var (language, cached) in committed)
-                        viewModel.ApplyRefreshedCachedVoice(voiceId, cached, voiceApiKey, requested.CredentialIdentity, language);
+                        viewModel.ApplyRefreshedCachedVoice(voiceId, cached, request.ApiKey, requested.CredentialIdentity, language);
 
                 bool IsPublished(Settings latest, string language, CachedVoiceInfo cached)
                 {
@@ -549,10 +561,6 @@ internal sealed class PluginInitializationCoordinator : IDisposable
                 HostLog.Write(context, log => log.LogWarning("Startup voice refresh failed ({ErrorType})", ex.GetType().Name));
             }
         }
-
-        long CurrentObservation(string voiceId) =>
-            _voiceMetadataCache is { } cache && cache.TryGetObservation(voiceId, out _, out var observation, scope, includeExpired: true)
-                ? observation.Sequence : 0;
     }
 
     private static object? ReadFavoriteMembership(FavoriteVoiceStore? store, string voiceId)

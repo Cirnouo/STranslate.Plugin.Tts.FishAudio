@@ -455,7 +455,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
             setSubmittingVoiceId: value => IsSubmittingVoiceId = value,
             isFacadeDisposed: () => _isDisposed,
             setByIdResult: item => ByIdResults = item is null ? [] : [item],
-            metadataCache: _voiceMetadataCache, getApiKey: () => _settings.VoiceApiKey,
+            metadataCache: _voiceMetadataCache, captureRequest: CaptureVoiceRequest,
             timeProvider: discoveryTimeProvider, runOnUiThread: RunOnUiThread,
             setDraftOptions: ApplySearchOptions);
         _previewRefreshCoordinator = new PreviewRefreshCoordinator(
@@ -476,7 +476,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
             isFacadeDisposed: () => _isDisposed,
             applyPreparingState: ApplyPreviewPreparingState,
             runOnUiThread: RunOnUiThread,
-            metadataCache: _voiceMetadataCache, getApiKey: () => _settings.VoiceApiKey);
+            metadataCache: _voiceMetadataCache, captureRequest: CaptureVoiceRequest);
 
         ApiKey = settings.ApiKey;
         VoiceId = settings.VoiceId;
@@ -587,6 +587,21 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
 
     // ── 账户命令 ──
 
+    private VoiceRequest CaptureVoiceRequest() => new(_settings, OnVoiceAccessChanged);
+
+    internal void OnVoiceAccessChanged(CredentialIdentity credential)
+    {
+        RunOnUiThread(() =>
+        {
+            if (_isDisposed || !ReferenceEquals(credential, _settings.CredentialIdentity)
+                || !credential.UsesAnonymousVoices) return;
+            // The operation discovering this denial still owns its retry. Its
+            // peers recheck their own route before publishing any metadata.
+            _anonymousVoiceAccess = true;
+            if (credential.IsRejected) _creditRefreshCoordinator.OnVoiceAuthenticationRejected(credential);
+        });
+    }
+
     private void ApplyKeyPermissions(KeyPermissions? permissions)
     {
         var credential = _settings.CredentialIdentity;
@@ -594,7 +609,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         NeedsBillingPermission = !IsKeyRejected && credential.IsBillingRestricted && !credential.WalletAuthenticationFailed;
         IsSpeechRestricted = !IsKeyRejected && permissions is { CanSynthesize: false };
 
-        var anonymous = _settings.CredentialIdentity.Permissions is { CanReadModels: false };
+        var anonymous = credential.UsesAnonymousVoices;
         if (_anonymousVoiceAccess == anonymous) return;
         _anonymousVoiceAccess = anonymous;
         InvalidateVoiceCredentials();

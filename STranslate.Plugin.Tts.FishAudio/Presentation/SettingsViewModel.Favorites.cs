@@ -328,8 +328,12 @@ public partial class SettingsViewModel
             var token = cancellation.Token;
             var results = await Task.WhenAll(lookups.Select(lookup => LoadFavoriteMetadataAsync(lookup, generation, credential, token)));
             var updates = results.OfType<FavoriteVoiceSnapshotUpdate>().ToArray();
-            if (updates.Length != 0 && IsCurrentFavoritePage(generation, credential))
-                SaveFavoriteSnapshots(updates, generation, credential);
+            // Only public snapshots are shared. A sibling may have switched
+            // the page to anonymous access while these lookups were in flight.
+            var current = CaptureFavoriteCredential();
+            if (updates.Length != 0 && ReferenceEquals(current.Identity, credential.Identity)
+                && IsCurrentFavoritePage(generation, current))
+                SaveFavoriteSnapshots(updates, generation, current);
         }
         finally
         {
@@ -342,12 +346,18 @@ public partial class SettingsViewModel
         long generation, FavoriteCredential credential, CancellationToken token)
     {
         var card = lookup.Card;
+        var request = CaptureVoiceRequest();
+        if (!ReferenceEquals(request.Identity, credential.Identity)) return null;
+        credential = new FavoriteCredential(request.ApiKey, request.Identity);
         try
         {
             if (!IsCurrentFavoriteCard(lookup, generation, credential))
                 return null;
-            var model = await FishAudioApi.GetModelAsync(_context, FishAudioApi.MetadataApiKey(credential.ApiKey), card.Id, token);
-            if (!IsCurrentFavoriteCard(lookup, generation, credential))
+            var model = await request.ExecuteAsync(
+                key => FishAudioApi.GetModelAsync(_context, key, card.Id, token),
+                new OperationLog(_context, AudioOperation.Favorites), token);
+            credential = new FavoriteCredential(request.ApiKey, request.Identity);
+            if (!request.IsCurrent || !IsCurrentFavoriteCard(lookup, generation, credential))
                 return null;
             if (model is null || !string.Equals(model.Id, card.Id, StringComparison.Ordinal)
                 || !VoiceDiscoveryCoordinator.IsSelectableVoice(model))
@@ -379,7 +389,8 @@ public partial class SettingsViewModel
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }
         catch (Exception exception)
         {
-            if (IsCurrentFavoriteCard(lookup, generation, credential))
+            credential = new FavoriteCredential(request.ApiKey, request.Identity);
+            if (request.IsCurrent && IsCurrentFavoriteCard(lookup, generation, credential))
             {
                 _voiceMetadataCache.RecordFavoriteFailure(card.Id, credential.Scope);
                 if (!card.HasMetadata)
@@ -388,7 +399,8 @@ public partial class SettingsViewModel
         }
         finally
         {
-            if (IsCurrentFavoriteCard(lookup, generation, credential))
+            var current = CaptureFavoriteCredential();
+            if (ReferenceEquals(current.Identity, request.Identity) && IsCurrentFavoriteCard(lookup, generation, current))
                 card.IsLoadingMetadata = false;
         }
         return null;

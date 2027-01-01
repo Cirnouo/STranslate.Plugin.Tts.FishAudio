@@ -16,7 +16,7 @@ internal sealed class PreviewRefreshCoordinator : IDisposable
     internal const string PreviewUnavailableKey = "STranslate_Plugin_Tts_FishAudio_Preview_Unavailable";
     internal const string PreviewRefreshFailedKey = "STranslate_Plugin_Tts_FishAudio_Preview_RefreshFailed";
     private const string PreviewPlaybackFailedKey = "STranslate_Plugin_Tts_FishAudio_Preview_PlaybackFailed";
-    private readonly Func<string> _getApiKey;
+    private readonly Func<VoiceRequest> _captureRequest;
     private readonly IPluginContext _context;
     private readonly Func<string?> _getCachedVoiceId;
     private readonly Func<string?> _getCachedVoiceSampleUrl;
@@ -53,12 +53,12 @@ internal sealed class PreviewRefreshCoordinator : IDisposable
         Func<string, string, int, Action<string>?, string> resolveCoverImageUrl,
         Func<bool> isFacadeDisposed, TimeProvider? timeProvider = null,
         Action<string?>? applyPreparingState = null, Action<Action>? runOnUiThread = null,
-        Action<VoiceSearchItem>? cardRefreshed = null, VoiceMetadataCache? metadataCache = null, Func<string>? getApiKey = null,
+        Action<VoiceSearchItem>? cardRefreshed = null, VoiceMetadataCache? metadataCache = null, Func<VoiceRequest>? captureRequest = null,
         Func<bool>? getCachedVoicePreviewNeedsVoiceLookup = null,
         Func<string>? getProfileLanguage = null)
     {
         _context = context;
-        _getApiKey = getApiKey ?? (() => "");
+        _captureRequest = captureRequest ?? (() => new VoiceRequest(new Settings(), _ => { }));
         _getCachedVoiceId = getCachedVoiceId;
         _getCachedVoiceSampleUrl = getCachedVoiceSampleUrl;
         _getCachedVoicePreviewNeedsVoiceLookup = getCachedVoicePreviewNeedsVoiceLookup ?? (() => false);
@@ -133,7 +133,7 @@ internal sealed class PreviewRefreshCoordinator : IDisposable
             var refreshed = needsVoiceLookup || PreviewAudioUrlPolicy.RequiresRefresh(audioUrl, FishAudioClock.LocalUtcNow());
             if (refreshed)
             {
-                audioUrl = await RefreshAsync(operationId, target, token, requireExactVoiceId: needsVoiceLookup);
+                audioUrl = await RefreshAsync(operationId, target, token, log, requireExactVoiceId: needsVoiceLookup);
                 if (audioUrl is null) return;
             }
             while (true)
@@ -149,7 +149,7 @@ internal sealed class PreviewRefreshCoordinator : IDisposable
                 {
                     if (!IsCurrentDisplayPreviewOperation(operationId, target)) return;
                     refreshed = true;
-                    audioUrl = await RefreshAsync(operationId, target, token);
+                    audioUrl = await RefreshAsync(operationId, target, token, log);
                     if (audioUrl is null) return;
                 }
             }
@@ -188,14 +188,14 @@ internal sealed class PreviewRefreshCoordinator : IDisposable
     }
 
     private async Task<string?> RefreshAsync(long operationId, PreviewRefreshTarget target, CancellationToken token,
-        bool requireExactVoiceId = false)
+        OperationLog log, bool requireExactVoiceId = false)
     {
+        var request = _captureRequest();
         try
         {
-            var apiKey = _getApiKey();
-            var credentialScope = VoiceMetadataCache.CredentialScope(apiKey);
-            var model = await FishAudioApi.GetModelAsync(_context, FishAudioApi.MetadataApiKey(apiKey), target.VoiceId, token);
-            if (!IsCurrentDisplayPreviewOperation(operationId, target)) return null;
+            var model = await request.ExecuteAsync(
+                key => FishAudioApi.GetModelAsync(_context, key, target.VoiceId, token), log, token);
+            if (!IsCurrentDisplayPreviewOperation(operationId, target) || !request.IsCurrent) return null;
             if (model is null || !VoiceDiscoveryCoordinator.MatchesRequestedVoice(model, target.VoiceId)
                 || requireExactVoiceId && model.Id != target.VoiceId)
             {
@@ -204,9 +204,9 @@ internal sealed class PreviewRefreshCoordinator : IDisposable
                 return null;
             }
             // Preview URL lookup and recovery bypass the metadata TTL cache.
-            _metadataCache.Put(VoiceMetadata.FromModel(model, target.VoiceId), credentialScope, selectedPreview: target.SearchItem is null);
+            _metadataCache.Put(VoiceMetadata.FromModel(model, target.VoiceId), request.Scope, selectedPreview: target.SearchItem is null);
             if (!IsCurrentDisplayPreviewOperation(operationId, target)
-                || !string.Equals(_getApiKey(), apiKey, StringComparison.Ordinal)) return null;
+                || !request.IsCurrent) return null;
             string? url;
             if (target.SearchItem is { } item)
             {
@@ -218,7 +218,7 @@ internal sealed class PreviewRefreshCoordinator : IDisposable
             {
                 var cached = VoiceDiscoveryCoordinator.CreateCachedVoiceInfo(model);
                 if (!_updateSettingsAndSave(settings => IsCurrentDisplayPreviewOperation(operationId, target)
-                    && string.Equals(settings.VoiceApiKey, apiKey, StringComparison.Ordinal)
+                    && request.IsCurrent && string.Equals(settings.VoiceApiKey, request.ApiKey, StringComparison.Ordinal)
                     && TryApplyRefreshedCachedVoice(settings, target.VoiceId, cached, target.Language))) return null;
                 if (!IsCurrentDisplayPreviewOperation(operationId, target)) return null;
                 _applyCachedVoice(cached);
@@ -235,7 +235,7 @@ internal sealed class PreviewRefreshCoordinator : IDisposable
         }
         catch (Exception exception)
         {
-            if (!IsCurrentDisplayPreviewOperation(operationId, target)) return null;
+            if (!IsCurrentDisplayPreviewOperation(operationId, target) || !request.IsCurrent) return null;
             HostLog.Write(_context, log => log.LogWarning("{Operation} refresh failed ({ErrorType})", TargetName(target), exception.GetType().Name));
             ShowError(exception is PlatformAccessException denial ? denial.MessageKey : PreviewRefreshFailedKey);
             return null;

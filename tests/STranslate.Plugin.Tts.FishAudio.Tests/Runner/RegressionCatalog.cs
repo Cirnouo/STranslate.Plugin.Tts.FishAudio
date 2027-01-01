@@ -272,6 +272,13 @@ internal static class RegressionCatalog
         Add("voice.favorite-cache/favorite-misses-load-only-visible-page-and-reject-removed-card-results", "core", () => FavoriteStorageCacheSuite.FavoriteMissesLoadOnlyVisiblePageAndRejectRemovedCardResultsAsync());
         Add("voice.favorite-cache/plugin-cache-is-shared-across-search-by-id-and-reinitialization", "core", () => FavoriteStorageCacheSuite.PluginCacheIsSharedAcrossSearchByIdAndReinitializationAsync());
         Add("voice.favorite-cache/search-and-favorites-reuse-existing-cover-cache-and-clear-keeps-ids", "core", () => FavoriteStorageCacheSuite.SearchAndFavoritesReuseExistingCoverCacheAndClearKeepsIdsAsync());
+        Add("voice.credentials/retry-favorites", "core", VoicePermissionSuite.ConcurrentFavoritesAsync);
+        Add("voice.credentials/retry-startup", "core", VoicePermissionSuite.StartupDenialAsync);
+        Add("voice.credentials/retry-preview", "core", VoicePermissionSuite.RecoverSelectedPreviewAsync);
+        Add("voice.credentials/retry-page", "core", VoicePermissionSuite.RecoverPagingAsync);
+        Add("voice.credentials/retry-401", "core", VoicePermissionSuite.RejectAndRestoreAsync);
+        Add("voice.credentials/retry-boundaries", "core", VoicePermissionSuite.RetryBoundariesAsync);
+        Add("voice.credentials/retry-stale", "core", VoicePermissionSuite.StaleDenialAsync);
         Add("voice.credentials/permission-search-and-lookup", "core", VoicePermissionSuite.ManualCheckChangesSearchAndLookupRouteAsync);
         Add("voice.credentials/permission-favorites-and-preview", "core", VoicePermissionSuite.AnonymousFavoritesAndPreviewRecoveryAsync);
         Add("voice.credentials/permission-startup-selected", "core", VoicePermissionSuite.StartupResolvesSelectedVoiceBeforeWalletAsync);

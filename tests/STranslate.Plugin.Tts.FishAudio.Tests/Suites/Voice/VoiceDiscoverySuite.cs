@@ -348,8 +348,8 @@ internal static class VoiceDiscoverySuite
         view.ApiKey = "rejected-key";
         calls = http.GetCallCount;
         await view.SearchVoicesCommand.ExecuteAsync(null);
-        AssertEqual(calls + 1, http.GetCallCount, "Rejected configured credentials must not fall back to dummy");
-        AssertEqual("Bearer rejected-key", AssertHeaders(http.LastGetOptions, "Rejected key headers")["Authorization"], "Rejected key is forwarded once");
+        AssertEqual(calls + 2, http.GetCallCount, "A rejected key triggers exactly one anonymous retry");
+        AssertEqual("Bearer dummy", AssertHeaders(http.LastGetOptions, "Anonymous headers")["Authorization"], "Do not resend a rejected key");
     }
 
     internal static async Task VoiceLookupRequestsUseTimeoutAndPreserveFailureSemanticsAsync()

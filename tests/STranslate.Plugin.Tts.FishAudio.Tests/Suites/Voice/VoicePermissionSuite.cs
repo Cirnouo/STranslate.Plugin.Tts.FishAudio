@@ -1,4 +1,8 @@
+using Microsoft.Extensions.Logging;
 using STranslate.Plugin.Tts.FishAudio;
+using STranslate.Plugin.Tts.FishAudio.Caching;
+using STranslate.Plugin.Tts.FishAudio.FishAudio;
+using System.Net;
 using STranslate.Plugin.Tts.FishAudio.Configuration;
 using STranslate.Plugin.Tts.FishAudio.ViewModel;
 using System.Text.Json;
@@ -147,6 +151,259 @@ internal static class VoicePermissionSuite
         AssertEqual("3.45", vm.UserCredit, "Voice routing does not change wallet authorization");
         AssertEqual(false, vm.HasMissingPermissions || vm.ShowValidationSuccess, "Startup does not publish manual validation feedback");
         AssertNoModelFeedback(vm, snackbar);
+    }
+
+    private static HttpRequestException ModelDenial() => new(
+        """Forbidden: Forbidden, Details: {"code":"api_key_scope_forbidden","required_scope":"models:read"}""",
+        null, HttpStatusCode.Forbidden);
+
+    private static HttpRequestException Rejected() => new("private-response", null, HttpStatusCode.Unauthorized);
+
+    internal static async Task RecoverPagingAsync()
+    {
+        using var network = OverrideNetworkAvailability(true);
+        var settings = new Settings { ApiKey = AppliedKey };
+        var (service, http) = TestHttpServiceProxy.Create();
+        var snackbar = new TestSnackbar();
+        var logger = new TestLogger { MinimumLevel = LogLevel.Debug };
+        var page = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var cache = new VoiceMetadataCache();
+        using var vm = new SettingsViewModel(CreateContext(snackbar, settings, service, logger: logger), settings,
+            null, null, voiceMetadataCache: cache);
+        http.GetAsyncHandler = (url, _, _) => http.GetCallCount switch
+        {
+            1 or 6 when url == SelfUrl => Task.FromResult(ScopedWithBilling),
+            2 => Task.FromResult("""{"total":7,"has_more":true,"items":[{"title":"First"}]}"""),
+            3 => throw ModelDenial(),
+            4 => page.Task,
+            5 or 7 => Task.FromResult(Detail(Selected, "Detail")),
+            _ => throw new InvalidOperationException("Extra request"),
+        };
+        await vm.ValidateApiKeyCommand.ExecuteAsync(null);
+        vm.SearchQuery = "voice";
+        await vm.SearchVoicesCommand.ExecuteAsync(null);
+        vm.SearchQuery = "edited draft";
+        var next = vm.NextPageCommand.ExecuteAsync(null);
+        try
+        {
+            AssertEqual(true, vm.IsSearching, "The same busy state covers the retry");
+            AssertEqual("First", vm.SearchResults.Single().Title, "Pending retry retains the previous page");
+            AssertEqual(4, http.GetCallCount, "No pre-check or hidden self request");
+            AssertEqual(http.GetUrls[2], http.GetUrls[3], "Page and search criteria are identical");
+            AssertEqual(true, http.GetUrls[3].Contains("page_number=2") && http.GetUrls[3].Contains("voice"), "Retry uses committed criteria");
+        }
+        finally
+        {
+            page.TrySetResult(JsonSerializer.Serialize(new { total = 7, items = new[] { new { _id = Other, title = "Second" } } }));
+            await next.WaitAsync(RegressionExecution.Timeout);
+        }
+        AssertEqual(false, vm.IsSearching, "Busy ends after publication");
+        AssertEqual(2, vm.SearchPage, "The requested page commits once");
+        AssertEqual("Second", vm.SearchResults.Single().Title, "The anonymous response publishes");
+        AssertEqual(true, cache.TryGet(Other, out _, VoiceMetadataCache.CredentialScope("")), "The result belongs to anonymous browsing");
+        AssertEqual(false, cache.TryGet(Other, out _, VoiceMetadataCache.CredentialScope(AppliedKey)), "No account cache pollution");
+        AssertEqual(new KeyPermissions(true, false, true), settings.CredentialIdentity.Permissions, "Do not revoke unrelated permissions");
+        AssertNoModelFeedback(vm, snackbar);
+        AssertEqual(true, logger.Contains(LogLevel.Debug, "retry-anonymous"), "The retry is visible at Debug");
+        AssertEqual(false, logger.Contains(LogLevel.Error, "Search") || logger.Contains(AppliedKey), "Recovered search produces no error or secret");
+        vm.VoiceIdInput = Selected;
+        await vm.SubmitVoiceIdCommand.ExecuteAsync(null);
+        await vm.ValidateApiKeyCommand.ExecuteAsync(null);
+        await vm.SubmitVoiceIdCommand.ExecuteAsync(null);
+        AssertGets(http, (SelfUrl, AppliedKey), (http.GetUrls[1], AppliedKey), (http.GetUrls[2], AppliedKey),
+            (http.GetUrls[2], "dummy"), (ModelUrl + Selected, "dummy"), (SelfUrl, AppliedKey), (ModelUrl + Selected, AppliedKey));
+    }
+
+    internal static async Task RejectAndRestoreAsync()
+    {
+        using var network = OverrideNetworkAvailability(true);
+        var settings = new Settings { ApiKey = AppliedKey };
+        var (service, http) = TestHttpServiceProxy.Create();
+        var snackbar = new TestSnackbar();
+        var context = CreateContext(snackbar, settings, service);
+        using var vm = new SettingsViewModel(context, settings);
+        http.GetAsyncHandler = (url, _, _) => Task.FromResult(url switch
+        {
+            SelfUrl => ClassicWithBilling,
+            WalletUrl => """{"credit":"8.00"}""",
+            ModelUrl + Selected when http.GetCallCount == 3 => throw Rejected(),
+            ModelUrl + Selected => Detail(Selected, "Public"),
+            SearchUrl => """{"total":0,"items":[]}""",
+            _ => throw new InvalidOperationException("Extra request"),
+        });
+        await vm.ValidateApiKeyCommand.ExecuteAsync(null);
+        await vm.RefreshCreditCommand.ExecuteAsync(null);
+        AssertEqual("8.00", vm.UserCredit, "Wallet populated before the key is revoked");
+        vm.VoiceIdInput = Selected;
+        await vm.SubmitVoiceIdCommand.ExecuteAsync(null);
+        AssertEqual("Public", vm.ByIdResults.Single().Title, "Lookup survives credential revocation");
+        AssertEqual(true, vm.IsKeyRejected && !vm.IsApiKeyVerified && !vm.ShowValidationSuccess, "401 invalidates previous key success");
+        AssertEqual("", vm.UserCredit, "401 clears the previous balance");
+        AssertEqual(false, vm.RefreshCreditCommand.CanExecute(null) || settings.CredentialIdentity.IsClassic, "No stale Classic or wallet grant");
+        await vm.RefreshCreditSilentlyAsync();
+        await vm.SearchVoicesCommand.ExecuteAsync(null);
+        AssertEqual(0, snackbar.ErrorCount, "No error on a successful retry");
+        AssertEqual(false, FishAudioRequestPolicy.AllowsSynthesis(context, settings.CredentialIdentity), "Unauthorized key cannot synthesize");
+        await vm.ValidateApiKeyCommand.ExecuteAsync(null);
+        await vm.SearchVoicesCommand.ExecuteAsync(null);
+        AssertEqual(true, vm.IsApiKeyVerified && !vm.IsKeyRejected, "Explicit verification can restore authorization");
+        AssertGets(http, (SelfUrl, AppliedKey), (WalletUrl, AppliedKey), (ModelUrl + Selected, AppliedKey),
+            (ModelUrl + Selected, "dummy"), (SearchUrl, "dummy"), (SelfUrl, AppliedKey), (SearchUrl, AppliedKey));
+    }
+
+    internal static async Task RetryBoundariesAsync()
+    {
+        using var network = OverrideNetworkAvailability(true);
+        foreach (var failure in new Exception[]
+        {
+            new HttpRequestException("models:read", null, HttpStatusCode.Forbidden),
+            new HttpRequestException(WalletScopeDenial, null, HttpStatusCode.Forbidden),
+            new HttpRequestException("missing", null, HttpStatusCode.NotFound),
+            new HttpRequestException("busy", null, HttpStatusCode.TooManyRequests),
+            new HttpRequestException("upstream", null, HttpStatusCode.BadGateway),
+            new HttpRequestException("offline"), new TimeoutException(),
+        })
+        {
+            var settings = new Settings { ApiKey = AppliedKey };
+            var (service, http) = TestHttpServiceProxy.Create();
+            http.GetException = failure;
+            var snackbar = new TestSnackbar();
+            using var vm = new SettingsViewModel(CreateContext(snackbar, settings, service), settings);
+            await vm.SearchVoicesCommand.ExecuteAsync(null);
+            AssertGets(http, (SearchUrl, AppliedKey));
+            AssertEqual(AppliedKey, settings.VoiceApiKey, "An unrelated failure leaves the route intact");
+            AssertEqual(1, snackbar.ErrorCount, "Only one failure is visible");
+        }
+        foreach (var key in new[] { "", "dummy", AppliedKey })
+        {
+            var settings = new Settings { ApiKey = key };
+            var (service, http) = TestHttpServiceProxy.Create();
+            var snackbar = new TestSnackbar();
+            using var vm = new SettingsViewModel(CreateContext(snackbar, settings, service), settings);
+            http.GetException = ModelDenial();
+            await vm.SearchVoicesCommand.ExecuteAsync(null);
+            AssertEqual(key == AppliedKey ? 2 : 1, http.GetCallCount, "An anonymous denial is terminal");
+            AssertEqual(null, settings.CredentialIdentity.Permissions, "No invented TTS or billing grant");
+            AssertEqual(1, snackbar.ErrorCount, "Only the final error is shown");
+            AssertEqual("STranslate_Plugin_Tts_FishAudio_Voice_AnonymousDenied", snackbar.LastError, "Report the failed anonymous request");
+        }
+    }
+
+    internal static async Task StaleDenialAsync()
+    {
+        using var network = OverrideNetworkAvailability(true);
+        foreach (var edit in new[] { false, true })
+        {
+            var settings = new Settings { ApiKey = AppliedKey };
+            var (service, http) = TestHttpServiceProxy.Create();
+            var snackbar = new TestSnackbar();
+            using var vm = new SettingsViewModel(CreateContext(snackbar, settings, service), settings);
+            var pending = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+            http.GetAsyncHandler = (url, _, _) => url == SelfUrl ? Task.FromResult(ScopedWithBilling) : pending.Task;
+            var search = vm.SearchVoicesCommand.ExecuteAsync(null);
+            if (edit)
+            {
+                vm.ApiKey = "";
+                vm.ApiKey = AppliedKey;
+            }
+            await vm.ValidateApiKeyCommand.ExecuteAsync(null);
+            pending.SetException(Rejected());
+            await search.WaitAsync(RegressionExecution.Timeout);
+            AssertGets(http, (SearchUrl, AppliedKey), (SelfUrl, AppliedKey));
+            AssertEqual(AppliedKey, settings.VoiceApiKey, "A newer self result wins over an older 401");
+            AssertEqual(false, vm.IsSearching || vm.IsKeyRejected, "No stale busy or rejection state");
+            AssertNoModelFeedback(vm, snackbar);
+        }
+    }
+
+    internal static async Task ConcurrentFavoritesAsync()
+    {
+        using var network = OverrideNetworkAvailability(true);
+        var settings = new Settings { ApiKey = AppliedKey, FavoriteVoiceIds = [Selected, Other] };
+        var (service, http) = TestHttpServiceProxy.Create();
+        var first = new TaskCompletionSource<string>();
+        var second = new TaskCompletionSource<string>();
+        var snackbar = new TestSnackbar();
+        var cache = new VoiceMetadataCache();
+        http.GetAsyncHandler = (url, options, _) =>
+        {
+            var id = url[ModelUrl.Length..];
+            if (options?.Headers?["Authorization"] == "Bearer dummy")
+                return Task.FromResult(Detail(id, "Public"));
+            return id == Selected ? first.Task : second.Task;
+        };
+        using var vm = new SettingsViewModel(CreateContext(snackbar, settings, service), settings,
+            null, null, voiceMetadataCache: cache);
+        vm.SwitchToFavoritesCommand.Execute(null);
+        AssertEqual(2, http.GetCallCount, "Both initial lookups are in flight");
+        first.SetException(ModelDenial());
+        second.SetException(Rejected());
+        await vm.PendingFavoriteMetadataTask.WaitAsync(RegressionExecution.Timeout);
+        AssertEqual(4, http.GetCallCount, "Each card recovers once");
+        AssertEqual(true, vm.IsKeyRejected, "A concurrent 401 takes priority over models denial");
+        foreach (var card in vm.FavoriteResults)
+        {
+            AssertEqual(false, card.IsLoadingMetadata, "No abandoned loading state");
+            AssertEqual("Public", card.Title, "Each recovered card updates");
+            AssertEqual(true, cache.TryGet(card.Id, out _, VoiceMetadataCache.CredentialScope("")), "Only anonymous metadata is stored");
+        }
+        AssertEqual(0, snackbar.ErrorCount, "Recovery is silent");
+    }
+
+    internal static async Task RecoverSelectedPreviewAsync()
+    {
+        using var network = OverrideNetworkAvailability(true);
+        var settings = new Settings
+        {
+            ApiKey = AppliedKey, VoiceId = Selected,
+            CachedVoice = new CachedVoiceInfo { Title = "Saved", SampleAudioUrl = PreviewSuite.CreateExpiredPreviewUrl("old.mp3") },
+        };
+        var (service, http) = TestHttpServiceProxy.Create();
+        http.GetAsyncHandler = (_, _, _) => http.GetCallCount == 1
+            ? throw ModelDenial() : Task.FromResult(Detail(Selected, "Public"));
+        var player = new TestPreviewAudioPlayer();
+        using var vm = new SettingsViewModel(CreateContext(settings: settings, httpService: service), settings,
+            null, null, previewAudioPlayerFactory: () => player);
+        await vm.ToggleDisplayPreviewCommand.ExecuteAsync(null).WaitAsync(RegressionExecution.Timeout);
+        AssertGets(http, (ModelUrl + Selected, AppliedKey), (ModelUrl + Selected, "dummy"));
+        AssertEqual("Public", settings.CachedVoice?.Title, "Refresh commits the retried metadata");
+        AssertEqual(1, http.GetAsStreamCallCount, "Do not retry the sample download");
+        AssertEqual(1, player.PlayCallCount, "Play only once");
+    }
+
+    internal static async Task StartupDenialAsync()
+    {
+        using var network = OverrideNetworkAvailability(true);
+        foreach (var unauthorized in new[] { true, false })
+        {
+            var settings = new Settings { ApiKey = AppliedKey, VoiceId = Selected };
+            var (service, http) = TestHttpServiceProxy.Create();
+            var wallet = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var retried = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            http.GetAsyncHandler = (url, options, _) =>
+            {
+                if (url == SelfUrl) return Task.FromResult(ScopedWithBilling);
+                if (url == WalletUrl) return wallet.Task;
+                if (options?.Headers?["Authorization"] != "Bearer dummy")
+                    throw unauthorized ? Rejected() : ModelDenial();
+                retried.TrySetResult();
+                return Task.FromResult(Detail(Selected, "Public"));
+            };
+            using var plugin = new Main();
+            plugin.Init(CreateContext(settings: settings, httpService: service));
+            try { await retried.Task.WaitAsync(RegressionExecution.Timeout); }
+            finally
+            {
+                wallet.TrySetResult("""{"credit":"3.45"}""");
+                await plugin.PendingStartupTask.WaitAsync(RegressionExecution.Timeout);
+            }
+            var vm = plugin.GetOrCreateSettingsViewModel();
+            AssertEqual("Public", vm.CachedVoiceTitle, "The selected voice refresh uses the retry");
+            AssertEqual(unauthorized ? "" : "3.45", vm.UserCredit, "Only a 401 invalidates the pending wallet");
+            AssertEqual(unauthorized, vm.IsKeyRejected, "Late-created settings sees the current credential state");
+            AssertGets(http, (SelfUrl, AppliedKey), (WalletUrl, AppliedKey), (ModelUrl + Selected, AppliedKey),
+                (ModelUrl + Selected, "dummy"));
+        }
     }
 
     private static string Detail(string id, string title) =>

@@ -16,6 +16,7 @@ internal readonly struct OperationLog(IPluginContext context, AudioOperation ope
     internal void Started() => Record(LogLevel.Debug, "started");
     internal void Completed() => Record(operation is AudioOperation.Validation or AudioOperation.Search or AudioOperation.Lookup
         ? LogLevel.Information : LogLevel.Debug, "completed");
+    internal void RetryingAnonymously(Exception denial) => Record(LogLevel.Debug, "retry-anonymous", denial);
     internal void Cancelled() => Record(LogLevel.Trace, "cancelled");
     internal void Failed(Exception error, bool recoverable = false) =>
         Record(recoverable ? LogLevel.Warning : LogLevel.Error, "failed", error);
