@@ -378,13 +378,13 @@ internal static class VoiceProfileSuite
             }
             finally { AvatarPreviewSuite.SetHover(remove, hovered); }
             var focused = remove.IsKeyboardFocused;
+            var resting = (language.Background, ((System.Windows.Shapes.Path)remove.Content).Stroke);
+            AssertNotNull(remove.FocusVisualStyle, "Keyboard navigation keeps the native focus cue on profile removal");
             try
             {
                 SettingsInputInteractionSuite.SetNativeState(remove, "IsKeyboardFocusedPropertyKey", true, typeof(UIElement));
-                AssertEqual(view.FindResource("SubtleFillColorSecondaryBrush"), language.Background,
-                    "Focusing removal highlights the entire language row");
-                AssertEqual(view.FindResource("AccentTextFillColorPrimaryBrush"), ((System.Windows.Shapes.Path)remove.Content).Stroke,
-                    "Keyboard focus distinguishes the cross from selection inside the shared highlight");
+                AssertEqual(resting, (language.Background, ((System.Windows.Shapes.Path)remove.Content).Stroke),
+                    "Restoring focus cannot repaint the row or emphasize the cross");
                 AssertEqual(saves, host.SaveCount, "Hover and focus leave assignments intact");
                 var key = new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(remove)!, Environment.TickCount, Key.Enter)
                     { RoutedEvent = Keyboard.KeyDownEvent };

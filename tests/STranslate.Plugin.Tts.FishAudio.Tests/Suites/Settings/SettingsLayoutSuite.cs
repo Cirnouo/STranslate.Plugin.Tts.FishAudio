@@ -487,7 +487,7 @@ internal static class SettingsLayoutSuite
         AssertEqual(false, ((InkCenteredGlyph)circle.Child).IsHitTestVisible, "The glyph must preserve the surrounding button hit target");
         AssertEqual(Colors.Transparent, ((SolidColorBrush)circle!.Background).Color, "The resolved idle template must show only the glyph");
         AssertEqual(new Thickness(0), circle.BorderThickness, "The resolved idle template must not draw a box");
-        AssertEqual<Style?>(null, button.FocusVisualStyle, "The action must use its circular focus indicator without a rectangular focus adorner");
+        AssertNotNull(button.FocusVisualStyle, "Keyboard navigation keeps a dedicated circular focus cue");
         try
         {
             SetNativeInputState(button, "IsMouseOver", true);
@@ -497,8 +497,7 @@ internal static class SettingsLayoutSuite
         try
         {
             SetNativeInputState(button, "IsKeyboardFocused", true);
-            AssertEqual(new Thickness(1), circle.BorderThickness, "Keyboard focus must resolve to the circular outline");
-            AssertEqual(true, ((SolidColorBrush)circle.BorderBrush).Color.A > 0, "Keyboard focus must use a visible themed outline");
+            AssertEqual(new Thickness(0), circle.BorderThickness, "A pointer or focus restoration must not paint the keyboard outline");
         }
         finally { SetNativeInputState(button, "IsKeyboardFocused", false); }
     }

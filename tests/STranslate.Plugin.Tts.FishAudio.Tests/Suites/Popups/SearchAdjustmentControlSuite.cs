@@ -1012,7 +1012,11 @@ internal static class SearchAdjustmentControlSuite
             .Append((string)view.FindResource(prefix + "Popularity")).Select(label => string.Format(remove, label));
         AssertEnumerableEqual(expected, Overflow().Select(button => AutomationProperties.GetName(button)),
             "Only omitted languages and sort appear, in draft order, with removal names");
-        AssertEqual(true, Overflow()[0].IsKeyboardFocused, "Opening puts keyboard focus on the first hidden choice");
+        var firstClose = Overflow()[0];
+        AssertEqual(true, firstClose.IsKeyboardFocused, "Opening puts keyboard focus on the first hidden choice");
+        var hitArea = (Border)firstClose.Template.FindName("HitArea", firstClose);
+        AssertEqual(new Thickness(0), hitArea.BorderThickness, "Opening the menu does not circle the first close glyph");
+        AssertNotNull(firstClose.FocusVisualStyle, "Tab navigation retains its independent focus cue");
         CheckRemovalTarget((ContentControl)Overflow()[0].TemplatedParent);
         Invoke(Overflow()[^1]);
         AssertEqual("score", vm.SearchSort, "Removing the hidden sort restores relevance");

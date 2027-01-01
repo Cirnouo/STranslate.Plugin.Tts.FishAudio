@@ -138,7 +138,7 @@
                                                         Background="{DynamicResource AccentFillColorDefaultBrush}" IsHitTestVisible="False"
                                                         Visibility="{Binding IsSelected, Converter={StaticResource VisibleIf}}" />
                                                 <Button x:Name="RemoveProfileButton" Tag="{Binding Code}" Width="31" Height="31"
-                                                        HorizontalAlignment="Right" VerticalAlignment="Center" FocusVisualStyle="{x:Null}"
+                                                        HorizontalAlignment="Right" VerticalAlignment="Center"
                                                         Style="{StaticResource MenuButton}" Click="Remove_Click"
                                                         ToolTip="{DynamicResource STranslate_Plugin_Tts_FishAudio_Profile_Remove}"
                                                         AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Profile_Remove}"
@@ -161,17 +161,9 @@
                                             <DataTrigger Binding="{Binding IsSelected}" Value="True">
                                                 <Setter TargetName="SelectProfileButton" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
                                             </DataTrigger>
-                                            <Trigger SourceName="SelectProfileButton" Property="IsKeyboardFocused" Value="True">
-                                                <Setter TargetName="SelectProfileButton" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
-                                            </Trigger>
                                             <Trigger SourceName="RemoveProfileButton" Property="IsMouseOver" Value="True">
                                                 <Setter TargetName="SelectProfileButton" Property="Background" Value="{DynamicResource ButtonBackgroundPointerOver}" />
                                                 <Setter TargetName="RemoveGlyph" Property="Stroke" Value="{DynamicResource TextFillColorPrimaryBrush}" />
-                                            </Trigger>
-                                            <Trigger SourceName="RemoveProfileButton" Property="IsKeyboardFocused" Value="True">
-                                                <Setter TargetName="SelectProfileButton" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
-                                                <Setter TargetName="RemoveGlyph" Property="Stroke" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
-                                                <Setter TargetName="RemoveGlyph" Property="StrokeThickness" Value="2.2" />
                                             </Trigger>
                                             <Trigger SourceName="RemoveProfileButton" Property="IsPressed" Value="True">
                                                 <Setter TargetName="SelectProfileButton" Property="Background" Value="{DynamicResource SubtleFillColorTertiaryBrush}" />
