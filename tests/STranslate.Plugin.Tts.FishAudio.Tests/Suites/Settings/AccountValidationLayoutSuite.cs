@@ -232,6 +232,8 @@ internal static class AccountValidationLayoutSuite
         AssertEqual(true, ReferenceEquals(vm.RefreshCreditCommand, refresh.Command), "The balance has an independent command");
         AssertEqual(view.FindResource("STranslate_Plugin_Tts_FishAudio_Credit_Refresh"), refresh.ToolTip,
             "The refresh icon has a localized hint");
+        var refreshIcon = (Grid)view.FindName("CreditRefreshIcon");
+        RotateTransform RefreshTransform() => (RotateTransform)refreshIcon.RenderTransform;
         var feedback = (Border)view.FindName("ValidationSuccess");
         var checking = (Border)view.FindName("ValidationChecking");
         var failure = (Border)view.FindName("ValidationFailure");
@@ -378,6 +380,7 @@ internal static class AccountValidationLayoutSuite
                     "Only the pending message is visible during a manual request");
                 AssertEqual(view.FindResource("STranslate_Plugin_Tts_FishAudio_Validation_Checking"), StatusText(checking).Text,
                     "Show localized progress without a duration");
+                AssertEqual(false, RefreshTransform().HasAnimatedProperties, "Key verification leaves the balance arrow still");
                 CheckPlacement(card, validate, checking, locale, width);
             }
         }
@@ -392,7 +395,25 @@ internal static class AccountValidationLayoutSuite
         foreach (var (width, geometry) in baseline)
             AssertEqual(geometry, Measure(width), $"{locale}/{width}: a full grant adds no extra row or divider");
         http.GetResponseJson = """{"credit":"0"}""";
-        await vm.RefreshCreditCommand.ExecuteAsync(null);
+        var walletResponse = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        http.GetAsyncHandler = (_, _, _) => walletResponse.Task;
+        var refreshing = vm.RefreshCreditCommand.ExecuteAsync(null);
+        try
+        {
+            Idle();
+            AssertEqual(true, refreshIcon.IsVisible && !refresh.IsEnabled && RefreshTransform().HasAnimatedProperties,
+                "The visible refresh arrow rotates while its own request is pending");
+            AssertEqual(new Point(.5, .5), refreshIcon.RenderTransformOrigin, "Rotate around the icon center");
+        }
+        finally
+        {
+            http.GetAsyncHandler = null;
+            walletResponse.SetResult(http.GetResponseJson);
+            await refreshing.WaitAsync(RegressionExecution.Timeout);
+        }
+        Idle();
+        AssertEqual(true, !RefreshTransform().HasAnimatedProperties && RefreshTransform().Angle == 0,
+            "The arrow returns to its idle angle after release");
         AssertEqual(WalletUrl, http.LastGetUrl, "The icon requests the balance");
         foreach (var (width, geometry) in baseline)
         {

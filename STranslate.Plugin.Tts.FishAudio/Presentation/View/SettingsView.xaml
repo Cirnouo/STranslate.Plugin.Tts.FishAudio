@@ -352,23 +352,29 @@
                 </Setter.Value>
             </Setter>
         </Style>
-        <Style x:Key="PreviewPreparingSpinner" TargetType="Grid">
-            <Setter Property="Visibility" Value="{Binding Tag, RelativeSource={RelativeSource Self}, Converter={StaticResource BtvConverter}}" />
+        <Style x:Key="ClockwiseRotation" TargetType="Grid">
             <Style.Triggers>
-                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="True">
-                    <DataTrigger.EnterActions>
-                        <BeginStoryboard Name="PreviewPreparingStoryboard">
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="True" />
+                        <Condition Binding="{Binding IsVisible, RelativeSource={RelativeSource Self}}" Value="True" />
+                    </MultiDataTrigger.Conditions>
+                    <MultiDataTrigger.EnterActions>
+                        <BeginStoryboard Name="ClockwiseStoryboard">
                             <Storyboard>
                                 <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(RotateTransform.Angle)"
                                                  From="0" To="360" Duration="0:0:0.9" RepeatBehavior="Forever" />
                             </Storyboard>
                         </BeginStoryboard>
-                    </DataTrigger.EnterActions>
-                    <DataTrigger.ExitActions>
-                        <StopStoryboard BeginStoryboardName="PreviewPreparingStoryboard" />
-                    </DataTrigger.ExitActions>
-                </DataTrigger>
+                    </MultiDataTrigger.EnterActions>
+                    <MultiDataTrigger.ExitActions>
+                        <RemoveStoryboard BeginStoryboardName="ClockwiseStoryboard" />
+                    </MultiDataTrigger.ExitActions>
+                </MultiDataTrigger>
             </Style.Triggers>
+        </Style>
+        <Style x:Key="PreviewPreparingSpinner" TargetType="Grid" BasedOn="{StaticResource ClockwiseRotation}">
+            <Setter Property="Visibility" Value="{Binding Tag, RelativeSource={RelativeSource Self}, Converter={StaticResource BtvConverter}}" />
         </Style>
         <DataTemplate x:Key="VoiceCardTemplate">
             <Border x:Name="VoiceCard" Margin="0,2" Padding="8"
@@ -714,9 +720,13 @@
                                         VerticalAlignment="Center" Background="Transparent" BorderThickness="0"
                                         ToolTip="{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit_Refresh}"
                                         AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit_Refresh}">
-                                    <Path Width="16" Height="16" Stretch="Uniform" Data="M13.5,6 A5.75,5.75 0 1 0 13.6,10 M13.5,2.2 V6 H9.7"
-                                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
-                                          StrokeThickness="1.4" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                    <Grid x:Name="CreditRefreshIcon" Width="16" Height="16" RenderTransformOrigin="0.5,0.5"
+                                          Style="{StaticResource ClockwiseRotation}" Tag="{Binding RefreshCreditCommand.IsRunning}">
+                                        <Grid.RenderTransform><RotateTransform /></Grid.RenderTransform>
+                                        <Path Width="16" Height="16" Stretch="Uniform" Data="M13.5,6 A5.75,5.75 0 1 0 13.6,10 M13.5,2.2 V6 H9.7"
+                                              Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                              StrokeThickness="1.4" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                    </Grid>
                                 </Button>
                             </Grid>
                         </Grid>
