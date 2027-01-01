@@ -887,6 +887,10 @@ internal static class SearchAdjustmentControlSuite
             "Only a small information action separates an uncertain total and Clear");
         var before = body.TranslatePoint(default, view).Y;
         Activate(info);
+        AssertEqual(true, hint is MenuSurface && hint.BorderBrush is SolidColorBrush { Color.A: > 0 } hintOutline
+            && view.SearchCountPointer.Stroke is SolidColorBrush stroke && stroke.Color == hintOutline.Color
+            && view.MenuPointer.Stroke is SolidColorBrush menuStroke && menuStroke.Color == stroke.Color,
+            "The count tip and menu pointers share a visible outline");
         AssertEqual(true, bubble.IsOpen && hint.IsVisible && ReferenceEquals(bubble.PlacementTarget, info)
             && PresentationSource.FromVisual(hint) != PresentationSource.FromVisual(view)
             && Math.Abs(body.TranslatePoint(default, view).Y - before) <= 1,

@@ -324,6 +324,10 @@ internal static class AccountValidationLayoutSuite
         void CheckSteps(bool needsSpeech, bool needsWallet)
         {
             AssertEqual(true, popup.IsOpen, "Open the common authorization instructions");
+            AssertEqual(true, view.PermissionHelp.BorderBrush is SolidColorBrush { Color.A: > 0 } outline
+                && view.PermissionPointer.Stroke is SolidColorBrush tip && tip.Color == outline.Color
+                && view.MenuPointer.Stroke is SolidColorBrush menu && menu.Color == outline.Color,
+                "Authorization instructions share the menu outline and pointer brush");
             AssertEqual(needsSpeech, speechStep.IsVisible, "Only mention Text to Speech when needed");
             AssertEqual(needsWallet, walletStep.IsVisible, "Only mention Billing / Wallet Read when needed");
             foreach (var step in new[] { speechStep, walletStep }.Where(element => element.IsVisible))

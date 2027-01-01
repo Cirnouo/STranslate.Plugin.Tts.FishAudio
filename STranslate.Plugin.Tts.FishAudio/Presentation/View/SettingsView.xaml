@@ -618,13 +618,14 @@
         <Style x:Key="InfoSurface" TargetType="Border">
             <Setter Property="Margin" Value="7"/>
             <Setter Property="Padding" Value="12,9"/>
-            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="CornerRadius" Value="{DynamicResource OverlayCornerRadius}"/>
             <Setter Property="Background" Value="{DynamicResource FlyoutPresenterBackground}"/>
-            <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="BorderBrush" Value="{DynamicResource FlyoutBorderThemeBrush}"/>
+            <Setter Property="BorderThickness" Value="{DynamicResource FlyoutBorderThemeThickness}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlStrokeColorSecondaryBrush}"/>
             <Setter Property="TextElement.Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
         </Style>
         <Style x:Key="InfoShadow" TargetType="Border" BasedOn="{StaticResource InfoSurface}">
+            <Setter Property="BorderBrush" Value="Transparent"/>
             <Setter Property="IsHitTestVisible" Value="False"/>
             <Setter Property="Effect">
                 <Setter.Value>
@@ -635,7 +636,7 @@
         <Style x:Key="InfoPointer" TargetType="Path">
             <Setter Property="Data" Value="M0,7 L6,0 L12,7"/>
             <Setter Property="Fill" Value="{DynamicResource FlyoutPresenterBackground}"/>
-            <Setter Property="Stroke" Value="{DynamicResource FlyoutBorderThemeBrush}"/>
+            <Setter Property="Stroke" Value="{DynamicResource ControlStrokeColorSecondaryBrush}"/>
             <Setter Property="StrokeLineJoin" Value="Round"/>
         </Style>
     </UserControl.Resources>
@@ -863,7 +864,7 @@
                            AllowsTransparency="True" StaysOpen="True" Focusable="False">
                         <Grid view:ActionCursor.IsScope="True">
                             <Border Style="{StaticResource InfoShadow}"/>
-                            <Border x:Name="PermissionHelp" Style="{StaticResource InfoSurface}">
+                            <view:MenuSurface x:Name="PermissionHelp" Style="{StaticResource InfoSurface}">
                                 <ikw:SimpleStackPanel Spacing="6">
                                     <TextBlock x:Name="PermissionHelpTitle" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap"
                                                AutomationProperties.HeadingLevel="Level3"
@@ -906,7 +907,7 @@
                                         <TextBlock FontSize="12" TextWrapping="Wrap" Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit_Enable}" />
                                     </DockPanel>
                                 </ikw:SimpleStackPanel>
-                            </Border>
+                            </view:MenuSurface>
                             <Canvas IsHitTestVisible="False">
                                 <Path x:Name="PermissionPointer" Style="{StaticResource InfoPointer}"/>
                             </Canvas>
@@ -1604,11 +1605,11 @@
                                    AllowsTransparency="True" StaysOpen="True" Focusable="False">
                                 <Grid>
                                     <Border Style="{StaticResource InfoShadow}"/>
-                                    <Border x:Name="SearchCountHint" Style="{StaticResource InfoSurface}">
+                                    <view:MenuSurface x:Name="SearchCountHint" Style="{StaticResource InfoSurface}">
                                         <TextBlock FontSize="12" TextWrapping="Wrap" LineHeight="18"
                                                    Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                                                    Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_SearchWindowHint}"/>
-                                    </Border>
+                                    </view:MenuSurface>
                                     <Canvas IsHitTestVisible="False">
                                         <Path x:Name="SearchCountPointer" Style="{StaticResource InfoPointer}"/>
                                     </Canvas>
@@ -2192,7 +2193,7 @@
         </ikw:SimpleStackPanel>
         <!-- Keep the native menu HWND rectangular. Its pointer occupies the existing gap on the host. -->
         <Canvas x:Name="MenuPointerLayer" ClipToBounds="True" IsHitTestVisible="False">
-            <Path x:Name="MenuPointer" Style="{StaticResource InfoPointer}" Stroke="{DynamicResource ControlStrokeColorSecondaryBrush}" Visibility="Hidden" />
+            <Path x:Name="MenuPointer" Style="{StaticResource InfoPointer}" Visibility="Hidden" />
         </Canvas>
         <Canvas x:Name="GuideLayer" ClipToBounds="True"
                 Visibility="{Binding IsGuiding, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}">

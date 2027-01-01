@@ -12,6 +12,7 @@ internal sealed class InfoPopover
     private readonly SettingsView _view;
     private readonly ToggleButton _trigger;
     private readonly Popup _popup;
+    private readonly MenuSurface _surface;
     private readonly UIElement _pointer;
     private readonly Hyperlink? _link;
     private Window? _window;
@@ -21,11 +22,12 @@ internal sealed class InfoPopover
 
     internal TimeProvider Clock { get; set; } = TimeProvider.System;
 
-    internal InfoPopover(SettingsView view, ToggleButton trigger, Popup popup, UIElement pointer, Hyperlink? link = null)
+    internal InfoPopover(SettingsView view, ToggleButton trigger, Popup popup, MenuSurface surface, UIElement pointer, Hyperlink? link = null)
     {
         _view = view;
         _trigger = trigger;
         _popup = popup;
+        _surface = surface;
         _pointer = pointer;
         _link = link;
         if (link is not null)
@@ -170,14 +172,23 @@ internal sealed class InfoPopover
     {
         if (_opening is null || PresentationSource.FromVisual(_trigger) is null) return [];
         var placements = PopupViewport.PlaceWithinBounds(_trigger, size, target, false, Bounds());
-        if (placements.Length == 0) return placements;
+        if (placements.Length == 0)
+        {
+            _surface.AlignPointer(null, Rect.Empty);
+            return placements;
+        }
         var point = placements[0].Point;
         var dpi = PopupViewport.ScreenScale(_trigger);
         var width = size.Width / dpi.DpiScaleX;
         var center = Math.Clamp((target.Width / 2 - point.X) / dpi.DpiScaleX, 19, Math.Max(19, width - 19));
         var above = point.Y < 0;
-        _pointer.RenderTransform = new MatrixTransform(1, 0, 0, above ? -1 : 1,
-            center - 6, above ? size.Height / dpi.DpiScaleY - 1 : 1);
+        var transform = new Matrix(1, 0, 0, above ? -1 : 1,
+            center - PopupViewport.PointerWidth / 2, above ? size.Height / dpi.DpiScaleY - 1 : 1);
+        _pointer.RenderTransform = new MatrixTransform(transform);
+        // Unlike the native menus, the help surface shares its popup with a shadow gutter.
+        var gutter = _surface.Margin;
+        _surface.AlignPointer(transform, new Rect(gutter.Left, gutter.Top,
+            Math.Max(0, width - gutter.Left - gutter.Right), Math.Max(0, size.Height / dpi.DpiScaleY - gutter.Top - gutter.Bottom)));
         return placements;
     }
 }
