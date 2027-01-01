@@ -37,10 +37,12 @@ internal static class GuideInputFlowSuite
         var audio = (FrameworkElement)view.FindName("AudioSection");
         var outline = (FrameworkElement)view.FindName("GuideOutline");
         AssertEqual(true, old.IsGenerationStep && generation.IsEnabled && !audio.IsEnabled, "The old service resumes its final tip");
+        CheckPointer(guide, atBottom: true);
         skip.Focus();
         Invoke(skip);
         AssertEqual(true, old.IsConfirmingSkip && stay.IsKeyboardFocused && !generation.IsEnabled && !outline.IsVisible,
             "Confirmation starts on Continue and blocks the previous section");
+        AssertEqual(false, guide.Pointer.IsVisible, "Skip confirmation has a closed outline without a pointer");
         var escape = new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(stay)!, Environment.TickCount, Key.Escape)
             { RoutedEvent = Keyboard.PreviewKeyDownEvent };
         stay.RaiseEvent(escape);
@@ -58,6 +60,7 @@ internal static class GuideInputFlowSuite
             "A pending skip cannot cross a service change");
         AssertEqual(true, current.IsAudioStep && audio.IsEnabled && !generation.IsEnabled,
             "The replacement service controls which section accepts input");
+        CheckPointer(guide, atBottom: false);
         old.RequestSkipCommand.Execute(null);
         Drain();
         AssertEqual(true, old.IsConfirmingSkip && !confirmation.IsVisible && audio.IsEnabled,
@@ -97,6 +100,14 @@ internal static class GuideInputFlowSuite
         var popupBrush = (SolidColorBrush)view.FindResource("SolidBackgroundFillColorBaseBrush");
         AssertEqual(popupBrush, guide.Surface.Background, "The guide uses the menu base");
         AssertEqual(popupBrush, guide.Pointer.Fill, "The guide pointer matches its surface");
+        AssertEqual(true, guide.Surface.BorderBrush is SolidColorBrush { Color.A: > 0 } outline
+            && view.MenuPointer.Stroke is SolidColorBrush menu && menu.Color == outline.Color
+            && guide.Pointer.Stroke is SolidColorBrush tip && tip.Color == outline.Color,
+            "Guide surface, pointer and language overflow share the visible theme stroke");
+        AssertEqual((Thickness)view.FindResource("FlyoutBorderThemeThickness"), guide.Surface.BorderThickness, "Guide stroke thickness follows the theme");
+        AssertEqual((CornerRadius)view.FindResource("OverlayCornerRadius"), guide.Surface.CornerRadius, "Guide corners follow the menu radius");
+        AssertEqual(view.MenuPointer.Data.Bounds, guide.Pointer.Data.Bounds, "The guide uses the same pointer dimensions as language overflow");
+        AssertEqual(view.MenuPointer.StrokeLineJoin, guide.Pointer.StrokeLineJoin, "The guide rounds the pointer apex like language overflow");
         AssertEqual(true, vm.IsDefaultVoiceStep && guide.IsVisible && host.ScrollableHeight > 0,
             "The voice step has a scrollable result list");
         var start = host.VerticalOffset;
@@ -229,6 +240,19 @@ internal static class GuideInputFlowSuite
     });
 
     private const int Width = 460;
+
+    private static void CheckPointer(GuideBubble guide, bool atBottom)
+    {
+        var pointer = guide.Pointer;
+        var geometry = pointer.Data.Bounds;
+        var tip = pointer.TranslatePoint(new Point(geometry.Width / 2, geometry.Top), guide.Surface);
+        var root = pointer.TranslatePoint(new Point(geometry.Width / 2, geometry.Bottom), guide.Surface);
+        var height = guide.Surface.ActualHeight;
+        AssertEqual(true, pointer.IsVisible && (atBottom ? tip.Y > height : tip.Y < 0),
+            "The guide pointer faces the active section");
+        AssertEqual(true, Math.Abs((atBottom ? height - root.Y : root.Y) - 1) <= 0.5,
+            "The guide pointer covers the outline at its base");
+    }
 
     private static HwndSource Attach(FrameworkElement content)
     {

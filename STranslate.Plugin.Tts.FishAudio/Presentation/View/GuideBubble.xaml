@@ -19,13 +19,8 @@
         </Style>
     </UserControl.Resources>
     <Grid>
-        <Border CornerRadius="10" Background="{DynamicResource SolidBackgroundFillColorBaseBrush}" IsHitTestVisible="False">
-            <Border.Effect>
-                <DropShadowEffect BlurRadius="16" ShadowDepth="4" Direction="270" Opacity="0.24" />
-            </Border.Effect>
-        </Border>
-        <Border x:Name="Surface" CornerRadius="10" Padding="14,10" Background="{DynamicResource SolidBackgroundFillColorBaseBrush}"
-                BorderBrush="{DynamicResource FlyoutBorderThemeBrush}" BorderThickness="1">
+        <Border Style="{DynamicResource InfoShadow}" Margin="0" />
+        <Border x:Name="Surface" Style="{DynamicResource InfoSurface}" Margin="0" Padding="14,10">
             <Grid>
                 <Grid x:Name="GuideNavigation">
                     <Grid.Style>
@@ -270,8 +265,7 @@
                 </StackPanel>
             </Grid>
         </Border>
-        <Path x:Name="Pointer" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="30,-7,0,0"
-              Data="M0,8 L8,0 L16,8" Stroke="{DynamicResource FlyoutBorderThemeBrush}"
-              Fill="{DynamicResource SolidBackgroundFillColorBaseBrush}" RenderTransformOrigin="0.5,0.5" IsHitTestVisible="False" />
+        <Path x:Name="Pointer" Style="{DynamicResource InfoPointer}" HorizontalAlignment="Left" VerticalAlignment="Top"
+              Width="12" Height="8" RenderTransformOrigin="0.5,0.5" IsHitTestVisible="False" />
     </Grid>
 </UserControl>
