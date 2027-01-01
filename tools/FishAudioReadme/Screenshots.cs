@@ -164,11 +164,18 @@ internal static class Screenshots
         var like = Bounds(buttons.Single(b => b.Command == vm.ToggleFavoriteCommand), view);
         var apply = Bounds(buttons.Single(b => b.Command == vm.SelectVoiceCommand), view);
         var region = Rect.Union(like, apply);
-        const double width = 100;
-        const double height = width * 150 / 318;
-        var crop = new Rect(region.Right + 7 - width, region.Top + (region.Height - height) / 2, width, height);
-        if (!crop.Contains(region)) throw new InvalidDataException();
-        return Artwork.Detail(view.Background, dc => dc.Paint(view, crop, new Rect(0, 0, 318, 150)));
+        // A long localized description can extend beneath the buttons. Capture only their row.
+        var surface = Descendants<Border>(card).Single(b => b.Name == "VoiceCard");
+        const double scale = 318.0 / 100;
+        var size = new Size(region.Width * scale, region.Height * scale);
+        var target = new Rect(new Point((318 - size.Width) / 2, (150 - size.Height) / 2), size);
+        var bounds = new Rect(0, 0, 318, 150);
+        if (region.IsEmpty || !bounds.Contains(target)) throw new InvalidDataException();
+        return Artwork.Detail(view.Background, dc =>
+        {
+            dc.DrawRectangle(surface.Background, null, bounds);
+            dc.Paint(view, region, target);
+        });
     }
 
     private static BitmapSource Preview(SettingsView view, FrameworkElement card)
