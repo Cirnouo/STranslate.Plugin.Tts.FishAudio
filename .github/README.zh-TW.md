@@ -39,9 +39,6 @@
 
 <br clear="both" />
 
-> [!IMPORTANT]
-> 朗讀可能產生費用，預設模型為 S3 Pro，啟動時若模型設定遺失或無效，外掛會自動還原預設值　[官方價格與限制](https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits)
-
 ## 安裝
 
 ### 外掛市集（建議）

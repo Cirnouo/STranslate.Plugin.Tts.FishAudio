@@ -42,9 +42,6 @@
 > [!WARNING]
 > 大陆网络无法访问 `fish.audio` 服务，请参阅用户指南中的[网络与代理说明](docs/user-guide/README.md#network-and-proxy)
 
-> [!IMPORTANT]
-> 朗读可能产生费用，默认模型为 S3 Pro，启动时若模型设置缺失或无效，插件会自动恢复默认值　[官方价格与限额](https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits)
-
 ## 安装
 
 ### 插件市场（推荐）

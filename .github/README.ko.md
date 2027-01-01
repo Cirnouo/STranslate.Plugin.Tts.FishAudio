@@ -39,9 +39,6 @@
 
 <br clear="both" />
 
-> [!IMPORTANT]
-> 새 서비스의 기본 모델은 S3 Pro입니다. 저장된 모델 설정이 없거나 유효하지 않으면 시작할 때 S3 Pro로 재설정됩니다. 합성 요금이 부과될 수 있습니다. [요금 및 한도](https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits)
-
 ## 설치
 
 ### 플러그인 마켓 (권장)

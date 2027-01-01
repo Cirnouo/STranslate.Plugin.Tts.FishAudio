@@ -39,9 +39,6 @@
 
 <br clear="both" />
 
-> [!IMPORTANT]
-> 新規サービスの既定は S3 Pro です。モデルの設定がない場合や無効な場合も、起動時に S3 Pro に戻ります。読み上げに料金が発生する場合があります。 [料金と制限](https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits)
-
 ## インストール
 
 ### プラグインマーケット（推奨）
