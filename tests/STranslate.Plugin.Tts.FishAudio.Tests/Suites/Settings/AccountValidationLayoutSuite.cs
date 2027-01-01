@@ -280,13 +280,18 @@ internal static class AccountValidationLayoutSuite
                 && footer.Top >= Bounds(key, view).Bottom - 1 && footer.Bottom <= Bounds(card, view).Top + 1,
                 $"{locale}: missing permissions sit below the key input and before validation");
             AssertEqual(1, AvatarPreviewSuite.Visuals(permissions).OfType<ToggleButton>().Count(), "One information icon");
-            AssertEqual(true, Math.Abs(Bounds(toggle, view).Right - footer.Right) <= 1, "Help is at the right edge of the footer");
+            var help = Bounds(toggle, view);
+            AssertEqual(true, Math.Abs(help.Right - footer.Right) <= 1
+                && Math.Abs(help.Top + help.Height / 2 - firstPill.Top - firstPill.Height / 2) <= 1,
+                $"{locale}/{view.Width}: help stays at the right end of the first visible permission");
+            AssertEqual(true, Math.Abs(firstPill.Top - footer.Top) <= 1,
+                $"{locale}/{view.Width}: no blank row above the first missing permission");
             if (showSpeech && showBalance)
             {
-                var first = Bounds(speech, view);
                 var second = Bounds(wallet, view);
-                AssertEqual(true, first.Right <= second.Left && Math.Abs(first.Top - second.Top) <= 1,
-                    $"{locale}/{view.Width}: the two permission pills share one line");
+                AssertEqual(true, firstPill.Bottom < second.Top && Math.Abs(firstPill.Left - second.Left) <= 1
+                    && second.Bottom <= footer.Bottom,
+                    $"{locale}/{view.Width}: balance has its own row aligned below speech");
             }
             foreach (var (id, row, visible) in new[]
             {
