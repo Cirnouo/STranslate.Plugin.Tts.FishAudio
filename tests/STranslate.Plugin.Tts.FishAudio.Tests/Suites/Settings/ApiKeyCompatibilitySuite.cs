@@ -100,13 +100,25 @@ internal static class ApiKeyCompatibilitySuite
         var audio = new TestAudioPlayer();
         var (httpService, http) = TestHttpServiceProxy.Create();
         var context = CreateContext(snackbar, settings, httpService, audio, logger);
-        var session = new StreamingSessionDouble();
+        var requestsBeforeSpeechCompleted = -1;
+        var session = new StreamingSessionDouble
+        {
+            Handler = (_, _, _) =>
+            {
+                requestsBeforeSpeechCompleted = http.GetCallCount;
+                return Task.CompletedTask;
+            },
+        };
         using var plugin = StreamingEntrySuite.CreatePlugin(() => session);
         SettingsViewModel? viewModel = null;
         var lockedAtRequest = new List<bool>();
         http.GetAsyncHandler = (url, _, _) =>
         {
-            if (viewModel is not null) lockedAtRequest.Add(viewModel.IsApiKeyInputLocked && viewModel.IsLoadingCredit);
+            if (viewModel is not null)
+            {
+                var silentRecheck = path == RequestPath.Tts && url == SelfUrl;
+                lockedAtRequest.Add(viewModel.IsApiKeyInputLocked && (silentRecheck || viewModel.IsLoadingCredit));
+            }
             return Task.FromResult(url switch
             {
                 SelfUrl => apiKey == AppliedKey ? ClassicWithBilling : ScopedWithBilling,
@@ -160,33 +172,32 @@ internal static class ApiKeyCompatibilitySuite
                     "TTS should start a HTTP streaming session only after preflight passes");
                 AssertEqual(0, http.PostAsBytesCallCount, "TTS should not download whole-buffer HTTP audio");
                 AssertEqual(0, audio.PlayBytesCallCount, "TTS should not use host byte-array playback");
-                AssertEqual(0, http.GetCallCount, "TTS should not introduce a separate credit validation request");
+                AssertEqual(shouldRequest ? 0 : -1, requestsBeforeSpeechCompleted,
+                    "Speech never waits for or probes the account before completing the session");
                 if (shouldRequest)
                     AssertEqual(apiKey, session.Request!.ApiKey,
                         "TTS should forward the complete API Key unchanged");
             }
-            else
+
+            string[] routes = !shouldRequest ? [] : path switch
             {
-                string[] routes = !shouldRequest ? [] : path switch
-                {
-                    RequestPath.ManualValidation => [SelfUrl],
-                    RequestPath.ManualCredit => [WalletUrl],
-                    _ => [SelfUrl, WalletUrl],
-                };
-                AssertEnumerableEqual(routes, http.GetUrls, $"{path} must use only the permitted account routes");
-                foreach (var (_, options) in http.GetOptionsByUrl)
-                {
-                    AssertEqual(TimeSpan.FromSeconds(15), options?.Timeout, $"{path} must bound the account request");
-                    AssertEqual($"Bearer {apiKey}", AssertHeaders(options, "Account headers required")["Authorization"],
-                        $"{path} should forward the complete API Key unchanged");
-                }
-                if (viewModel is not null)
-                {
-                    AssertEnumerableEqual(Enumerable.Repeat(true, routes.Length), lockedAtRequest, "Lock key input before every account GET");
-                    AssertEqual(routes.Contains(WalletUrl) ? "1.00" : "", viewModel.UserCredit, "Only a wallet result supplies credit");
-                    AssertEqual(routes.Contains(SelfUrl), viewModel.IsApiKeyVerified, "Only self verifies the key");
-                    AssertEqual(false, viewModel.IsApiKeyInputLocked || viewModel.IsLoadingCredit, "Account completion releases both locks");
-                }
+                RequestPath.ManualValidation => [SelfUrl],
+                RequestPath.ManualCredit => [WalletUrl],
+                _ => [SelfUrl, WalletUrl],
+            };
+            AssertEnumerableEqual(routes, http.GetUrls, $"{path} must use only the permitted account routes");
+            foreach (var (_, options) in http.GetOptionsByUrl)
+            {
+                AssertEqual(TimeSpan.FromSeconds(15), options?.Timeout, $"{path} must bound the account request");
+                AssertEqual($"Bearer {apiKey}", AssertHeaders(options, "Account headers required")["Authorization"],
+                    $"{path} should forward the complete API Key unchanged");
+            }
+            if (viewModel is not null)
+            {
+                AssertEnumerableEqual(Enumerable.Repeat(true, routes.Length), lockedAtRequest, "Lock key input before every account GET");
+                AssertEqual(routes.Contains(WalletUrl) ? "1.00" : "", viewModel.UserCredit, "Only a wallet result supplies credit");
+                AssertEqual(routes.Contains(SelfUrl), viewModel.IsApiKeyVerified, "Only self verifies the key");
+                AssertEqual(false, viewModel.IsApiKeyInputLocked || viewModel.IsLoadingCredit, "Account completion releases both locks");
             }
 
             var interactive = path is RequestPath.Tts or RequestPath.ManualValidation or RequestPath.ManualCredit;
