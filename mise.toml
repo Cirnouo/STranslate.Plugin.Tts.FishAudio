@@ -125,6 +125,42 @@ shell = "node tools/ci/promotion.mjs"
 raw_args = true
 run = "coverage"
 
+[tasks."ci:gate"]
+description = "Resolve exact dev validation and analysis evidence"
+shell = "node tools/ci/delivery.mjs"
+raw_args = true
+run = "gate"
+
+[tasks."ci:files"]
+description = "Inspect downloaded promotion reports"
+shell = "node tools/ci/delivery.mjs"
+raw_args = true
+run = "files"
+
+[tasks."ci:advance"]
+description = "Fast-forward a verified commit to main"
+shell = "node tools/ci/delivery.mjs"
+raw_args = true
+run = "advance"
+
+[tasks."ci:dispatch"]
+description = "Dispatch selected main reports"
+shell = "node tools/ci/delivery.mjs"
+raw_args = true
+run = "dispatch"
+
+[tasks."ci:report"]
+description = "Resolve a pinned main report source"
+shell = "node tools/ci/delivery.mjs"
+raw_args = true
+run = "report"
+
+[tasks."ci:target"]
+description = "Check the current main report target"
+shell = "node tools/ci/delivery.mjs"
+raw_args = true
+run = "target"
+
 [tasks."ci:prepare"]
 description = "Build the isolated CI command host"
 shell = "dotnet build -c Release --output .scratch/ci-host"

@@ -6,12 +6,12 @@ import { fileURLToPath } from 'node:url';
 
 const partitions = ['core', 'native-settings', 'native-input', 'native-popups', 'native-cards'];
 const checks = {
-  validation: ['Supply chain security', 'Commit messages', 'build-test-package',
+  validation: ['Verify delivery context', 'Supply chain security', 'Commit messages', 'build-test-package',
     ...partitions.map(name => `Regression (${name})`)],
   codeql: ['CodeQL (csharp)', 'CodeQL (actions)'],
 };
 
-function requireValue(condition, reason) {
+export function requireValue(condition, reason) {
   if (!condition) throw new Error(reason);
 }
 
@@ -30,46 +30,82 @@ export function devBase(sha, run = git) {
   return base;
 }
 
-// Select only the dev push of this exact commit. Never look for an older green attempt.
+// Both completion events can wake the promoter. Never fall back to an older green attempt.
+export async function devRun(get, repoId, sha, workflow) {
+  requireValue(['validation', 'codeql'].includes(workflow) && /^[a-f0-9]{40}$/.test(sha), 'Invalid dev query');
+  const path = `actions/workflows/${workflow}.yml/runs?event=push&branch=dev&head_sha=${sha}&per_page=100`;
+  const data = await get(path);
+  if (data.total_count === 0 && data.workflow_runs.length === 0) return null;
+  const [run] = data.workflow_runs;
+  requireValue(data.total_count === 1 && data.workflow_runs.length === 1 &&
+    run.path === `.github/workflows/${workflow}.yml` && run.head_repository?.id === repoId &&
+    run.repository.id === repoId && run.head_branch === 'dev' && run.head_sha === sha &&
+    run.event === 'push' && positive(run.id) && positive(run.run_attempt), 'Ambiguous or invalid dev run');
+  return run;
+}
+
+async function verifiedJobs(get, run, workflow) {
+  requireValue(run.status === 'completed' && run.conclusion === 'success', 'Unsuccessful dev validation');
+  const jobs = await get(`actions/runs/${run.id}/attempts/${run.run_attempt}/jobs?per_page=100`);
+  requireValue(jobs.total_count === jobs.jobs.length, 'Incomplete dev jobs list');
+  for (const name of checks[workflow]) {
+    const matched = jobs.jobs.filter(job => job.name === name);
+    const [job] = matched;
+    requireValue(matched.length === 1 && job.head_sha === run.head_sha && job.run_id === run.id &&
+      job.run_attempt === run.run_attempt && job.status === 'completed' && job.conclusion === 'success',
+      `Unverified dev job: ${name}`);
+    if (workflow === 'codeql') {
+      for (const step of ['Analyze maintained code', 'Require this scan and check open security alerts']) {
+        requireValue(job.steps?.some(s => s.name === step && s.conclusion === 'success'), `Missing ${name} step: ${step}`);
+      }
+    }
+  }
+}
+
+// A dev aggregate records the main commit used to select the validation range.
+// The main push path keeps its original name for the downstream Coverage workflow.
+async function artifact(get, run, kind) {
+  const suffix = `${run.head_sha}-${run.id}-${run.run_attempt}`;
+  const coverage = kind === 'coverage';
+  const prefix = coverage ? `coverage-${suffix}-` : `sarif-${suffix}-${kind}`;
+  const filter = coverage ? '' : `name=${prefix}&`;
+  const list = await get(`actions/runs/${run.id}/artifacts?${filter}per_page=100`);
+  requireValue(list.total_count === list.artifacts.length, 'Incomplete artifact listing');
+  const matches = list.artifacts.filter(f => coverage ? f.name.startsWith(prefix) : f.name === prefix);
+  const [file] = matches;
+  requireValue(matches.length === 1 && file.expired === false && positive(file.id) &&
+    /^sha256:[a-f0-9]{64}$/.test(file.digest) && file.workflow_run.id === run.id &&
+    file.workflow_run.head_sha === run.head_sha && file.workflow_run.head_branch === 'dev' &&
+    file.workflow_run.repository_id === run.repository.id && file.workflow_run.head_repository_id === run.repository.id,
+    'Missing, expired or mismatched artifact. Revalidate the entire source workflow');
+  const result = { run: run.id, attempt: run.run_attempt, artifact: file.id, digest: file.digest };
+  if (coverage) {
+    result.base = file.name.slice(prefix.length);
+    requireValue(/^[a-f0-9]{40}$/.test(result.base) && result.base !== run.head_sha, 'Invalid dev validation base');
+  }
+  return result;
+}
+
+export async function devEvidence(get, run, workflow) {
+  await verifiedJobs(get, run, workflow);
+  const kinds = workflow === 'validation' ? ['coverage'] : ['csharp', 'actions'];
+  const files = {};
+  for (const kind of kinds) files[kind] = await artifact(get, run, kind);
+  return files;
+}
+
 export async function source(get, repoId, sha, kind) {
-  const workflow = kind === 'coverage' ? 'validation' : 'codeql';
   requireValue(['coverage', 'csharp', 'actions'].includes(kind), 'Unknown promotion artifact');
-  const data = await get(`actions/workflows/${workflow}.yml/runs?event=push&branch=dev&head_sha=${sha}&per_page=100`);
-  if (data.total_count === 0 && data.workflow_runs.length === 0) {
+  const workflow = kind === 'coverage' ? 'validation' : 'codeql';
+  const run = await devRun(get, repoId, sha, workflow);
+  if (!run) {
     // A squash merge (for example a release preparation PR) has a new commit SHA.
     const dev = await get('git/ref/heads/dev');
     requireValue(dev.object.type === 'commit' && /^[a-f0-9]{40}$/.test(dev.object.sha) && dev.object.sha !== sha, 'Missing dev run for current candidate');
     return { mode: 'full' };
   }
-
-  const [run] = data.workflow_runs;
-  requireValue(data.total_count === 1 && data.workflow_runs.length === 1 &&
-    run.path === `.github/workflows/${workflow}.yml` && run.head_repository?.id === repoId &&
-    run.repository.id === repoId && run.head_branch === 'dev' && run.head_sha === sha &&
-    run.event === 'push' && run.status === 'completed' && run.conclusion === 'success' &&
-    positive(run.id) && positive(run.run_attempt), 'Missing, ambiguous or unsuccessful dev validation');
-
-  const api = `actions/runs/${run.id}`;
-  const jobs = await get(`${api}/jobs?filter=latest&per_page=100`);
-  requireValue(jobs.total_count === jobs.jobs.length, 'Incomplete dev jobs list');
-  for (const name of checks[workflow]) {
-    const matched = jobs.jobs.filter(job => job.name === name);
-    const [job] = matched;
-    requireValue(matched.length === 1 && job.head_sha === sha && job.run_id === run.id &&
-      job.status === 'completed' && job.conclusion === 'success', `Unverified dev job: ${name}`);
-  }
-
-  const suffix = `${sha}-${run.id}-${run.run_attempt}`;
-  const name = kind === 'coverage' ? `coverage-${suffix}` : `sarif-${suffix}-${kind}`;
-  const list = await get(`${api}/artifacts?name=${name}&per_page=100`);
-  const [file] = list.artifacts;
-  requireValue(list.total_count === 1 && list.artifacts.length === 1 &&
-    file.name === name && file.expired === false && positive(file.id) &&
-    /^sha256:[a-f0-9]{64}$/.test(file.digest) && file.workflow_run.id === run.id &&
-    file.workflow_run.head_sha === sha && file.workflow_run.head_branch === 'dev' &&
-    file.workflow_run.repository_id === repoId && file.workflow_run.head_repository_id === repoId,
-    'Missing, expired or mismatched artifact. Revalidate the entire source workflow');
-  return { mode: 'reuse', run: run.id, artifact: file.id };
+  await verifiedJobs(get, run, workflow);
+  return { mode: 'reuse', ...await artifact(get, run, kind) };
 }
 
 export function verifyCoverage(directory) {
@@ -104,25 +140,40 @@ export async function verifyScan(get, ref, sha, language, id, pause = delay) {
   }
 }
 
-async function main(command, env) {
-  const { GITHUB_REPOSITORY: repo, GITHUB_REF: ref, GITHUB_SHA: sha, GITHUB_TOKEN: token } = env;
-  const repoId = Number(env.GITHUB_REPOSITORY_ID);
-  requireValue(/^[\w.-]+\/[\w.-]+$/.test(repo) && positive(repoId) && /^[a-f0-9]{40}$/.test(sha) &&
-    env.GITHUB_EVENT_NAME === 'push' && ['refs/heads/main', 'refs/heads/dev'].includes(ref), 'Invalid promotion context');
-  async function get(path) {
-    requireValue(token, 'Missing GitHub token');
-    const response = await fetch(`https://api.github.com/repos/${repo}/${path}`, {
-      headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
+export function github(env, request = fetch) {
+  const { GITHUB_REPOSITORY: repo, GITHUB_TOKEN: token } = env;
+  requireValue(/^[\w.-]+\/[\w.-]+$/.test(repo) && token, 'Invalid repository or token');
+  return async (path, method = 'GET', body) => {
+    const response = await request(`https://api.github.com/repos/${repo}/${path}`, {
+      method, body: body && JSON.stringify(body),
+      headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json',
+        'Content-Type': 'application/json', 'X-GitHub-Api-Version': '2022-11-28' },
       redirect: 'error', signal: AbortSignal.timeout(30000),
     });
-    requireValue(response.ok, `GitHub evidence request failed (HTTP ${response.status})`);
-    return response.json();
+    requireValue(response.ok, `GitHub ${method} ${path.split('?')[0]} failed (HTTP ${response.status})`);
+    return response.status === 204 ? null : response.json();
+  };
+}
+
+export function outputs(env, values) {
+  for (const [key, value] of Object.entries(values)) {
+    requireValue(!/[\r\n]/.test(String(value)), 'Invalid workflow output');
+    appendFileSync(env.GITHUB_OUTPUT, `${key}=${value}\n`);
   }
-  if (command === 'scan') return verifyScan(get, ref, sha, env.LANGUAGE_ID, env.SARIF_ID);
+}
+
+async function main(command, env) {
+  const { GITHUB_REF: ref, GITHUB_SHA: sha } = env;
+  const repoId = Number(env.GITHUB_REPOSITORY_ID);
+  requireValue(positive(repoId) && /^[a-f0-9]{40}$/.test(sha) && ['refs/heads/main', 'refs/heads/dev'].includes(ref) &&
+    (env.GITHUB_EVENT_NAME === 'push' || (command === 'scan' && ref === 'refs/heads/main' &&
+      env.GITHUB_EVENT_NAME === 'workflow_dispatch')), 'Invalid promotion context');
   if (command === 'coverage') return verifyCoverage(env.COVERAGE_DIR);
+  const get = github(env);
+  if (command === 'scan') return verifyScan(get, ref, sha, env.LANGUAGE_ID, env.SARIF_ID);
   requireValue(command === 'route', 'Unexpected promotion command');
   const result = ref === 'refs/heads/dev' ? { base: devBase(sha) } : await source(get, repoId, sha, env.ARTIFACT_KIND);
-  for (const [key, value] of Object.entries(result)) appendFileSync(env.GITHUB_OUTPUT, `${key}=${value}\n`);
+  outputs(env, result);
 }
 
 if (resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main(process.argv[2], process.env);
