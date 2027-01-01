@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- `dev` 的完整验证与两项 CodeQL 扫描通过后，GitHub Actions 自动将同一提交快进至 `main`，并复用原有 CodeQL 和覆盖率报告
+
 ## [1.6.0] - 2027-01-02
 
 ### Added
