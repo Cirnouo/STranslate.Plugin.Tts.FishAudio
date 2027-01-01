@@ -32,13 +32,15 @@ Each service saves its settings and guide progress separately. If you close sett
 
 ### Optional: credits, manual installation and updates
 
-Speech requires **Text to Speech**. Balance access is optional.
+Speech requires **Text to Speech**. Balance and voice access are optional.
 
-We recommend creating a **Scoped** key with both **Text to Speech** and [**Billing / Wallet Read**](https://docs.fish.audio/developer-guide/getting-started/api-keys-and-scopes) enabled. A team owner or admin can enable balance access under **Customize → Billing & Compliance**. You can also create a **Classic** key with broader access.
+We recommend a **Scoped** key with **Text to Speech**, [**Billing / Wallet Read**](https://docs.fish.audio/developer-guide/getting-started/api-keys-and-scopes) and **Voice Models → Read** enabled. A team owner or admin can enable balance access under **Customize → Billing & Compliance**. You can also create a **Classic** key with broader access.
 
 To update an existing **Scoped** key, edit it in [API Keys](https://fish.audio/app/developers/api-keys/). Open **Customize → Billing & Compliance**, select **Billing / Wallet Read** and save.
 
-The **API Key** card lists each missing permission on a separate row. Speech synthesis is required for validation. Balance checks are optional. Select the information icon at the right end of the first row for instructions covering the missing permissions. Follow the **API Keys** link, edit the current key, save and validate it again.
+The **API Key** card lists each missing permission on a separate row. Speech synthesis is required for validation. Balance and voice access are optional. Select the information icon at the right end of the first row for instructions covering the missing permissions. Follow the **API Keys** link, edit the current key, save and validate it again.
+
+Without **Voice access**, the plugin retrieves public voices anonymously. Rate limits may be stricter. To use your key, select **Read** under **Customize → Voice Models**, save and validate again.
 
 The plugin checks a correctly formatted key one second after you stop typing. Select **Validate** to check immediately. Success appears for four seconds. Opening settings checks the key silently if no result is available or the last result is at least 24 hours old. After an inconclusive check, wait one minute before reopening settings to retry.
 

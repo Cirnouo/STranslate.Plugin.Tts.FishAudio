@@ -32,13 +32,15 @@ STranslate로 돌아가 **Fish Audio TTS**를 선택하고 짧은 문장을 읽�
 
 ### 선택 사항: 잔액, 수동 설치와 업데이트
 
-읽으려면 **Text to Speech** 권한이 필요합니다. 잔액 조회는 선택 사항입니다.
+읽으려면 **Text to Speech** 권한이 필요합니다. 잔액 조회와 음성 조회 권한은 선택 사항입니다.
 
-**Scoped** 키를 만들 때 **Text to Speech**와 [**Billing / Wallet Read**](https://docs.fish.audio/developer-guide/getting-started/api-keys-and-scopes) 권한을 모두 켜는 것을 권장합니다. 팀 소유자나 관리자는 **Customize → Billing & Compliance**에서 잔액 조회를 허용할 수 있습니다. 권한 범위가 더 넓은 **Classic** 키를 만들어도 됩니다.
+**Scoped** 키를 만들 때 **Text to Speech**, [**Billing / Wallet Read**](https://docs.fish.audio/developer-guide/getting-started/api-keys-and-scopes), **Voice Models → Read** 권한을 모두 켜는 것을 권장합니다. 팀 소유자나 관리자는 **Customize → Billing & Compliance**에서 잔액 조회를 허용할 수 있습니다. 권한 범위가 더 넓은 **Classic** 키를 만들어도 됩니다.
 
 [API Keys](https://fish.audio/app/developers/api-keys/)에서 현재 **Scoped** 키를 편집하세요. **Customize → Billing & Compliance**에서 **Billing / Wallet Read**를 선택하고 저장하세요.
 
-**API Key** 카드에는 허용되지 않은 권한만 한 줄에 하나씩 표시됩니다. 음성 합성 권한은 필수이고 잔액 조회 권한은 선택 사항입니다. 첫 번째 줄 오른쪽 끝의 정보 아이콘을 누르면 누락된 권한을 설정하는 방법이 표시됩니다. **API Keys** 링크를 열어 현재 키를 편집하고 저장한 후 다시 확인하세요.
+**API Key** 카드에는 허용되지 않은 권한만 한 줄에 하나씩 표시됩니다. 음성 합성 권한은 필수이고 잔액 조회와 음성 조회 권한은 선택 사항입니다. 첫 번째 줄 오른쪽 끝의 정보 아이콘을 누르면 누락된 권한을 설정하는 방법이 표시됩니다. **API Keys** 링크를 열어 현재 키를 편집하고 저장한 후 다시 확인하세요.
+
+**음성 조회** 권한이 없으면 공개 음성을 익명으로 조회합니다. 요청 횟수 제한이 더 엄격할 수 있습니다. 현재 키를 사용하려면 **Customize → Voice Models**에서 **Read**를 선택하고 저장한 후 키를 다시 확인하세요.
 
 형식이 올바른 키는 입력을 멈추고 1초 뒤에 자동으로 확인합니다. 바로 확인하려면 **확인**을 누르세요. 성공 메시지는 4초 동안 표시됩니다. 확인 결과가 없거나 24시간 이상 지났다면 설정을 열 때 백그라운드에서 확인합니다. 결과를 확인하지 못했다면 1분 뒤에 설정을 다시 여세요.
 

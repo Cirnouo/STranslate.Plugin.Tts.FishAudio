@@ -121,10 +121,10 @@ Fish Audio 커뮤니티의 실제 보이스 카드를 골라 배치한 예시입
 키를 입력하거나 보이스를 선택하지 않아도 앞뒤로 이동하고 안내를 마칠 수 있습니다. 중간에 닫았다가 이어서 진행하거나 확인 후 건너뛸 수 있습니다. 실제 읽기에는 유효한 API Key가 필요합니다.
 
 > [!TIP]
-> **Scoped** 키를 만들 때 **Text to Speech**와 [**Billing / Wallet Read**](https://docs.fish.audio/developer-guide/getting-started/api-keys-and-scopes) 권한을 모두 켜는 것을 권장합니다. 팀 소유자나 관리자는 **Customize → Billing & Compliance**에서 잔액 조회를 허용할 수 있습니다. 권한 범위가 더 넓은 **Classic** 키를 만들어도 됩니다.
+> **Scoped** 키를 만들 때 **Text to Speech**, [**Billing / Wallet Read**](https://docs.fish.audio/developer-guide/getting-started/api-keys-and-scopes), **Voice Models → Read** 권한을 모두 켜는 것을 권장합니다. 팀 소유자나 관리자는 **Customize → Billing & Compliance**에서 잔액 조회를 허용할 수 있습니다. 권한 범위가 더 넓은 **Classic** 키를 만들어도 됩니다.
 
 1. **계정**에 [Fish Audio API Key](https://fish.audio/app/developers/api-keys/)를 붙여 넣으면 자동으로 확인됩니다. 바로 확인하려면 **확인**을 누르세요.<br>
-   읽으려면 **Text to Speech** 권한이 필요합니다. 잔액 조회는 선택 사항입니다.
+   읽으려면 **Text to Speech** 권한이 필요합니다. 잔액 조회와 음성 조회 권한은 선택 사항입니다.
 2. **보이스**에서 원하는 목소리의 체크 표시를 눌러 적용하세요. 미리 듣기와 좋아요는 선택 사항입니다.
 3. **언어별 프리셋**에서 **언어별 음성 자동 선택**을 켜면 **기본 보이스** → **언어 추가**에서 언어마다 보이스를 지정할 수 있습니다.
 4. **합성 모델**을 선택하고 [모델 권한 및 비용](../docs/user-guide/README.ko.md#playback-and-cost)을 확인하세요. 유료 모델에는 충분한 API 잔액이 필요합니다.

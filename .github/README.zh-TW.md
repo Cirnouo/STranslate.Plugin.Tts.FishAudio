@@ -121,10 +121,10 @@
 無須填入金鑰或選擇聲音即可前後切換並完成引導，中途關閉後可繼續，也可確認後略過<br>正式朗讀需要有效的 API Key
 
 > [!TIP]
-> 建議建立 **Scoped** 金鑰，同時啟用 **Text to Speech** 和 [**Billing / Wallet Read**](https://docs.fish.audio/developer-guide/getting-started/api-keys-and-scopes)。團隊擁有者或管理員可在 **Customize → Billing & Compliance** 中勾選餘額權限。也可以建立權限更廣的 **Classic** 金鑰
+> 建議建立 **Scoped** 金鑰，同時啟用 **Text to Speech**、[**Billing / Wallet Read**](https://docs.fish.audio/developer-guide/getting-started/api-keys-and-scopes) 和 **Voice Models → Read**。團隊擁有者或管理員可在 **Customize → Billing & Compliance** 中勾選餘額權限。也可以建立權限更廣的 **Classic** 金鑰
 
 1. 在 **帳戶** 中貼上 [Fish Audio API Key](https://fish.audio/app/developers/api-keys/)，等候自動驗證，或按 **驗證** 立即檢查<br>
-   朗讀需要 **Text to Speech** 權限，查詢餘額為選用功能
+   朗讀需要 **Text to Speech** 權限，查詢餘額和聲音取得皆為選用權限
 2. 在 **聲音** 中點選勾號套用想用的聲音，試聽和加入喜歡均可選
 3. 在 **語言預設** 中，可開啟 **智慧選聲**，從 **預設聲音** 選單選擇 **新增語言**，為不同語言分別選擇聲音
 4. 選擇 **合成模型**，確認[模型權限與費用](../docs/user-guide/README.zh-TW.md#playback-and-cost)，付費模型需要足夠的 API 餘額

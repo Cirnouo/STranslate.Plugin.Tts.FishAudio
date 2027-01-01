@@ -121,10 +121,10 @@ Yeni bir hizmetin ayarlarını ilk açtığınızda rehberin tamamı gösterilir
 Anahtar girmeden veya ses seçmeden adımlar arasında gezinebilir ve rehberi bitirebilirsiniz. Daha sonra kaldığınız yerden devam edebilir veya onay vererek rehberi atlayabilirsiniz. Sesli okuma için geçerli bir API anahtarı gerekir.
 
 > [!TIP]
-> **Scoped** anahtar oluştururken hem **Text to Speech** hem de [**Billing / Wallet Read**](https://docs.fish.audio/developer-guide/getting-started/api-keys-and-scopes) izinlerini açmanızı öneririz. Ekip sahibi veya yöneticisi **Customize → Billing & Compliance** altında bakiye erişimini etkinleştirebilir. Daha geniş yetkilere sahip bir **Classic** anahtar da oluşturabilirsiniz.
+> **Scoped** anahtar oluştururken **Text to Speech**, [**Billing / Wallet Read**](https://docs.fish.audio/developer-guide/getting-started/api-keys-and-scopes) ve **Voice Models → Read** izinlerini açmanızı öneririz. Ekip sahibi veya yöneticisi **Customize → Billing & Compliance** altında bakiye erişimini etkinleştirebilir. Daha geniş yetkilere sahip bir **Classic** anahtar da oluşturabilirsiniz.
 
 1. [Fish Audio API Key](https://fish.audio/app/developers/api-keys/) değerini **Hesap** bölümüne yapıştırın. Otomatik doğrulamayı bekleyin veya hemen kontrol etmek için **Doğrula** düğmesine basın.<br>
-   Seslendirme için **Text to Speech** gerekir. Bakiye sorgulama isteğe bağlıdır.
+   Seslendirme için **Text to Speech** gerekir. Bakiye sorgulama ve seslere erişim isteğe bağlıdır.
 2. **Ses** bölümünde istediğiniz sesi uygulamak için onay işaretine tıklayın. Ön dinleme ve beğenme isteğe bağlıdır.
 3. **Dil ön ayarları** adımında **Otomatik ses seçimi** özelliğini açıp **Varsayılan ses** → **Dil ekle** yoluyla her dile ayrı bir ses atayabilirsiniz.
 4. **Sentez modeli** alanında bir model seçin ve [erişim koşullarıyla maliyeti (EN)](../docs/user-guide/README.en.md#playback-and-cost) kontrol edin. Ücretli modeller için yeterli API bakiyesi gerekir.

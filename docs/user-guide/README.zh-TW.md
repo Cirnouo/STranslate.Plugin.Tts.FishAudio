@@ -34,13 +34,15 @@
 
 ### 選用：餘額、手動安裝與更新
 
-朗讀需要 **Text to Speech** 權限，查詢餘額為選用功能
+朗讀需要 **Text to Speech** 權限，查詢餘額和聲音取得皆為選用權限
 
-建議建立 **Scoped** 金鑰，同時啟用 **Text to Speech** 和 [**Billing / Wallet Read**](https://docs.fish.audio/developer-guide/getting-started/api-keys-and-scopes)。團隊擁有者或管理員可在 **Customize → Billing & Compliance** 中勾選餘額權限。也可以建立權限更廣的 **Classic** 金鑰
+建議建立 **Scoped** 金鑰，同時啟用 **Text to Speech**、[**Billing / Wallet Read**](https://docs.fish.audio/developer-guide/getting-started/api-keys-and-scopes) 和 **Voice Models → Read**。團隊擁有者或管理員可在 **Customize → Billing & Compliance** 中勾選餘額權限。也可以建立權限更廣的 **Classic** 金鑰
 
 在 [API Keys](https://fish.audio/app/developers/api-keys/) 編輯目前的 **Scoped** 金鑰，展開 **Customize**，在 **Billing & Compliance** 勾選 **Billing / Wallet Read** 並儲存
 
-**API Key** 卡片只顯示未授權的項目，每個項目各占一列。語音合成是必要權限，缺少時驗證失敗。查詢餘額是選用權限，缺少時仍可朗讀。點選第一列最右側的資訊圖示，依提示到 **API Keys 頁面** 編輯目前的金鑰，儲存後重新驗證
+**API Key** 卡片只顯示未授權的項目，每個項目各占一列。語音合成是必要權限，缺少時驗證失敗。查詢餘額和聲音取得是選用權限，缺少時仍可朗讀。點選第一列最右側的資訊圖示，依提示到 **API Keys 頁面** 編輯目前的金鑰，儲存後重新驗證
+
+未授權 **聲音取得** 時，外掛會匿名取得公開聲音，可能更容易觸發頻率限制。請在 **Customize → Voice Models** 中選擇 **Read**，儲存後重新驗證，即可使用目前的金鑰取得聲音
 
 金鑰格式正確時，停止輸入 1 秒後會自動驗證。也可以按 **驗證** 立即檢查。成功提示顯示 4 秒。開啟設定頁時，若尚無驗證結果或結果已滿 24 小時，外掛會在背景檢查。無法確認時，至少等 1 分鐘再開啟設定頁重試
 

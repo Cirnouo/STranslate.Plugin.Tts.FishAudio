@@ -32,13 +32,15 @@ STranslate に戻り、**Fish Audio TTS** を選んで短文を読み上げま�
 
 ### 必要に応じて：残高・手動インストール・更新
 
-読み上げには **Text to Speech** が必要です。残高の照会は任意です。
+読み上げには **Text to Speech** が必要です。残高照会と音声の取得は任意です。
 
-**Scoped** キーの作成時には、**Text to Speech** と [**Billing / Wallet Read**](https://docs.fish.audio/developer-guide/getting-started/api-keys-and-scopes) の両方を有効にすることをおすすめします。チームの所有者または管理者は **Customize → Billing & Compliance** で残高の確認を許可できます。より広い権限を持つ **Classic** キーも作成できます。
+**Scoped** キーでは **Text to Speech**、[**Billing / Wallet Read**](https://docs.fish.audio/developer-guide/getting-started/api-keys-and-scopes)、**Voice Models → Read** を有効にすることをおすすめします。チームの所有者または管理者は **Customize → Billing & Compliance** で残高の確認を許可できます。より広い権限を持つ **Classic** キーも作成できます。
 
 [API Keys](https://fish.audio/app/developers/api-keys/) で使用中の **Scoped** キーを編集します。**Customize → Billing & Compliance** で **Billing / Wallet Read** を選択し、保存します。
 
-**API Key** カードには、未許可の権限だけが 1 行に 1 件ずつ表示されます。音声合成は必須で、残高照会は任意です。先頭行の右端にある情報アイコンを選ぶと、不足している権限の付与方法が表示されます。**API Keys** のリンクから現在のキーを編集して保存し、もう一度確認してください。
+**API Key** カードには、未許可の権限だけが 1 行に 1 件ずつ表示されます。音声合成は必須で、残高照会と音声の取得は任意です。先頭行の右端にある情報アイコンを選ぶと、不足している権限の付与方法が表示されます。**API Keys** のリンクから現在のキーを編集して保存し、もう一度確認してください。
+
+**音声の取得** が許可されていない場合、公開音声を匿名で取得します。リクエスト制限が厳しくなる場合があります。現在のキーを使うには **Customize → Voice Models** で **Read** を選択して保存し、再度確認してください。
 
 正しい形式のキーを入力すると、入力停止から 1 秒後に自動で確認します。**確認** を押すとすぐに確認でき、成功メッセージは 4 秒間表示されます。確認結果がない場合や前回から 24 時間以上経過した場合は、設定を開くとバックグラウンドで確認します。結果が得られなかった場合は、1 分後に設定を開き直すと再確認できます。
 

@@ -34,13 +34,15 @@
 
 ### 可选：余额、手动安装与更新
 
-朗读需要 **Text to Speech** 权限，查询余额可选
+朗读需要 **Text to Speech** 权限，查询余额和声音获取均为可选权限
 
-建议创建 **Scoped** 密钥，同时开启 **Text to Speech** 和 [**Billing / Wallet Read**](https://docs.fish.audio/developer-guide/getting-started/api-keys-and-scopes)。团队所有者或管理员可在 **Customize → Billing & Compliance** 中勾选余额权限。也可以创建权限更广的 **Classic** 密钥
+建议创建 **Scoped** 密钥，同时开启 **Text to Speech**、[**Billing / Wallet Read**](https://docs.fish.audio/developer-guide/getting-started/api-keys-and-scopes) 和 **Voice Models → Read**。团队所有者或管理员可在 **Customize → Billing & Compliance** 中勾选余额权限。也可以创建权限更广的 **Classic** 密钥
 
 在 [API Keys](https://fish.audio/app/developers/api-keys/) 中编辑当前 **Scoped** 密钥，展开 **Customize**，在 **Billing & Compliance** 中勾选 **Billing / Wallet Read** 并保存
 
-**API Key** 卡片只显示未授权的项目，每项独占一行。语音合成是必需权限，缺少时校验失败。查询余额是可选权限，缺少时仍可朗读。点击第一行最右侧的信息图标，按气泡里的提示前往 **API Keys 页面** 编辑当前密钥，保存后重新校验
+**API Key** 卡片只显示未授权的项目，每项独占一行。语音合成是必需权限，缺少时校验失败。查询余额和声音获取是可选权限，缺少时仍可朗读。点击第一行最右侧的信息图标，按气泡里的提示前往 **API Keys 页面** 编辑当前密钥，保存后重新校验
+
+未授权 **声音获取** 时，插件将匿名获取公开声音，可能更容易触发限流。要使用当前密钥获取声音，请在 **Customize → Voice Models** 中选择 **Read**，保存后重新校验
 
 密钥格式正确时，停止输入 1 秒后会自动校验。也可以点 **校验** 立即检查。成功提示显示 4 秒。打开配置页时，如果还没有校验结果或结果已满 24 小时，插件会在后台检查。若因网络等原因无法确认，1 分钟后重新打开配置页会再试一次
 
