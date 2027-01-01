@@ -7,6 +7,10 @@ namespace STranslate.Plugin.Tts.FishAudio.View;
 
 internal static class PopupViewport
 {
+    internal const double PointerWidth = 16;
+    private const double PointerHeight = 8;
+    private const double AnchorGap = PointerHeight + 1;
+
     internal static DpiScale ScreenScale(Visual anchor)
     {
         var transform = PresentationSource.FromVisual(anchor)?.CompositionTarget?.TransformToDevice;
@@ -79,8 +83,8 @@ internal static class PopupViewport
         var naturalHeight = surface.DesiredSize.Height * dpi.DpiScaleY;
         var top = anchor.PointToScreen(new Point()).Y;
         var bottom = anchor.PointToScreen(new Point(0, anchor.ActualHeight)).Y;
-        var below = Math.Max(0, bounds.Bottom - bottom - 8 * dpi.DpiScaleY);
-        var above = Math.Max(0, top - 8 * dpi.DpiScaleY - bounds.Top);
+        var below = Math.Max(0, bounds.Bottom - bottom - AnchorGap * dpi.DpiScaleY);
+        var above = Math.Max(0, top - AnchorGap * dpi.DpiScaleY - bounds.Top);
         var available = PreferAbove(naturalHeight, above, below) ? above : below;
         var usefulHeight = (chromeHeight + 32) * dpi.DpiScaleY;
         if (available < usefulHeight) available = bounds.Height;
@@ -124,8 +128,6 @@ internal static class PopupViewport
         }
     }
 
-    internal const double PointerWidth = 12;
-
     internal static CustomPopupPlacement[] Place(FrameworkElement anchor, MenuSurface surface, FrameworkElement? owner,
         IEnumerable<ScrollViewer> ancestors, Size popupSize, Size targetSize, bool alignRight)
     {
@@ -164,12 +166,12 @@ internal static class PopupViewport
     internal static Matrix? MenuPointerTransform(Rect trigger, Rect menu)
     {
         // The compact fallback can span the trigger. There is no exposed edge to point from then.
-        const double inset = 19, height = 7, halfWidth = PointerWidth / 2;
+        const double inset = 19, halfWidth = PointerWidth / 2;
         if (menu.Width < 2 * inset || menu.IsEmpty || trigger.IsEmpty) return null;
-        var above = menu.Bottom <= trigger.Top - height;
-        if (!above && menu.Top < trigger.Bottom + height) return null;
+        var above = menu.Bottom <= trigger.Top - PointerHeight;
+        if (!above && menu.Top < trigger.Bottom + PointerHeight) return null;
         var center = Math.Clamp(trigger.Left + trigger.Width / 2, menu.Left + inset, menu.Right - inset);
-        return new Matrix(1, 0, 0, above ? -1 : 1, center - halfWidth, above ? menu.Bottom + height : menu.Top - height);
+        return new Matrix(1, 0, 0, above ? -1 : 1, center - halfWidth, above ? menu.Bottom + PointerHeight : menu.Top - PointerHeight);
     }
 
     internal static CustomPopupPlacement[] PlaceWithinBounds(FrameworkElement anchor, Size popupSize,
@@ -181,10 +183,10 @@ internal static class PopupViewport
         // WPF custom-placement sizes/offsets are already in device pixels.
         var left = alignRight ? origin.X + targetSize.Width - popupSize.Width : origin.X - 12 * dpi.DpiScaleX;
         left = Math.Clamp(left, bounds.Left, Math.Max(bounds.Left, bounds.Right - popupSize.Width));
-        var below = bounds.Bottom - origin.Y - targetSize.Height - 8 * dpi.DpiScaleY;
-        var above = origin.Y - 8 * dpi.DpiScaleY - bounds.Top;
+        var below = bounds.Bottom - origin.Y - targetSize.Height - AnchorGap * dpi.DpiScaleY;
+        var above = origin.Y - AnchorGap * dpi.DpiScaleY - bounds.Top;
         var useAbove = PreferAbove(popupSize.Height, above, below);
-        var top = useAbove ? origin.Y - 8 * dpi.DpiScaleY - popupSize.Height : origin.Y + targetSize.Height + 8 * dpi.DpiScaleY;
+        var top = useAbove ? origin.Y - AnchorGap * dpi.DpiScaleY - popupSize.Height : origin.Y + targetSize.Height + AnchorGap * dpi.DpiScaleY;
         top = Math.Clamp(top, bounds.Top, Math.Max(bounds.Top, bounds.Bottom - popupSize.Height));
         return [new CustomPopupPlacement(new Point(left - origin.X, top - origin.Y), PopupPrimaryAxis.None)];
     }

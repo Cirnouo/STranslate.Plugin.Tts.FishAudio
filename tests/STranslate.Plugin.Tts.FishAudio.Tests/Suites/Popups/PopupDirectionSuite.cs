@@ -36,7 +36,7 @@ internal static class PopupDirectionSuite
         var surface = new MenuSurface
         {
             Background = scale == 1 ? Brushes.White : Brushes.Transparent,
-            BorderBrush = Brushes.Red, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(8),
+            BorderBrush = Brushes.Red, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(10),
         };
         var w = (int)size.Width * scale;
         var h = (int)size.Height * scale;
@@ -57,7 +57,7 @@ internal static class PopupDirectionSuite
             }
             AssertEqual(!openTop, Stroke(19, 0), "The top border stops at a downward menu's pointer");
             AssertEqual(!openBottom, Stroke(161, h - 1), "The bottom border stops at an upward menu's pointer");
-            AssertEqual(true, Stroke(11, 0) && Stroke(27, 0) && Stroke(153, h - 1) && Stroke(169, h - 1),
+            AssertEqual(true, Stroke(10, 0) && Stroke(28, 0) && Stroke(152, h - 1) && Stroke(170, h - 1),
                 "The outline continues on either side of the pointed opening");
         }
         Render(down, true, false);
@@ -70,8 +70,8 @@ internal static class PopupDirectionSuite
         var menu = new Rect(20, 100, 180, 90);
         var down = PopupViewport.MenuPointerTransform(new Rect(10, 70, 20, 22), menu);
         var up = PopupViewport.MenuPointerTransform(new Rect(190, 198, 20, 22), menu);
-        AssertEqual(new Point(39, 93), down?.Transform(new Point(6, 0)), "Clamp the tip inside the left corner");
-        AssertEqual(new Point(181, 197), up?.Transform(new Point(6, 0)), "Mirror and clamp the tip at the right corner");
+        AssertEqual(new Point(39, 92), down?.Transform(new Point(8, 0)), "Clamp the tip inside the left corner");
+        AssertEqual(new Point(181, 198), up?.Transform(new Point(8, 0)), "Mirror and clamp the tip at the right corner");
         AssertEqual(null, PopupViewport.MenuPointerTransform(new Rect(50, 112, 20, 22), menu),
             "Omit the tip when the only useful placement crosses the trigger");
 
@@ -82,6 +82,7 @@ internal static class PopupDirectionSuite
         AssertEqual(true, fixture.Surface is MenuSurface, "Both profile and language menus join the pointer to their outline");
         fixture.Position(12);
         fixture.Open();
+        AssertEqual(new CornerRadius(10), fixture.Surface.CornerRadius, "Profile and language menus match the guide corners");
         fixture.AssertCompleteNatural();
         var natural = fixture.Surface.ActualHeight;
         var chrome = natural - fixture.Body.ActualHeight;
@@ -152,8 +153,8 @@ internal static class PopupDirectionSuite
                 var origin = fixture.Anchor.PointToScreen(new Point());
                 var anchorBottom = fixture.Anchor.PointToScreen(new Point(0, fixture.Anchor.ActualHeight)).Y;
                 var native = PopupViewport.VisibleBounds(fixture.Anchor, fixture.Root, []);
-                var bounds = new Rect(new Point(native.Left, origin.Y - (8 + above) * scale.DpiScaleY),
-                    new Point(native.Right, anchorBottom + (8 + below) * scale.DpiScaleY));
+                var bounds = new Rect(new Point(native.Left, origin.Y - (9 + above) * scale.DpiScaleY),
+                    new Point(native.Right, anchorBottom + (9 + below) * scale.DpiScaleY));
                 AssertEqual(true, full ? (expectAbove ? above >= natural && below < natural && below > chrome + 32
                     : below >= natural && above > below) : above < natural && below < natural && above > chrome + 32 && below > chrome + 32,
                     $"synthetic/{name}: original useful/full policy preconditions");
@@ -175,26 +176,26 @@ internal static class PopupDirectionSuite
                 var placements = PopupViewport.PlaceWithinBounds(fixture.Anchor, size, target, fixture.AlignRight, bounds);
                 AssertEqual(1, placements.Length, $"synthetic/{name}: one placement");
                 var top = origin + (Vector)placements[0].Point;
-                AssertEqual(true, expectAbove ? top.Y + size.Height <= origin.Y - 8 * scale.DpiScaleY + 1
-                    : top.Y >= anchorBottom + 8 * scale.DpiScaleY - 1, $"synthetic/{name}: declared side and native-unit gap");
+                AssertEqual(true, expectAbove ? top.Y + size.Height <= origin.Y - 9 * scale.DpiScaleY + 1
+                    : top.Y >= anchorBottom + 9 * scale.DpiScaleY - 1, $"synthetic/{name}: declared side and native-unit gap");
                 AssertEqual(true, top.X >= bounds.Left - 1 && top.Y >= bounds.Top - 1
                     && top.X + size.Width <= bounds.Right + 1 && top.Y + size.Height <= bounds.Bottom + 1,
                     $"synthetic/{name}: containment inside the explicit synthetic rectangle");
                 if (name is "neither-equal-prefers-below" or "below-full-with-larger-above")
                 {
                     // The tiny shortfall must survive Rect's conversion from edges to a size and back.
-                    var bottomEdge = anchorBottom + 8 * scale.DpiScaleY + size.Height;
+                    var bottomEdge = anchorBottom + 9 * scale.DpiScaleY + size.Height;
                     var nearFit = new Rect(bounds.TopLeft, new Point(bounds.Right, bottomEdge - 1e-9));
-                    var lowerSpace = nearFit.Bottom - origin.Y - target.Height - 8 * scale.DpiScaleY;
-                    var upperSpace = origin.Y - 8 * scale.DpiScaleY - nearFit.Top;
+                    var lowerSpace = nearFit.Bottom - origin.Y - target.Height - 9 * scale.DpiScaleY;
+                    var upperSpace = origin.Y - 9 * scale.DpiScaleY - nearFit.Top;
                     AssertEqual(true, lowerSpace < size.Height && lowerSpace < upperSpace,
                         "The lower edge retains a measurable rounding difference");
                     var rounded = PopupViewport.PlaceWithinBounds(fixture.Anchor, size, target, fixture.AlignRight, nearFit);
-                    AssertEqual(true, origin.Y + rounded.Single().Point.Y >= anchorBottom + 8 * scale.DpiScaleY - 1,
+                    AssertEqual(true, origin.Y + rounded.Single().Point.Y >= anchorBottom + 9 * scale.DpiScaleY - 1,
                         "A floating-point shortfall still permits a downward placement");
                     var lessBelow = new Rect(bounds.TopLeft, new Point(bounds.Right, bottomEdge - 1));
                     var abovePlacement = PopupViewport.PlaceWithinBounds(fixture.Anchor, size, target, fixture.AlignRight, lessBelow);
-                    AssertEqual(true, origin.Y + abovePlacement.Single().Point.Y + size.Height <= origin.Y - 8 * scale.DpiScaleY + 1,
+                    AssertEqual(true, origin.Y + abovePlacement.Single().Point.Y + size.Height <= origin.Y - 9 * scale.DpiScaleY + 1,
                         "A real one-pixel difference still favors the larger upper side");
                 }
                 stage("synthetic/" + name);
@@ -278,7 +279,7 @@ internal static class PopupDirectionSuite
         var scale = PopupViewport.ScreenScale(fixture.Anchor);
         var anchorTop = fixture.Anchor.PointToScreen(new Point()).Y;
         var anchorBottom = fixture.Anchor.PointToScreen(new Point(0, fixture.Anchor.ActualHeight)).Y;
-        AssertEqual(true, above ? bottom.Y <= anchorTop - 8 * scale.DpiScaleY + 1 : top.Y >= anchorBottom + 8 * scale.DpiScaleY - 1,
+        AssertEqual(true, above ? bottom.Y <= anchorTop - 9 * scale.DpiScaleY + 1 : top.Y >= anchorBottom + 9 * scale.DpiScaleY - 1,
             $"{name}: choose the declared side with the native screen-transform gap");
         AssertEqual(true, top.X >= bounds.Left - 1 && top.Y >= bounds.Top - 1 && bottom.X <= bounds.Right + 1 && bottom.Y <= bounds.Bottom + 1,
             $"{name}: retain both-axis owner/work-area containment");
@@ -287,7 +288,7 @@ internal static class PopupDirectionSuite
         var shell = new Rect(fixture.Root.PointFromScreen(top), fixture.Root.PointFromScreen(bottom));
         var pointer = PopupViewport.MenuPointerTransform(triggerBounds, shell);
         AssertEqual(true, pointer.HasValue, $"{name}: a clear edge gets a pointer");
-        var edge = pointer.GetValueOrDefault().Transform(new Point(6, 7));
+        var edge = pointer.GetValueOrDefault().Transform(new Point(8, 8));
         AssertEqual(true, Math.Abs(edge.Y - (above ? shell.Bottom : shell.Top)) < .01
             && edge.X >= shell.Left + 18.99 && edge.X <= shell.Right - 18.99,
             $"{name}: the base stays attached and clear of rounded corners");
@@ -379,7 +380,7 @@ internal static class PopupDirectionSuite
             var visible = PopupViewport.VisibleBounds(Anchor, Root, []);
             var nativeScale = PopupViewport.ScreenScale(Anchor).DpiScaleY;
             var anchorHeight = Anchor.PointToScreen(new Point(0, Anchor.ActualHeight)).Y - Anchor.PointToScreen(new Point()).Y;
-            _sideBudget = Math.Floor(visible.Height - anchorHeight - 16 * nativeScale) / nativeScale;
+            _sideBudget = Math.Floor(visible.Height - anchorHeight - 18 * nativeScale) / nativeScale;
         }
 
         internal bool Prepare(Rect? bounds = null)
@@ -396,8 +397,8 @@ internal static class PopupDirectionSuite
         {
             var visible = PopupViewport.VisibleBounds(Anchor, Root, []);
             var scale = PopupViewport.ScreenScale(Anchor).DpiScaleY;
-            return ((Anchor.PointToScreen(new Point()).Y - visible.Top) / scale - 8,
-                (visible.Bottom - Anchor.PointToScreen(new Point(0, Anchor.ActualHeight)).Y) / scale - 8);
+            return ((Anchor.PointToScreen(new Point()).Y - visible.Top) / scale - 9,
+                (visible.Bottom - Anchor.PointToScreen(new Point(0, Anchor.ActualHeight)).Y) / scale - 9);
         }
         internal double OppositeCapacity(double full)
         {
@@ -427,8 +428,8 @@ internal static class PopupDirectionSuite
             below = Math.Round(below * scale) / scale;
             var anchorHeight = (Anchor.PointToScreen(new Point(0, Anchor.ActualHeight)).Y - Anchor.PointToScreen(new Point()).Y) / scale;
             var anchorOffset = Anchor.TranslatePoint(new Point(), _control).Y;
-            Canvas.SetTop(_control, above + 16 - anchorOffset);
-            Root.Height = above + below + anchorHeight + 32;
+            Canvas.SetTop(_control, above + 17 - anchorOffset);
+            Root.Height = above + below + anchorHeight + 34;
             AssertEqual(true, Root.Height <= _sourceHeight, "The fixture owner stays inside its actual native client viewport");
             Layout();
         }

@@ -374,6 +374,8 @@ internal static class AccountValidationLayoutSuite
         {
             AssertEqual(true, popup.IsOpen, "Open the common authorization instructions");
             var popupBrush = (SolidColorBrush)view.FindResource("SolidBackgroundFillColorBaseBrush");
+            AssertEqual(new CornerRadius(10), view.PermissionHelp.CornerRadius, "Permission help matches the guide corners");
+            AssertEqual(new Rect(0, 0, 16, 8), view.PermissionPointer.Data.Bounds, "Permission help matches the guide pointer");
             AssertEqual(popupBrush, view.PermissionHelp.Background, "Authorization instructions use the menu base");
             AssertEqual(popupBrush, view.PermissionPointer.Fill, "The authorization pointer matches its surface");
             AssertEqual(true, view.PermissionHelp.BorderBrush is SolidColorBrush { Color.A: > 0 } outline

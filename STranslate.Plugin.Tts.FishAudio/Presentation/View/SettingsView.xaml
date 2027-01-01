@@ -622,9 +622,9 @@
             </Style.Triggers>
         </Style>
         <Style x:Key="InfoSurface" TargetType="Border">
-            <Setter Property="Margin" Value="7"/>
+            <Setter Property="Margin" Value="7,9"/>
             <Setter Property="Padding" Value="12,9"/>
-            <Setter Property="CornerRadius" Value="{DynamicResource OverlayCornerRadius}"/>
+            <Setter Property="CornerRadius" Value="10"/>
             <Setter Property="Background" Value="{DynamicResource SolidBackgroundFillColorBaseBrush}"/>
             <Setter Property="BorderThickness" Value="{DynamicResource FlyoutBorderThemeThickness}"/>
             <Setter Property="BorderBrush" Value="{DynamicResource ControlStrokeColorSecondaryBrush}"/>
@@ -658,7 +658,7 @@
             </DrawingBrush.Drawing>
         </DrawingBrush>
         <Style x:Key="InfoPointer" TargetType="Path">
-            <Setter Property="Data" Value="M0,7 L6,0 L12,7"/>
+            <Setter Property="Data" Value="M0,8 L8,0 L16,8"/>
             <Setter Property="Fill" Value="{DynamicResource SolidBackgroundFillColorBaseBrush}"/>
             <Setter Property="Stroke" Value="{DynamicResource ControlStrokeColorSecondaryBrush}"/>
             <Setter Property="StrokeLineJoin" Value="Round"/>

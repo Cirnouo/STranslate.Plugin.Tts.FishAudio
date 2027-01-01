@@ -909,6 +909,9 @@ internal static class SearchAdjustmentControlSuite
         var before = body.TranslatePoint(default, view).Y;
         Activate(info);
         var popupBrush = (SolidColorBrush)view.FindResource("SolidBackgroundFillColorBaseBrush");
+        AssertEqual(new CornerRadius(10), hint.CornerRadius, "Search count help matches the guide corners");
+        AssertEqual(true, view.SearchCountPointer.IsVisible, "The count tip fits inside its shadow margin");
+        AssertEqual(new Rect(0, 0, 16, 8), view.SearchCountPointer.Data.Bounds, "The count tip matches the guide pointer");
         AssertEqual(popupBrush, hint.Background, "The count explanation uses the menu base");
         AssertEqual(popupBrush, view.SearchCountPointer.Fill, "The count pointer matches its surface");
         AssertEqual(true, hint is MenuSurface && hint.BorderBrush is SolidColorBrush { Color.A: > 0 } hintOutline
@@ -1008,12 +1011,12 @@ internal static class SearchAdjustmentControlSuite
             var flyout = (SolidColorBrush)view.FindResource("FlyoutPresenterBackground");
             var fill = new DrawingVisual();
             using (var dc = fill.RenderOpen())
-                dc.DrawRectangle(view.MenuPointer.Fill, null, new Rect(0, 0, 12, 8));
-            var sample = new RenderTargetBitmap(12, 8, 96, 96, PixelFormats.Pbgra32);
+                dc.DrawRectangle(view.MenuPointer.Fill, null, new Rect(0, 0, 16, 8));
+            var sample = new RenderTargetBitmap(16, 8, 96, 96, PixelFormats.Pbgra32);
             sample.Render(fill);
-            var pixels = new byte[12 * 8 * 4];
-            sample.CopyPixels(pixels, 12 * 4, 0);
-            const int top = 6 * 4, bottom = (7 * 12 + 6) * 4;
+            var pixels = new byte[16 * 8 * 4];
+            sample.CopyPixels(pixels, 16 * 4, 0);
+            const int top = 8 * 4, bottom = (7 * 16 + 8) * 4;
             AssertEqual(true, pixels[top + 3] == 255 && pixels[bottom + 3] == 255
                 && Math.Abs(pixels[top + 2] - theme.R) <= 3
                 && Math.Abs(pixels[bottom + 2] - (theme.R + flyout.Color.R) / 2) <= 3,
@@ -1023,7 +1026,8 @@ internal static class SearchAdjustmentControlSuite
             AssertEqual(surface.Background, view.MenuPointer.Fill, "The opaque fallback and its pointer use the same fill");
         }
         finally { surface.Background = original; }
-        var tip = view.MenuPointer.TranslatePoint(new Point(6, 0), view);
+        AssertEqual(new CornerRadius(10), surface.CornerRadius, "Filter overflow matches the guide corners");
+        var tip = view.MenuPointer.TranslatePoint(new Point(8, 0), view);
         var center = more.TranslatePoint(new Point(more.ActualWidth / 2, 0), view);
         AssertEqual(true, Math.Abs(tip.X - center.X) < 2, "The pointer follows the overflow trigger");
         AssertEqual(vm.SearchPage.ToString(), vm.PageInput, "Entering the popup discards the page draft without a request");

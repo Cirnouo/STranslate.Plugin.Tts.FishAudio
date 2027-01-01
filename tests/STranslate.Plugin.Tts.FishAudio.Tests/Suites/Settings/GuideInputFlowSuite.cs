@@ -105,7 +105,8 @@ internal static class GuideInputFlowSuite
             && guide.Pointer.Stroke is SolidColorBrush tip && tip.Color == outline.Color,
             "Guide surface, pointer and language overflow share the visible theme stroke");
         AssertEqual((Thickness)view.FindResource("FlyoutBorderThemeThickness"), guide.Surface.BorderThickness, "Guide stroke thickness follows the theme");
-        AssertEqual((CornerRadius)view.FindResource("OverlayCornerRadius"), guide.Surface.CornerRadius, "Guide corners follow the menu radius");
+        AssertEqual(new CornerRadius(10), guide.Surface.CornerRadius, "The guide keeps its original corner radius");
+        AssertEqual(new Rect(0, 0, 16, 8), guide.Pointer.Data.Bounds, "The guide keeps its original 16 by 8 DIP pointer");
         AssertEqual(view.MenuPointer.Data.Bounds, guide.Pointer.Data.Bounds, "The guide uses the same pointer dimensions as language overflow");
         AssertEqual(view.MenuPointer.StrokeLineJoin, guide.Pointer.StrokeLineJoin, "The guide rounds the pointer apex like language overflow");
         AssertEqual(true, vm.IsDefaultVoiceStep && guide.IsVisible && host.ScrollableHeight > 0,

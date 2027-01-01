@@ -266,6 +266,6 @@
             </Grid>
         </Border>
         <Path x:Name="Pointer" Style="{DynamicResource InfoPointer}" HorizontalAlignment="Left" VerticalAlignment="Top"
-              Width="12" Height="8" RenderTransformOrigin="0.5,0.5" IsHitTestVisible="False" />
+              Width="16" Height="9" RenderTransformOrigin="0.5,0.5" IsHitTestVisible="False" />
     </Grid>
 </UserControl>

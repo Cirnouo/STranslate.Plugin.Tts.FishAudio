@@ -179,16 +179,18 @@ internal sealed class InfoPopover
         }
         var point = placements[0].Point;
         var dpi = PopupViewport.ScreenScale(_trigger);
-        var width = size.Width / dpi.DpiScaleX;
-        var center = Math.Clamp((target.Width / 2 - point.X) / dpi.DpiScaleX, 19, Math.Max(19, width - 19));
-        var above = point.Y < 0;
-        var transform = new Matrix(1, 0, 0, above ? -1 : 1,
-            center - PopupViewport.PointerWidth / 2, above ? size.Height / dpi.DpiScaleY - 1 : 1);
-        _pointer.RenderTransform = new MatrixTransform(transform);
-        // Unlike the native menus, the help surface shares its popup with a shadow gutter.
+        // Transform the trigger into popup DIPs. Clamp to the visible corners,
+        // excluding the transparent gutter used for the shadow and pointer.
+        var trigger = new Rect(-point.X / dpi.DpiScaleX, -point.Y / dpi.DpiScaleY,
+            target.Width / dpi.DpiScaleX, target.Height / dpi.DpiScaleY);
         var gutter = _surface.Margin;
-        _surface.AlignPointer(transform, new Rect(gutter.Left, gutter.Top,
-            Math.Max(0, width - gutter.Left - gutter.Right), Math.Max(0, size.Height / dpi.DpiScaleY - gutter.Top - gutter.Bottom)));
+        var menu = new Rect(gutter.Left, gutter.Top,
+            Math.Max(0, size.Width / dpi.DpiScaleX - gutter.Left - gutter.Right),
+            Math.Max(0, size.Height / dpi.DpiScaleY - gutter.Top - gutter.Bottom));
+        var transform = PopupViewport.MenuPointerTransform(trigger, menu);
+        if (transform is { } matrix) _pointer.RenderTransform = new MatrixTransform(matrix);
+        _pointer.Visibility = transform.HasValue ? Visibility.Visible : Visibility.Hidden;
+        _surface.AlignPointer(transform, menu);
         return placements;
     }
 }

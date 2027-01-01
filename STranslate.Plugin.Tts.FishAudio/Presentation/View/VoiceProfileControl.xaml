@@ -65,7 +65,7 @@
         <Popup x:Name="ProfilePopup" PlacementTarget="{Binding ElementName=ProfileTrigger}" Placement="Custom"
                StaysOpen="True" AllowsTransparency="True">
             <view:MenuSurface x:Name="PopupSurface" view:ActionCursor.IsScope="True" Padding="5" Width="302"
-                    CornerRadius="{DynamicResource OverlayCornerRadius}" BorderThickness="{DynamicResource FlyoutBorderThemeThickness}"
+                    CornerRadius="10" BorderThickness="{DynamicResource FlyoutBorderThemeThickness}"
                     Background="{DynamicResource SolidBackgroundFillColorBaseBrush}" BorderBrush="{DynamicResource ControlStrokeColorSecondaryBrush}"
                     TextElement.FontFamily="{DynamicResource ContentControlThemeFontFamily}"
                     TextElement.Foreground="{DynamicResource TextFillColorPrimaryBrush}"

@@ -32,8 +32,8 @@ public partial class GuideBubble : UserControl
         GuideActions.HorizontalAlignment = narrow ? HorizontalAlignment.Stretch : HorizontalAlignment.Right;
         Pointer.Visibility = confirming ? Visibility.Collapsed : Visibility.Visible;
         Pointer.VerticalAlignment = above ? VerticalAlignment.Bottom : VerticalAlignment.Top;
-        // Overlap the 7 DIP pointer with the edge by 1 DIP so its fill covers the stroke in both orientations.
-        Pointer.Margin = above ? new Thickness(32, 0, 0, -6) : new Thickness(32, -6, 0, 0);
+        // Overlap the 8 DIP pointer with the edge by 1 DIP so its fill covers the stroke in both orientations.
+        Pointer.Margin = above ? new Thickness(30, 0, 0, -7) : new Thickness(30, -7, 0, 0);
         Pointer.RenderTransform = above ? _flipPointer : Transform.Identity;
     }
 
