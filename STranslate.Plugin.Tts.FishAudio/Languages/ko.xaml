@@ -242,7 +242,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_ResponseBody">추가 오디오 수신</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Device">오디오 출력 대기</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Refresh">잔액 새로 고침</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Forbidden">잔액 조회 권한이 없습니다(HTTP 403). 관리자에게 Billing / Wallet Read 권한을 요청한 후 키를 다시 확인하세요.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Forbidden">API Keys 페이지에서 Billing / Wallet Read를 허용한 뒤 키를 다시 확인하세요.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Timeout">잔액 요청 시간이 초과되었습니다(15초). 연결을 확인하고 새로 고치세요.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Failed">잔액을 가져오지 못했습니다. 나중에 새로 고치세요.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_TtsRequired">읽으려면 Text to Speech 권한이 필요합니다</sys:String>
@@ -256,4 +256,6 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Speech">음성 합성</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Balance">잔액 조회</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Unavailable">조회 불가</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Voice_ModelPermission">Voice Models → Read 권한이 없습니다. API Key를 다시 확인하면 공개 음성을 익명으로 볼 수 있습니다.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Voice_AnonymousDenied">익명으로 음성에 접근할 수 없습니다. Voice Models → Read 권한이 있는 API Key를 사용하세요.</sys:String>
 </ResourceDictionary>

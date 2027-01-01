@@ -242,7 +242,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_ResponseBody">後続の音声受信</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Device">音声出力待ち</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Refresh">残高を更新</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Forbidden">残高の参照権限がありません（HTTP 403）。管理者に Billing / Wallet Read の有効化を依頼し、キーを再確認してください。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Forbidden">API Keys ページで Billing / Wallet Read を有効にし、キーを再確認してください。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Timeout">残高の取得がタイムアウトしました（15 秒）。接続を確認して更新してください。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Failed">残高を取得できませんでした。後でもう一度更新してください。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_TtsRequired">読み上げには Text to Speech 権限が必要です</sys:String>
@@ -256,4 +256,6 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Speech">音声合成</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Balance">残高照会</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Unavailable">取得できません</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Voice_ModelPermission">Voice Models → Read 権限がありません。API Key を再確認すると公開音声を匿名で閲覧できます。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Voice_AnonymousDenied">匿名で音声にアクセスできません。Voice Models → Read が有効な API Key を使用してください。</sys:String>
 </ResourceDictionary>

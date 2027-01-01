@@ -340,7 +340,8 @@ internal sealed class CreditRefreshCoordinator : IDisposable
             var status = FishAudioRequestPolicy.Status(ex);
             if (validation)
                 credential.CompleteCheck(revision, _clock, null, status == System.Net.HttpStatusCode.Unauthorized);
-            if (!validation && status is System.Net.HttpStatusCode.Unauthorized or System.Net.HttpStatusCode.Forbidden)
+            if (!validation && (status == System.Net.HttpStatusCode.Unauthorized
+                || ex is PlatformAccessException { Reason: PlatformDenial.Billing }))
             {
                 if (!credential.RevokeBilling(revision, authenticationFailed: status == System.Net.HttpStatusCode.Unauthorized)) return;
                 Interlocked.CompareExchange(ref _billingGrant, null, credential);
@@ -360,7 +361,6 @@ internal sealed class CreditRefreshCoordinator : IDisposable
                     {
                         var failure = status switch
                         {
-                            System.Net.HttpStatusCode.Forbidden => _context.GetTranslation("STranslate_Plugin_Tts_FishAudio_Credit_Forbidden"),
                             null when FishAudioRequestPolicy.IsTimeout(ex) => _context.GetTranslation("STranslate_Plugin_Tts_FishAudio_Credit_Timeout"),
                             _ => FishAudioRequestPolicy.GetUserFacingError(_context, ex, "STranslate_Plugin_Tts_FishAudio_Credit_Failed"),
                         };

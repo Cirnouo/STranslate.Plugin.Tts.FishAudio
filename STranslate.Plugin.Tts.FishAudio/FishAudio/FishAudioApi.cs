@@ -52,7 +52,15 @@ internal static class FishAudioApi
     public static async Task<WalletCreditResponse> GetCreditAsync(
         IPluginContext context, string apiKey, CancellationToken ct)
     {
-        var json = await context.HttpService.GetAsync($"{ApiBase}/wallet/self/api-credit", AccountOptions(apiKey), ct);
+        string json;
+        try
+        {
+            json = await context.HttpService.GetAsync($"{ApiBase}/wallet/self/api-credit", AccountOptions(apiKey), ct);
+        }
+        catch (HttpRequestException error) when (error.StatusCode == HttpStatusCode.Forbidden)
+        {
+            throw PlatformAccessException.Forbidden(error, PlatformDenial.Billing);
+        }
         var result = JsonSerializer.Deserialize<WalletCreditResponse>(json);
         if (string.IsNullOrWhiteSpace(result?.Credit))
             throw new JsonException("Missing account balance.");
@@ -62,15 +70,6 @@ internal static class FishAudioApi
     public static async Task<ModelListResponse?> SearchModelsAsync(
         IPluginContext context, string apiKey, VoiceSearchCriteria criteria, int pageSize, int pageNumber, CancellationToken ct)
     {
-        var option = new Options
-        {
-            Timeout = ModelLookupTimeout,
-            Headers = new Dictionary<string, string>
-            {
-                ["Authorization"] = $"Bearer {apiKey}",
-            },
-        };
-
         var url = $"{ApiBase}/model?page_size={pageSize}&page_number={pageNumber}&sort_by={criteria.SortParameter}";
         if (!string.IsNullOrWhiteSpace(criteria.Query))
             url += $"&title={Uri.EscapeDataString(criteria.Query)}";
@@ -79,12 +78,27 @@ internal static class FishAudioApi
         if (criteria.Tag is { } tag)
             url += $"&tag={Uri.EscapeDataString(tag)}";
 
-        var json = await context.HttpService.GetAsync(url, option, ct);
+        var json = await ReadModelJsonAsync(context, apiKey, url, ct);
         return JsonSerializer.Deserialize<ModelListResponse>(json);
     }
 
     public static async Task<ModelEntity?> GetModelAsync(
         IPluginContext context, string apiKey, string modelId, CancellationToken ct)
+    {
+        try
+        {
+            var json = await ReadModelJsonAsync(context, apiKey, $"{ApiBase}/model/{modelId}", ct);
+            return JsonSerializer.Deserialize<ModelEntity>(json)
+                ?? throw new InvalidOperationException("Fish Audio model lookup returned an empty response.");
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+    }
+
+    private static async Task<string> ReadModelJsonAsync(
+        IPluginContext context, string apiKey, string url, CancellationToken ct)
     {
         var option = new Options
         {
@@ -94,16 +108,18 @@ internal static class FishAudioApi
                 ["Authorization"] = $"Bearer {apiKey}",
             },
         };
-
         try
         {
-            var json = await context.HttpService.GetAsync($"{ApiBase}/model/{modelId}", option, ct);
-            return JsonSerializer.Deserialize<ModelEntity>(json)
-                ?? throw new InvalidOperationException("Fish Audio model lookup returned an empty response.");
+            return await context.HttpService.GetAsync(url, option, ct);
         }
-        catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.NotFound)
+        catch (HttpRequestException error) when (apiKey == MetadataApiKey(null)
+            && error.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
         {
-            return null;
+            throw new PlatformAccessException(PlatformDenial.Anonymous, error.StatusCode.Value);
+        }
+        catch (HttpRequestException error) when (error.StatusCode == HttpStatusCode.Forbidden)
+        {
+            throw PlatformAccessException.Forbidden(error, PlatformDenial.Models);
         }
     }
 

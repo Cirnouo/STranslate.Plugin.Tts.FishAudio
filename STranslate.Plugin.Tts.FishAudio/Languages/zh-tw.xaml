@@ -242,7 +242,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_ResponseBody">接收後續音訊</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Device">等待播放裝置輸出</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Refresh">重新整理餘額</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Forbidden">無權查詢餘額（HTTP 403），請管理員為此金鑰開啟 Billing / Wallet Read 後重新驗證</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Forbidden">缺少 Billing / Wallet Read 權限，請在 API Keys 頁面授權後重新驗證</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Timeout">查詢餘額逾時（15 秒），請檢查網路後重新整理</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Failed">無法取得餘額，請稍後重新整理</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_TtsRequired">缺少 Text to Speech 權限，無法朗讀</sys:String>
@@ -256,4 +256,6 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Speech">語音合成</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Balance">查詢餘額</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Unavailable">暫時無法查詢</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Voice_ModelPermission">缺少 Voice Models → Read 權限，重新驗證 API Key 後即可匿名瀏覽公開聲音</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Voice_AnonymousDenied">無法匿名存取這些聲音，請使用已授權 Voice Models → Read 的 API Key</sys:String>
 </ResourceDictionary>

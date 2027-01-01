@@ -3,6 +3,9 @@ internal static class AccountRequestFixture
     internal const string SelfUrl = "https://api.fish.audio/apikey/self";
     internal const string WalletUrl = "https://api.fish.audio/wallet/self/api-credit";
 
+    internal const string WalletScopeDenial =
+        """Forbidden: Forbidden, Details: {"code":"api_key_scope_forbidden","required_scope":"billing:read","required_scopes":["billing:read"]}""";
+
     internal const string ScopedWithBilling =
         """{"key_type":"scoped","effective_scopes":["tts:write","models:read","billing:read"]}""";
     internal const string ScopedWithoutBilling =

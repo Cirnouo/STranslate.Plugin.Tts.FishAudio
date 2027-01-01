@@ -352,7 +352,7 @@ internal static class CreditRefreshSuite
         http.GetResponseJson = """{"credit":"0"}""";
         await vm.RefreshCreditSilentlyAsync();
         AssertEqual("0", vm.UserCredit, "An actual zero is displayed");
-        http.GetException = new System.Net.Http.HttpRequestException(AppliedKey, null, HttpStatusCode.Forbidden);
+        http.GetException = new System.Net.Http.HttpRequestException(WalletScopeDenial, null, HttpStatusCode.Forbidden);
         await vm.RefreshCreditCommand.ExecuteAsync(null);
         AssertEqual("STranslate_Plugin_Tts_FishAudio_Credit_Forbidden", snackbar.LastError, "The denied wallet operation has its own remedy");
         AssertEqual(true, vm.IsApiKeyVerified && vm.IsBillingRestricted && !vm.HasValidationError, "A revoked grant cannot invalidate the key");

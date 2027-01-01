@@ -129,6 +129,7 @@ internal static class RegressionCatalog
         Add("settings.guide/voice-focus-reveal", "native-settings", GuideInputFlowSuite.VoiceFocusRevealAsync);
         Add("input.actions/editable-and-inline-cursors", "native-input", GuideInputFlowSuite.EditableAndInlineCursorsAsync);
         Add("popup.languages/scroll-retirement", "native-popups", GuideInputFlowSuite.LanguageOverflowLifetimeAsync);
+        Add("settings.storage/platform-permissions", "core", DiagnosticSuite.PlatformPermissionsRequireMatchingEvidenceAsync);
         AddSync("settings.storage/diagnostic-redaction", "core", DiagnosticSuite.RedactedStatusAndLevels);
         AddSync("settings.storage/diagnose-clipboard-failures", "core", DiagnosticSuite.ClipboardFailures);
         AddSync("settings.storage/startup-migrates-and-validates-once", "core", SettingsStorageSuite.StartupMigratesAndValidatesOnce);

@@ -38,6 +38,71 @@ internal static class DiagnosticSuite
         AssertEqual(value, vm.VoiceIdInput, "Valid ID paste only updates the draft");
     }
 
+    internal static async Task PlatformPermissionsRequireMatchingEvidenceAsync()
+    {
+        using var network = RuntimeOverrideScopes.OverrideNetworkAvailability(true);
+        var (service, http) = TestHttpServiceProxy.Create();
+        var settings = new Settings { ApiKey = AppliedKey };
+        var logger = new TestLogger();
+        var snackbar = new TestSnackbar();
+        var context = ContextProxy.CreateContext(snackbar, settings, service, logger: logger);
+        using var vm = new SettingsViewModel(context, settings);
+        const string prefix = "STranslate_Plugin_Tts_FishAudio_";
+        const string host = "Forbidden: Forbidden, Details: ";
+        const string model = """{"code":"api_key_scope_forbidden","required_scopes":["models:read"],"message":"private-response"}""";
+        http.GetResponseJson = AccountRequestFixture.ScopedWithBilling;
+        await vm.ValidateApiKeyCommand.ExecuteAsync(null);
+        foreach (var body in new[]
+        {
+            "{}", "not-json", model, model + " trailing", "private-response billing:read",
+            """{"code":"other","required_scope":"billing:read"}""",
+            """{"code":"api_key_scope_forbidden","required_scope":"billing:read","required_scopes":["models:read"]}""",
+            """{"code":"api_key_scope_forbidden","required_scopes":["billing:read","models:read"]}""",
+            """{"code":"api_key_scope_forbidden","required_scope":"billing:read","required_scope":"billing:read"}""",
+            new string(' ', 4096) + AccountRequestFixture.WalletScopeDenial,
+        })
+        {
+            http.GetException = new HttpRequestException(host + body, null, HttpStatusCode.Forbidden);
+            await vm.RefreshCreditCommand.ExecuteAsync(null);
+            AssertEqual(prefix + "Request_Forbidden", snackbar.LastError, "Unclear evidence stays generic");
+            AssertEqual(false, vm.IsBillingRestricted || vm.HasMissingPermissions, "Do not invent a scope denial");
+        }
+
+        http.GetException = new HttpRequestException(AccountRequestFixture.WalletScopeDenial, null, HttpStatusCode.Forbidden);
+        await vm.ValidateApiKeyCommand.ExecuteAsync(null);
+        AssertEqual(prefix + "Validation_Forbidden", snackbar.LastError, "Self has no wallet prerequisite");
+        await vm.RefreshCreditCommand.ExecuteAsync(null);
+        AssertEqual(prefix + "Credit_Forbidden", snackbar.LastError, "The same evidence applies to the wallet");
+        AssertEqual(true, vm.NeedsBillingPermission && !vm.IsSpeechRestricted, "Only wallet access is retired");
+
+        async Task ExpectDenialAsync(Func<Task> send, string expected)
+        {
+            int before = http.GetCallCount;
+            try
+            {
+                await send();
+                throw new InvalidOperationException("Expected a denial");
+            }
+            catch (PlatformAccessException error)
+            {
+                AssertEqual(prefix + expected, FishAudioRequestPolicy.GetUserFacingError(context, error), "Endpoint-specific guidance");
+                AssertEqual(false, error.ToString().Contains("private-response", StringComparison.Ordinal), "Do not retain raw content");
+                AssertEqual(before + 1, http.GetCallCount, "No credential fallback retry");
+            }
+        }
+
+        Task Search() => FishAudioApi.SearchModelsAsync(context, AppliedKey, new VoiceSearchCriteria(""), 10, 1, default);
+        Task Lookup(string key) => FishAudioApi.GetModelAsync(context, key, "id", default);
+        await ExpectDenialAsync(Search, "Request_Forbidden");
+        http.GetException = new HttpRequestException(host + model, null, HttpStatusCode.Forbidden);
+        await ExpectDenialAsync(Search, "Voice_ModelPermission");
+        await ExpectDenialAsync(() => Lookup(AppliedKey), "Voice_ModelPermission");
+        await ExpectDenialAsync(() => Lookup("dummy"), "Voice_AnonymousDenied");
+        http.GetException = new HttpRequestException(host + model, null, HttpStatusCode.Unauthorized);
+        await ExpectDenialAsync(() => Lookup("dummy"), "Voice_AnonymousDenied");
+        AssertEqual(false, logger.Contains("private-response"), "No raw provider messages reach the host log");
+    }
+
     internal static void RedactedStatusAndLevels()
     {
         const string secret = "private-input?signature=not-for-logs";

@@ -78,6 +78,7 @@ internal static class FishAudioRequestPolicy
     internal static string GetUserFacingError(IPluginContext context, Exception exception,
         string fallbackKey = Prefix + "Voice_LookupFailed")
     {
+        if (exception is PlatformAccessException denial) return context.GetTranslation(denial.MessageKey);
         var key = Status(exception) switch
         {
             HttpStatusCode.Unauthorized => RejectedKey,

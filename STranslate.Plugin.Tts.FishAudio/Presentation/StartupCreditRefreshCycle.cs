@@ -61,7 +61,7 @@ internal sealed class StartupCreditRefreshCycle
         {
             if (!Current()) return null;
             var status = FishAudioRequestPolicy.Status(ex);
-            if (status is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
+            if (status == HttpStatusCode.Unauthorized || ex is PlatformAccessException { Reason: PlatformDenial.Billing })
                 _credential.RevokeBilling(_revision, authenticationFailed: status == HttpStatusCode.Unauthorized);
             HostLog.Write(context, log => log.LogError(
                 "Startup credit refresh failed: {ExceptionType}", ex.GetType().Name));

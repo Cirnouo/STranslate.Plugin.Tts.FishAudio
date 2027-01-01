@@ -237,7 +237,7 @@ internal sealed class PreviewRefreshCoordinator : IDisposable
         {
             if (!IsCurrentDisplayPreviewOperation(operationId, target)) return null;
             HostLog.Write(_context, log => log.LogWarning("{Operation} refresh failed ({ErrorType})", TargetName(target), exception.GetType().Name));
-            ShowError(PreviewRefreshFailedKey);
+            ShowError(exception is PlatformAccessException denial ? denial.MessageKey : PreviewRefreshFailedKey);
             return null;
         }
     }

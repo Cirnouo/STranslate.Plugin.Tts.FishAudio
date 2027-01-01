@@ -199,7 +199,7 @@ internal static class StartupCreditSuite
             http.GetAsyncHandler = (url, _, _) => url switch
             {
                 SelfUrl => Task.FromResult(ScopedWithBilling),
-                WalletUrl => Task.FromException<string>(new HttpRequestException("Wallet denied", null, status)),
+                WalletUrl => Task.FromException<string>(new HttpRequestException(WalletScopeDenial, null, status)),
                 _ => throw new InvalidOperationException("Unexpected startup GET"),
             };
             using var plugin = new Main();

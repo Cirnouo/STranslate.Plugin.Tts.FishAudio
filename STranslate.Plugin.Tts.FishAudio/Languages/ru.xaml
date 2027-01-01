@@ -242,7 +242,7 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_ResponseBody">Получение аудио</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Streaming_Device">Вывод звука</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Refresh">Обновить баланс</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Forbidden">Нет доступа к балансу (HTTP 403). Попросите администратора включить Billing / Wallet Read и снова проверьте ключ.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Forbidden">Включите Billing / Wallet Read на странице API Keys и снова проверьте ключ.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Timeout">Время запроса баланса истекло (15 с). Проверьте сеть и обновите баланс.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Failed">Не удалось получить баланс. Повторите позже.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Validation_TtsRequired">Для озвучивания нужно право Text to Speech</sys:String>
@@ -256,4 +256,6 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Speech">Синтез речи</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Permission_Balance">Просмотр баланса</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Credit_Unavailable">Недоступно</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Voice_ModelPermission">Нет разрешения Voice Models → Read. Снова проверьте API Key для анонимного просмотра общедоступных голосов.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Voice_AnonymousDenied">Анонимный доступ к голосам запрещён. Используйте API Key с разрешением Voice Models → Read.</sys:String>
 </ResourceDictionary>
