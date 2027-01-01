@@ -25,6 +25,8 @@ The active write lease verifies the saved source version, switch, all language k
 <a id="first-setup"></a>
 ## New services and updates
 
+The account step explains how to create and validate a key. A missing speech permission takes precedence over optional wallet access. A verified key with wallet access can refresh the balance separately. The default voice step follows the active tab and explains explicit search, removable filters and clearing results when filters are set. These hints read existing editor state, issue no requests and preserve the seven progress keys.
+
 Language presets is one progress item with two views. When disabled, it explains how to reveal the menu and where to find the setting later. When enabled, it teaches adding, assigning, clearing and deleting presets. Toggling the switch updates the instructions and highlighted section in place. It does not advance the guide or require opting in.
 
 The [guide catalog](../../STranslate.Plugin.Tts.FishAudio/Configuration/GuideProgress.cs) separates stable keys from display order. The Guide object maps keys to 0 (pending) and 1 (handled). New services see every item. Services upgrading from schemas 0–3 see DefaultVoice and LanguagePresets regardless of a former completion, skip or interruption. Later additions default to pending when missing. Unknown well-formed flags survive a round trip. Read-only services open the editor directly. See [DD-038](../adr/current/DD-038.md#schema-4-amendment).

@@ -88,8 +88,9 @@ internal static class FirstRunLayoutSuite
     {
         using var network = OverrideNetworkAvailability(true);
         var (service, http) = TestHttpServiceProxy.Create();
+        var keyResponse = ScopedWithoutBilling;
         http.GetAsyncHandler = (url, _, _) => url == SelfUrl
-            ? Task.FromResult(ScopedWithoutBilling)
+            ? Task.FromResult(keyResponse)
             : throw new InvalidOperationException("Guide validation should only check the key");
         using var plugin = new Main();
         plugin.Init(CreateContext(settings: new Settings(), httpService: service));
@@ -201,6 +202,8 @@ internal static class FirstRunLayoutSuite
         try
         {
             CheckLanguages(1);
+            var accountHint = (TextBlock)Part("GuideAccountHint");
+            AssertEqual(Label("AccountHint"), accountHint.Text, "Before validation the guide explains setup");
             InvokeButton("SkipGuide");
             Layout();
             AssertEqual(true, Part("SkipConfirmation").IsVisible && !Part("GuideNavigation").IsVisible,
@@ -213,6 +216,25 @@ internal static class FirstRunLayoutSuite
             AssertEqual(false, Part("Instructions").IsVisible, "Folding hides only the hints");
             InvokeButton("GuideNext");
             CheckLanguages(2);
+            var browseHint = (TextBlock)Part("GuideBrowseHint");
+            AssertEqual(Label("VoiceListen"), browseHint.Text, "The default tab explains search and audition");
+            vm.EditSearchOptions(["de"], "score");
+            Layout();
+            AssertEqual(Label("VoiceFilters"), browseHint.Text, "Changed filters explain manual search and clearing results");
+            vm.SwitchToByIdCommand.Execute(null);
+            Layout();
+            AssertEqual(Label("VoiceId"), browseHint.Text, "ID lookup takes precedence over stored filters");
+            vm.SwitchToFavoritesCommand.Execute(null);
+            Layout();
+            AssertEqual(Label("VoiceLikes"), browseHint.Text, "Favorites explain how to remove likes");
+            AssertEqual(false, Part("GuideLikeAction").IsVisible, "Already liked voices need no add action");
+            vm.SwitchToSearchCommand.Execute(null);
+            Layout();
+            AssertEqual(Label("VoiceFilters"), browseHint.Text, "Returning to search restores filter guidance");
+            AssertEqual(true, Part("GuideLikeAction").IsVisible, "The like action returns on the search tab");
+            vm.EditSearchOptions(null, "score");
+            Layout();
+            AssertEqual(Label("VoiceListen"), browseHint.Text, "Clearing filters restores the initial search hint");
             AssertEqual(true, Part("Instructions").IsVisible, "A new step opens expanded");
             InvokeButton("GuideNext");
             CheckLanguages(3);
@@ -243,7 +265,17 @@ internal static class FirstRunLayoutSuite
             vm.ApiKey = AppliedKey;
             await vm.ValidateApiKeyCommand.ExecuteAsync(null);
             AssertEqual(true, vm.IsApiKeyVerified, "Guide validation succeeds independently of wallet permissions");
-            AssertEnumerableEqual(new[] { SelfUrl }, http.GetUrls, "The account guide checks the key without fetching credit");
+            Layout();
+            AssertEqual(Label("AccountNoBilling"), accountHint.Text, "A missing wallet scope does not block speech");
+            keyResponse = BillingWithoutTts;
+            await vm.ValidateApiKeyCommand.ExecuteAsync(null);
+            Layout();
+            AssertEqual(Label("AccountNoSpeech"), accountHint.Text, "Missing speech permission needs a new validation");
+            keyResponse = ScopedWithBilling;
+            await vm.ValidateApiKeyCommand.ExecuteAsync(null);
+            Layout();
+            AssertEqual(Label("AccountReady"), accountHint.Text, "A verified key can refresh credit separately");
+            AssertEnumerableEqual(Enumerable.Repeat(SelfUrl, 3), http.GetUrls, "The account guide checks only the key on each click");
             vm.GuideNextCommand.Execute(null);
             CheckStep(2);
             var voice = new VoiceSearchItem { Id = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", Title = "Voice" };

@@ -173,21 +173,26 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Finish">안내 완료</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Expand">설명 펼치기</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Collapse">설명 접기</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Site">Fish Audio 공식 사이트</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountHint">API 키를 붙여넣고 확인하세요. 잔액은 따로 새로 고칠 수 있습니다.</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceListen">언어를 알 수 없거나 프리셋이 없으면 기본 보이스를 사용합니다. ×를 누르면 무작위로 돌아갑니다. 보이스를 검색하고 사진을 눌러 들어 보세요.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountHint">API Key 받기에서 Text to Speech를 켜고 키를 붙여넣어 확인하세요. 잔액을 조회하려면 Billing / Wallet Read도 선택하세요.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountReady">키가 확인됐습니다. 잔액 옆의 새로 고침 버튼으로 잔액을 확인하거나 다음 단계로 진행하세요.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountNoBilling">읽기를 사용할 수 있습니다. 잔액 조회는 선택 사항입니다. 권한 옆의 정보 아이콘에서 설정 방법을 확인하거나 다음으로 진행하세요.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountNoSpeech">읽기에는 Text to Speech가 필요합니다. 정보 아이콘에서 안내를 확인하고 키 권한을 저장한 뒤 다시 확인하세요.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceListen">이름을 입력하고 Enter 키나 돋보기로 검색하세요. 프로필 사진을 누르면 미리 들을 수 있습니다. 언어 프리셋이 없으면 기본 음성을 사용합니다. 선택한 음성의 ×를 누르면 무작위로 돌아갑니다.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceFilters">언어, 태그, 정렬을 바꾼 뒤 Enter 키나 돋보기로 다시 검색하세요. ×로 조건을 제거할 수 있습니다. 결과를 지워도 조건은 유지됩니다.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceId">음성 ID를 붙여넣고 Enter 키나 돋보기로 찾으세요. 프로필 사진을 눌러 미리 들어 보세요.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceLikes">좋아요를 누른 음성이 표시됩니다. 프로필 사진으로 미리 듣거나 채워진 하트를 눌러 좋아요를 취소하세요.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceApply">보이스 적용</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceLike">좋아요에 추가</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Change">변경</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_ModelHint">합성 모델을 선택하기 전에 공식 요금 및 한도를 확인하세요.</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_PcmHint">PCM은 비압축 오디오입니다. 데이터 사용량을 줄이려면 MP3를 선택하세요.</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Mp3Hint">MP3는 데이터 전송량을 줄여 줍니다. 일반적으로 비트레이트가 높을수록 섬세한 소리까지 잘 보존됩니다. 네트워크가 느리면 비트레이트를 낮춰 보세요.</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_OpusHint">자동을 선택하면 Fish Audio가 Opus 비트레이트를 정합니다. MP3 설정은 그대로 유지됩니다.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_ModelHint">새 서비스는 기본적으로 S3 Pro를 사용합니다. 읽기에는 요금이 부과될 수 있으니 변경 전에 공식 요금과 한도를 확인하세요.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_PcmHint">PCM은 무손실 형식으로 데이터 사용량이 많습니다. 연결이 느리면 MP3나 Opus를 사용해 보세요.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Mp3Hint">새 서비스의 기본값은 MP3 128 kbps입니다. 비트레이트가 높을수록 세밀한 소리가 잘 보존됩니다. 연결이 느리면 낮춰 보세요.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_OpusHint">Opus는 데이터를 절약합니다. 처음에는 자동으로 설정되어 Fish Audio가 비트레이트를 결정합니다. MP3 설정에는 영향을 주지 않습니다.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_ProsodyHint">속도는 1.00이 기본이며 0.80으로 낮추면 더 천천히 읽습니다. 음량은 0.00에서 원래 크기를 유지합니다. 오른쪽으로 끌면 더 커집니다.</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_LoudnessHint" xml:space="preserve"> 라우드니스 정규화를 켜면 음량 차이를 줄일 수 있습니다.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_LoudnessHint">라우드니스 정규화를 켜면 음량 차이를 줄일 수 있습니다.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AutoSamplingHint">이 모델은 표현력과 다양성을 자동으로 조절합니다.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_SamplingHint">표현력과 다양성에 따라 읽는 방식이 달라집니다.</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_GenerationHint" xml:space="preserve"> 지연 모드로 첫 음성이 들리기까지의 대기 시간과 음성 합성 안정성 간의 균형을 조절합니다. 텍스트 정규화는 숫자와 단위를 읽는 데 도움이 되고, 컨텍스트 연동은 긴 글의 흐름을 자연스럽게 이어 줍니다.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_GenerationHint">기본값은 균형입니다. 저지연은 첫 소리까지의 대기 시간을 줄이고 품질 우선은 합성 안정성을 높입니다. 텍스트 정규화는 숫자와 단위 읽기를 돕고 문맥 연결은 한 번의 읽기에서 음성을 일정하게 유지합니다.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_SkipTitle">안내를 건너뛸까요?</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_SkipMessage">입력한 설정은 유지됩니다. 이후 업데이트에서 추가된 안내는 계속 표시됩니다.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Stay">계속</sys:String>

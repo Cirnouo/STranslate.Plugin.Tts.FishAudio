@@ -173,21 +173,26 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Finish">Finish</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Expand">Show tips</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Collapse">Hide tips</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Site">Fish Audio website</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountHint">Paste your API key and verify it. Refresh your balance separately.</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceListen">The default voice is used if the language is unknown or has no preset. Select × for a random voice. Search for a voice and click its avatar to listen.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountHint">Select Get API Key and enable Text to Speech. Paste the key and click Validate. Add Billing / Wallet Read to check your balance.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountReady">Key verified. Use the refresh button beside the balance to check it, or continue to the next step.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountNoBilling">Speech is available. Balance access is optional. Open the info icon beside the missing permission for instructions, or continue.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountNoSpeech">Speech requires Text to Speech. Open the info icon beside the missing permissions, save the changes to your key and verify again.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceListen">Enter a name and press Enter or click the magnifier. Click an avatar to listen. The default voice is used when no language preset matches. Click × on the selected voice to return to random.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceFilters">After changing language, tag or sort order, press Enter or click the magnifier to search again. Use × to remove a filter. Clearing results keeps the filters.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceId">Paste a voice ID, then press Enter or click the magnifier. Click the avatar to listen.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceLikes">These are your liked voices. Click an avatar to listen or a filled heart to remove a like.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceApply">Apply the voice.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceLike">Add it to Likes.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Change">Change</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_ModelHint">Check the official pricing and limits before choosing a TTS model.</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_PcmHint">PCM uses uncompressed audio. Choose MP3 to save bandwidth.</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Mp3Hint">MP3 uses less data. Higher bitrates usually preserve more detail. Try a lower bitrate on slow connections.</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_OpusHint">Auto lets Fish Audio choose the Opus bitrate. Changing it leaves the MP3 bitrate unchanged.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_ModelHint">New services use S3 Pro by default. Speech may incur charges. Check the official prices and limits before switching.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_PcmHint">PCM is lossless and uses more data. Try MP3 or Opus on a slower connection.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Mp3Hint">New services start with MP3 at 128 kbps. Higher bitrates usually preserve more detail. Lower the bitrate on a slow connection.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_OpusHint">Opus uses less data. It starts on Auto, which lets Fish Audio choose the bitrate. Changes here leave the MP3 bitrate unchanged.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_ProsodyHint">Speed 1.00 is the original pace. Try 0.80 for slower speech. Volume 0.00 keeps the original level. Drag right to turn it up.</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_LoudnessHint" xml:space="preserve"> Turn on Normalize Loudness to even out volume changes.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_LoudnessHint">Turn on Normalize Loudness to even out volume changes.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AutoSamplingHint">This model adjusts Expressiveness and Diversity automatically.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_SamplingHint">Expressiveness and Diversity control how much the reading varies.</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_GenerationHint" xml:space="preserve"> Latency Mode balances the wait for the first word against synthesis stability. Text Normalization helps read numbers and units aloud. Context Conditioning helps longer passages flow naturally.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_GenerationHint">New services start on Balanced. Low Latency shortens the wait for the first word. Quality First favors stable synthesis. Text Normalization helps with numbers and units. Context Conditioning keeps the voice consistent within a reading.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_SkipTitle">Skip the guide?</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_SkipMessage">Your settings will be kept. You’ll still see tips for new features in future updates.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Stay">Continue</sys:String>

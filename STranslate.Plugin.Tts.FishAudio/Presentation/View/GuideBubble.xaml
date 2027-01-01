@@ -101,18 +101,61 @@
                             </Style>
                         </ScrollViewer.Style>
                         <StackPanel TextBlock.LineHeight="21">
-                            <TextBlock Visibility="{Binding IsAccountStep, Converter={StaticResource VisibleWhen}}" TextWrapping="Wrap">
-                                <InlineUIContainer BaselineAlignment="Center"><ui:HyperlinkButton Padding="0" MinHeight="0" FontSize="13"
-                                    Content="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_Site}" NavigateUri="https://fish.audio/" /></InlineUIContainer>
-                                <Run Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_AccountHint}" />
+                            <TextBlock x:Name="GuideAccountHint" TextWrapping="Wrap" Visibility="{Binding IsAccountStep, Converter={StaticResource VisibleWhen}}">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_AccountHint}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsApiKeyVerified}" Value="True">
+                                                <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_AccountReady}" />
+                                            </DataTrigger>
+                                            <MultiDataTrigger>
+                                                <MultiDataTrigger.Conditions>
+                                                    <Condition Binding="{Binding IsApiKeyVerified}" Value="True" />
+                                                    <Condition Binding="{Binding NeedsBillingPermission}" Value="True" />
+                                                </MultiDataTrigger.Conditions>
+                                                <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_AccountNoBilling}" />
+                                            </MultiDataTrigger>
+                                            <DataTrigger Binding="{Binding IsSpeechRestricted}" Value="True">
+                                                <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_AccountNoSpeech}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
                             </TextBlock>
                             <WrapPanel x:Name="GuideVoiceHint" Visibility="{Binding IsDefaultVoiceStep, Converter={StaticResource VisibleWhen}}">
-                                <TextBlock TextWrapping="Wrap" Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_VoiceListen}" Margin="0,0,4,0" />
-                                <StackPanel Orientation="Horizontal" Margin="0,0,4,0">
+                                <TextBlock x:Name="GuideBrowseHint" TextWrapping="Wrap" Margin="0,0,0,4">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_VoiceListen}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding HasSearchAdjustments}" Value="True">
+                                                    <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_VoiceFilters}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding IsByIdMode}" Value="True">
+                                                    <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_VoiceId}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding IsFavoritesMode}" Value="True">
+                                                    <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_VoiceLikes}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,12,0">
                                     <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Checkmark_16_Regular}" FontSize="15" Margin="0,0,3,0" />
                                     <TextBlock Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_VoiceApply}" />
                                 </StackPanel>
-                                <StackPanel Orientation="Horizontal">
+                                <StackPanel x:Name="GuideLikeAction" Orientation="Horizontal">
+                                    <StackPanel.Style>
+                                        <Style TargetType="StackPanel">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsFavoritesMode}" Value="True">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </StackPanel.Style>
                                     <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Heart_16_Regular}" FontSize="15" Margin="0,0,3,0" />
                                     <TextBlock Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_VoiceLike}" />
                                 </StackPanel>
@@ -165,7 +208,7 @@
                                 </TextBlock.Style>
                             </TextBlock>
                             <TextBlock Visibility="{Binding IsProsodyStep, Converter={StaticResource VisibleWhen}}" TextWrapping="Wrap">
-                                <Run Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_ProsodyHint}" /><Run x:Name="LoudnessHint">
+                                <Run Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_ProsodyHint}" /><LineBreak /><Run x:Name="LoudnessHint">
                                     <Run.Style>
                                         <Style TargetType="Run">
                                             <Style.Triggers>
@@ -189,7 +232,7 @@
                                             </Style.Triggers>
                                         </Style>
                                     </Run.Style>
-                                </Run><Run Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_GenerationHint}" />
+                                </Run><LineBreak /><Run Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Guide_GenerationHint}" />
                             </TextBlock>
                         </StackPanel>
                     </ScrollViewer>

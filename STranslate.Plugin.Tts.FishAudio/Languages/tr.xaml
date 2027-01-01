@@ -173,21 +173,26 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Finish">Tamamla</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Expand">İpucunu göster</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Collapse">İpucunu gizle</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Site">Fish Audio sitesi</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountHint">API anahtarınızı yapıştırıp doğrulayın. Bakiyeyi ayrıca yenileyebilirsiniz.</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceListen">Dil tanınmazsa veya ön ayarı yoksa bu ses kullanılır. Rastgele seçim için × düğmesine basın. Bir ses arayın ve dinlemek için avatara tıklayın.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountHint">API Key al seçeneğiyle Text to Speech iznini açın. Anahtarı yapıştırıp doğrulayın. Bakiye için Billing / Wallet Read iznini de seçin.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountReady">Anahtar doğrulandı. Bakiyenin yanındaki yenile düğmesine basın veya sonraki adıma geçin.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountNoBilling">Seslendirme kullanılabilir. Bakiye izni isteğe bağlıdır. İzin adımları için sağdaki bilgi simgesini seçin veya devam edin.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountNoSpeech">Seslendirme için Text to Speech gerekir. Bilgi simgesinden adımları inceleyin, izinleri kaydedip anahtarı yeniden doğrulayın.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceListen">Adı yazıp Enter tuşuna veya büyütece basın. Dinlemek için avatara tıklayın. Eşleşen dil ayarı yoksa varsayılan ses kullanılır. Seçili sesteki × ile rastgele sese dönün.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceFilters">Dil, etiket veya sıralamayı değiştirdikten sonra Enter ya da büyüteçle yeniden arayın. × filtreyi kaldırır. Sonuçları silmek filtreleri korur.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceId">Ses kimliğini yapıştırıp Enter tuşuna veya büyütece basın. Dinlemek için avatara tıklayın.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceLikes">Beğendiğiniz sesler burada görünür. Dinlemek için avatara, beğeniyi kaldırmak için dolu kalbe tıklayın.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceApply">Sesi uygulayın.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceLike">Beğenilere ekleyin.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Change">Değiştir</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_ModelHint">Sentez modeli seçmeden önce resmî fiyatlandırmayı ve sınırları inceleyin.</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_PcmHint">PCM sıkıştırılmamış ses kullanır. Daha az veri kullanmak için MP3 seçin.</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Mp3Hint">MP3 daha az veri kullanır. Daha yüksek bit hızı genellikle sesin ayrıntılarını daha iyi korur. Bağlantınız yavaşsa bit hızını düşürmeyi deneyin.</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_OpusHint">Otomatik seçildiğinde Opus bit hızını Fish Audio belirler. MP3 bit hızı değişmez.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_ModelHint">Yeni hizmetlerde varsayılan model S3 Pro’dur. Seslendirme ücretli olabilir. Değiştirmeden önce resmi fiyatları ve sınırları kontrol edin.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_PcmHint">PCM kayıpsızdır ve daha fazla veri kullanır. Yavaş bağlantılarda MP3 veya Opus deneyin.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Mp3Hint">Yeni hizmetlerde varsayılan ayar MP3 128 kbps’dir. Yüksek bit hızı genellikle daha çok ayrıntı korur. Yavaş bağlantılarda bit hızını düşürün.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_OpusHint">Opus daha az veri kullanır. İlk seçimde Otomatik ayarıyla bit hızını Fish Audio belirler. Buradaki değişiklikler MP3 bit hızını etkilemez.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_ProsodyHint">1,00 normal hızdır. 0,80 ile okuma yavaşlar. Ses düzeyi 0,00 iken değişmez. Sesi artırmak için kaydırıcıyı sağa sürükleyin.</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_LoudnessHint" xml:space="preserve"> Ses yüksekliğini normalleştirerek ses düzeyindeki farkları azaltabilirsiniz.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_LoudnessHint">Ses yüksekliğini normalleştirerek ses düzeyindeki farkları azaltabilirsiniz.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AutoSamplingHint">Bu model ifade gücünü ve çeşitliliği otomatik olarak ayarlar.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_SamplingHint">İfade gücü ve çeşitlilik, okuma biçiminin ne kadar değişeceğini belirler.</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_GenerationHint" xml:space="preserve"> Gecikme modu, ilk sözcüğü duyana kadar geçen süre ile ses sentezinin kararlılığını dengeler. Metin normalleştirme, sayıların ve birimlerin okunmasına yardımcı olur. Bağlam kullanımı, uzun metinlerde geçişleri daha doğal kılar.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_GenerationHint">Varsayılan ayar Dengeli’dir. Düşük gecikme ilk sözcüğe kadar beklemeyi kısaltır. Kalite öncelikli ayar kararlı senteze odaklanır. Metin normalleştirme sayı ve birimlerin okunmasına yardımcı olur. Bağlam aynı okumada sesi tutarlı kılar.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_SkipTitle">Kılavuz atlansın mı?</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_SkipMessage">Ayarlarınız korunur. Gelecek güncellemelerde eklenen yeni ipuçlarını görmeye devam edersiniz.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Stay">Devam et</sys:String>

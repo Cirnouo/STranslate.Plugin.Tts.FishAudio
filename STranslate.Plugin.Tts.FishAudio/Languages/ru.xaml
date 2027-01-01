@@ -173,21 +173,26 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Finish">Готово</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Expand">Показать подсказку</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Collapse">Скрыть подсказку</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Site">Сайт Fish Audio</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountHint">Вставьте и проверьте ключ API. Баланс обновляется отдельно.</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceListen">Если язык не распознан или для него нет настройки, используется этот голос. Нажмите × для случайного выбора. Найдите голос и нажмите на аватар, чтобы послушать.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountHint">Нажмите «Получить API Key» и включите Text to Speech. Вставьте ключ и проверьте его. Для просмотра баланса добавьте Billing / Wallet Read.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountReady">Ключ проверен. Нажмите кнопку обновления рядом с балансом или перейдите к следующему шагу.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountNoBilling">Озвучивание доступно. Доступ к балансу необязателен. Нажмите значок информации справа от разрешения или перейдите дальше.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountNoSpeech">Для озвучивания требуется Text to Speech. Нажмите значок информации, измените права ключа, сохраните их и повторите проверку.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceListen">Введите имя и нажмите Enter или лупу. Для прослушивания нажмите на аватар. Без подходящей языковой настройки используется голос по умолчанию. Нажмите × на выбранном голосе для случайного выбора.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceFilters">Изменив язык, тег или сортировку, нажмите Enter или лупу. Крестик × снимает условие. Очистка результатов сохраняет фильтры.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceId">Вставьте ID голоса и нажмите Enter или лупу. Нажмите на аватар для прослушивания.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceLikes">Здесь находятся понравившиеся голоса. Нажмите на аватар для прослушивания или на закрашенное сердце для удаления из списка.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceApply">Применить голос.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceLike">Отметить «Нравится».</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Change">Сменить</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_ModelHint">Прежде чем выбрать модель синтеза, проверьте официальные цены и лимиты.</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_PcmHint">PCM передаёт несжатый звук. Выберите MP3 для экономии трафика.</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Mp3Hint">MP3 экономит трафик. Чем выше битрейт, тем больше деталей обычно сохраняется. При медленном соединении попробуйте снизить битрейт.</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_OpusHint">В режиме «Авто» битрейт Opus выбирает Fish Audio. Битрейт MP3 сохраняется отдельно.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_ModelHint">Для новых сервисов по умолчанию выбран S3 Pro. Озвучивание может быть платным. Перед сменой модели проверьте цены и лимиты.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_PcmHint">PCM передаёт звук без потерь, но расходует больше трафика. При медленном соединении попробуйте MP3 или Opus.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Mp3Hint">По умолчанию используется MP3 128 кбит/с. Высокий битрейт обычно сохраняет больше деталей звука. При медленном соединении его можно снизить.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_OpusHint">Opus экономит трафик. При первом выборе битрейт автоматически задаёт Fish Audio. Изменение этой настройки не влияет на MP3.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_ProsodyHint">1,00 — обычная скорость, 0,80 — медленнее. При 0,00 громкость не меняется. Сдвиньте ползунок вправо, чтобы увеличить её.</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_LoudnessHint" xml:space="preserve"> Включите нормализацию громкости, чтобы сгладить перепады.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_LoudnessHint">Включите нормализацию громкости, чтобы сгладить перепады.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AutoSamplingHint">Эта модель сама регулирует выразительность и разнообразие.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_SamplingHint">Выразительность и разнообразие влияют на изменчивость интонации.</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_GenerationHint" xml:space="preserve"> Режим задержки позволяет выбрать баланс между временем ожидания первого слова и стабильностью синтеза. Нормализация текста помогает читать числа и единицы измерения, а учёт контекста сглаживает переходы в длинном тексте.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_GenerationHint">По умолчанию выбран сбалансированный режим. Низкая задержка ускоряет начало речи, а приоритет качества помогает стабилизировать синтез. Нормализация текста помогает читать числа и единицы, а контекст сохраняет голос в пределах одного чтения.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_SkipTitle">Пропустить подсказки?</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_SkipMessage">Ваши настройки сохранятся. Новые подсказки появятся после обновления.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Stay">Продолжить</sys:String>
