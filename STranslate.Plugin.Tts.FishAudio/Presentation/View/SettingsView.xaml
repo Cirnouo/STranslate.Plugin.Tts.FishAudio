@@ -639,6 +639,24 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        <!-- A native Mica menu sits above its host-drawn pointer. The shell casts
+             its shadow over the pointer, increasingly so towards the base. -->
+        <DrawingBrush x:Key="BackdropPointerFill" Viewbox="0,0,1,1" ViewboxUnits="Absolute">
+            <DrawingBrush.Drawing>
+                <DrawingGroup>
+                    <GeometryDrawing Brush="{DynamicResource SolidBackgroundFillColorBaseBrush}" Geometry="M0,0 H1 V1 H0 Z" />
+                    <DrawingGroup>
+                        <DrawingGroup.OpacityMask>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                <GradientStop Color="#00FFFFFF" Offset="0" />
+                                <GradientStop Color="#80FFFFFF" Offset="1" />
+                            </LinearGradientBrush>
+                        </DrawingGroup.OpacityMask>
+                        <GeometryDrawing Brush="{DynamicResource FlyoutPresenterBackground}" Geometry="M0,0 H1 V1 H0 Z" />
+                    </DrawingGroup>
+                </DrawingGroup>
+            </DrawingBrush.Drawing>
+        </DrawingBrush>
         <Style x:Key="InfoPointer" TargetType="Path">
             <Setter Property="Data" Value="M0,7 L6,0 L12,7"/>
             <Setter Property="Fill" Value="{DynamicResource FlyoutPresenterBackground}"/>
@@ -2202,7 +2220,17 @@
         </ikw:SimpleStackPanel>
         <!-- Keep the native menu HWND rectangular. Its pointer occupies the existing gap on the host. -->
         <Canvas x:Name="MenuPointerLayer" ClipToBounds="True" IsHitTestVisible="False">
-            <Path x:Name="MenuPointer" Style="{StaticResource InfoPointer}" Visibility="Hidden" />
+            <Path x:Name="MenuPointer" Visibility="Hidden">
+                <Path.Style>
+                    <Style TargetType="Path" BasedOn="{StaticResource InfoPointer}">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Tag.Background, RelativeSource={RelativeSource Self}}" Value="{x:Static Brushes.Transparent}">
+                                <Setter Property="Fill" Value="{StaticResource BackdropPointerFill}" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Path.Style>
+            </Path>
         </Canvas>
         <Canvas x:Name="GuideLayer" ClipToBounds="True"
                 Visibility="{Binding IsGuiding, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}">

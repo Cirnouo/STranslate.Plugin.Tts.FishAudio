@@ -23,7 +23,11 @@ internal static class SettingsOverlayOwnership
     internal static void Release(FrameworkElement owner, object token)
     {
         if (owner.GetValue(OwnerProperty) is not Ownership current || !ReferenceEquals(current.Token, token)) return;
-        if (owner is SettingsView view) view.MenuPointer.Visibility = Visibility.Hidden;
+        if (owner is SettingsView view)
+        {
+            view.MenuPointer.Visibility = Visibility.Hidden;
+            view.MenuPointer.Tag = null;
+        }
         owner.ClearValue(OwnerProperty);
     }
 

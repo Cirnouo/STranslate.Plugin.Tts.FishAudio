@@ -993,6 +993,32 @@ internal static class SearchAdjustmentControlSuite
         AssertEqual(true, surface is MenuSurface && surface.BorderBrush is SolidColorBrush { Color.A: > 0 } edge
             && view.MenuPointer.Stroke is SolidColorBrush pointerStroke && edge.Color == pointerStroke.Color,
             "Selected filters and their pointer resolve the same theme outline");
+        AssertEqual(true, ReferenceEquals(surface, view.MenuPointer.Tag), "The tip tracks only the current menu material");
+        var original = surface.Background;
+        try
+        {
+            surface.Background = Brushes.Transparent;
+            Drain();
+            AssertEqual(true, view.MenuPointer.Fill is DrawingBrush, "Only an accepted backdrop uses a shaded pointer");
+            var theme = ((SolidColorBrush)view.FindResource("SolidBackgroundFillColorBaseBrush")).Color;
+            var flyout = (SolidColorBrush)view.FindResource("FlyoutPresenterBackground");
+            var fill = new DrawingVisual();
+            using (var dc = fill.RenderOpen())
+                dc.DrawRectangle(view.MenuPointer.Fill, null, new Rect(0, 0, 12, 8));
+            var sample = new RenderTargetBitmap(12, 8, 96, 96, PixelFormats.Pbgra32);
+            sample.Render(fill);
+            var pixels = new byte[12 * 8 * 4];
+            sample.CopyPixels(pixels, 12 * 4, 0);
+            const int top = 6 * 4, bottom = (7 * 12 + 6) * 4;
+            AssertEqual(true, pixels[top + 3] == 255 && pixels[bottom + 3] == 255
+                && Math.Abs(pixels[top + 2] - theme.R) <= 3
+                && Math.Abs(pixels[bottom + 2] - (theme.R + flyout.Color.R) / 2) <= 3,
+                "The tip uses the theme base and eases toward the flyout under the shadow");
+            surface.Background = flyout;
+            Drain();
+            AssertEqual(surface.Background, view.MenuPointer.Fill, "The opaque fallback and its pointer use the same fill");
+        }
+        finally { surface.Background = original; }
         var tip = view.MenuPointer.TranslatePoint(new Point(6, 0), view);
         var center = more.TranslatePoint(new Point(more.ActualWidth / 2, 0), view);
         AssertEqual(true, Math.Abs(tip.X - center.X) < 2, "The pointer follows the overflow trigger");
@@ -1026,7 +1052,8 @@ internal static class SearchAdjustmentControlSuite
         AssertEqual(false, vm.SearchLanguages.Contains("tr"), "An overflow action removes only its own draft language");
         AssertEqual((6 - inline).ToString(), remaining.Text, "An open popup updates its hidden count");
         AssertEqual(6 - inline, Overflow().Length, "The remaining choices stay available in place");
-        AssertEqual(true, PopupEscape(surface).Handled && more.IsKeyboardFocused && !popup.IsOpen && !view.MenuPointer.IsVisible,
+        AssertEqual(true, PopupEscape(surface).Handled && more.IsKeyboardFocused && !popup.IsOpen
+            && !view.MenuPointer.IsVisible && view.MenuPointer.Tag is null,
             "Escape returns focus to the collapsed +N button");
         Invoke(more);
         AssertEqual(true, popup.IsOpen, "The same trigger reopens the list");

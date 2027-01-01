@@ -146,6 +146,8 @@ internal static class PopupViewport
                 var matrix = MenuPointerTransform(LocalBounds(origin, targetSize), menu);
                 if (matrix is { } transform)
                 {
+                    // Material negotiation may finish after the first placement.
+                    pointer.Tag = surface;
                     surface.AlignPointer(transform, menu);
                     if (pointer.RenderTransform.Value != transform) pointer.RenderTransform = new MatrixTransform(transform);
                     pointer.Visibility = Visibility.Visible;
@@ -153,6 +155,7 @@ internal static class PopupViewport
                 }
             }
             pointer.Visibility = Visibility.Hidden;
+            pointer.Tag = null;
         }
         surface.AlignPointer(null, Rect.Empty);
         return placements;
