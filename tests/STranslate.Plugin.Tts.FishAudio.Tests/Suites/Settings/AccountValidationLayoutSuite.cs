@@ -285,10 +285,36 @@ internal static class AccountValidationLayoutSuite
         var speechStep = (TextBlock)view.FindName("SpeechGrantStep");
         var walletStep = (TextBlock)view.FindName("WalletGrantStep");
 
+        void CheckUnavailableBalance()
+        {
+            var unavailable = (TextBlock)view.FindName("BalanceUnavailable");
+            var placeholder = (TextBlock)view.FindName("CreditPlaceholder");
+            AssertEqual(true, unavailable.IsVisible && !amount.IsVisible && !placeholder.IsVisible,
+                "Restricted billing replaces both the amount and the unchecked state");
+            var reference = placeholder.Inlines.OfType<Run>().ToArray();
+            var actual = unavailable.Inlines.OfType<Run>().ToArray();
+            AssertEqual(3, actual.Length, "Show one balance label, separator and status");
+            AssertEqual(reference[0].Text, actual[0].Text, "Use the same localized balance label");
+            AssertEqual("\u2002", actual[1].Text, "Keep the same spacing before the balance status");
+            AssertEqual(view.FindResource("STranslate_Plugin_Tts_FishAudio_Credit_Unavailable"), actual[2].Text,
+                "A missing grant is distinct from an unchecked balance");
+            AssertEqual(12d, actual[0].FontSize, "Match the balance label on the amount row");
+            AssertEqual(14d, actual[2].FontSize, "Use the same status size whether checked or restricted");
+            for (var i = 0; i < actual.Length; i++)
+            {
+                AssertEqual(reference[i].FontFamily, actual[i].FontFamily, "Balance text uses one typeface");
+                AssertEqual(reference[i].FontSize, actual[i].FontSize, "Balance text keeps its size");
+                AssertEqual(reference[i].FontWeight, actual[i].FontWeight, "Balance text keeps its weight");
+                AssertEqual(reference[i].BaselineAlignment, actual[i].BaselineAlignment, "Align the label with either message");
+                AssertEqual(reference[i].Foreground.ToString(), actual[i].Foreground.ToString(), "Use the same theme colors");
+            }
+        }
+
         void CheckReport(bool? speechAccess, bool? balanceAccess)
         {
             var showSpeech = speechAccess == false;
             var showBalance = balanceAccess == false;
+            if (showBalance) CheckUnavailableBalance();
             AssertEqual(showSpeech, speech.IsVisible, "Only show speech when denied");
             AssertEqual(showBalance, wallet.IsVisible, "Only show balance when denied");
             AssertEqual(showSpeech || showBalance, toggle.IsVisible, "Both missing permissions share one help button");

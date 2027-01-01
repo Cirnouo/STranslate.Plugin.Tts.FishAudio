@@ -687,14 +687,32 @@
                         <ui:SettingsCard.HeaderIcon>
                             <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Person_24_Regular}" />
                         </ui:SettingsCard.HeaderIcon>
-                        <Grid HorizontalAlignment="{Binding HorizontalAlignment, RelativeSource={RelativeSource AncestorType=ContentPresenter}}">
-                            <TextBlock x:Name="BalanceUnavailable" VerticalAlignment="Center" TextWrapping="Wrap"
-                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                        <Grid MinHeight="32" HorizontalAlignment="{Binding HorizontalAlignment, RelativeSource={RelativeSource AncestorType=ContentPresenter}}">
+                            <Grid.Resources>
+                                <Style x:Key="BalanceLineStyle" TargetType="TextBlock">
+                                    <Setter Property="VerticalAlignment" Value="Center" />
+                                    <Setter Property="HorizontalAlignment" Value="{Binding HorizontalAlignment, RelativeSource={RelativeSource AncestorType=ContentPresenter}}" />
+                                    <Setter Property="TextWrapping" Value="Wrap" />
+                                </Style>
+                                <Style x:Key="BalanceLabelStyle" TargetType="Run">
+                                    <Setter Property="BaselineAlignment" Value="Center" />
+                                    <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit}" />
+                                    <Setter Property="FontWeight" Value="Normal" />
+                                    <Setter Property="FontSize" Value="{DynamicResource SettingsCardDescriptionFontSize}" />
+                                    <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+                                </Style>
+                                <Style x:Key="BalanceStatusStyle" TargetType="TextBlock" BasedOn="{StaticResource BalanceLineStyle}">
+                                    <Setter Property="FontSize" Value="14" />
+                                    <Setter Property="FontWeight" Value="Normal" />
+                                    <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+                                </Style>
+                            </Grid.Resources>
+                            <TextBlock x:Name="BalanceUnavailable" Style="{StaticResource BalanceStatusStyle}"
                                        Visibility="{Binding IsBillingRestricted, Converter={StaticResource BtvConverter}, FallbackValue=Collapsed}">
-                                <Run Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit}" /><Run Text="&#x2002;" /><Run
+                                <Run Style="{StaticResource BalanceLabelStyle}" /><Run Text="&#x2002;" /><Run
                                     Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit_Unavailable}" />
                             </TextBlock>
-                            <Grid x:Name="BalanceLine" MinHeight="32">
+                            <Grid x:Name="BalanceLine">
                                 <Grid.Style>
                                     <Style TargetType="Grid">
                                         <Style.Triggers>
@@ -708,20 +726,6 @@
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
-                                <Grid.Resources>
-                                    <Style x:Key="BalanceLineStyle" TargetType="TextBlock">
-                                        <Setter Property="VerticalAlignment" Value="Center" />
-                                        <Setter Property="HorizontalAlignment" Value="{Binding HorizontalAlignment, RelativeSource={RelativeSource AncestorType=ContentPresenter}}" />
-                                        <Setter Property="TextWrapping" Value="Wrap" />
-                                    </Style>
-                                    <Style x:Key="BalanceLabelStyle" TargetType="Run">
-                                        <Setter Property="BaselineAlignment" Value="Center" />
-                                        <Setter Property="Text" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Credit}" />
-                                        <Setter Property="FontWeight" Value="Normal" />
-                                        <Setter Property="FontSize" Value="{DynamicResource SettingsCardDescriptionFontSize}" />
-                                        <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
-                                    </Style>
-                                </Grid.Resources>
                                 <TextBlock x:Name="CreditValue" Style="{StaticResource BalanceLineStyle}" Margin="0,0,0,2"
                                            FontSize="18" FontWeight="Normal"
                                            Typography.NumeralAlignment="Tabular"
@@ -730,9 +734,9 @@
                                            Visibility="{Binding UserCredit, Converter={StaticResource StringToVisibilityConverter}, FallbackValue=Collapsed}">
                                     <Run Style="{StaticResource BalanceLabelStyle}" /><Run FontSize="14" BaselineAlignment="Center" Text="&#x2002;$" /><Run Text="{Binding UserCredit, Mode=OneWay}" />
                                 </TextBlock>
-                                <TextBlock x:Name="CreditPlaceholder" FontSize="14" Foreground="{DynamicResource TextFillColorSecondaryBrush}">
+                                <TextBlock x:Name="CreditPlaceholder">
                                     <TextBlock.Style>
-                                        <Style TargetType="TextBlock" BasedOn="{StaticResource BalanceLineStyle}">
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource BalanceStatusStyle}">
                                             <!-- Keep the translated placeholder width so a short balance cannot reflow the description. -->
                                             <Setter Property="Visibility" Value="Hidden" />
                                             <Style.Triggers>
