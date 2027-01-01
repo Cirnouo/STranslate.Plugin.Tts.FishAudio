@@ -74,9 +74,9 @@ mise run test -- --partition native-input --results .scratch/selected.json
 mise run test -- --rerun-failed .scratch/selected.json
 ```
 
-The affected scope includes committed changes since the merge-base with `origin/main`, working-tree edits and untracked files. Shared and unknown inputs expand coverage conservatively. An empty selection fails. Review selection reasons and include groups affected by subsequent repairs. Every new PR and main validation commit still runs complete CI.
+The affected scope includes committed changes since the merge-base with `origin/main`, working-tree edits and untracked files. Shared and unknown inputs expand coverage conservatively. An empty selection fails. Review selection reasons and include groups affected by subsequent repairs. Every new PR and dev candidate runs complete CI. See [repository governance](../docs/policies/repository-governance.md) for the maintainer fast-forward procedure.
 
-The local coverage task installs the pinned collector in a temporary tools directory and prints the Cobertura report path after the full catalog passes. On pushes to `main`, the five existing Validation regression jobs collect coverage during their test run. The [Coverage workflow](workflows/coverage.yml) uploads the verified partition reports through GitHub OIDC after Validation succeeds. The upload requires no stored token.
+The local coverage task installs the pinned collector in a temporary tools directory and prints the Cobertura report path after the full catalog passes. The five Validation jobs collect coverage on dev and on new main commits without a dev run. An exact fast-forward reuses the verified aggregate. The [Coverage workflow](workflows/coverage.yml) uploads the verified partition reports through GitHub OIDC after Validation succeeds. The upload requires no stored token.
 
 ### Command migration
 
@@ -117,7 +117,7 @@ Sanitize diagnostics before posting. Do not include API Keys, Authorization head
 
 ## Submit a pull request
 
-Open a focused PR against main using the [PR template](PULL_REQUEST_TEMPLATE.md) and link the issue when one exists. Explain the concrete problem, resulting behavior, compatibility implications and relevant validation. Include commands/results, what file state they cover, and any skipped host/device/live checks. Keep the PR's own number out of its title; the final squash subject retains `(#PR-number)`, including when explicitly supplied through a CLI. Screenshots are useful for a rendered UI change when they show the changed behavior and contain no secrets; they are not required for unrelated code changes.
+Sign each commit with a key recognized by GitHub. Open a focused PR against main using the [PR template](PULL_REQUEST_TEMPLATE.md) and link the issue when one exists. Explain the concrete problem, resulting behavior, compatibility implications and relevant validation. Include commands/results, what file state they cover, and any skipped host/device/live checks. Keep the PR's own number out of its title; the final squash subject retains `(#PR-number)`, including when explicitly supplied through a CLI. Screenshots are useful for a rendered UI change when they show the changed behavior and contain no secrets; they are not required for unrelated code changes.
 
 Run affected checks after the final code, resource, documentation and changelog edits. Keep generated packages, build intermediates, credentials and local runtime artifacts out of the commit. Respond to review with evidence; update the PR description if its final scope changes. The standard PR/main validation workflow verifies builds and tests; tagged release publication is a separate maintainer action.
 

@@ -1,30 +1,26 @@
 # Repository governance
 
-This policy adapts the effective main rules of [debugging-cdp-targets](https://github.com/Cirnouo/debugging-cdp-targets) to the Fish Audio repository. Product-specific JavaScript, Chrome and macOS checks do not become nonexistent required Fish checks.
+## Branches and delivery
 
-## Branch and pull requests
+Use a focused lowercase branch such as `fix/preview-cancellation` without a `codex/` prefix. Keep commits independently reviewable and use Conventional Commit subjects. Sign local commits with SSH and check that GitHub recognizes the signing key.
 
-Use a conventional lowercase branch with a focused kebab-case topic and no `codex/` prefix. Use Conventional Commit subjects, for example `fix(preview): cancel stale downloads` or `docs(guides): explain audio formats`. Keep commits independently reviewable. The final squash subject is `<PR title> (#<PR number>)`, retaining GitHub's PR reference. Keep that suffix out of the PR title itself. When a CLI supplies an explicit merge subject, include the suffix; an explicit bare title overrides GitHub's normal generated reference. Read back the merged subject and its PR association.
+Maintainers with write access can deliver an approved batch through the long-lived `dev` branch. Keep one batch in flight and coordinate external merges so that neither branch diverges while validation runs.
 
-Use the [PR template](../../.github/PULL_REQUEST_TEMPLATE.md) to describe the problem, final behavior, validation and relevant documentation. Include closing keywords in the PR description for an issue actually resolved by the change. Report final commands/results and real-platform limits. When changing the changelog, include the verified published stable baseline and category reasoning under [the release policy](releases.md#changelog-editing-workflow).
+1. Fetch both remote heads. Start from the current `main` and preserve every pending commit on `dev`. If a squash merge advanced `main`, incorporate it locally with the next batch. Push the complete candidate once to `dev`. An empty sync to the current `main` is not a candidate.
+2. Record both the base SHA and candidate SHA. The validation range includes all commits since `main`, including commits from a superseded push. Wait for successful Validation and CodeQL push runs on the same repository, `dev` ref and exact candidate. Inspect the five required checks, both processed scans and all three artifacts. A skipped check, pending analysis or missing artifact prevents promotion.
+3. Fetch again. Require unchanged remote heads, a clean approved candidate, and the recorded base as its ancestor. Push the verified SHA to `refs/heads/main` by ordinary fast-forward with the authorized maintainer identity. Do not merge, squash, rebase, force an update or substitute a moving branch name. Branch rules check the commit, while the maintainer verifies its source and approval. A new SHA needs fresh validation.
+4. Wait for the main workflows. Check the exact main commit, both CodeQL categories and the Codecov upload. If a report fails, stop further delivery and repair that step. Preserve the original dev runs and artifact identities. Revalidate the entire affected source workflow when a partial rerun cannot supply both current SARIF files. Keep both branches.
 
-Require PRs into main, linear history and squash-only merging. The required approval count is zero, matching the reference solo-maintainer policy; review evidence remains part of the contribution workflow. Repository merge defaults use the PR title and an empty generated body. Curate any intentionally supplied squash body rather than copying a development transcript.
+Outside contributors and release preparation continue to use pull requests against main. Use the [PR template](../../.github/PULL_REQUEST_TEMPLATE.md), link resolved issues and record the final behavior, verification evidence and remaining limits. For changelog changes follow the [release policy](releases.md#changelog-editing-workflow). The repository permits squash merges only, with no automatic merge or automatic branch deletion. Sign the submitted commits. Keep the PR number out of the title and retain the generated `(#number)` in the final squash subject. A squash creates a different SHA, so main runs full checks when there is no dev push for that SHA. Tag publication has its own authorization and validation.
 
-## Main rules
+## Branch rules
 
-The intended active branch ruleset applies only to `refs/heads/main`, with no exclusions or bypass actors, including administrators:
+Both branches require verified signatures and linear history, block deletion and non-fast-forward updates, and have no bypass actors. The repository uses branch rulesets. A classic-protection 404 does not imply an unprotected branch.
 
-- Disallow deletion and non-fast-forward updates.
-- Require linear history and PRs with squash as the only allowed merge method.
-- Require actual GitHub Actions checks with strict up-to-date status enforcement, including on branch creation.
-- Require CodeQL scanning and block high/critical security alerts; ordinary nonsecurity alerts are not a separate block.
+Only main requires the five strict GitHub Actions checks (integration ID `15368`), including on creation. Their names are `Supply chain security`, `Commit messages`, `build-test-package`, `CodeQL (csharp)` and `CodeQL (actions)`. Keep the native CodeQL scanning rule at high or higher for security alerts. Check both language jobs independently even when GitHub reports that the native scanning rule passed. The dev branch accepts signed candidates before CI runs. The main rules do not require a pull request for an already verified fast-forward.
 
-Match the reference's remaining PR-review flags without adding an unrelated approval requirement. Keep auto-merge and automatic branch deletion disabled. A ruleset can enforce these rules without legacy/classic branch protection; inspect effective rules rather than interpreting a classic-protection 404 as an unprotected branch.
+## Updating governance
 
-## Enable checks before requiring them
+Enable a proposed check and verify its real emitted context, integration and successful runs before making it required. Preserve the existing safety boundaries for credentials, signing, publication and security scanning. Never create a temporary bypass to merge a failing change.
 
-Implement and successfully run the target's real Windows build/test/package, commit-message, NuGet supply-chain and C#/Actions CodeQL checks on PR and main before making their exact emitted contexts required. Record the actual check name and GitHub Actions integration ID. Do not copy the reference's Node, portable macOS or Real Chrome context strings into this repository.
-
-Review the initial CodeQL results before enabling the scanning gate. A completed workflow, skipped job, unavailable audit service or missing scanner result is not evidence of a successful scan. Normal checks must not need Fish Audio credentials or a physical sound card. Keep publication scoped to the authorized tag workflow, separate from PR/main validation.
-
-Before changing remote settings, read the current repository metadata, configured rulesets, effective main rules and legacy protection. Preserve recoverable pre-change JSON privately, construct portable write payloads without server-generated identity fields, and retain unrelated settings. Apply only the authorized scope, then read back the repository settings, full ruleset and effective main rules. Report the applied check mapping and any deliberate host-specific adaptation. Do not temporarily grant yourself a bypass to merge failing changes.
+Before an authorized change read repository metadata, full rulesets, effective branch rules and legacy protection. Save recoverable private snapshots, use portable payloads without generated identity fields and preserve unrelated settings. Read back repository settings, rulesets and effective rules. Report the mapping and any verification limits.
