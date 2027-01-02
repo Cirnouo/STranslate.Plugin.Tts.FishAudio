@@ -98,6 +98,20 @@
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="ToolTip" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search}"/>
             <Setter Property="AutomationProperties.Name" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search}"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="True">
+                    <Setter Property="AutomationProperties.Name" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_InProgress}"/>
+                    <Setter Property="AutomationProperties.LiveSetting" Value="Polite"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="VoiceQueryMagnifier" TargetType="Grid">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=Button}}" Value="True">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+            </Style.Triggers>
         </Style>
 
         <Style x:Key="InputClearButtonStyle" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
@@ -1539,31 +1553,22 @@
                     <ikw:SimpleStackPanel Spacing="8" KeyDown="SearchPanel_KeyDown"
                         Visibility="{Binding IsSearchMode, Converter={StaticResource BtvConverter}}">
                         <DockPanel x:Name="VoiceSearchInputRow" Height="36">
-                            <Button x:Name="SearchSubmitButton" DockPanel.Dock="Right" Command="{Binding SearchVoicesCommand}">
+                            <Button x:Name="SearchSubmitButton" DockPanel.Dock="Right" Tag="{Binding IsSearching}" Command="{Binding SearchVoicesCommand}">
                                 <Button.Style>
                                     <Style TargetType="Button" BasedOn="{StaticResource VoiceQueryButtonStyle}">
                                         <Style.Triggers>
-                                            <DataTrigger Binding="{Binding HasUnsubmittedSearch}" Value="True">
+                                            <MultiDataTrigger>
+                                                <MultiDataTrigger.Conditions>
+                                                    <Condition Binding="{Binding HasUnsubmittedSearch}" Value="True"/>
+                                                    <Condition Binding="{Binding IsSearching}" Value="False"/>
+                                                </MultiDataTrigger.Conditions>
                                                 <Setter Property="AutomationProperties.Name" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_Submit}"/>
-                                            </DataTrigger>
-                                            <DataTrigger Binding="{Binding IsSearching}" Value="True">
-                                                <Setter Property="AutomationProperties.Name" Value="{DynamicResource STranslate_Plugin_Tts_FishAudio_Search_InProgress}"/>
-                                                <Setter Property="AutomationProperties.LiveSetting" Value="Polite"/>
-                                            </DataTrigger>
+                                            </MultiDataTrigger>
                                         </Style.Triggers>
                                     </Style>
                                 </Button.Style>
                                 <Grid Width="16" Height="16">
-                                    <Grid x:Name="SearchMagnifier">
-                                        <Grid.Style>
-                                            <Style TargetType="Grid">
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding IsSearching}" Value="True">
-                                                        <Setter Property="Visibility" Value="Collapsed" />
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </Grid.Style>
+                                    <Grid x:Name="SearchMagnifier" Style="{StaticResource VoiceQueryMagnifier}">
                                         <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Search_24_Regular}" FontSize="16" />
                                     </Grid>
                                     <Grid x:Name="SearchProgress" Style="{StaticResource BusySpinner}" Tag="{Binding IsSearching}"
@@ -1818,8 +1823,18 @@
                                     <TextBlock Text="&#xE77F;" FontFamily="Segoe MDL2 Assets" FontSize="14" />
                                 </Button>
                             </Grid>
-                            <Button Grid.Column="1" Style="{StaticResource VoiceQueryButtonStyle}" Command="{Binding SubmitVoiceIdCommand}">
-                                <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Search_24_Regular}" FontSize="16" />
+                            <Button Grid.Column="1" Style="{StaticResource VoiceQueryButtonStyle}" Command="{Binding SubmitVoiceIdCommand}"
+                                    Tag="{Binding IsSubmittingVoiceId}">
+                                <Grid Width="16" Height="16">
+                                    <Grid Style="{StaticResource VoiceQueryMagnifier}">
+                                        <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Search_24_Regular}" FontSize="16" />
+                                    </Grid>
+                                    <Grid Style="{StaticResource BusySpinner}" Tag="{Binding IsSubmittingVoiceId}"
+                                          RenderTransformOrigin="0.5,0.5" IsHitTestVisible="False">
+                                        <Grid.RenderTransform><RotateTransform /></Grid.RenderTransform>
+                                        <Ellipse Style="{StaticResource ActionProgressRing}" />
+                                    </Grid>
+                                </Grid>
                             </Button>
                         </Grid>
                         <TextBlock FontSize="12" Foreground="{DynamicResource SystemFillColorCriticalBrush}" Text="{Binding VoiceIdError}" TextWrapping="Wrap"

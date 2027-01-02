@@ -128,6 +128,8 @@ The offline [page-entry regressions](../../tests/STranslate.Plugin.Tts.FishAudio
 
 ## By-ID lookup and local favorites
 
+During a By-ID request, the lookup button replaces its magnifier with the same rotating ring and localized progress announcement as Search. The button keeps its size. The active lookup owns this state independently of Search. Editing the ID or completing the current request restores the magnifier, and an older completion cannot stop a newer animation.
+
 The explicit By-ID input clear uses the ordinary draft setter: it retires the input generation, transient error occurrence/timer, independent result and submitting state, then cancels the pending lookup. A cancellation-ignoring old response cannot restore its card or error. Clear never queries, saves settings or changes the selected Voice ID. [Input-clear regressions](../../tests/STranslate.Plugin.Tts.FishAudio.Tests/Suites/Input/InputClearSuite.cs) exercise exact fake-clock boundaries and pending success/failure; the [compiled native suite](../../tests/STranslate.Plugin.Tts.FishAudio.Tests/Suites/Input/InputClearControlSuite.cs) covers activation, immediate bindings, focus, locale/theme/width and actual text viewports.
 
 Request failures use a host snackbar. Each By-ID validation or not-found error remains visible for five seconds from its own publication. Repeating an identical error restarts that lifetime. Editing the ID or beginning another lookup clears the previous error immediately; successful lookup leaves no error. Expiry clears only `VoiceIdError`, preserving the input draft, result cards and selected voice. Complete lookup validation still checks the raw, untrimmed lowercase Voice ID independently of input editing constraints.

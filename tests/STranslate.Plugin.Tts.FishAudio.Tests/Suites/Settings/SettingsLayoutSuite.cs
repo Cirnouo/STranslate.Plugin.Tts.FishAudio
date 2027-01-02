@@ -363,11 +363,13 @@ internal static class SettingsLayoutSuite
         AssertEqual(UpdateSourceTrigger.PropertyChanged, binding.UpdateSourceTrigger, "The embedded API Key input must save before focus leaves");
         var query = Descendants(view).OfType<Button>().Single(button => ReferenceEquals(button.Command, viewModel.SubmitVoiceIdCommand));
         var search = Descendants(view).OfType<Button>().Single(button => ReferenceEquals(button.Command, viewModel.SearchVoicesCommand));
-        AssertEqual(true, query.Content is FontIcon, "By ID lookup must use the native search magnifier");
+        var lookupIcon = VisualDescendants(query).OfType<FontIcon>().Single();
+        AssertEqual(true, lookupIcon.Visibility == Visibility.Visible && lookupIcon.ActualWidth > 0 && lookupIcon.ActualHeight > 0,
+            "The idle By ID button must display its native magnifier");
         // Search is the inactive tab, so its button template need not have a visual tree yet.
         var magnifier = Descendants(search).OfType<FontIcon>().Single();
-        AssertEqual(magnifier.Icon, ((FontIcon)query.Content).Icon,
-            "By ID lookup must match the existing Search magnifier");
+        AssertEqual(magnifier.Icon, lookupIcon.Icon, "By ID lookup must match the existing Search magnifier");
+        AssertEqual(magnifier.FontSize, lookupIcon.FontSize, "Both magnifiers use the same icon size");
     }
 
     private static void SelectionAndPagingActionsUseBareIcons()

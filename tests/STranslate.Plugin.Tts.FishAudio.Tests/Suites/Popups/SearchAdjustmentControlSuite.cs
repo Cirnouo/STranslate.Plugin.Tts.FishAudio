@@ -93,6 +93,7 @@ internal static class SearchAdjustmentControlSuite
         {
             ("popup.search-adjustment/native/drafts-apply-tile-input", () => RunOnStaThreadAsync(LanguageChangesStayLocalAsync)),
             ("popup.search-adjustment/native/clear-and-focus", () => RunOnStaThreadAsync(ClearRestoresFocusAsync)),
+            ("popup.search-adjustment/native/by-id-progress", () => RunOnStaThreadAsync(ByIdProgressAsync)),
             ("popup.search-adjustment/native/tag-chips", () => RunOnStaThreadAsync(TagChipsAreIndependentAsync)),
             ("popup.search-adjustment/native/removable-chips", () => RunOnStaThreadAsync(ChipsAndResultsAreIndependentAsync)),
             ("popup.search-adjustment/native/held-apply-reopens-intent", () => RunOnStaThreadAsync(PendingRefreshKeepsLatestSelectionAsync)),
@@ -626,6 +627,61 @@ internal static class SearchAdjustmentControlSuite
         source.RootVisual = view;
         SettingsLayoutSuite.Layout(view, width);
         return source;
+    }
+
+    private static async Task ByIdProgressAsync()
+    {
+        var settings = new Settings();
+        var (service, http) = TestHttpServiceProxy.Create();
+        using var vm = new SettingsViewModel(CreateContext(settings: settings, httpService: service), settings);
+        vm.SwitchToByIdCommand.Execute(null);
+        var view = SettingsLayoutSuite.CreateThemedView(vm);
+        using var source = Attach(view, 320);
+        var submit = Visuals(view).OfType<Button>().Single(button => button.Command == vm.SubmitVoiceIdCommand);
+        var input = Part<TextBox>(view, "VoiceIdInputBox");
+        input.Text = "11111111111111111111111111111111";
+        Drain();
+        var size = submit.RenderSize;
+        var idleName = AutomationProperties.GetName(submit);
+        var first = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var second = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        http.GetAsyncHandler = (_, _, _) => first.Task;
+        var pending = vm.SubmitVoiceIdCommand.ExecuteAsync(null);
+        try
+        {
+            Drain();
+            AssertEqual(view.FindResource("STranslate_Plugin_Tts_FishAudio_Search_InProgress"), AutomationProperties.GetName(submit),
+                "By-ID announces a pending lookup");
+            var spinner = Visuals(submit).OfType<Grid>().Single(grid => grid.RenderTransform is RotateTransform);
+            var magnifier = Visuals(submit).OfType<FontIcon>().Single();
+            var search = Part<Grid>(view, "SearchProgress");
+            bool Animated() => ((RotateTransform)spinner.RenderTransform).HasAnimatedProperties;
+            AssertEqual(true, spinner.IsVisible && Animated() && !magnifier.IsVisible && submit.RenderSize == size
+                && spinner.Style == search.Style && ((FrameworkElement)spinner.Children[0]).Style == ((FrameworkElement)search.Children[0]).Style,
+                "By-ID replaces the magnifier in place with the same animated ring as Search");
+
+            input.Text = "22222222222222222222222222222222";
+            Drain();
+            AssertEqual(true, !spinner.IsVisible && !Animated() && magnifier.IsVisible,
+                "Editing the ID retires the animation before the old request completes");
+            http.GetAsyncHandler = (_, _, _) => second.Task;
+            var current = vm.SubmitVoiceIdCommand.ExecuteAsync(null);
+            first.SetResult("""{"_id":"11111111111111111111111111111111","title":"Old"}""");
+            await pending.WaitAsync(RegressionExecution.Timeout);
+            Drain();
+            AssertEqual(true, spinner.IsVisible && Animated() && !magnifier.IsVisible, "A stale response cannot stop a newer lookup's animation");
+            second.SetResult("""{"_id":"22222222222222222222222222222222","title":"New"}""");
+            await current.WaitAsync(RegressionExecution.Timeout);
+            Drain();
+            AssertEqual(true, !spinner.IsVisible && !Animated() && magnifier.IsVisible && submit.RenderSize == size
+                && AutomationProperties.GetName(submit) == idleName && vm.ByIdResults.Count == 1,
+                "Publishing the new result restores the idle icon and accessible name");
+        }
+        finally
+        {
+            first.TrySetCanceled();
+            second.TrySetCanceled();
+        }
     }
 
     private static async Task CaptionsAndKeyboardRefreshAsync()
