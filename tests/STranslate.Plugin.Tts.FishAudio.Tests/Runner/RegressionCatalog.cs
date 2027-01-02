@@ -454,6 +454,7 @@ internal static class RegressionCatalog
         Add("popup.filters/independent-all", "native-popups", VoicePickerFlowSuite.IndependentAllFiltersAsync);
         Add("popup.heading/run", "native-popups", () => PopupHeadingSuite.RunAsync());
         Add("popup.direction/run", "native-popups", () => PopupDirectionSuite.RunAsync());
+        Add("popup.direction/fractional-width", "native-popups", () => PopupDirectionSuite.FractionalWidthAsync());
         Add("popup.material/profile-brush-lifetime", "native-popups", () => VoiceProfileMaterialSuite.FallbackBrushLifetimeAsync(language: false));
         Add("popup.material/language-brush-lifetime", "native-popups", () => VoiceProfileMaterialSuite.FallbackBrushLifetimeAsync(language: true));
         foreach (var testCase in VoiceCardLayoutSuite.CreateCases())

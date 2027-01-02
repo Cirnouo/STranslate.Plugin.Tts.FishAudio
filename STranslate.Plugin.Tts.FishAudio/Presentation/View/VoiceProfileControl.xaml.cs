@@ -353,7 +353,7 @@ public partial class VoiceProfileControl : UserControl
     }
 
     private bool PreparePopupBounds() => PopupViewport.Prepare(ProfileTrigger, _owner, _scrollOwners,
-        PopupSurface, PopupScroll, [BackButton, AddLanguageButton], _menuWidth, 248);
+        PopupSurface, PopupScroll, [BackButton, AddLanguageButton], _menuWidth, 248, alignRight: true);
 
     private void Reposition()
     {

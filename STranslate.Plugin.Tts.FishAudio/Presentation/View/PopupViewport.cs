@@ -36,19 +36,23 @@ internal static class PopupViewport
 
     internal static bool Prepare(FrameworkElement anchor, FrameworkElement? owner, IEnumerable<ScrollViewer> ancestors,
         Border surface, ScrollViewer body, IEnumerable<FrameworkElement> fixedWidthChrome,
-        double maximumWidth, double maximumBodyHeight = double.PositiveInfinity)
+        double maximumWidth, double maximumBodyHeight = double.PositiveInfinity, bool alignRight = false)
     {
         var bounds = VisibleBounds(anchor, owner, ancestors);
-        return PrepareWithinBounds(anchor, surface, body, fixedWidthChrome, maximumWidth, maximumBodyHeight, bounds);
+        return PrepareWithinBounds(anchor, surface, body, fixedWidthChrome, maximumWidth, maximumBodyHeight, bounds, alignRight);
     }
 
     // Bounds are the already-inset visible rectangle, in native device pixels.
     internal static bool PrepareWithinBounds(FrameworkElement anchor, Border surface, ScrollViewer body,
-        IEnumerable<FrameworkElement> fixedWidthChrome, double maximumWidth, double maximumBodyHeight, Rect bounds)
+        IEnumerable<FrameworkElement> fixedWidthChrome, double maximumWidth, double maximumBodyHeight, Rect bounds, bool alignRight)
     {
         if (bounds.IsEmpty) return false;
         var dpi = ScreenScale(anchor);
-        surface.Width = Math.Min(maximumWidth, bounds.Width / dpi.DpiScaleX);
+        // The native popup rounds its left edge to a device pixel. For right alignment,
+        // measure a whole-pixel width so the opposite edge cannot round past the trigger.
+        surface.Width = alignRight
+            ? Math.Floor(Math.Min(maximumWidth * dpi.DpiScaleX, bounds.Width)) / dpi.DpiScaleX
+            : Math.Min(maximumWidth, bounds.Width / dpi.DpiScaleX);
         // A retired PopupRoot suspends layout and retains constrained DesiredSize.
         // Bound source creation first; the caller rechecks its actual new source
         // synchronously before completing Open, using current native metrics.

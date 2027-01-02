@@ -30,6 +30,25 @@ internal static class PopupDirectionSuite
         }
     }
 
+    internal static Task FractionalWidthAsync() =>
+        SearchAdjustmentControlSuite.ObserveMatrixActionAsync("fractional-width", stage =>
+        {
+            using var fixture = new Fixture(language: false);
+            fixture.Position(12);
+            fixture.Open();
+            var scale = PopupViewport.ScreenScale(fixture.Anchor).DpiScaleX;
+            var bounds = PopupViewport.VisibleBounds(fixture.Anchor, fixture.Root, []);
+            // Reproduce a half-pixel menu even on an integer-scale monitor.
+            var pixels = Math.Floor(fixture.Surface.ActualWidth * scale) - 1;
+            fixture.Surface.Width = (pixels + .5) / scale;
+            stage("fractional menu width");
+            AssertEqual(true, fixture.Prepare(bounds), "The menu fits without horizontal clipping");
+            fixture.Surface.Measure(new Size(fixture.Surface.Width, double.PositiveInfinity));
+            var width = fixture.Surface.DesiredSize.Width * scale;
+            AssertEqual(true, Math.Abs(width - pixels) < .001,
+                "The measured menu fits its width limit and occupies whole native pixels before right alignment");
+        }, prefix: "popup-direction", details: "fractional menu width.");
+
     private static void CheckOutline(Rect menu, Matrix? down, Matrix? up, int scale)
     {
         var size = menu.Size;
@@ -390,8 +409,8 @@ internal static class PopupDirectionSuite
                 : [(FrameworkElement)_control.FindName("RemainingCount")];
             var width = Surface.Width;
             return bounds is { } explicitBounds
-                ? PopupViewport.PrepareWithinBounds(Anchor, Surface, Body, chrome, width, MaximumBodyHeight, explicitBounds)
-                : PopupViewport.Prepare(Anchor, Root, [], Surface, Body, chrome, width, MaximumBodyHeight);
+                ? PopupViewport.PrepareWithinBounds(Anchor, Surface, Body, chrome, width, MaximumBodyHeight, explicitBounds, AlignRight)
+                : PopupViewport.Prepare(Anchor, Root, [], Surface, Body, chrome, width, MaximumBodyHeight, AlignRight);
         }
         internal (double Above, double Below) Capacities()
         {
@@ -422,14 +441,15 @@ internal static class PopupDirectionSuite
         internal void Configure(double above, double below)
         {
             var scale = PopupViewport.ScreenScale(Anchor).DpiScaleY;
-            // Round capacities in the actual native pixel space; exact ties then
-            // remain ties instead of becoming visual-root-DPI rounding artifacts.
-            above = Math.Round(above * scale) / scale;
-            below = Math.Round(below * scale) / scale;
+            // Include the 8-DIP inset and 9-DIP pointer gap before rounding each side.
+            // At 125% the two 21.25-pixel margins otherwise round differently when
+            // positioning the trigger and sizing the full owner.
+            var topSpace = Math.Round((above + 17) * scale) / scale;
+            var bottomSpace = Math.Round((below + 17) * scale) / scale;
             var anchorHeight = (Anchor.PointToScreen(new Point(0, Anchor.ActualHeight)).Y - Anchor.PointToScreen(new Point()).Y) / scale;
             var anchorOffset = Anchor.TranslatePoint(new Point(), _control).Y;
-            Canvas.SetTop(_control, above + 17 - anchorOffset);
-            Root.Height = above + below + anchorHeight + 34;
+            Canvas.SetTop(_control, topSpace - anchorOffset);
+            Root.Height = topSpace + anchorHeight + bottomSpace;
             AssertEqual(true, Root.Height <= _sourceHeight, "The fixture owner stays inside its actual native client viewport");
             Layout();
         }
