@@ -16,13 +16,13 @@ internal static class PreparationTests
     const string UpdatedChangelogBlob = "8888888888888888888888888888888888888888";
     const string Baseline = "v1.5.0";
     const string PullUrl = "https://github.com/owner/repo/pull/143";
-    const string Manifest = "{\r\n  \"Name\": \"鱼\",\r\n  \"Version\" : \"1.5.0\",\r\n  \"Other\": { \"Version\": \"keep\" }\r\n}\r\n";
+    const string Manifest = "{\r\n  \"Name\": \"鱼\", \"PluginID\": \"fish\", \"ExecuteFileName\": \"fish.dll\",\r\n  \"Version\" : \"1.5.0\",\r\n  \"Other\": { \"Version\": \"keep\" }\r\n}\r\n";
     const string Changelog = "# 更新日志\r\n\r\n## [Unreleased]\r\n\r\n### Fixed\r\n\r\n- 修复短句。\r\n\r\n## [1.5.0] - 2026-12-24\r\n\r\n### Added\r\n\r\n- 历史条目。\r\n";
     const string Archived = ChangelogPrefix + "## [1.5.1] - 2026-12-24\r\n\r\n### Fixed";
     const string ChangelogPrefix = "# 更新日志\r\n\r\n## [Unreleased]\r\n\r\n";
     static readonly PreparationInput Input = new("owner/repo", Base, "1.5.1", "2026-12-24");
     static readonly PreparationFiles Source = new(Encoding.UTF8.GetBytes(Manifest), Encoding.UTF8.GetBytes(Changelog));
-    static readonly PreparationFiles Expected = new(Encoding.UTF8.GetBytes(Manifest.Replace("1.5.0", "1.5.1", StringComparison.Ordinal)),
+    internal static readonly PreparationFiles Expected = new(Encoding.UTF8.GetBytes(Manifest.Replace("1.5.0", "1.5.1", StringComparison.Ordinal)),
         Encoding.UTF8.GetBytes(Changelog.Replace(ChangelogPrefix + "### Fixed", Archived, StringComparison.Ordinal)));
 
     internal static async Task Run()
@@ -94,7 +94,7 @@ internal static class PreparationTests
             ["GITHUB_SHA"] = Base,
             ["PREPARE_VERSION"] = Input.Version,
             ["PREPARE_DATE"] = Input.Date,
-            ["GITHUB_EVENT_NAME"] = "workflow_dispatch",
+            ["GITHUB_EVENT_NAME"] = "workflow_dispatch", ["GITHUB_JOB"] = "prepare",
             ["GITHUB_REF"] = PreparationInput.MainRef,
             ["GITHUB_WORKFLOW_REF"] = $"{Input.Repository}/{PreparationInput.WorkflowPath}@{PreparationInput.MainRef}"
         };
@@ -117,7 +117,7 @@ internal static class PreparationTests
         throw new Exception("Expected preparation rejection.");
     }
 
-    sealed class Repository : HttpMessageHandler
+    internal sealed class Repository : HttpMessageHandler
     {
         string? branch;
         bool pull;
@@ -142,7 +142,26 @@ internal static class PreparationTests
             }
 
             SelfTest.Equal(HttpMethod.Get, request.Method);
-            JsonNode? value = path switch
+            var value = Read(path);
+            return value is null ? new(HttpStatusCode.NotFound) : Reply(value);
+        }
+
+        internal JsonNode? Read(string path)
+        {
+            if (path == "/pulls/143")
+            {
+                var record = Pull();
+                record["merged"] = true;
+                record["merge_commit_sha"] = PublisherTests.Sha;
+                return record;
+            }
+            if (path == "/commits/" + PublisherTests.Sha)
+            {
+                var squash = Commit(PublisherTests.Sha, HeadTree);
+                squash["commit"]!["message"] = Input.Subject + " (#143)";
+                return squash;
+            }
+            return path switch
             {
                 "/git/ref/heads/main" => Ref("main", MainMoved ? Head : Base),
                 "/git/ref/heads/chore/release-v1.5.1" => branch is null ? null : Ref(Input.Branch, branch),
@@ -160,7 +179,6 @@ internal static class PreparationTests
                 "/pulls?state=all&head=owner%3Achore%2Frelease-v1.5.1&per_page=100" => pull ? new JsonArray(Pull()) : new JsonArray(),
                 _ => throw new Exception("Unexpected preparation request " + path)
             };
-            return value is null ? new(HttpStatusCode.NotFound) : Reply(value);
         }
 
         HttpResponseMessage Write(string path, JsonNode body)

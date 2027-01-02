@@ -289,8 +289,10 @@ internal static class RepositoryContractSuite
         const string recommendedCommand = "mise run test";
         AssertEqual(
             true,
-            workflow.Contains("uses: ./.github/workflows/validation.yml", StringComparison.Ordinal),
-            "Release workflow should call the complete shared validation before publication");
+            workflow.Contains("workflows: [Validation]", StringComparison.Ordinal) &&
+            workflow.Contains("github.event.workflow_run.head_sha == github.sha", StringComparison.Ordinal) &&
+            workflow.Contains("environment: release", StringComparison.Ordinal),
+            "Release continues from the same successful main validation and requires an approval");
         AssertEqual(
             true,
             Regex.IsMatch(validationWorkflow, @"(?m)^\s+run: mise run build:release\r?$"),

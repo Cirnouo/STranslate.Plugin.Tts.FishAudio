@@ -41,16 +41,10 @@ internal static class CanonicalPackageTests
         var second = CanonicalPackage.Normalize(reordered);
         SelfTest.Equal(true, first.SequenceEqual(second));
         SelfTest.Equal(true, first.SequenceEqual(CanonicalPackage.Normalize(first)));
-        Publisher.PackageIdentity(PublisherTests.Manifest, first, "1.2.3");
-        var input = new ReleaseInput("owner/repo", "v1.2.3", PublisherTests.Sha, PublisherTests.TagObject);
-        var fake = new PublisherTests.Fake
-        {
-            Published = true,
-            Bytes = first
-        };
-        SelfTest.Equal("skipped", await Publisher.Publish(input, fake, PublisherTests.Manifest, second, "## [1.2.3] - 2026-10-23\n- change"));
+        Publisher.PackageIdentity(PublisherTests.Manifest, first, "1.5.1");
         var changed = CanonicalPackage.Normalize(Fixture(false, 2025, "different-dll"));
-        await PublisherTests.Reject(async () => await Publisher.Publish(input, fake, PublisherTests.Manifest, changed, "## [1.2.3] - 2026-10-23\n- change"));
+        SelfTest.Equal(false, first.SequenceEqual(changed));
+        await PublisherTests.ReplayCanonical(first, second, changed);
         using var inputZip = new ZipArchive(new MemoryStream(original));
         using var outputZip = new ZipArchive(new MemoryStream(first));
         foreach (var entry in inputZip.Entries)

@@ -6,7 +6,7 @@ try
     if (args.SequenceEqual(new[] { "--self-test" }))
     {
         SelfTest.Run();
-        Context.Tests();
+        await ReleaseChecksTests.Run();
         await PublisherTests.Run();
         await HttpTests.Run();
         await PreparationTests.Run();
@@ -54,50 +54,46 @@ try
 
         Console.WriteLine("Canonical package validated; payload names and bytes preserved.");
     }
-    else if (args.SequenceEqual(new[] { "--publish" }) || args.SequenceEqual(new[] { "--verify" }))
+    else if (args is ["--draft" or "--publish"])
     {
-        var env = new Dictionary<string, string>();
-        foreach (var key in new[]
+        static string Required(string key)
         {
-            "GITHUB_EVENT_NAME",
-            "GITHUB_REF_TYPE",
-            "GITHUB_REF",
-            "GITHUB_REF_NAME",
-            "GITHUB_REPOSITORY",
-            "GITHUB_SHA",
-            Context.TagObjectsVariable
-        })
-        {
-            env[key] = Environment.GetEnvironmentVariable(key) ?? "";
+            var value = Environment.GetEnvironmentVariable(key);
+            return !string.IsNullOrWhiteSpace(value) ? value : throw new InvalidOperationException($"Missing {key}.");
         }
-
-        var eventPath = Environment.GetEnvironmentVariable("GITHUB_EVENT_PATH");
-        Protocol.Require(!string.IsNullOrWhiteSpace(eventPath), "GitHub push event file is required.");
-        var input = Context.Parse(env, JsonNode.Parse(await File.ReadAllTextAsync(eventPath!)));
-        if (args[0] == "--publish")
-            Context.RequirePublisher(input, Environment.GetEnvironmentVariable);
+        var publish = args[0] == "--publish";
+        var workflowEvent = JsonNode.Parse(await File.ReadAllTextAsync(Required("GITHUB_EVENT_PATH")));
+        var input = Context.Read(Environment.GetEnvironmentVariable, workflowEvent, publish);
         var root = Directory.GetCurrentDirectory();
-        // Validate admission before constructing any network client. Never accept a token argument/PAT fallback.
-        var token = args[0] == "--publish" ? Environment.GetEnvironmentVariable("GITHUB_TOKEN") : "offline-verification";
-        using var io = new GitHubIO(input.Repository, token ?? "", root);
-        Publisher.LocalIdentity(input, io);
-        var manifest = await File.ReadAllTextAsync(Path.Combine(root, "STranslate.Plugin.Tts.FishAudio", "plugin.json"));
-        var package = await File.ReadAllBytesAsync(Path.Combine(root, Publisher.AssetName));
-        var changelog = await File.ReadAllTextAsync(Path.Combine(root, "CHANGELOG.md"));
-        Publisher.PackageIdentity(manifest, package, Protocol.Version(input.Tag));
-        Protocol.Changes(changelog, Protocol.Version(input.Tag));
-        if (args[0] == "--publish")
-        {
-            Console.WriteLine("Release " + await Publisher.Publish(input, io, manifest, package, changelog));
-        }
-        else
-        {
-            Console.WriteLine("Release identity and verified package accepted offline.");
-        }
+        var directory = Path.Combine(Required("RUNNER_TEMP"), "release-input");
+        var files = Directory.GetFileSystemEntries(directory);
+        Protocol.Require(files.Length == 1 && Path.GetFileName(files[0]) == Publisher.AssetName &&
+            (File.GetAttributes(files[0]) & (FileAttributes.Directory | FileAttributes.ReparsePoint)) == 0,
+            "The validation artifact must contain exactly one regular package.");
+        var manifest = await File.ReadAllTextAsync(PreparationFiles.ManifestPath);
+        var changelog = await File.ReadAllTextAsync(PreparationFiles.ChangelogPath);
+        var package = await File.ReadAllBytesAsync(files[0]);
+        using var io = new GitHubIO(input.Repository, Required("GITHUB_TOKEN"), root);
+        var ticket = await new ReviewedRelease(input, io, package).Execute(manifest, changelog,
+            publish ? Required("REVIEW_RECEIPT") : null, draft =>
+            {
+                // GitHub's draft html_url uses an untagged-* path, unlike the future stable URL.
+                File.AppendAllText(Required("GITHUB_STEP_SUMMARY"), $"""
+                    ### Review [{input.Tag}]({draft.Url})
+
+                    * Preparation PR #{input.Pull} · main {input.Sha}
+                    * Validation {input.Validation} / attempt {input.Attempt} · draft {draft.Id} · asset {draft.Asset}
+                    * SHA-256 {draft.Digest}
+
+                    Check notes, licenses, installation and upgrade of the attached package. Approve the release deployment to create the tag and publish, or reject to keep the draft private.
+                    """ + "\n");
+            });
+        if (ticket is not null)
+            await File.AppendAllTextAsync(Required("GITHUB_OUTPUT"), $"receipt={ticket}\n");
     }
     else
     {
-        throw new InvalidOperationException("Use --self-test, --prepare-files, --prepare-pr, --verify, or --publish. Publication requires a newly created annotated GitHub tag push.");
+        throw new InvalidOperationException("Use --self-test, --prepare-files, --prepare-pr, --canonicalize-package, --draft or --publish.");
     }
 }
 catch (Exception error) when (error is not OutOfMemoryException)

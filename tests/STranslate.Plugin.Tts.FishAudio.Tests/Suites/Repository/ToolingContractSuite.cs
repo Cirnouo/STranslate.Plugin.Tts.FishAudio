@@ -12,14 +12,15 @@ internal static class ToolingContractSuite
         var sha = new string('a', 40);
         var env = new Dictionary<string, string>
         {
-            ["GITHUB_EVENT_NAME"] = "push", ["GITHUB_REF_TYPE"] = "tag", ["GITHUB_SHA"] = sha,
+            ["GITHUB_EVENT_NAME"] = "push", ["GITHUB_REF_TYPE"] = "branch", ["GITHUB_REF"] = "refs/heads/main", ["GITHUB_SHA"] = sha,
             ["GITHUB_RUN_ID"] = "123", ["GITHUB_RUN_ATTEMPT"] = "2", ["GITHUB_OUTPUT"] = output
         };
         string? Read(string name) => env.GetValueOrDefault(name);
         PackageArtifact.Write(Read);
         var expected = $"existing=value\nname=verified-package-{sha}-123-2\n";
         AssertEqual(expected, File.ReadAllText(output), "Publish exactly the successful validation attempt name");
-        foreach (var (key, value) in new[] { ("GITHUB_EVENT_NAME", "pull_request"), ("GITHUB_REF_TYPE", "branch"),
+        foreach (var (key, value) in new[] { ("GITHUB_EVENT_NAME", "pull_request"), ("GITHUB_REF_TYPE", "tag"),
+            ("GITHUB_REF", "refs/heads/dev"), ("GITHUB_REF", "refs/tags/v1.2.3"),
             ("GITHUB_SHA", sha + "\nname=bad"), ("GITHUB_RUN_ID", "0"), ("GITHUB_RUN_ATTEMPT", "-1"), ("GITHUB_OUTPUT", "") })
         {
             try { PackageArtifact.Write(name => name == key ? value : Read(name)); }
@@ -77,7 +78,7 @@ internal static class ToolingContractSuite
             "test:list", "test:coverage", "test:probe", "test:release", "tools:flags", "tools:analyze", "tools:probe", "tools:readme",
             "ci:prepare", "ci:audit", "ci:commits", "ci:regression", "ci:collect-evidence", "ci:job-attempts",
             "ci:verify-reports", "ci:codeql-build", "ci:codeql-verify", "ci:canonicalize-package", "ci:package-artifact",
-            "ci:verify-release", "ci:prepare-release", "ci:prepare-release-pr", "ci:publish" })
+            "ci:draft", "ci:prepare-release", "ci:prepare-release-pr", "ci:publish" })
             AssertEqual(true, tasks.Contains($"[tasks.\"{name}\"]", StringComparison.Ordinal), $"Required command {name}");
     }
 }
