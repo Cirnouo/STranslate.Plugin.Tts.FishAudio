@@ -1,0 +1,149 @@
+name: Promote
+run-name: Promote · ${{ github.event.workflow_run.head_sha || inputs.candidate }} · ${{ inputs.operation || 'dev' }}
+
+on:
+  workflow_run:
+    workflows: [Validation, CodeQL]
+    types: [completed]
+    branches: [dev]
+  workflow_dispatch:
+    inputs:
+      candidate:
+        description: Exact validated dev commit (40 lowercase hex characters)
+        required: true
+        type: string
+      operation:
+        description: Resume delivery or repair reports on the current main commit
+        required: true
+        type: choice
+        default: promote
+        options: [promote, repair-codeql, repair-coverage, repair-both]
+
+permissions: {}
+
+concurrency:
+  group: promote-${{ github.event.workflow_run.head_sha || inputs.candidate }}
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    if: >-
+      github.repository_id == '1222466183' && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.workflow_run.head_repository.id == github.event.repository.id &&
+        github.event.workflow_run.event == 'push' &&
+        github.event.workflow_run.head_branch == 'dev' &&
+        github.event.workflow_run.conclusion == 'success' &&
+        (github.event.workflow_run.path == '.github/workflows/validation.yml' ||
+         github.event.workflow_run.path == '.github/workflows/codeql.yml')))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      state: ${{ steps.check.outputs.state }}
+      proof: ${{ steps.check.outputs.proof }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5
+        with:
+          version: '2026.12.10'
+          cache: false
+          install: false
+      - name: Check both dev runs and pin immutable artifacts
+        id: check
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: mise run ci:gate
+      - name: Inspect coverage evidence
+        if: steps.check.outputs.proof && fromJSON(steps.check.outputs.proof).coverage.artifact != ''
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ fromJSON(steps.check.outputs.proof).coverage.run }}
+          artifact-ids: ${{ fromJSON(steps.check.outputs.proof).coverage.artifact }}
+          digest-mismatch: error
+          merge-multiple: true
+          path: ${{ runner.temp }}/evidence/coverage
+      - name: Inspect csharp evidence
+        if: steps.check.outputs.proof && fromJSON(steps.check.outputs.proof).csharp.artifact != ''
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ fromJSON(steps.check.outputs.proof).csharp.run }}
+          artifact-ids: ${{ fromJSON(steps.check.outputs.proof).csharp.artifact }}
+          digest-mismatch: error
+          merge-multiple: true
+          path: ${{ runner.temp }}/evidence/csharp
+      - name: Inspect actions evidence
+        if: steps.check.outputs.proof && fromJSON(steps.check.outputs.proof).actions.artifact != ''
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ fromJSON(steps.check.outputs.proof).actions.run }}
+          artifact-ids: ${{ fromJSON(steps.check.outputs.proof).actions.artifact }}
+          digest-mismatch: error
+          merge-multiple: true
+          path: ${{ runner.temp }}/evidence/actions
+      - name: Check downloaded report sets without executing their contents
+        if: steps.check.outputs.proof
+        env:
+          EVIDENCE_DIR: ${{ runner.temp }}/evidence
+          PROOF: ${{ steps.check.outputs.proof }}
+        run: mise run ci:files
+
+  advance:
+    needs: gate
+    if: needs.gate.outputs.state == 'ready'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5
+        with:
+          version: '2026.12.10'
+          cache: false
+          install: false
+      - name: Recheck the evidence and fast-forward only main
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PROOF: ${{ needs.gate.outputs.proof }}
+        run: mise run ci:advance
+
+  reports:
+    needs: [gate, advance]
+    if: >-
+      always() && !cancelled() && needs.gate.result == 'success' &&
+      ((needs.gate.outputs.state == 'ready' && needs.advance.result == 'success') ||
+       (needs.gate.outputs.state == 'repair' && needs.advance.result == 'skipped'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5
+        with:
+          version: '2026.12.10'
+          cache: false
+          install: false
+      - name: Dispatch the original reports on the exact main commit
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PROOF: ${{ needs.gate.outputs.proof }}
+        run: mise run ci:dispatch

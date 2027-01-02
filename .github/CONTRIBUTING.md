@@ -74,9 +74,9 @@ mise run test -- --partition native-input --results .scratch/selected.json
 mise run test -- --rerun-failed .scratch/selected.json
 ```
 
-The affected scope includes committed changes since the merge-base with `origin/main`, working-tree edits and untracked files. Shared and unknown inputs expand coverage conservatively. An empty selection fails. Review selection reasons and include groups affected by subsequent repairs. Every new PR and dev candidate runs complete CI. See [repository governance](../docs/policies/repository-governance.md) for the maintainer fast-forward procedure.
+The affected scope includes committed changes since the merge-base with `origin/main`, working-tree edits and untracked files. Shared and unknown inputs expand coverage conservatively. An empty selection fails. Review selection reasons and include groups affected by subsequent repairs. Every new PR and dev candidate runs complete CI. Approve the whole batch before pushing to `dev`. [Promote](workflows/promote.yml) automatically fast-forwards the verified SHA to `main`. Monitor the two main reports before starting another delivery. Use a PR for delivery infrastructure changes. See [repository governance](../docs/policies/repository-governance.md) for verification and recovery.
 
-The local coverage task installs the pinned collector in a temporary tools directory and prints the Cobertura report path after the full catalog passes. The five Validation jobs collect coverage on dev and on new main commits without a dev run. An exact fast-forward reuses the verified aggregate. The [Coverage workflow](workflows/coverage.yml) uploads the verified partition reports through GitHub OIDC after Validation succeeds. The upload requires no stored token.
+The local coverage task installs the pinned collector in a temporary tools directory and prints the Cobertura report path after the full catalog passes. The five Validation jobs collect coverage on dev and on new main commits without a dev run. An exact fast-forward reuses the verified aggregate. The [Coverage workflow](workflows/coverage.yml) uploads the verified partition reports through GitHub OIDC after promotion or successful main Validation. The upload requires no stored token.
 
 ### Command migration
 

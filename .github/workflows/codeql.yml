@@ -5,6 +5,16 @@ on:
     branches: [dev, main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
+    inputs:
+      candidate:
+        description: Exact promoted main commit
+        required: true
+        type: string
+      proof:
+        description: Pinned dev evidence from Promote
+        required: true
+        type: string
   schedule:
     - cron: '47 1 * * 1'
 
@@ -12,11 +22,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: codeql-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: codeql-${{ github.event_name }}-${{ github.ref }}-${{ inputs.candidate || 'ci' }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 
 jobs:
   analyze:
+    if: github.event_name != 'workflow_dispatch' || (github.ref == 'refs/heads/main' && inputs.candidate == github.sha)
     name: CodeQL (${{ matrix.language }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
@@ -46,11 +57,11 @@ jobs:
           install: ${{ matrix.language == 'csharp' }}
       - name: Resolve the matching dev analysis on main
         id: source
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
         env:
           GITHUB_TOKEN: ${{ github.token }}
           ARTIFACT_KIND: ${{ matrix.language }}
-        run: mise run ci:route
+        run: mise run ci:report
       - name: Initialize CodeQL
         if: steps.source.outputs.mode != 'reuse'
         uses: github/codeql-action/init@2892aa5e19bbd11bc0cff5427e3b750a04d9e3c2 # reviewed v4
@@ -83,6 +94,11 @@ jobs:
           digest-mismatch: error
           merge-multiple: true
           path: ${{ runner.temp }}/promoted-sarif
+      - name: Check the target before reusing the original SARIF
+        if: steps.source.outputs.mode == 'reuse'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: mise run ci:target
       - name: Associate the original analysis with main
         id: promoted
         if: steps.source.outputs.mode == 'reuse'
@@ -94,7 +110,7 @@ jobs:
           sha: ${{ github.sha }}
           wait-for-processing: true
       - name: Require this scan and check open security alerts
-        if: github.event_name == 'push'
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
         env:
           GITHUB_TOKEN: ${{ github.token }}
           LANGUAGE_ID: ${{ matrix.language }}
