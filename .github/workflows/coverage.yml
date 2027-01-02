@@ -1,4 +1,8 @@
 name: Coverage
+run-name: >-
+  ${{ github.event_name == 'workflow_run' &&
+      format('Coverage for Validation {0} / {1}', github.event.workflow_run.id, github.event.workflow_run.run_attempt) ||
+      format('Coverage for promotion {0}', github.sha) }}
 
 on:
   workflow_dispatch:
