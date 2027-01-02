@@ -1,6 +1,6 @@
 # Fish Audio release tooling
 
-This BCL-only .NET 10 console tool implements the [release policy](../../docs/policies/releases.md). It prepares release files and pull requests, verifies packages, and publishes authorized tagged releases. Its GitHub operations use GitHub APIs and its package checks use repository inputs.
+This BCL-only .NET 10 console tool implements the [release policy](../../docs/policies/releases.md). It prepares release files and pull requests, verifies packages, and publishes reviewed drafts. Its GitHub operations use GitHub APIs and its package checks use repository inputs.
 
 Run the deterministic offline protocol tests:
 
@@ -8,13 +8,19 @@ Run the deterministic offline protocol tests:
 mise run test:release
 ```
 
-The self-test uses an in-memory Git/GitHub boundary and a fake HTTP message handler. It never reads `GITHUB_TOKEN`, creates Git commits, calls GitHub or publishes a release. Coverage includes canonical stable versions, fenced Markdown and duplicate/date/empty sections, new-tag event admission, source/package manifest agreement, draft upload/download/finalization order, draft resume, published-package skip, digest mismatch, remote movement at each write boundary, local tag rejection, injected upload/download/publication failures, and credential isolation on asset redirects.
+The self-test uses in-memory GitHub and fake HTTP boundaries. It covers version and changelog validation, bot PR provenance, candidate identity, source attempts, package reproducibility, review rejection and replay, draft tampering, partial tag creation, verified published skips, and credential isolation on redirects. It never reads a token or contacts GitHub.
 
-`mise run ci:canonicalize-package` operates offline on the freshly built root package and verifies its manifest after transformation. It never rebuilds or changes payload bytes. The publisher downloads the completed validation artifact and never canonicalizes or rebuilds it.
+## Review a release
 
-`mise run ci:verify-release` requires the GitHub tag-push environment and event file, checks the exact annotated tag, original pushed tag object, peeled commit, checkout HEAD, current `origin/main` ancestry, dated changelog and current root `.spkg`. It makes no HTTP requests. CI runs this after the complete Windows Release build and offline tests, then preserves that exact package as a workflow artifact. Before release verification, CI canonicalizes only the ZIP container: ordinal entry order, fixed timestamp/attributes and stored payload bytes. Entry names and uncompressed contents are preserved; duplicate/case-colliding or unsafe names fail. This removes ZIP metadata variation across reruns while any changed DLL/resource still changes the verified package bytes. Each successful validation attempt exposes its unique artifact name through the reusable workflow output; a publication-only rerun consumes that original successful validation output.
+Use the single [Release workflow](../../.github/workflows/dotnet.yml) on main. See the [operator checklist and recovery procedure](../../docs/policies/releases.md#reviewed-publication). The workflow has two entry events and three tasks.
 
-The publication job compiles the release tool with `ci:prepare-release` before downloading the package. The final `ci:publish` task runs the compiled tool and requires the matching tag workflow reference and publish job. It accepts only the built-in `GITHUB_TOKEN` environment variable and a newly created, nondeleted, nonforced tag push. It revalidates the downloaded verified package, constructs curated release notes using GitHub's latest stable release and optional contributor bullets, creates/resumes a matching draft, uploads and downloads the asset to verify its SHA256, rechecks the remote annotated tag, then publishes the immutable stable release. It never deletes a tag/release, replaces an asset or repairs a published release. A matching published release skips only after package and remote-tag verification. Failure leaves the draft for inspection and a safe rerun.
+| Task | Trigger and checks |
+| --- | --- |
+| `ci:prepare-release-pr` | Manual dispatch on main with version and date. Prepare or recover the exact bot PR. |
+| `ci:draft` | Successful main Validation of a release squash. Check the merged PR, original tree, generated blobs, CodeQL and Coverage. Upload the validated package to a private draft and record its review identity. |
+| `ci:publish` | Protected deployment after a new approval. Compare the draft, asset and validation identity, create or verify the annotation and publish. A missing or stale receipt fails closed. |
+
+Both continuation jobs run `ci:prepare-release` before the authenticated task. The source Validation job runs `ci:canonicalize-package` offline, normalizing ZIP metadata while preserving all payloads. It writes an artifact named with the merge SHA, run and attempt. Each continuation job downloads the same artifact outside its checkout and verifies the package without rebuilding. Never copy an asset over an existing one.
 
 Only exact canonical `vM.m.p` stable tags with Int32 components are accepted. STranslate 2.0.10 upgrades use `System.Version`, and the marketplace constructs the download tag from the package manifest. Prerelease/build suffixes, leading zeros, fourth components and suffix-stripping mappings are deliberately rejected. `plugin.json` remains the sole package version owner. The SDK's string metadata type does not establish host prerelease compatibility.
 
@@ -24,7 +30,7 @@ Workflow action revisions are immutable pins. The checkout/upload/CodeQL pins fo
 
 ## Prepare a pull request
 
-Use the [Prepare release workflow](../../.github/workflows/prepare-release.yml) under the [release policy](../../docs/policies/releases.md#preparing-a-stable-release-pr). The dispatch takes an exact version and date, verifies the published baseline on GitHub and archives the existing curated Unreleased body. The built-in Actions bot creates the branch, commit and PR. The workflow uses `mise run ci:prepare-release-pr` in its authenticated main-only job.
+Use the [Release workflow](../../.github/workflows/dotnet.yml) under the [release policy](../../docs/policies/releases.md#preparing-a-stable-release-pr). The dispatch takes an exact version and date, verifies the published baseline on GitHub and archives the existing curated Unreleased body. The built-in Actions bot creates the branch, commit and PR. The workflow uses `mise run ci:prepare-release-pr` in its authenticated main-only job.
 
 To preview the same file conversion offline, pass the target version, date, verified published baseline tag, reviewed source directory and an existing empty destination. For a byte-for-byte historical replay, extract the source and expected output from Git blobs or archives without checkout line-ending conversion.
 

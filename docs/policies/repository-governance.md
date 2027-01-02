@@ -8,7 +8,7 @@ Apply the [changelog review](releases.md#changelog-editing-workflow) to the comp
 
 ### Automatic delivery through dev
 
-Maintainers approve the complete batch **before** pushing to the long-lived `dev` branch. That push authorizes automatic delivery to `main` after verification. Keep one batch in flight through report processing. Coordinate PR merges with that batch.
+Maintainers approve the complete batch **before** pushing to the long-lived `dev` branch. That push authorizes automatic delivery to `main` after verification. Keep one batch in flight through report processing. Coordinate PR merges with that batch. Finish delivery before opening a release preparation PR. Pause other dev pushes and main merges until publication or cancellation is complete so the candidate stays at the main tip.
 
 1. Fetch both heads and record the full `main` base and candidate SHAs. Build on current `main`, preserving every pending `dev` commit. After a squash merge include the new main history in the next batch. Check the entire `main..candidate` range, including any superseded push, signatures and local verification. Push the approved candidate once to `dev` by fast-forward. A sync with no new work is not a candidate.
 2. Monitor the two same-repository push runs for that SHA. Validation must pass the audit, commit checks, all five regression partitions and package verification. CodeQL must process both languages and pass the security checks. Each completion can wake [Promote](../../.github/workflows/promote.yml) on the default branch. An early wake-up may wait for the second completion. A skipped, failed, incomplete or mismatched check cannot authorize an update.
@@ -27,7 +27,7 @@ Stop the next delivery on any failure. Record the candidate, base, run IDs, atte
 
 Use a PR to install or change delivery infrastructure, including `.github/workflows/`, `.github/actions/`, `tools/ci/` and mise configuration or task definitions. The listener must be present on the default branch first. Privileged jobs use the trusted main checkout. Keep these changes separate from ordinary dev batches.
 
-Outside contributors and release preparation continue to use pull requests against main. Use the [PR template](../../.github/PULL_REQUEST_TEMPLATE.md), link resolved issues and record the final behavior, verification evidence and remaining limits. The repository permits squash merges only, with no automatic merge or automatic branch deletion. Sign the submitted commits. Keep the PR number out of the title and retain the generated `(#number)` in the final squash subject. A squash creates a different SHA, so main runs full checks when there is no dev push for that SHA. Tag publication has its own authorization and validation.
+Outside contributors and release preparation continue to use pull requests against main. Use the [PR template](../../.github/PULL_REQUEST_TEMPLATE.md), link resolved issues and record the final behavior, verification evidence and remaining limits. The repository permits squash merges only, with no automatic merge or automatic branch deletion. Sign the submitted commits. Keep the PR number out of the title and retain the generated `(#number)` in the final squash subject. A squash creates a different SHA, so main runs full checks when there is no dev push for that SHA. The [release review](releases.md#reviewed-publication) authorizes the tag and publication after verification of the exact main package.
 
 ## Branch rules
 
