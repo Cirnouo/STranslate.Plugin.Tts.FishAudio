@@ -32,7 +32,7 @@
 <a href="../docs/assets/ja/voices-dark.svg#gh-dark-mode-only"><img align="right" width="41%" src="../docs/assets/ja/voices-dark.svg" alt="コミュニティの声" /></a>
 
 - **声を探す**　Fish Audio のコミュニティで名前を検索し、言語やボイスタグで絞り込めます。ページをめくりながら、ナレーションやキャラクターの声を試聴できます。同名の声は ID で指定し、お気に入りは端末の「いいね」に保存できます。
-- **言語で音声を自動選択**　テキストの冒頭から言語を判定し、対応するプリセットのボイスで全文を読み上げます。一致するプリセットがない場合は既定の音声を使います。
+- **言語で音声を自動選択（試験的機能）**　テキストの冒頭から言語を判定し、対応するプリセットのボイスで全文を読み上げます。一致するプリセットがない場合は既定の音声を使います。
 - **ストリーミング再生**　全文を一度に送信し、届いた音声から再生します。長文でも全文の合成を待つ必要はありません。コンテキスト連携を有効にすると、同じ読み上げの前の部分を参照します。
 - **合成の調整**　モデルを選び、速度、音量、レイテンシを調整できます。モデルによってはラウドネス正規化、表現力、多様性にも対応します。
 - **表示言語**　STranslate の設定に従い、简体中文、繁體中文、English、日本語、한국어、Русский、Türkçe に対応します。
@@ -109,10 +109,9 @@ Windows 版 STranslate の **設定 → プラグイン → マーケット** �
 キーやボイスが未設定でも、各ステップを行き来したりガイドを完了したりできます。途中で閉じて後から再開するか、確認してスキップできます。読み上げには有効な API Key が必要です。
 
 > [!TIP]
-> [**Scoped** キー](https://docs.fish.audio/developer-guide/getting-started/api-keys-and-scopes)では **Text to Speech**、**Billing / Wallet Read**、**Voice Models → Read** を有効にすることをおすすめします。チームの所有者または管理者は **Customize → Billing & Compliance** で残高の確認を許可できます。より広い権限を持つ **Classic** キーも作成できます。
+> [**Scoped** キー](https://docs.fish.audio/developer-guide/getting-started/api-keys-and-scopes)で **Inference → Text to Speech** を選ぶと読み上げができます。残高照会や音声の取得も許可する場合は、[API Key の作成と権限の設定](../docs/user-guide/README.ja.md#api-key)をご覧ください。
 
-1. **アカウント** に [Fish Audio API Key](https://fish.audio/app/developers/api-keys/) を貼り付けると自動的に確認されます。すぐに確認するには **確認** を押します。<br>
-   読み上げには **Text to Speech** が必要です。残高照会と音声の取得は任意です。
+1. **アカウント** に [Fish Audio API Key](https://fish.audio/app/developers/api-keys/) を貼り付けると自動的に確認されます。すぐに確認するには **確認** を押します。
 2. **ボイス** で使いたい声のチェックマークを押して適用します。試聴といいねは任意です。
 3. **合成モデル** を選び、[利用条件と料金](../docs/user-guide/README.ja.md#playback-and-cost)を確認します。有料モデルには十分な API 残高が必要です。
 4. **音声出力** の既定は MP3 128 kbps です。非圧縮音声には PCM を選びます。Opus では初期設定のビットレートは自動です。
@@ -129,7 +128,7 @@ STranslate で **Fish Audio TTS** を選び、原文や訳文を読み上げま�
 
 ## Fish Audio 公式リソース
 
-[音声コミュニティ](https://fish.audio/app/discovery) · [API Key](https://fish.audio/app/developers/api-keys/) · [API ドキュメント](https://docs.fish.audio) · [料金と制限](https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits)
+[ボイスライブラリ](https://fish.audio/app/voice-library/) · [API Key](https://fish.audio/app/developers/api-keys/) · [API ドキュメント](https://docs.fish.audio/overview/capabilities) · [料金と制限](https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits)
 
 <a name="開発"></a>
 

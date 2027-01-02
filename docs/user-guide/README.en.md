@@ -2,7 +2,7 @@
 
 [Back to overview](../../.github/README.en.md) · [简体中文](README.md) · [繁體中文](README.zh-TW.md) · **English** · [日本語](README.ja.md) · [한국어](README.ko.md)
 
-[Get started](#installation) · [Choose and manage voices](#voices) · [Models and costs](#playback-and-cost) · [Adjust speech](#configuration) · [Formats and networking](#audio-formats) · [Troubleshoot](#troubleshooting)
+[Get started](#installation) · [Create an API key](#api-key) · [Choose and manage voices](#voices) · [Models and costs](#playback-and-cost) · [Adjust speech](#configuration) · [Formats and networking](#audio-formats) · [Troubleshoot](#troubleshooting)
 
 ## 1. Get started
 
@@ -11,16 +11,33 @@
 
 In STranslate on Windows, open **Settings → Plugins → Marketplace**, search for **Fish Audio TTS**, and install it.
 
+<a id="api-key"></a>
+### Create an API key and choose permissions
+
+You can search public voices, look up IDs and preview samples online without a key. To read your own text aloud, create a Fish Audio key. If you already have one, [validate it in the plugin](#first-setup).
+
+1. Sign in to [API Keys on fish.audio](https://fish.audio/app/developers/api-keys/), check the selected team and click **Create API Key**. If you cannot find Text to Speech, check the site. The key creation page on fish.ai does not offer this permission.
+2. Choose **Scoped**. If the permissions are collapsed, click **Customize**. For speech alone, select **Inference → Text to Speech**. Add either optional permission below if you need it.
+3. You can set a spending limit and expiration date for this key. Click **Create**, copy the entire key and store it securely. **You can only see it once.** Keep it out of screenshots and issue reports.
+
+| Feature and permission in Fish Audio | Without this permission |
+|---|---|
+| **Speech synthesis (required)**<br>Inference → Text to Speech (`tts:write`) | Validation fails and the plugin cannot read aloud. |
+| **Voice access (optional)**<br>Voice Models → Read (`models:read`) | Only anonymous access to public voices is available. Rate limits may be stricter. |
+| **Balance checks (optional)**<br>Billing & Compliance → Billing / Wallet Read (`billing:read`) | You can still read aloud, but the plugin cannot show your balance. Only a team owner or admin can grant this permission. |
+
+**If your key lacks a permission**, select the info icon beside the first missing permission on the **API Key** card. In the same team's [API Keys](https://fish.audio/app/developers/api-keys/), find the **Scoped** key, click **Edit**, add the permissions you need and click **Save changes**. Return to the plugin and select **Validate**.
+
+Existing **Classic** keys also work. They have broader access and their permissions cannot be edited individually. See [Fish Audio's guide to permissions and spending limits](https://docs.fish.audio/developer-guide/getting-started/api-keys-and-scopes).
+
 <a id="first-setup"></a>
 ### Complete a first reading
 
-Search, ID lookup and public-sample previews work without a Key, but still need a connection. Speech synthesis and credit queries require a valid Fish Audio API Key.
-
 When you first open settings for a new service, the guide highlights each section in turn. Edit the highlighted settings directly and collapse or expand the tips as needed. You can go back, move on or finish without entering a key or choosing a voice.
 
-1. Create a key on the [official API Key page](https://fish.audio/app/developers/api-keys/) and paste it into **API Key** under **Account**. Keep it private and avoid extra spaces or line breaks. Select **Validate** to check the key.
+1. Paste the complete key into **Account → API Key** without extra spaces or line breaks. The plugin checks a correctly formatted key one second after you stop typing. Select **Validate** to check immediately. Continue if only **Balance checks** or **Voice access** are missing.
 2. Search under **Voice**. Select an avatar to hear a sample and the check mark to apply the voice. For a random voice, leave the selection empty or clear it.
-3. Under **Language presets**, you can turn on **Auto-select voice** and choose **Default voice** → **Add language** to assign a voice to a language. Turning this off keeps your presets and uses only the default voice.
+3. For your first reading, select **Next** on the **Language presets (experimental)** step. After you [add a preset](#voices), the plugin selects a voice based on the language of the opening words. Language detection can be wrong and delay playback.
 4. Choose a **Synthesis Model** and review the [cost](#playback-and-cost). If you applied a voice, select **Change** next to its name in the tip to change the default voice.
 5. **Audio Output** defaults to MP3 at 128 kbps. Choose PCM for uncompressed audio. Opus starts with automatic bitrate selection.
 6. Under **Prosody**, adjust speed and volume. The defaults of 1.00 and 0.00 dB keep the original speed and volume.
@@ -32,31 +49,15 @@ Each service saves its settings and guide progress separately. If you close sett
 
 ### Optional: credits, manual installation and updates
 
-Speech requires **Text to Speech**. Balance and voice access are optional.
+**Validate** checks the key and its permissions without synthesizing speech or querying your balance. The plugin checks your key at startup. Opening settings triggers a background check if the result is missing or at least 24 hours old. If the check is inconclusive, reopen settings after one minute. Once the plugin recognizes a Classic key, it skips permission checks on opening settings and after speech until the key changes or the service restarts. You can still validate manually.
 
-We recommend a **Scoped** key with **Text to Speech**, [**Billing / Wallet Read**](https://docs.fish.audio/developer-guide/getting-started/api-keys-and-scopes) and **Voice Models → Read** enabled. A team owner or admin can enable balance access under **Customize → Billing & Compliance**. You can also create a **Classic** key with broader access.
-
-To update an existing **Scoped** key, edit it in [API Keys](https://fish.audio/app/developers/api-keys/). Open **Customize → Billing & Compliance**, select **Billing / Wallet Read** and save.
-
-The **API Key** card lists each missing permission on a separate row. Speech synthesis is required for validation. Balance and voice access are optional. Select the information icon at the right end of the first row for instructions covering the missing permissions. Follow the **API Keys** link, edit the current key, save and validate it again.
-
-Without **Voice access**, the plugin retrieves public voices anonymously. Rate limits may be stricter. To use your key, select **Read** under **Customize → Voice Models**, save and validate again.
-
-The plugin checks a correctly formatted key one second after you stop typing. Select **Validate** to check immediately. Success appears for four seconds. Opening settings checks the key silently if no result is available or the last result is at least 24 hours old. After an inconclusive check, wait one minute before reopening settings to retry.
-
-The plugin checks every key at startup. Once it recognizes a Classic key, it skips permission checks when opening settings or finishing speech until the key changes or the service restarts. Manual validation remains available.
-
-Use the refresh icon beside the balance to query it separately. Automatic balance checks at startup and after successful speech require a confirmed `billing:read` grant. Verify the key again after changing permissions.
-
-The amount starts with `$` for US dollars (USD) and keeps the decimal places returned by Fish Audio, even for zero. The **Validate** button sits on the right in wide panels and below the description in narrow panels.
+With **Billing / Wallet Read**, select the refresh button beside your balance to check your API credit in USD. The plugin also checks it at startup and after successful speech. If the permission is missing, the button is hidden. [Update permissions and validate again](#api-key) to restore it.
 
 For manual installation, download `STranslate.Plugin.Tts.FishAudio.spkg` from [Releases](https://github.com/Cirnouo/STranslate.Plugin.Tts.FishAudio/releases), then import it through **Settings → Plugins → Install**.
 
 Prefer stable STranslate; the verified compatibility baseline is v2.0.10. After an update, check your saved model, format and networking settings. See the [changelog](../../CHANGELOG.md) for changes.
 
-The interface follows the host: Simplified Chinese, Traditional Chinese, English, Japanese, Korean, Russian or Turkish. There is no plugin language selector. Interface language differs from the languages a model can read; see the [official documentation](https://docs.fish.audio).
-
-Select up to 262,144 UTF-8 bytes, including punctuation and markup. If the selection is too long, shorten it and try again. The current reading continues and the plugin sends none of the oversized text.
+The interface follows the host: Simplified Chinese, Traditional Chinese, English, Japanese, Korean, Russian or Turkish. There is no plugin language selector. Interface language differs from the languages a model can read; see the [official documentation](https://docs.fish.audio/developer-guide/models-pricing/models-overview).
 
 ## 2. Choose and manage voices
 
@@ -65,7 +66,7 @@ Select up to 262,144 UTF-8 bytes, including punctuation and markup. If the selec
 
 Open **Default voice** next to **Voice** and select **Add language**. Selecting a language saves it immediately with a random voice. You can apply any voice, regardless of its language label. Select × on the card to return to random, or × in the menu to remove the preset.
 
-**Auto-select voice** is on by default. Turn it off under **Misc** to hide the menu and use the default voice for all readings. Your presets stay saved. To turn it back on, go to **Misc** or use the switch in the **Language presets** tip during the guide.
+**Auto-select voice (experimental)** is on by default. With presets, the plugin checks the language before reading, so playback starts a little later. It can misidentify the language, especially in short or multilingual text. To use one voice every time, turn this setting off under **Misc** and apply a default voice. The menu disappears and your presets stay saved. You can turn the feature back on under **Misc** or in the guide.
 
 The plugin identifies the language locally from the beginning of the text and uses one voice for the entire reading. Simplified and Traditional Chinese share one preset. Unknown languages and languages without a preset use the default voice. A random preset stays random. When you upgrade, your existing voice becomes the default.
 
@@ -78,7 +79,7 @@ A voice selects timbre; a model selects the synthesis engine. A voice's communit
 | Tab | Action |
 |---|---|
 | **Search** | Enter a name, then click search or press Enter. |
-| **By ID** | Copy an ID from the [official community](https://fish.audio/app/discovery) or a card title. Paste the ID alone, not a URL. Click the magnifier or press Enter to look it up, then click **Apply** on its result. |
+| **By ID** | Copy an ID from the [voice library](https://fish.audio/app/voice-library/) or a card title. Paste the ID alone, not a URL. Click the magnifier or press Enter to look it up, then click **Apply** on its result. |
 | **Likes** | Open locally saved voices. Cached public voice cards can appear immediately. |
 
 | To do this | Action |
@@ -106,7 +107,7 @@ The card shows the first nonblank line of the voice description. A trailing `…
 
 Each Fish Audio service has its own Likes list. Existing services keep a copy of your previous likes when you upgrade. Adding a service starts an empty list. Duplicating a saved service copies its likes, and you can then edit the two lists independently.
 
-Likes are saved on this computer, survive restart and are independent of your Fish Audio account. You can save up to 300. Remove one before adding another at the limit. Cached public voice cards can appear right after restart. After an upgrade or a full plugin cache clear, some cards may show only a Voice ID while offline. Open Likes when back online to refresh the current page as needed. To preview a voice, click Play to fetch its sample over the network. A failed lookup leaves the liked voice saved.
+Likes are saved on this computer, survive restart and are independent of your Fish Audio account. You can save up to 300. Remove one before adding another at the limit. Cached public voice cards can appear right after restart. Offline, a voice without cached details may show only its ID. Open Likes when back online to refresh the current page as needed. To preview a voice, click Play to fetch its sample over the network. A failed lookup leaves the liked voice saved.
 
 Newly liked voices appear first. Unlike and like a voice again to return it to the front; the order survives restart. Adding a Like from a later page keeps you on that page. Return to page one to see the newest addition.
 
@@ -114,18 +115,20 @@ In Search and Likes, use `‹` / `›` or enter a page number and press Enter or
 
 Use the arrow beside the count to hide the list without losing your place. **Clear results** cancels the current search and removes its list. It keeps your search text, options, presets and Likes, and lets a playing sample finish.
 
-Once a sample is playing from any card, Apply/Clear, Like/Unlike, queries, paging, panel changes and Key edits keep it playing. A matching card that appears again shows current progress and can Stop, even if sample information is temporarily missing. Playback ends with the sample, manual Stop, another preview, a playback failure or closing the plugin. While a sample is still loading, changing selection or the Key, or removing its source card, cancels that loading operation; click Preview again when needed.
+Once a sample is playing from any card, Apply/Clear, Like/Unlike, queries, paging, panel changes and Key edits keep it playing. A matching card that appears again shows current progress and can Stop, even if sample information is temporarily missing. Playback ends when the sample finishes, you stop it, you start another preview, you leave a voice step in the guide, playback fails or the plugin closes. While a sample is still loading, changing selection or the Key, or removing its source card, cancels that loading operation; click Preview again when needed.
 
 ## 3. Models and costs
 
 <a id="playback-and-cost"></a>
 ### Confirm the model and your eligibility
 
-Account registration, credits, capabilities and billing follow the [official documentation](https://docs.fish.audio) and [API pricing](https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits).
+Check your API credit in [API Billing](https://fish.audio/app/developers/billing/) and review [pricing and limits](https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits) before reading aloud. Fish Audio Plus and Pro web app credits do not cover API requests.
 
 New services use `s3-pro`. You can also select `drama-3`, `s2.1-pro` or `s2-pro`.
 
-Paid models use credits at official rates. Deductions can lag, and the plugin has no hard spending limit. Voice previews play existing samples without running synthesis.
+All four models charge by the UTF-8 byte length of the text, including spaces, punctuation and tags. The plugin sends the entire selection at once. Charges can appear later. The plugin has no spending limit of its own. You can set one when creating the key, but requests already in progress may take you slightly over it. To hear a voice without synthesizing text, select its avatar to play an existing sample.
+
+Select up to 262,144 UTF-8 bytes, including punctuation and markup. If the selection is too long, shorten it and try again. The current reading continues and the plugin sends none of the oversized text.
 
 At startup, the plugin applies upgrades in version order, then checks each setting. It keeps valid choices and restores defaults for invalid ones. A missing or unsupported model returns to `s3-pro` after the change is saved. Check the model and price before reading aloud.
 
@@ -164,7 +167,7 @@ Click the slider track or drag the thumb to adjust a value. For finer control, f
 | Text Normalization | On by default to make numbers and units easier to read aloud. |
 | Context Conditioning | On by default. Earlier passages in the same request help keep the voice consistent. |
 
-Long text can start playing before the full synthesis finishes. Emotion, pronunciation and speaker markup depend on model support; complex or unclosed markup can delay the start. See the [official documentation](https://docs.fish.audio) for syntax. The plugin is not a complete markup editor.
+Playback can start while audio is still arriving. The plugin sends markup as written. Support varies by model. See [emotion cues](https://docs.fish.audio/developer-guide/core-features/emotions) and [pronunciation controls](https://docs.fish.audio/developer-guide/core-features/fine-grained-control) for syntax.
 
 ## 5. Choose formats and configure networking
 
@@ -189,7 +192,7 @@ Voice browsing, previews and formal synthesis have separate connection requireme
 
 | Feature | Network settings used |
 |---|---|
-| Search, voice details, credits, preview samples | STranslate host HTTP networking. |
+| API key validation, search, voice details, credits, preview samples | STranslate host HTTP networking. |
 | Speech synthesis | Windows system default networking/proxy; the connection must permit HTTPS. |
 
 There is no separate proxy switch or address field in the plugin. If Fish Audio is unreachable or search works while speech fails, check host networking and Windows system networking/proxy separately, make sure the proxy service is running and the firewall permits HTTPS, then check model/account permissions. Retry manually after fixing the cause. Do not delete settings or liked voices to repair a temporary connection failure.
@@ -203,11 +206,12 @@ Check a rejected key. If verification is inconclusive, check the connection and 
 
 | Symptom | Next action |
 |---|---|
-| Search fails after entering a Key | Copy a valid key from the official page without extra whitespace/newlines, or clear the key to browse public voices. Synthesis and credits still require a valid key. |
+| Key rejected or lost | Check that you pasted the whole key and that it has not expired or been revoked. If you no longer have it, [create a new key](#api-key) and update the plugin. |
+| Speech synthesis permission missing | Enable **Text to Speech** on your key, save and validate again. See [permissions](#api-key). |
 | Changing the Key stops a lookup or loading | Old queries and previews still loading are canceled; an already playing sample continues. Existing voices, selection and likes stay. Later queries use the new key; start a new lookup or preview when needed. |
-| Key editing is temporarily locked | Wait for the current speech or credit request to finish. |
-| Balance unavailable | Check Billing / Wallet Read and network access, then select the refresh icon beside the balance. |
-| Search works, speech fails | Check [both connections](#network-and-proxy), then model availability and account permissions. |
+| API Key field temporarily locked | Wait for speech, key validation or a balance check to finish. |
+| Balance unavailable | If the refresh button is missing, [check the permission and validate again](#api-key). If it is visible, check host networking and select refresh. |
+| Search or preview works but speech fails | Public voices allow anonymous access. Validate your key, then check [API credit and key spending limits](#playback-and-cost), model availability and [both connections](#network-and-proxy). |
 | A setting returns to its default at startup | The plugin resets each invalid setting independently and keeps your valid choices. If changes do not save, check whether the service settings are read-only. |
 | Long wait before audio | Check system networking and the output device, and compare PCM and MP3. Model generation and server queues can also affect startup. |
 | Speech synthesis interrupted | If the stream fails after PCM playback starts, the plugin tries to finish the audio already received. The ending may be missing. You can stop at any time. There is no automatic retry. |
@@ -224,9 +228,10 @@ Check a rejected key. If verification is inconclusive, check the connection and 
 | ID lookup error disappears | Errors clear after five seconds, or when you edit the ID or start another lookup. Clearing does not mean the lookup succeeded. Check the ID or connection, look it up again, then apply the result. |
 | ID found but selection unchanged | Click the result's tick, **Apply**. Preview and Like do not apply it. |
 | Cannot add a liked voice | At 300, remove one first. Otherwise retry saving; if the error repeats, keep your existing liked voices and report the error and steps. |
+| The Likes list fails to load | Select **Reload** to try again. Keep your saved list. |
 | A liked voice shows only its ID | That voice still needs a detail lookup. Check the host connection and reopen Likes after a short wait. Its saved ID remains available for removal. |
-| Copying a Voice ID fails | Wait briefly and try the title again. If it still fails, copy the ID from the voice's [official community page](https://fish.audio/app/discovery). |
-| A number returns to its old value | Enter a value within the [table's range](#configuration) and press Enter. Esc cancels an edit. |
+| Copying a Voice ID fails | Wait briefly and try the title again. If it still fails, copy the ID from its listing in the [voice library](https://fish.audio/app/voice-library/). |
+| Cannot edit the number beside a slider | The number is read-only. Focus the slider and use the arrow keys to adjust it by 0.01. See the [control ranges](#configuration). |
 | A save error repeats | Reopen settings to check the saved value. If the problem persists, report the error and steps. Keep your configuration. |
 | Cards missing / no more pages | Expand the list first; if search is limited, use a more specific name. |
 | Preview fails / no sample | Check host networking and look up the voice again. An unavailable sample is not replaced by synthesized audio. |

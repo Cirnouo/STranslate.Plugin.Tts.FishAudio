@@ -32,7 +32,7 @@
 <a href="../docs/assets/tr/voices-dark.svg#gh-dark-mode-only"><img align="right" width="41%" src="../docs/assets/tr/voices-dark.svg" alt="Topluluk sesleri" /></a>
 
 - **Ses keşfi**  Fish Audio topluluğunun ses kataloğunda ada göre arayın ve dile ve ses etiketine göre filtreleyin. Sayfalar arasında gezinerek farklı anlatıcı ve karakter seslerini dinleyin. Aynı adlı sesleri ID ile ayırt edebilir, beğendiklerinizi cihazınıza kaydedebilirsiniz.
-- **Otomatik ses seçimi**  Eklenti metnin başından dili algılar ve tüm metni o dil için seçtiğiniz sesle okur. Eşleşen bir ön ayar yoksa varsayılan sesi kullanır.
+- **Otomatik ses seçimi (deneysel)**  Eklenti metnin başından dili algılar ve tüm metni o dil için seçtiğiniz sesle okur. Eşleşen bir ön ayar yoksa varsayılan sesi kullanır.
 - **Akışla seslendirme**  Eklenti tüm metni tek bir istekte gönderir ve gelen sesi oynatır. Tüm metnin hazır olmasını beklemeden dinlemeye başlayabilirsiniz. Bağlam kullanımı açıkken aynı okumanın önceki parçaları dikkate alınır.
 - **Sentez ayarları**  Modeli seçin, hızı, ses düzeyini ve gecikme modunu ayarlayın. Bazı modellerde ses yüksekliğini normalleştirebilir, ifade gücünü ve çeşitliliği değiştirebilirsiniz.
 - **Arayüz dili**  STranslate dilini izler. Desteklenen diller 简体中文, 繁體中文, English, 日本語, 한국어, Русский ve Türkçe.
@@ -109,10 +109,9 @@ Yeni bir hizmetin ayarlarını ilk açtığınızda rehberin tamamı gösterilir
 Anahtar girmeden veya ses seçmeden adımlar arasında gezinebilir ve rehberi bitirebilirsiniz. Daha sonra kaldığınız yerden devam edebilir veya onay vererek rehberi atlayabilirsiniz. Sesli okuma için geçerli bir API anahtarı gerekir.
 
 > [!TIP]
-> [**Scoped** anahtar](https://docs.fish.audio/developer-guide/getting-started/api-keys-and-scopes) oluştururken **Text to Speech**, **Billing / Wallet Read** ve **Voice Models → Read** izinlerini açmanızı öneririz. Ekip sahibi veya yöneticisi **Customize → Billing & Compliance** altında bakiye erişimini etkinleştirebilir. Daha geniş yetkilere sahip bir **Classic** anahtar da oluşturabilirsiniz.
+> Seslendirme için [**Scoped** anahtar](https://docs.fish.audio/developer-guide/getting-started/api-keys-and-scopes) oluşturup **Inference → Text to Speech** iznini etkinleştirin. Bakiye sorgulama ve seslere erişim için isteğe bağlı izinleri [API anahtarı oluşturma kılavuzunda (EN)](../docs/user-guide/README.en.md#api-key) bulabilirsiniz.
 
-1. [Fish Audio API Key](https://fish.audio/app/developers/api-keys/) değerini **Hesap** bölümüne yapıştırın. Otomatik doğrulamayı bekleyin veya hemen kontrol etmek için **Doğrula** düğmesine basın.<br>
-   Seslendirme için **Text to Speech** gerekir. Bakiye sorgulama ve seslere erişim isteğe bağlıdır.
+1. [Fish Audio API Key](https://fish.audio/app/developers/api-keys/) değerini **Hesap** bölümüne yapıştırın. Otomatik doğrulamayı bekleyin veya hemen kontrol etmek için **Doğrula** düğmesine basın.
 2. **Ses** bölümünde istediğiniz sesi uygulamak için onay işaretine tıklayın. Ön dinleme ve beğenme isteğe bağlıdır.
 3. **Sentez modeli** alanında bir model seçin ve [erişim koşullarıyla maliyeti (EN)](../docs/user-guide/README.en.md#playback-and-cost) kontrol edin. Ücretli modeller için yeterli API bakiyesi gerekir.
 4. **Ses çıkışı** varsayılan olarak MP3 128 kbps kullanır. Sıkıştırılmamış ses için PCM seçin. Opus için başlangıçta bit hızı otomatik seçilir.
@@ -129,7 +128,7 @@ STranslate’te **Fish Audio TTS** seçeneğiyle kaynak metni veya çeviriyi din
 
 ## Resmî Fish Audio kaynakları
 
-[Ses topluluğu](https://fish.audio/app/discovery) · [API Key](https://fish.audio/app/developers/api-keys/) · [API belgeleri](https://docs.fish.audio) · [Fiyatlar ve sınırlar](https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits)
+[Ses kitaplığı](https://fish.audio/app/voice-library/) · [API Key](https://fish.audio/app/developers/api-keys/) · [API belgeleri](https://docs.fish.audio/overview/capabilities) · [Fiyatlar ve sınırlar](https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits)
 
 <a name="geliştirme"></a>
 

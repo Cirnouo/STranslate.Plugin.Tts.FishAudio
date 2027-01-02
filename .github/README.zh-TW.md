@@ -32,7 +32,7 @@
 <a href="../docs/assets/zh-TW/voices-dark.svg#gh-dark-mode-only"><img align="right" width="41%" src="../docs/assets/zh-TW/voices-dark.svg" alt="社群聲音精選" /></a>
 
 - **聲音探索**　在 Fish Audio 社群聲音市集依名稱搜尋、依語言和聲音標籤篩選，翻頁試聽不同風格的旁白和虛擬角色聲音<br>遇到同名聲音時，可透過 ID 精確查詢並套用，常用聲音可以儲存到本機的「喜歡」清單
-- **智慧選聲**　根據文字開頭辨識語言，用對應的聲音讀完整篇，沒有相符的語言預設時使用預設聲音
+- **智慧選聲（實驗性）**　根據文字開頭辨識語言，用對應的聲音讀完整篇，沒有相符的語言預設時使用預設聲音
 - **串流朗讀**　外掛一次送出全文，持續接收並播放音訊，不必等整篇文章合成完就能聽到開頭<br>開啟上下文關聯後，後續片段會參考這次朗讀的前文
 - **合成控制**　選擇模型，調整語速、音量和延遲模式，部分模型也支援響度歸一化、表現力和多樣性
 - **介面語言**　跟隨 STranslate，支援简体中文、繁體中文、English、日本語、한국어、Русский 和 Türkçe
@@ -109,10 +109,9 @@
 無須填入金鑰或選擇聲音即可前後切換並完成引導，中途關閉後可繼續，也可確認後略過<br>正式朗讀需要有效的 API Key
 
 > [!TIP]
-> 建議建立 [**Scoped** 金鑰](https://docs.fish.audio/developer-guide/getting-started/api-keys-and-scopes)，同時啟用 **Text to Speech**、**Billing / Wallet Read** 和 **Voice Models → Read**。團隊擁有者或管理員可在 **Customize → Billing & Compliance** 中勾選餘額權限。也可以建立權限更廣的 **Classic** 金鑰
+> 建議使用 [**Scoped** 金鑰](https://docs.fish.audio/developer-guide/getting-started/api-keys-and-scopes)，勾選 **Inference → Text to Speech** 即可朗讀<br>若要查詢餘額或使用金鑰取得聲音，請參閱[建立 API Key 並設定權限](../docs/user-guide/README.zh-TW.md#api-key)
 
-1. 在 **帳戶** 中貼上 [Fish Audio API Key](https://fish.audio/app/developers/api-keys/)，等候自動驗證，或按 **驗證** 立即檢查<br>
-   朗讀需要 **Text to Speech** 權限，查詢餘額和聲音取得皆為選用權限
+1. 在 **帳戶** 中貼上 [Fish Audio API Key](https://fish.audio/app/developers/api-keys/)，等候自動驗證，或按 **驗證** 立即檢查
 2. 在 **聲音** 中點選勾號套用想用的聲音，試聽和加入喜歡均可選
 3. 選擇 **合成模型**，確認[模型權限與費用](../docs/user-guide/README.zh-TW.md#playback-and-cost)，付費模型需要足夠的 API 餘額
 4. **音訊輸出** 預設使用 MP3 128 kbps，需要未壓縮音訊時可選 PCM。也可選 Opus，首次使用時由伺服器自動選擇位元率
@@ -129,7 +128,7 @@
 
 ## Fish Audio 官方資源
 
-[聲音社群](https://fish.audio/app/discovery) · [API Key](https://fish.audio/app/developers/api-keys/) · [API 文件](https://docs.fish.audio) · [計費與限制](https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits)
+[聲音庫](https://fish.audio/app/voice-library/) · [API Key](https://fish.audio/app/developers/api-keys/) · [API 文件](https://docs.fish.audio/overview/capabilities) · [計費與限制](https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits)
 
 <a name="開發"></a>
 

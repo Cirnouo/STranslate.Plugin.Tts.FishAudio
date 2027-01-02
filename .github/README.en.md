@@ -32,7 +32,7 @@
 <a href="../docs/assets/en/voices-dark.svg#gh-dark-mode-only"><img align="right" width="41%" src="../docs/assets/en/voices-dark.svg" alt="Community voices" /></a>
 
 - **Voice discovery**  Search the Fish Audio community library by name and filter by language and voice tag. Browse pages of samples, from narration to character voices. Use an ID to select the right voice when names match, and save favorites on this device.
-- **Automatic voice selection**  The plugin detects the language from the opening words and uses the matching preset for the entire reading. If there’s no match, it uses the default voice.
+- **Automatic voice selection (experimental)**  The plugin detects the language from the opening words and uses the matching preset for the entire reading. If there’s no match, it uses the default voice.
 - **Streaming speech**  The plugin submits the entire text in one request and plays audio as it arrives. You can listen before the entire text is ready. Context conditioning uses earlier chunks from the current reading.
 - **Synthesis controls**  Choose a model and adjust speed, volume and latency. Some models also support loudness normalization, expressiveness and diversity.
 - **Interface languages**  Follows STranslate and supports 简体中文, 繁體中文, English, 日本語, 한국어, Русский and Türkçe.
@@ -109,10 +109,9 @@ New services show the full guide when you first open settings. After an update, 
 You can move between steps and finish without a key or voice. Close settings to resume later, or skip the guide after confirmation. Reading aloud requires a valid API key.
 
 > [!TIP]
-> We recommend a [**Scoped** key](https://docs.fish.audio/developer-guide/getting-started/api-keys-and-scopes) with **Text to Speech**, **Billing / Wallet Read** and **Voice Models → Read** enabled. A team owner or admin can enable balance access under **Customize → Billing & Compliance**. You can also create a **Classic** key with broader access.
+> Choose a [**Scoped** key](https://docs.fish.audio/developer-guide/getting-started/api-keys-and-scopes) and enable **Inference → Text to Speech** for reading aloud. See [Create an API key and choose permissions](../docs/user-guide/README.en.md#api-key) for optional balance checks and voice access.
 
-1. Paste your [Fish Audio API Key](https://fish.audio/app/developers/api-keys/) under **Account**. Wait for automatic validation or select **Validate** to check immediately.<br>
-   Speech requires **Text to Speech**. Balance and voice access are optional.
+1. Paste your [Fish Audio API Key](https://fish.audio/app/developers/api-keys/) under **Account**. Wait for automatic validation or select **Validate** to check immediately.
 2. Under **Voice**, select the check mark to apply a voice. Previewing and liking it are optional.
 3. Choose a **Synthesis Model** and check [model access and costs](../docs/user-guide/README.en.md#playback-and-cost). Paid models require sufficient API credits.
 4. **Audio Output** defaults to MP3 at 128 kbps. Choose PCM for uncompressed audio. Opus starts with automatic bitrate selection.
@@ -129,7 +128,7 @@ Choose **Fish Audio TTS** in STranslate to read the original or the translation.
 
 ## Official Fish Audio resources
 
-[Voice community](https://fish.audio/app/discovery) · [API Key](https://fish.audio/app/developers/api-keys/) · [API documentation](https://docs.fish.audio) · [Pricing and limits](https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits)
+[Voice library](https://fish.audio/app/voice-library/) · [API Key](https://fish.audio/app/developers/api-keys/) · [API documentation](https://docs.fish.audio/overview/capabilities) · [Pricing and limits](https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits)
 
 <a name="development"></a>
 

@@ -32,7 +32,7 @@
 <a href="docs/assets/zh-CN/voices-dark.svg#gh-dark-mode-only"><img align="right" width="41%" src="docs/assets/zh-CN/voices-dark.svg" alt="社区声音精选" /></a>
 
 - **声音发现**　在 Fish Audio 社区声音市场按名称搜索、按语言和声音标签筛选，翻页试听不同风格的旁白和虚拟角色声音<br>遇到同名声音时，可通过 ID 精确查找并应用，常用声音可以保存到本机的「喜欢」列表
-- **智能选声**　根据文本开头识别语言，用对应的预设声音读完整篇，没有匹配的预设时使用默认声音
+- **智能选声（实验性）**　根据文本开头识别语言，用对应的预设声音读完整篇，没有匹配的预设时使用默认声音
 - **流式朗读**　插件一次提交全文，持续接收并播放音频，无需等整篇文章合成完就能听到开头<br>开启上下文关联后，后续片段会参考本次朗读的前文
 - **合成控制**　选择模型，调整语速、音量和延迟模式，部分模型还支持响度归一化、表现力和多样性
 - **界面语言**　跟随 STranslate，支持简体中文、繁體中文、English、日本語、한국어、Русский 和 Türkçe
@@ -112,10 +112,9 @@
 无需填写密钥或选择声音即可前后切换并完成引导，中途关闭后可继续，也可确认后跳过<br>正式朗读需要有效的 API Key
 
 > [!TIP]
-> 建议创建 [**Scoped** 密钥](https://docs.fish.audio/developer-guide/getting-started/api-keys-and-scopes)，同时开启 **Text to Speech**、**Billing / Wallet Read** 和 **Voice Models → Read**。团队所有者或管理员可在 **Customize → Billing & Compliance** 中勾选余额权限。也可以创建权限更广的 **Classic** 密钥
+> 建议使用 [**Scoped** 密钥](https://docs.fish.audio/developer-guide/getting-started/api-keys-and-scopes)，勾选 **Inference → Text to Speech** 即可朗读<br>需要查询余额或用密钥获取声音时，参照[创建 API Key 并设置权限](docs/user-guide/README.md#api-key)勾选对应项目
 
-1. 在 **账户** 中粘贴 [Fish Audio API Key](https://fish.audio/app/developers/api-keys/)，等待自动校验，或点击 **校验** 立即检查<br>
-   朗读需要 **Text to Speech** 权限，查询余额和声音获取均为可选权限
+1. 在 **账户** 中粘贴 [Fish Audio API Key](https://fish.audio/app/developers/api-keys/)，等待自动校验，或点击 **校验** 立即检查
 2. 在 **声音** 中点勾号应用想用的声音，试听和加入喜欢均可选
 3. 选择 **合成模型**，核对[模型权限和费用](docs/user-guide/README.md#playback-and-cost)，付费模型需要足够的 API 余额
 4. **音频输出** 默认使用 MP3 128 kbps，需要无压缩音频时可选 PCM。也可选 Opus，首次使用时由服务端自动选择码率
@@ -132,7 +131,7 @@
 
 ## Fish Audio 官方资源
 
-[声音社区](https://fish.audio/app/discovery) · [API Key](https://fish.audio/app/developers/api-keys/) · [API 文档](https://docs.fish.audio) · [计费与限额](https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits)
+[声音库](https://fish.audio/app/voice-library/) · [API Key](https://fish.audio/app/developers/api-keys/) · [API 文档](https://docs.fish.audio/overview/capabilities) · [计费与限额](https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits)
 
 <a name="开发"></a>
 

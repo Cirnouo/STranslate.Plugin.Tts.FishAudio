@@ -32,7 +32,7 @@
 <a href="../docs/assets/ko/voices-dark.svg#gh-dark-mode-only"><img align="right" width="41%" src="../docs/assets/ko/voices-dark.svg" alt="커뮤니티 보이스" /></a>
 
 - **목소리 찾기**  Fish Audio 커뮤니티에서 이름으로 검색하고 언어와 음성 태그로 필터링하세요. 페이지를 넘기며 다양한 내레이션과 캐릭터 목소리를 미리 들어 볼 수 있습니다. 이름이 같을 때는 ID로 찾아 적용하고, 자주 쓰는 목소리는 이 기기의 좋아요 목록에 저장하세요.
-- **언어별 음성 자동 선택**  글의 첫 부분에서 언어를 감지해 해당 언어에 지정한 목소리로 끝까지 읽습니다. 일치하는 프리셋이 없으면 기본 보이스를 사용합니다.
+- **언어별 음성 자동 선택 (실험적 기능)**  글의 첫 부분에서 언어를 감지해 해당 언어에 지정한 목소리로 끝까지 읽습니다. 일치하는 프리셋이 없으면 기본 보이스를 사용합니다.
 - **스트리밍 재생**  전체 텍스트를 한 번에 보내고 음성이 도착하는 대로 재생합니다. 긴 글도 합성이 끝나기 전에 들을 수 있습니다. 컨텍스트 연동을 켜면 이번 낭독의 앞부분을 참고합니다.
 - **합성 제어**  모델을 선택하고 속도, 음량, 지연 모드를 조절합니다. 일부 모델은 라우드니스 정규화, 표현력, 다양성도 지원합니다.
 - **표시 언어**  STranslate 설정을 따르며 简体中文, 繁體中文, English, 日本語, 한국어, Русский, Türkçe를 지원합니다.
@@ -109,10 +109,9 @@ Fish Audio 커뮤니티의 실제 보이스 카드를 골라 배치한 예시입
 키를 입력하거나 보이스를 선택하지 않아도 앞뒤로 이동하고 안내를 마칠 수 있습니다. 중간에 닫았다가 이어서 진행하거나 확인 후 건너뛸 수 있습니다. 실제 읽기에는 유효한 API Key가 필요합니다.
 
 > [!TIP]
-> [**Scoped** 키](https://docs.fish.audio/developer-guide/getting-started/api-keys-and-scopes)를 만들 때 **Text to Speech**, **Billing / Wallet Read**, **Voice Models → Read** 권한을 모두 켜는 것을 권장합니다. 팀 소유자나 관리자는 **Customize → Billing & Compliance**에서 잔액 조회를 허용할 수 있습니다. 권한 범위가 더 넓은 **Classic** 키를 만들어도 됩니다.
+> [**Scoped** 키](https://docs.fish.audio/developer-guide/getting-started/api-keys-and-scopes)에서 **Inference → Text to Speech**를 선택하면 글을 읽을 수 있습니다. 잔액이나 음성을 조회할 때 필요한 권한은 [API Key 만들기와 권한 설정](../docs/user-guide/README.ko.md#api-key)을 참고하세요.
 
-1. **계정**에 [Fish Audio API Key](https://fish.audio/app/developers/api-keys/)를 붙여 넣으면 자동으로 확인됩니다. 바로 확인하려면 **확인**을 누르세요.<br>
-   읽으려면 **Text to Speech** 권한이 필요합니다. 잔액 조회와 음성 조회 권한은 선택 사항입니다.
+1. **계정**에 [Fish Audio API Key](https://fish.audio/app/developers/api-keys/)를 붙여 넣으면 자동으로 확인됩니다. 바로 확인하려면 **확인**을 누르세요.
 2. **보이스**에서 원하는 목소리의 체크 표시를 눌러 적용하세요. 미리 듣기와 좋아요는 선택 사항입니다.
 3. **합성 모델**을 선택하고 [모델 권한 및 비용](../docs/user-guide/README.ko.md#playback-and-cost)을 확인하세요. 유료 모델에는 충분한 API 잔액이 필요합니다.
 4. **오디오 출력**의 기본값은 MP3 128 kbps입니다. 비압축 오디오는 PCM을 선택하세요. Opus의 초기 비트레이트 설정은 자동입니다.
@@ -129,7 +128,7 @@ STranslate에서 **Fish Audio TTS**를 선택해 원문이나 번역문을 읽�
 
 ## Fish Audio 공식 자료
 
-[보이스 커뮤니티](https://fish.audio/app/discovery) · [API Key](https://fish.audio/app/developers/api-keys/) · [API 문서](https://docs.fish.audio) · [요금 및 한도](https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits)
+[보이스 라이브러리](https://fish.audio/app/voice-library/) · [API Key](https://fish.audio/app/developers/api-keys/) · [API 문서](https://docs.fish.audio/overview/capabilities) · [요금 및 한도](https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits)
 
 <a name="개발"></a>
 
