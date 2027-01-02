@@ -184,7 +184,7 @@
                                                      IsOn="{Binding AutoSelectVoice, Mode=TwoWay}" Margin="8,0,0,0"
                                                      AutomationProperties.Name="{DynamicResource STranslate_Plugin_Tts_FishAudio_Profile_AutoSelect}" />
                                     <TextBlock VerticalAlignment="Center" TextWrapping="Wrap"
-                                               Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Profile_AutoSelect}" />
+                                               Text="{DynamicResource STranslate_Plugin_Tts_FishAudio_Profile_AutoSelectHint}" />
                                 </DockPanel>
                                 <TextBlock x:Name="LanguagePresetsHint" TextWrapping="Wrap">
                                     <TextBlock.Style>

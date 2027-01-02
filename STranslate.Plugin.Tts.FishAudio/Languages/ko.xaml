@@ -160,7 +160,7 @@
     <!-- Guide -->
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountTitle">계정 연결</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceTitle">기본 보이스</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_PresetsTitle">언어별 프리셋</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_PresetsTitle">언어별 프리셋 (실험적 기능)</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_PresetsOff">위 스위치를 켜면 보이스 카드 오른쪽 위에 프리셋 메뉴가 나타납니다. 나중에 「기타」에서도 켤 수 있습니다.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_PresetsHint">보이스 카드 오른쪽 위에서 기본 보이스를 누르고 언어 추가를 선택하세요. 원하는 보이스를 지정하거나 무작위로 둘 수 있습니다. 카드의 ×는 무작위로 되돌리고 메뉴의 ×는 프리셋을 삭제합니다.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_ModelTitle">합성 모델 선택</sys:String>
@@ -200,8 +200,8 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Confirm">건너뛰기</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_SaveFailed">진행 상황을 저장하지 못했습니다. 다시 시도하세요.</sys:String>
 
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_AutoSelect">언어별 음성 자동 선택</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_AutoSelectHint">텍스트 언어에 따라 보이스를 선택합니다</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_AutoSelect">언어별 음성 자동 선택 (실험적 기능)</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_AutoSelectHint">글의 첫 부분에서 언어를 감지해 해당 언어에 설정한 음성을 선택합니다. 언어를 잘못 감지할 수 있고 재생 시작이 조금 늦어집니다.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_Default">기본 보이스</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_Switch">설정할 보이스 선택</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_Add">언어 추가</sys:String>

@@ -160,7 +160,7 @@
     <!-- Guide -->
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountTitle">アカウントを接続</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceTitle">既定の音声</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_PresetsTitle">言語別プリセット</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_PresetsTitle">言語別プリセット（試験的機能）</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_PresetsOff">オンにするとボイスカードの右上にプリセットメニューが表示されます。後で「その他」からも有効にできます。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_PresetsHint">カード右上の「既定の音声」から「言語を追加」を選びます。最初はランダムで、好きなボイスを適用できます。カードの × でランダムに戻り、メニューの × でプリセットを削除できます。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_ModelTitle">合成モデルを選択</sys:String>
@@ -200,8 +200,8 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Confirm">スキップする</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_SaveFailed">進行状況を保存できません。もう一度お試しください。</sys:String>
 
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_AutoSelect">言語で音声を自動選択</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_AutoSelectHint">テキストの言語に合わせて声を選択します</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_AutoSelect">言語で音声を自動選択（試験的機能）</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_AutoSelectHint">文頭の言語に合わせてプリセットの音声を選びます。言語を誤判定することがあり、読み上げの開始も少し遅れます。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_Default">既定の音声</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_Switch">設定する音声を切り替える</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_Add">言語を追加</sys:String>

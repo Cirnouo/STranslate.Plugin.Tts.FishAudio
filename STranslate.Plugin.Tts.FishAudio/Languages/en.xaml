@@ -160,7 +160,7 @@
     <!-- Guide -->
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountTitle">Connect your account</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceTitle">Default voice</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_PresetsTitle">Language presets</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_PresetsTitle">Language presets (experimental)</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_PresetsOff">Turn this on to show the preset menu at the top right of the voice card. You can also turn it on later in Misc.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_PresetsHint">Open Default voice at the top right of the voice card and choose Add language. Choose any voice or keep the random one. Select × on the card to return to random, or × in the menu to remove the preset.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_ModelTitle">Choose a TTS model</sys:String>
@@ -200,8 +200,8 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Confirm">Skip</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_SaveFailed">Couldn’t save your progress. Try again.</sys:String>
 
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_AutoSelect">Auto-select voice</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_AutoSelectHint">Choose a voice based on the text language</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_AutoSelect">Auto-select voice (experimental)</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_AutoSelectHint">Choose a preset voice based on the language of the opening words. Language detection can be wrong and delay playback.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_Default">Default voice</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_Switch">Choose which voice to edit</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_Add">Add language</sys:String>

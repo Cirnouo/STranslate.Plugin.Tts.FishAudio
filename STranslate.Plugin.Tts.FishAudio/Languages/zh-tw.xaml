@@ -160,7 +160,7 @@
     <!-- Guide -->
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_AccountTitle">連結帳戶</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_VoiceTitle">預設聲音</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_PresetsTitle">語言預設</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_PresetsTitle">語言預設（實驗性）</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_PresetsOff">開啟上方開關，聲音卡片右上角就會出現預設選單。日後也能在「其他」中開啟</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_PresetsHint">按聲音卡片右上角的「預設聲音」，選擇「新增語言」。新預設使用隨機聲音，可套用任何聲音。卡片上的 × 恢復隨機，選單中的 × 刪除預設</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_ModelTitle">選擇合成模型</sys:String>
@@ -200,8 +200,8 @@
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_Confirm">確認略過</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Guide_SaveFailed">無法儲存引導進度，請重試</sys:String>
 
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_AutoSelect">智慧選聲</sys:String>
-    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_AutoSelectHint">依文字語言選擇聲音</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_AutoSelect">智慧選聲（實驗性）</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_AutoSelectHint">依文字開頭的語言自動選用預設聲音。語言辨識可能出錯，也會讓朗讀稍晚開始</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_Default">預設聲音</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_Switch">切換要設定的聲音</sys:String>
     <sys:String x:Key="STranslate_Plugin_Tts_FishAudio_Profile_Add">新增語言</sys:String>
