@@ -216,10 +216,10 @@ description = "Identify the artifact of this validation attempt"
 shell = "dotnet .scratch/ci-host/FishAudioBuild.dll"
 run = "ci:package-artifact"
 
-[tasks."ci:verify-release"]
-description = "Check tag admission and package identity offline"
-shell = "dotnet run --project tools/FishAudioRelease -c Release --"
-run = "--verify"
+[tasks."ci:draft"]
+description = "Verify merged preparation and stage the exact main package for review"
+shell = "dotnet .scratch/release-host/FishAudioRelease.dll"
+run = "--draft"
 
 [tasks."ci:prepare-release"]
 description = "Compile the release tool before its authenticated step"

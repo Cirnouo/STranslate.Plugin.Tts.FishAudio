@@ -6,7 +6,7 @@ namespace FishAudioRelease;
 internal sealed record PreparationInput(string Repository, string Sha, string Version, string Date)
 {
     internal const string MainRef = "refs/heads/main";
-    internal const string WorkflowPath = ".github/workflows/prepare-release.yml";
+    internal const string WorkflowPath = ".github/workflows/dotnet.yml";
     internal const string Bot = "github-actions[bot]";
 
     internal string Tag => "v" + Version;
@@ -19,10 +19,10 @@ internal sealed record PreparationInput(string Repository, string Sha, string Ve
         var input = new PreparationInput(Value("GITHUB_REPOSITORY"), Value("GITHUB_SHA"),
             Value("PREPARE_VERSION"), Value("PREPARE_DATE"));
         input.Validate();
-        Protocol.Require(Value("GITHUB_EVENT_NAME") == "workflow_dispatch" &&
+        Protocol.Require(Value("GITHUB_EVENT_NAME") == "workflow_dispatch" && Value("GITHUB_JOB") == "prepare" &&
             Value("GITHUB_REF") == MainRef &&
             Value("GITHUB_WORKFLOW_REF") == $"{input.Repository}/{WorkflowPath}@{MainRef}",
-            "Release preparation requires the Prepare release workflow manually run from main.");
+            "Release preparation requires the Release workflow manually run from main.");
         return input;
     }
 
@@ -40,7 +40,7 @@ internal interface IPreparationIO : IGitHubRepository
     Task<string> Commit(string branch, string expectedHead, string message, PreparationFiles files);
 }
 
-internal sealed class PreparationPullRequest(PreparationInput input, IPreparationIO io)
+internal sealed partial class PreparationPullRequest(PreparationInput input, IPreparationIO io)
 {
     readonly string root = $"/repos/{input.Repository}";
 
@@ -183,7 +183,7 @@ internal sealed class PreparationPullRequest(PreparationInput input, IPreparatio
         return new(await ReadFile(PreparationFiles.ManifestPath), await ReadFile(PreparationFiles.ChangelogPath));
     }
 
-    async Task VerifyCommit(string sha, PreparationFiles expected)
+    async Task<string> VerifyCommit(string sha, PreparationFiles expected)
     {
         var commit = await ReadCommit(sha);
         Protocol.Require(commit["parents"] is JsonArray { Count: 1 } parents &&
@@ -203,6 +203,7 @@ internal sealed class PreparationPullRequest(PreparationInput input, IPreparatio
         Protocol.Require(actual.Manifest.AsSpan().SequenceEqual(expected.Manifest) &&
             actual.Changelog.AsSpan().SequenceEqual(expected.Changelog),
             "Bot commit files differ from the generated release candidate.");
+        return Publisher.Text(commit["commit"]?["tree"], "sha");
     }
 
     async Task<JsonNode?> FindPullRequest()
@@ -251,5 +252,6 @@ internal sealed class PreparationPullRequest(PreparationInput input, IPreparatio
         ## Documentation
 
         The dated changelog carries the already-reviewed cumulative changes.
+        After the squash and main checks, inspect the draft and test the attached package before approving the release deployment.
         """;
 }

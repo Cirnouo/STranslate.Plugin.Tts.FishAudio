@@ -10,7 +10,7 @@ internal static class PackageArtifact
     {
         var output = read("GITHUB_OUTPUT");
         var sha = read("GITHUB_SHA") ?? "";
-        if (read("GITHUB_EVENT_NAME") != "push" || read("GITHUB_REF_TYPE") != "tag" ||
+        if (read("GITHUB_EVENT_NAME") != "push" || read("GITHUB_REF_TYPE") != "branch" || read("GITHUB_REF") != "refs/heads/main" ||
             string.IsNullOrWhiteSpace(output) || !Path.IsPathFullyQualified(output) ||
             !Regex.IsMatch(sha, @"\A[a-f0-9]{40}\z") ||
             !long.TryParse(read("GITHUB_RUN_ID"), NumberStyles.None, CultureInfo.InvariantCulture, out var run) || run <= 0 ||

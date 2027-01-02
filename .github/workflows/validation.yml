@@ -5,18 +5,13 @@ on:
     types: [opened, reopened, synchronize, edited, ready_for_review]
   push:
     branches: [dev, main]
-  workflow_call:
-    outputs:
-      package-artifact:
-        description: Exact package artifact from the successful validation attempt
-        value: ${{ jobs.build-test-package.outputs.package-artifact }}
 
 permissions:
   contents: read
 
 concurrency:
   group: validation-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name != 'push' || github.ref_type != 'tag' }}
+  cancel-in-progress: true
 
 jobs:
   route:
@@ -163,8 +158,6 @@ jobs:
           overwrite: false
 
   build-test-package:
-    outputs:
-      package-artifact: ${{ steps.package-artifact.outputs.name }}
     if: always() && (needs.route.result != 'success' || needs.route.outputs.mode != 'reuse')
     needs: [supply-chain-security, commit-messages, regression, route]
     runs-on: windows-latest
@@ -223,19 +216,18 @@ jobs:
           overwrite: false
       - name: Identify this validation attempt artifact
         id: package-artifact
-        if: github.event_name == 'push' && github.ref_type == 'tag'
+        if: >-
+          github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+          startsWith(github.event.head_commit.message, 'chore(release): prepare v')
         run: mise run ci:package-artifact
-      - name: Validate release event, annotated tag and packaged manifest offline
-        if: github.event_name == 'push' && github.ref_type == 'tag'
-        run: mise run ci:verify-release
-        env:
-          FISH_AUDIO_RELEASE_TAG_OBJECTS: ${{ vars.FISH_AUDIO_RELEASE_TAG_OBJECTS }}
       - name: Preserve exact verified release package
-        if: github.event_name == 'push' && github.ref_type == 'tag'
+        if: >-
+          github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+          startsWith(github.event.head_commit.message, 'chore(release): prepare v')
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ steps.package-artifact.outputs.name }}
           path: STranslate.Plugin.Tts.FishAudio.spkg
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 35
           overwrite: false

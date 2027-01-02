@@ -1,34 +1,82 @@
 name: Release
 
 on:
-  push:
-    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Stable package version (M.m.p)
+        required: true
+        type: string
+      date:
+        description: Changelog date (YYYY-MM-DD)
+        required: true
+        type: string
+
+  workflow_run:
+    workflows: [Validation]
+    types: [completed]
+    branches: [main]
 
 permissions:
   contents: read
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: release-${{ github.event_name }}-${{ github.sha }}
   cancel-in-progress: false
 
 jobs:
-  verify:
-    name: Verify release
-    if: github.event.created && !github.event.deleted && !github.event.forced
-    uses: ./.github/workflows/validation.yml
-    permissions:
-      contents: read
-      actions: read
-
-  publish:
-    name: Publish release
-    needs: verify
+  prepare:
+    name: Prepare release pull request
+    concurrency: prepare-release
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     runs-on: windows-latest
     timeout-minutes: 15
     permissions:
       contents: write
+      pull-requests: write
     steps:
-      - name: Check out verified SHA and complete tag history
+      - name: Check out the reviewed main commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Prepare the pinned mise and project SDK
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5
+        with:
+          version: '2026.12.10'
+          cache: false
+          install: true
+          github_token: ''
+      - name: Compile the release tool before the authenticated step
+        run: mise run ci:prepare-release
+      - name: Create or recover the release preparation pull request
+        run: mise run ci:prepare-release-pr
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PREPARE_VERSION: ${{ inputs.version }}
+          PREPARE_DATE: ${{ inputs.date }}
+
+  draft:
+    name: Verify merged preparation and stage the draft
+    if: >-
+      github.event_name == 'workflow_run' &&
+      github.event.workflow_run.head_repository.id == github.event.repository.id &&
+      github.event.workflow_run.path == '.github/workflows/validation.yml' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_sha == github.sha &&
+      startsWith(github.event.workflow_run.head_commit.message, 'chore(release): prepare v')
+    outputs:
+      receipt: ${{ steps.stage.outputs.receipt }}
+    runs-on: windows-latest
+    timeout-minutes: 40
+    permissions:
+      contents: write
+      actions: read
+      pull-requests: read
+    steps:
+      - name: Check out the validated main commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
@@ -43,13 +91,57 @@ jobs:
           github_token: ''
       - name: Compile the release tool before the authenticated step
         run: mise run ci:prepare-release
-      - name: Download package from complete successful validation
-        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+      - name: Download only the source Validation package outside the checkout
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: ${{ needs.verify.outputs.package-artifact }}
-          path: .
-      - name: Validate draft, upload and verify package, then publish
+          name: verified-package-${{ github.sha }}-${{ github.event.workflow_run.id }}-${{ github.event.workflow_run.run_attempt }}
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+          digest-mismatch: error
+          path: ${{ runner.temp }}/release-input
+      - name: Verify PR, main checks and exact package, then stage for review
+        id: stage
+        run: mise run ci:draft
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+  publish:
+    name: Publish the reviewed draft
+    needs: draft
+    if: needs.draft.outputs.receipt != ''
+    environment: release
+    runs-on: windows-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      actions: read
+      pull-requests: read
+    steps:
+      - name: Check out the validated main commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Prepare the pinned mise and project SDK
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5
+        with:
+          version: '2026.12.10'
+          cache: false
+          install: true
+          github_token: ''
+      - name: Compile the release tool before the authenticated step
+        run: mise run ci:prepare-release
+      - name: Download only the source Validation package outside the checkout
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: verified-package-${{ github.sha }}-${{ github.event.workflow_run.id }}-${{ github.event.workflow_run.run_attempt }}
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+          digest-mismatch: error
+          path: ${{ runner.temp }}/release-input
+      - name: Verify the approval and draft, create the annotated tag and publish
         run: mise run ci:publish
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          FISH_AUDIO_RELEASE_TAG_OBJECTS: ${{ vars.FISH_AUDIO_RELEASE_TAG_OBJECTS }}
+          REVIEW_RECEIPT: ${{ needs.draft.outputs.receipt }}
